@@ -215,6 +215,7 @@ open class CommonsApplicationModule(
             MIGRATION_26_27,
             MIGRATION_27_28,
             MIGRATION_28_29,
+            MIGRATION_29_30,
         ).fallbackToDestructiveMigration()
             .build()
 
@@ -533,6 +534,25 @@ val MIGRATION_28_29 =
             if ("pendingWikidataItem" !in contributionColumns(db)) {
                 db.execSQL("ALTER TABLE contribution ADD COLUMN pendingWikidataItem TEXT")
             }
+        }
+    }
+
+/**
+ * Creates the `bookmarks_categories` table, which was added to [AppDatabase] without a migration,
+ * so that upgraded installs do not crash when bookmarking a category.
+ */
+@Suppress("MagicNumber") // Version numbers of the migration
+val MIGRATION_29_30 =
+    object : Migration(29, 30) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `bookmarks_categories` (
+                    `categoryName` TEXT NOT NULL,
+                    PRIMARY KEY(`categoryName`)
+                )
+                """.trimIndent(),
+            )
         }
     }
 
