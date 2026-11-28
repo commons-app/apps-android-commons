@@ -192,7 +192,7 @@ class DepictsFragmentUnitTests {
     @Throws(Exception::class)
     fun `Test setDepictsList when applicationKvStore returns true`() {
         Whitebox.setInternalState(fragment, "applicationKvStore", applicationKvStore)
-        whenever(applicationKvStore.getBoolean("first_edit_depict")).thenReturn(true)
+        whenever(applicationKvStore.getBoolean("first_edit_depict", false)).thenReturn(true)
         fragment.setDepictsList(listOf(depictedItem()))
     }
 

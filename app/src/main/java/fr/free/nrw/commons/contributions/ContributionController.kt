@@ -23,6 +23,10 @@ import fr.free.nrw.commons.filepicker.FilePicker.openCameraForImage
 import fr.free.nrw.commons.filepicker.FilePicker.openGallery
 import fr.free.nrw.commons.filepicker.UploadableFile
 import fr.free.nrw.commons.kvstore.JsonKvStore
+import fr.free.nrw.commons.kvstore.inAppCameraFirstRun
+import fr.free.nrw.commons.kvstore.inAppCameraLocationPref
+import fr.free.nrw.commons.kvstore.openDocumentPhotoPickerPref
+import fr.free.nrw.commons.kvstore.useExternalStorage
 import fr.free.nrw.commons.location.LatLng
 import fr.free.nrw.commons.location.LocationPermissionsHelper
 import fr.free.nrw.commons.location.LocationPermissionsHelper.LocationPermissionCallback
@@ -81,7 +85,7 @@ class ContributionController
             inAppCameraLocationPermissionLauncher: ActivityResultLauncher<Array<String>>,
             resultLauncher: ActivityResultLauncher<Intent>,
         ) {
-            val useExtStorage = defaultKvStore.getBoolean("useExternalStorage", true)
+            val useExtStorage = defaultKvStore.useExternalStorage
             if (!useExtStorage) {
                 initiateCameraUpload(activity, resultLauncher)
                 return
@@ -90,14 +94,14 @@ class ContributionController
             checkPermissionsAndPerformAction(
                 activity,
                 {
-                    if (defaultKvStore.getBoolean("inAppCameraFirstRun")) {
-                        defaultKvStore.putBoolean("inAppCameraFirstRun", false)
+                    if (defaultKvStore.inAppCameraFirstRun) {
+                        defaultKvStore.inAppCameraFirstRun = false
                         askUserToAllowLocationAccess(
                             activity,
                             inAppCameraLocationPermissionLauncher,
                             resultLauncher,
                         )
-                    } else if (defaultKvStore.getBoolean("inAppCameraLocationPref")) {
+                    } else if (defaultKvStore.inAppCameraLocationPref) {
                         createDialogsAndHandleLocationPermissions(
                             activity,
                             inAppCameraLocationPermissionLauncher,
@@ -213,7 +217,7 @@ class ContributionController
                 activity.getString(R.string.option_allow),
                 activity.getString(R.string.option_dismiss),
                 {
-                    defaultKvStore.putBoolean("inAppCameraLocationPref", true)
+                    defaultKvStore.inAppCameraLocationPref = true
                     createDialogsAndHandleLocationPermissions(
                         activity,
                         inAppCameraLocationPermissionLauncher,
@@ -222,7 +226,7 @@ class ContributionController
                 },
                 {
                     showLongToast(activity, R.string.in_app_camera_location_permission_denied)
-                    defaultKvStore.putBoolean("inAppCameraLocationPref", false)
+                    defaultKvStore.inAppCameraLocationPref = false
                     initiateCameraUpload(activity, resultLauncher)
                 },
                 null,
@@ -278,7 +282,7 @@ class ContributionController
             activity: Activity,
             allowMultipleUploads: Boolean,
         ) {
-            val copyToExternalStorage = defaultKvStore.getBoolean("useExternalStorage", true)
+            val copyToExternalStorage = defaultKvStore.useExternalStorage
             configuration(activity)
                 .setCopyTakenPhotosToPublicGalleryAppFolder(copyToExternalStorage)
                 .setAllowMultiplePickInGallery(allowMultipleUploads)
@@ -292,7 +296,7 @@ class ContributionController
             resultLauncher: ActivityResultLauncher<Intent>,
         ) {
             setPickerConfiguration(activity, false)
-            if (defaultKvStore.getBoolean("inAppCameraLocationPref", false)) {
+            if (defaultKvStore.inAppCameraLocationPref) {
                 locationBeforeImageCapture = locationManager!!.getLastLocation()
             }
             isInAppCameraUpload = true
@@ -300,11 +304,7 @@ class ContributionController
         }
 
         private val isDocumentPhotoPickerPreferred: Boolean
-            get() =
-                defaultKvStore.getBoolean(
-                    "openDocumentPhotoPickerPref",
-                    true,
-                )
+            get() = defaultKvStore.openDocumentPhotoPickerPref
 
         fun onPictureReturnedFromGallery(
             result: ActivityResult,

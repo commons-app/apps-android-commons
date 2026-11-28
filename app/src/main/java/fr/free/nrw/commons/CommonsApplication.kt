@@ -28,6 +28,8 @@ import fr.free.nrw.commons.db.AppDatabase
 import fr.free.nrw.commons.di.ApplicationlessInjection
 import fr.free.nrw.commons.explore.recentsearches.RecentSearchesTable
 import fr.free.nrw.commons.kvstore.JsonKvStore
+import fr.free.nrw.commons.kvstore.firstRun
+import fr.free.nrw.commons.kvstore.hasUserManuallyRemovedLocation
 import fr.free.nrw.commons.language.AppLanguageLookUpTable
 import fr.free.nrw.commons.logging.CrashLoggingExceptionHandler
 import fr.free.nrw.commons.logging.FileLoggingTree
@@ -119,7 +121,7 @@ class CommonsApplication : MultiDexApplication() {
 
         initTimber()
 
-        if (!defaultPrefs.getBoolean("has_user_manually_removed_location")) {
+        if (!defaultPrefs.hasUserManuallyRemovedLocation) {
             var defaultExifTagsSet = defaultPrefs.getStringSet(Prefs.MANAGED_EXIF_TAGS)
             if (null == defaultExifTagsSet) {
                 defaultExifTagsSet = HashSet()
@@ -265,7 +267,7 @@ class CommonsApplication : MultiDexApplication() {
                     clearImageCache()
                     // TODO: fix preference manager
                     defaultPrefs.clearAll()
-                    defaultPrefs.putBoolean("firstrun", false)
+                    defaultPrefs.firstRun = false
                     updateAllDatabases()
                 },
             ).subscribeOn(Schedulers.io())

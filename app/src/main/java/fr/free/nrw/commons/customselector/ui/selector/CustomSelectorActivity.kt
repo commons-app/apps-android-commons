@@ -56,6 +56,7 @@ import fr.free.nrw.commons.customselector.model.Image
 import fr.free.nrw.commons.databinding.ActivityCustomSelectorBinding
 import fr.free.nrw.commons.databinding.CustomSelectorBottomLayoutBinding
 import fr.free.nrw.commons.databinding.CustomSelectorToolbarBinding
+import fr.free.nrw.commons.kvstore.displayDeletionButton
 import fr.free.nrw.commons.media.ZoomableActivity
 import fr.free.nrw.commons.theme.BaseActivity
 import fr.free.nrw.commons.upload.FileUtilsWrapper
@@ -478,7 +479,7 @@ class CustomSelectorActivity :
         limitError.setOnClickListener { displayUploadLimitWarning() }
 
         val overflowMenu: ImageButton = findViewById(R.id.menu_overflow)
-        if (defaultKvStore.getBoolean("displayDeletionButton")) {
+        if (defaultKvStore.displayDeletionButton) {
             overflowMenu.visibility = if (showOverflowMenu) View.VISIBLE else View.INVISIBLE
             overflowMenu.setOnClickListener { showPopupMenu(overflowMenu) }
         } else {

@@ -250,7 +250,7 @@ class MediaDetailFragmentUnitTests {
     @Throws(Exception::class)
     fun testOnCreateView() {
         Whitebox.setInternalState(fragment, "applicationKvStore", applicationKvStore)
-        `when`(applicationKvStore.getBoolean("login_skipped")).thenReturn(true)
+        `when`(applicationKvStore.getBoolean("login_skipped", false)).thenReturn(true)
         fragment.onCreateView(layoutInflater, null, savedInstanceState)
     }
 
@@ -314,7 +314,7 @@ class MediaDetailFragmentUnitTests {
     @Throws(Exception::class)
     fun testOnResume() {
         Whitebox.setInternalState(fragment, "applicationKvStore", applicationKvStore)
-        `when`(applicationKvStore.getBoolean("login_skipped")).thenReturn(true)
+        `when`(applicationKvStore.getBoolean("login_skipped", false)).thenReturn(true)
         fragment.onCreateView(layoutInflater, null, savedInstanceState)
         fragment.onResume()
     }
