@@ -1,6 +1,5 @@
 package fr.free.nrw.commons
 
-import android.Manifest
 import android.app.Activity
 import android.app.Instrumentation.ActivityResult
 import android.content.Context
@@ -16,6 +15,7 @@ import androidx.test.espresso.intent.Intents
 import androidx.test.espresso.intent.Intents.intended
 import androidx.test.espresso.intent.Intents.intending
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
+import androidx.test.espresso.intent.matcher.IntentMatchers.hasComponent
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasExtra
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasType
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
@@ -23,7 +23,6 @@ import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import androidx.test.rule.ActivityTestRule
-import androidx.test.rule.GrantPermissionRule
 import fr.free.nrw.commons.contributions.MainActivity
 import fr.free.nrw.commons.filepicker.UploadableFile
 import fr.free.nrw.commons.upload.UploadActivity
@@ -31,6 +30,7 @@ import org.hamcrest.Matchers.allOf
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -41,14 +41,6 @@ import java.io.FileOutputStream
 @LargeTest
 @RunWith(AndroidJUnit4::class)
 class MultipleImageUploadTest {
-    @get:Rule
-    val permissionRule =
-        GrantPermissionRule.grant(
-            Manifest.permission.WRITE_EXTERNAL_STORAGE,
-            Manifest.permission.READ_EXTERNAL_STORAGE,
-            Manifest.permission.ACCESS_FINE_LOCATION,
-        )!!
-
     @get:Rule
     val activityRule = ActivityTestRule(MainActivity::class.java, false, false)
 
@@ -66,8 +58,6 @@ class MultipleImageUploadTest {
             .putBoolean("hasAlreadyLaunchedBigMultiupload", true)
             .apply()
         activityRule.launchActivity(null)
-        UITestHelper.sleep(3000)
-        UITestHelper.skipWelcome()
     }
 
     @After
@@ -104,17 +94,19 @@ class MultipleImageUploadTest {
             ),
         )
 
-        UITestHelper.sleep(1000)
+        intended(hasComponent(UploadActivity::class.java.name))
         val uploadIntent =
             Intents
                 .getIntents()
-                .firstOrNull { it.component?.className == UploadActivity::class.java.name }
-        assertNotNull(uploadIntent)
+                .first { it.component?.className == UploadActivity::class.java.name }
+
         @Suppress("DEPRECATION")
-        val files = uploadIntent!!.getParcelableArrayListExtra<UploadableFile>(UploadActivity.EXTRA_FILES)
+        val files =
+            uploadIntent.getParcelableArrayListExtra<UploadableFile>(UploadActivity.EXTRA_FILES)
         assertNotNull(files)
         assertEquals(2, files!!.size)
-        assertEquals(2, files.map { it.getFilePath() }.toSet().size)
+        assertEquals(setOf(firstUri, secondUri), files.map { it.contentUri }.toSet())
+        assertTrue(files.all { it.file.length() > 0 })
     }
 
     private fun openContributionsTab() {
