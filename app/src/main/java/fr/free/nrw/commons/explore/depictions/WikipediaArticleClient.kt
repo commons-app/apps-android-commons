@@ -7,10 +7,15 @@ import fr.free.nrw.commons.wikidata.WikipediaArticleInterface
 import io.reactivex.Flowable
 import io.reactivex.Maybe
 import io.reactivex.Single
+import timber.log.Timber
 import java.net.URLEncoder
 import java.util.Locale
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
+
+/** MediaWiki replaces underscores with spaces and ignores surrounding whitespace in titles. */
+fun normalizeWikipediaTitle(title: String): String = title.trim().replace('_', ' ')
 
 /**
  * Looks up Wikipedia articles that do not have a Wikidata item yet.
@@ -36,11 +41,12 @@ class WikipediaArticleClient
          * language is checked first, then every other Wikipedia language edition.
          */
         fun findUnlinkedArticle(title: String): Maybe<Article> {
-            if (title.isBlank()) {
+            val normalizedTitle = normalizeWikipediaTitle(title)
+            if (normalizedTitle.isBlank()) {
                 return Maybe.empty()
             }
             return wikipediaLanguages()
-                .flatMapMaybe { languages -> lookupArticle(title, languages).firstElement() }
+                .flatMapMaybe { languages -> lookupArticle(normalizedTitle, languages).firstElement() }
                 .onErrorResumeNext { _: Throwable -> Maybe.empty() }
         }
 
@@ -135,14 +141,16 @@ class WikipediaArticleClient
                             ?.firstOrNull {
                                 it.isExistingArticle() &&
                                     it.wikidataId() == null &&
-                                    it.title.equals(title, ignoreCase = true)
+                                    it.title == title
                             }
                     if (page == null) {
                         Maybe.empty()
                     } else {
                         Maybe.just(Article(language, page.title!!))
                     }
-                }.onErrorResumeNext { _: Throwable -> Maybe.empty<Article>() }
+                }.timeout(LOOKUP_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                .doOnError { error -> Timber.v(error, "No Wikipedia page props for %s in %s", title, language) }
+                .onErrorResumeNext { _: Throwable -> Maybe.empty<Article>() }
 
         private fun pagePropsUrl(
             language: String,
@@ -150,12 +158,13 @@ class WikipediaArticleClient
         ): String {
             val encodedTitle = URLEncoder.encode(title, "UTF-8").replace("+", "%20")
             return "https://$language.wikipedia.org/w/api.php?action=query&format=json" +
-                "&prop=pageprops&titles=$encodedTitle"
+                "&prop=pageprops&redirects=1&titles=$encodedTitle"
         }
 
         companion object {
             private const val PENDING_PREFIX = "pending-wikipedia:"
-            private const val MAX_CONCURRENT_LOOKUPS = 16
+            private const val MAX_CONCURRENT_LOOKUPS = 4
+            private const val LOOKUP_TIMEOUT_SECONDS = 5L
             private const val SITE_MATRIX_URL =
                 "https://www.wikidata.org/w/api.php?action=sitematrix&smtype=language&format=json"
         }

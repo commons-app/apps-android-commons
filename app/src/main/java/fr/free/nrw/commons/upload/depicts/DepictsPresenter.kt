@@ -148,6 +148,10 @@ class DepictsPresenter
          * from the depiction list
          */
         override fun verifyDepictions() {
+            if (session.pendingDepictionIds.isNotEmpty()) {
+                view.showDepictionCreationMessage(R.string.depicts_item_creation_in_progress)
+                return
+            }
             if (repository.getSelectedDepictions().isNotEmpty()) {
                 if (::depictsDao.isInitialized) {
                     // save all the selected Depicted item in room Database
@@ -165,6 +169,10 @@ class DepictsPresenter
          */
         @SuppressLint("CheckResult")
         override fun updateDepictions(media: Media) {
+            if (session.pendingDepictionIds.isNotEmpty()) {
+                view.showDepictionCreationMessage(R.string.depicts_item_creation_in_progress)
+                return
+            }
             if (repository.getSelectedDepictions().isNotEmpty() ||
                 repository.getSelectedExistingDepictions().size != view.getExistingDepictions()?.size
             ) {

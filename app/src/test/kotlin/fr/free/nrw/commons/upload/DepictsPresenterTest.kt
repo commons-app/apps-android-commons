@@ -231,6 +231,27 @@ class DepictsPresenterTest {
     }
 
     @Test
+    fun `verifyDepictions is blocked while an item is being created`() {
+        session.pendingDepictionIds.add("pending-wikipedia:en:Test Article")
+
+        depictsPresenter.verifyDepictions()
+
+        verify(view).showDepictionCreationMessage(R.string.depicts_item_creation_in_progress)
+        verify(view, never()).goToNextScreen()
+        verify(view, never()).noDepictionSelected()
+    }
+
+    @Test
+    fun `updateDepictions is blocked while an item is being created`() {
+        session.pendingDepictionIds.add("pending-wikipedia:en:Test Article")
+
+        depictsPresenter.updateDepictions(media)
+
+        verify(view).showDepictionCreationMessage(R.string.depicts_item_creation_in_progress)
+        verify(view, never()).showProgressDialog()
+    }
+
+    @Test
     fun testOnAttachViewWithMedia() {
         depictsPresenter.onAttachViewWithMedia(view, Mockito.mock(Media::class.java))
     }

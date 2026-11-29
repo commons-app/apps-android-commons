@@ -1,6 +1,7 @@
 package fr.free.nrw.commons.upload.structure.depictions
 
 import fr.free.nrw.commons.explore.depictions.DepictsClient
+import fr.free.nrw.commons.explore.depictions.normalizeWikipediaTitle
 import fr.free.nrw.commons.nearby.Place
 import fr.free.nrw.commons.repository.UploadRepository
 import io.github.coordinates2country.Coordinates2Country
@@ -93,12 +94,14 @@ class DepictModel
                 .searchForDepictions(query, SEARCH_DEPICTS_LIMIT, 0)
                 .onErrorResumeWithEmptyList()
                 .flatMap { results ->
-                    if (results.isEmpty()) {
+                    val normalizedQuery = normalizeWikipediaTitle(query)
+                    if (results.any { it.name == normalizedQuery }) {
+                        Single.just(results)
+                    } else {
                         depictsClient
                             .searchForUnlinkedWikipediaArticle(query)
                             .onErrorResumeWithEmptyList()
-                    } else {
-                        Single.just(results)
+                            .map { unlinked -> (unlinked + results).distinctBy(DepictedItem::id) }
                     }
                 }.toFlowable()
 

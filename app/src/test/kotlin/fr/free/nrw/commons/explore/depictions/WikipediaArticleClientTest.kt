@@ -53,6 +53,37 @@ class WikipediaArticleClientTest {
     }
 
     @Test
+    fun `findUnlinkedArticle requires the exact title`() {
+        stubPage("en", "test article")
+
+        client
+            .findUnlinkedArticle("Test Article")
+            .test()
+            .assertComplete()
+            .assertNoValues()
+    }
+
+    @Test
+    fun `findUnlinkedArticle normalizes underscores and surrounding whitespace`() {
+        stubPage("en", "Test Article")
+
+        client.findUnlinkedArticle("  Test_Article  ").test().assertValue(
+            WikipediaArticleClient.Article("en", "Test Article"),
+        )
+    }
+
+    @Test
+    fun `findUnlinkedArticle ignores redirect targets with a different title`() {
+        stubPage("en", "Target Article")
+
+        client
+            .findUnlinkedArticle("Source Article")
+            .test()
+            .assertComplete()
+            .assertNoValues()
+    }
+
+    @Test
     fun `findUnlinkedArticle prefers the device language`() {
         stubPage("en", "Test Article")
         stubPage("ja", "Test Article")
@@ -122,7 +153,8 @@ class WikipediaArticleClientTest {
     ) {
         val encodedTitle = URLEncoder.encode(title, "UTF-8").replace("+", "%20")
         val url =
-            "https://$languageCode.wikipedia.org/w/api.php?action=query&format=json&prop=pageprops&titles=$encodedTitle"
+            "https://$languageCode.wikipedia.org/w/api.php?action=query&format=json&prop=pageprops" +
+                "&redirects=1&titles=$encodedTitle"
         val page =
             WikipediaArticleResponse.Page(
                 title = title,
