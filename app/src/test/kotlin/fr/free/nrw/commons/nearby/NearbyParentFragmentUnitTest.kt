@@ -1,11 +1,15 @@
 package fr.free.nrw.commons.nearby
 
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ProgressBar
 import android.widget.RelativeLayout
 import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.fragment.app.FragmentManager
@@ -13,6 +17,7 @@ import androidx.fragment.app.FragmentTransaction
 import androidx.test.core.app.ApplicationProvider
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.floatingactionbutton.FloatingActionButton
+import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.never
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
@@ -24,6 +29,7 @@ import fr.free.nrw.commons.bookmarks.locations.BookmarkLocationsDao
 import fr.free.nrw.commons.contributions.ContributionUploadCoordinator
 import fr.free.nrw.commons.contributions.MainActivity
 import fr.free.nrw.commons.createTestClient
+import fr.free.nrw.commons.databinding.FragmentNearbyParentBinding
 import fr.free.nrw.commons.kvstore.JsonKvStore
 import fr.free.nrw.commons.location.LatLng
 import fr.free.nrw.commons.location.LocationServiceManager
@@ -41,6 +47,7 @@ import org.mockito.Mockito.mock
 import org.mockito.Mockito.times
 import org.mockito.Mockito.`when`
 import org.mockito.MockitoAnnotations
+import org.osmdroid.api.IMapController
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.powermock.reflect.Whitebox
@@ -50,6 +57,7 @@ import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
 import org.robolectric.shadows.ShadowActivity
+import org.robolectric.shadows.ShadowToast
 import java.lang.reflect.Method
 
 @RunWith(RobolectricTestRunner::class)
@@ -445,5 +453,181 @@ class NearbyParentFragmentUnitTest {
         fragment.onDestroyView()
 
         verify(presenter).removeNearbyPreferences(applicationKvStore)
+    }
+
+    @Test
+    fun `openFile with GPX uses standard application gpx xml MIME type`() {
+        invokeOpenFile(activity, "nearby.gpx", isGPX = true)
+
+        val startedIntent = Shadows.shadowOf(activity).nextStartedActivity
+        Assert.assertNotNull(startedIntent)
+        Assert.assertEquals(Intent.ACTION_VIEW, startedIntent.action)
+        Assert.assertEquals("application/gpx+xml", startedIntent.type)
+        Assert.assertNotNull(startedIntent.data)
+        Assert.assertTrue((startedIntent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0)
+    }
+
+    @Test
+    fun `openFile with KML uses standard application vnd google earth kml xml MIME type`() {
+        invokeOpenFile(activity, "nearby.kml", isGPX = false)
+
+        val startedIntent = Shadows.shadowOf(activity).nextStartedActivity
+        Assert.assertNotNull(startedIntent)
+        Assert.assertEquals(Intent.ACTION_VIEW, startedIntent.action)
+        Assert.assertEquals("application/vnd.google-earth.kml+xml", startedIntent.type)
+        Assert.assertNotNull(startedIntent.data)
+        Assert.assertTrue((startedIntent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0)
+    }
+
+    @Test
+    fun `openFile shows GPX error toast when no app can handle GPX intent`() {
+        val throwingContext = createThrowingContext("No GPX viewer")
+
+        invokeOpenFile(throwingContext, "nearby.gpx", isGPX = true)
+
+        Assert.assertEquals(
+            activity.getString(R.string.no_application_available_to_open_gpx_files),
+            ShadowToast.getTextOfLatestToast(),
+        )
+    }
+
+    @Test
+    fun `openFile shows KML error toast when no app can handle KML intent`() {
+        val throwingContext = createThrowingContext("No KML viewer")
+
+        invokeOpenFile(throwingContext, "nearby.kml", isGPX = false)
+
+        Assert.assertEquals(
+            activity.getString(R.string.no_application_available_to_open_kml_files),
+            ShadowToast.getTextOfLatestToast(),
+        )
+    }
+
+    private fun createThrowingContext(errorMessage: String): Context =
+        object : ContextWrapper(activity) {
+            override fun startActivity(intent: Intent?) = throw ActivityNotFoundException(errorMessage)
+        }
+
+    private fun invokeOpenFile(
+        targetContext: Context,
+        fileName: String,
+        isGPX: Boolean,
+    ) {
+        val method: Method =
+            NearbyParentFragment::class.java.getDeclaredMethod(
+                "openFile",
+                Context::class.java,
+                String::class.java,
+                Boolean::class.java,
+            )
+        method.isAccessible = true
+        method.invoke(fragment, targetContext, fileName, isGPX)
+    }
+
+    @Test
+    fun `locationPermissionGranted with shouldRecenter true centers map and marks centered`() {
+        val mapController = setupMapForRecenterTest()
+        val gpsLatLng = LatLng(TEST_GPS_LAT, TEST_GPS_LNG, TEST_ACCURACY)
+        whenever(locationManager.getLastLocation()).thenReturn(gpsLatLng)
+
+        invokeLocationPermissionGranted(shouldRecenter = true)
+
+        val expectedPoint = GeoPoint(TEST_GPS_LAT, TEST_GPS_LNG)
+        verify(mapController).setCenter(expectedPoint)
+        verify(mapController).animateTo(expectedPoint)
+        verify(presenter).onMapReady()
+        Assert.assertEquals(expectedPoint, Whitebox.getInternalState<GeoPoint>(fragment, "mapCenter"))
+        Assert.assertTrue(Whitebox.getInternalState<Boolean>(fragment, "hasCenteredMapOnLocation"))
+    }
+
+    @Test
+    fun `locationPermissionGranted with shouldRecenter false preserves mapCenter and skips camera recenter`() {
+        val mapController = setupMapForRecenterTest()
+        val pannedPoint = GeoPoint(TEST_PANNED_LAT, TEST_PANNED_LNG)
+        Whitebox.setInternalState(fragment, "mapCenter", pannedPoint)
+        Whitebox.setInternalState(fragment, "hasCenteredMapOnLocation", true)
+        whenever(locationManager.getLastLocation()).thenReturn(LatLng(TEST_GPS_LAT, TEST_GPS_LNG, TEST_ACCURACY))
+
+        invokeLocationPermissionGranted(shouldRecenter = false)
+
+        verify(mapController, never()).setCenter(any())
+        verify(mapController, never()).animateTo(any())
+        verify(presenter).onMapReady()
+        Assert.assertEquals(pannedPoint, Whitebox.getInternalState<GeoPoint>(fragment, "mapCenter"))
+    }
+
+    @Test
+    fun `locationPermissionGranted with null lastKnownLocation does not mark map as centered`() {
+        setupMapForRecenterTest()
+        whenever(locationManager.getLastLocation()).thenReturn(null)
+        whenever(locationManager.isGPSProviderEnabled()).thenReturn(true)
+
+        invokeLocationPermissionGranted(shouldRecenter = true)
+
+        Assert.assertFalse(Whitebox.getInternalState<Boolean>(fragment, "hasCenteredMapOnLocation"))
+        verify(presenter).onMapReady()
+    }
+
+    @Test
+    fun `startMapWithoutPermission with shouldRecenter false preserves camera position`() {
+        val mapController = setupMapForRecenterTest()
+        Whitebox.setInternalState(fragment, "hasCenteredMapOnLocation", true)
+        whenever(applicationKvStore.getString("LastLocation")).thenReturn("$TEST_GPS_LAT,$TEST_GPS_LNG")
+
+        invokeStartMapWithoutPermission(shouldRecenter = false)
+
+        verify(mapController, never()).animateTo(any())
+        verify(presenter).onMapReady()
+    }
+
+    @Test
+    fun `startMapWithoutPermission with shouldRecenter true moves camera and marks centered`() {
+        val mapController = setupMapForRecenterTest()
+        whenever(applicationKvStore.getString("LastLocation")).thenReturn("$TEST_GPS_LAT,$TEST_GPS_LNG")
+
+        invokeStartMapWithoutPermission(shouldRecenter = true)
+
+        verify(mapController).animateTo(GeoPoint(TEST_GPS_LAT, TEST_GPS_LNG))
+        verify(presenter).onMapReady()
+        Assert.assertTrue(Whitebox.getInternalState<Boolean>(fragment, "hasCenteredMapOnLocation"))
+    }
+
+    private fun setupMapForRecenterTest(): IMapController {
+        val mapController = mock(IMapController::class.java)
+        val binding = mock(FragmentNearbyParentBinding::class.java)
+        Whitebox.setInternalState(binding, "map", mapView)
+        Whitebox.setInternalState(binding, "mapProgressBar", mock(ProgressBar::class.java))
+        Whitebox.setInternalState(fragment, "binding", binding)
+        whenever(mapView.controller).thenReturn(mapController)
+        whenever(mapView.overlays).thenReturn(null)
+        return mapController
+    }
+
+    private fun invokeLocationPermissionGranted(shouldRecenter: Boolean) {
+        val method: Method =
+            NearbyParentFragment::class.java.getDeclaredMethod(
+                "locationPermissionGranted",
+                Boolean::class.java,
+            )
+        method.isAccessible = true
+        method.invoke(fragment, shouldRecenter)
+    }
+
+    private fun invokeStartMapWithoutPermission(shouldRecenter: Boolean) {
+        val method: Method =
+            NearbyParentFragment::class.java.getDeclaredMethod(
+                "startMapWithoutPermission",
+                Boolean::class.java,
+            )
+        method.isAccessible = true
+        method.invoke(fragment, shouldRecenter)
+    }
+
+    companion object {
+        private const val TEST_GPS_LAT = 35.6762
+        private const val TEST_GPS_LNG = 139.6503
+        private const val TEST_PANNED_LAT = 48.8566
+        private const val TEST_PANNED_LNG = 2.3522
+        private const val TEST_ACCURACY = 1f
     }
 }
