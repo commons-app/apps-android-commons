@@ -2,6 +2,7 @@ package fr.free.nrw.commons.explore.media
 
 import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.location.LatLng
+import fr.free.nrw.commons.mediaTypeFrom
 import fr.free.nrw.commons.upload.structure.depictions.get
 import fr.free.nrw.commons.utils.CommonsDateUtil
 import fr.free.nrw.commons.utils.MediaDataExtractorUtil
@@ -26,7 +27,7 @@ class MediaConverter
          */
         fun convert(
             page: MwQueryPage,
-            entity: Entities.Entity,
+            entity: Entities.Entity?,
             imageInfo: ImageInfo,
         ): Media {
             val metadata = imageInfo.getMetadata()
@@ -49,11 +50,17 @@ class MediaConverter
                 null,
                 MediaDataExtractorUtil.extractCategoriesFromList(metadata.categories()),
                 metadata.latLng,
-                entity.labels().mapValues { it.value.value() },
-                entity.descriptions().mapValues { it.value.value() },
-                entity.depictionIds(),
-                entity.creatorIds(),
+                entity?.labels()?.mapValues { it.value.value() } ?: emptyMap(),
+                entity?.descriptions()?.mapValues { it.value.value() } ?: emptyMap(),
+                entity?.depictionIds() ?: emptyList(),
+                entity?.creatorIds() ?: emptyList(),
                 myMap,
+                imageInfo.getMimeType(),
+                mediaTypeFrom(
+                    imageInfo.getMediaType(),
+                    imageInfo.getMimeType(),
+                    page.title(),
+                ),
             )
         }
 

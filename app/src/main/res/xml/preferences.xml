@@ -58,6 +58,15 @@
           android:summary="@string/show_deletion_button_explanation"
           android:title="@string/show_deletion_button" />
 
+        <ListPreference
+            android:key="videoQualityPref"
+            android:title="@string/video_quality"
+            app:singleLineTitle="false"
+            android:entries="@array/pref_video_quality_entries"
+            android:entryValues="@array/pref_video_quality_values"
+            app:useSimpleSummaryProvider="true"
+            android:defaultValue="auto" />
+
     </PreferenceCategory>
 
     <PreferenceCategory
@@ -112,6 +121,23 @@
 
     <!-- The key 'allowGps' was used before and has since been removed based on the discussion at #1599.
           Do not reuse this key unless you revive the same feature with the changes mentioned at #1599.-->
+
+    <PreferenceCategory
+      android:title="@string/preference_category_sync">
+
+        <Preference
+          android:key="backupSettings"
+          app:singleLineTitle="false"
+          android:summary="@string/backup_settings_summary"
+          android:title="@string/backup_settings" />
+
+        <Preference
+          android:key="restoreSettings"
+          app:singleLineTitle="false"
+          android:summary="@string/restore_settings_summary"
+          android:title="@string/restore_settings" />
+
+    </PreferenceCategory>
 
     <PreferenceCategory
       android:title="@string/preference_category_feedback">

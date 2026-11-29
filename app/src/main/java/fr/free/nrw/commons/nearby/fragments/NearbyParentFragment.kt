@@ -12,7 +12,6 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.drawable.Drawable
-import android.location.Location
 import android.location.LocationManager
 import android.net.Uri
 import android.os.Build
@@ -26,9 +25,11 @@ import android.text.method.LinkMovementMethod
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuInflater
+import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.Animation
+import android.view.inputmethod.EditorInfo
 import android.view.animation.AnimationUtils
 import android.widget.RelativeLayout
 import android.widget.Toast
@@ -59,7 +60,9 @@ import fr.free.nrw.commons.MapController.NearbyPlacesInfo
 import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.bookmarks.locations.BookmarkLocationsDao
-import fr.free.nrw.commons.contributions.ContributionController
+import fr.free.nrw.commons.contributions.ContributionCameraCoordinator
+import fr.free.nrw.commons.contributions.ContributionImagePicker
+import fr.free.nrw.commons.contributions.ContributionUploadCoordinator
 import fr.free.nrw.commons.contributions.MainActivity
 import fr.free.nrw.commons.contributions.MainActivity.ActiveFragment
 import fr.free.nrw.commons.contributions.loadExploreMapFromNearby
@@ -85,6 +88,7 @@ import fr.free.nrw.commons.nearby.PlaceTypeLabelsClient
 import fr.free.nrw.commons.nearby.MarkerPlaceGroup
 import fr.free.nrw.commons.nearby.NearbyController
 import fr.free.nrw.commons.nearby.NearbyFilterSearchRecyclerViewAdapter
+import fr.free.nrw.commons.nearby.enableSearchIconFocus
 import fr.free.nrw.commons.nearby.NearbyFilterState
 import fr.free.nrw.commons.nearby.NearbyUtil
 import fr.free.nrw.commons.nearby.Place
@@ -118,6 +122,7 @@ import fr.free.nrw.commons.wikidata.WikidataEditListener.WikidataP18EditListener
 import io.reactivex.Completable
 import io.reactivex.Observable
 import io.reactivex.android.schedulers.AndroidSchedulers
+import io.reactivex.disposables.CompositeDisposable
 import io.reactivex.disposables.Disposable
 import io.reactivex.schedulers.Schedulers
 import org.osmdroid.events.MapEventsReceiver
@@ -208,7 +213,13 @@ class NearbyParentFragment :
     lateinit var placesRepository: PlacesRepository
 
     @Inject
-    lateinit var controller: ContributionController
+    lateinit var cameraCoordinator: ContributionCameraCoordinator
+
+    @Inject
+    lateinit var contributionImagePicker: ContributionImagePicker
+
+    @Inject
+    lateinit var uploadCoordinator: ContributionUploadCoordinator
 
     @Inject
     lateinit var wikidataEditListener: WikidataEditListener
@@ -245,8 +256,10 @@ class NearbyParentFragment :
     private var selectedPlace: Place? = null
     private var clickedMarker: Marker? = null
     private var progressDialog: ProgressDialog? = null
+    private val exportDisposable = CompositeDisposable()
     private var isPermissionDenied = false
     private var recenterToUserLocation = false
+    private var hasCenteredMapOnLocation = false
     private var mapCenter: GeoPoint? = null
     var intentFilter: IntentFilter = IntentFilter(NETWORK_INTENT_ACTION)
     private var lastPlaceToCenter: Place? = null
@@ -276,8 +289,6 @@ class NearbyParentFragment :
     private val searchHandler = Handler()
     private val searchRunnable: Runnable? = null
 
-    private var searchable = false
-
     private var gridLayoutManager: GridLayoutManager? = null
     private var dataList: MutableList<BottomSheetItem>? = null
     private var bottomSheetAdapter: BottomSheetAdapter? = null
@@ -287,12 +298,12 @@ class NearbyParentFragment :
 
     private val galleryPickLauncherForResult =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            controller?.handleActivityResultWithCallback(
+            uploadCoordinator.handleActivityResultWithCallback(
                 requireActivity(),
                 object : FilePicker.HandleActivityResult {
                     override fun onHandleActivityResult(callbacks: FilePicker.Callbacks) {
                         // Handle the result from the gallery
-                        controller?.onPictureReturnedFromGallery(
+                        contributionImagePicker.onPictureReturnedFromGallery(
                             result,
                             requireActivity(),
                             callbacks,
@@ -304,12 +315,12 @@ class NearbyParentFragment :
 
     private val customSelectorLauncherForResult =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result: ActivityResult? ->
-            controller?.handleActivityResultWithCallback(
+            uploadCoordinator.handleActivityResultWithCallback(
                 requireActivity(),
                 object : FilePicker.HandleActivityResult {
                     override fun onHandleActivityResult(callbacks: FilePicker.Callbacks) {
                         if (result != null) {
-                            controller?.onPictureReturnedFromCustomSelector(
+                            FilePicker.onPictureReturnedFromCustomSelector(
                                 result,
                                 requireActivity(),
                                 callbacks,
@@ -322,12 +333,12 @@ class NearbyParentFragment :
 
     private val cameraPickLauncherForResult =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result: ActivityResult? ->
-            controller?.handleActivityResultWithCallback(
+            uploadCoordinator.handleActivityResultWithCallback(
                 requireActivity(),
                 object : FilePicker.HandleActivityResult {
                     override fun onHandleActivityResult(callbacks: FilePicker.Callbacks) {
                         if (result != null) {
-                            controller?.onPictureReturnedFromCamera(
+                            FilePicker.onPictureReturnedFromCamera(
                                 result,
                                 requireActivity(),
                                 callbacks,
@@ -382,9 +393,7 @@ class NearbyParentFragment :
         container: ViewGroup?,
         savedInstanceState: Bundle?,
     ): View? {
-        if (Label.TEXT_TO_DESCRIPTION.isEmpty()) {
-            Label.init(requireContext().applicationContext)
-        }
+        Label.init(requireContext().applicationContext)
         loadExploreMapData()
 
         binding = FragmentNearbyParentBinding.inflate(inflater, container, false)
@@ -400,7 +409,7 @@ class NearbyParentFragment :
             )
         progressDialog = ProgressDialog(activity)
         progressDialog!!.setCancelable(false)
-        progressDialog!!.setMessage("Saving in progress...")
+        progressDialog!!.setMessage(getString(fr.free.nrw.commons.R.string.saving_in_progress))
         setHasOptionsMenu(true)
 
         // Inflate the layout for this fragment
@@ -419,12 +428,17 @@ class NearbyParentFragment :
         val showInExploreButton = menu.findItem(fr.free.nrw.commons.R.id.list_item_show_in_explore)
         val saveAsGPXButton = menu.findItem(fr.free.nrw.commons.R.id.list_item_gpx)
         val saveAsKMLButton = menu.findItem(fr.free.nrw.commons.R.id.list_item_kml)
+        val onlyNeedsPhotoButton = menu.findItem(fr.free.nrw.commons.R.id.item_only_needs_photo)
+        showOnlyNeedsPhotoState(onlyNeedsPhotoButton)
+        onlyNeedsPhotoButton.setOnMenuItemClickListener {
+            NearbyFilterState.setNeedPhotoSelected(!NearbyFilterState.getInstance().isNeedPhotoSelected)
+            showOnlyNeedsPhotoState(it)
+            setFilterState()
+            presenter?.onOnlyNeedsPhotoChanged()
+            true
+        }
         refreshButton.setOnMenuItemClickListener {
-            try {
-                emptyCache()
-            } catch (e: Exception) {
-                throw IllegalStateException(e)
-            }
+            runNearbyMenuAction { emptyCache() }
             false
         }
         listMenu.setOnMenuItemClickListener {
@@ -442,24 +456,43 @@ class NearbyParentFragment :
         }
 
         saveAsGPXButton.setOnMenuItemClickListener {
-            try {
-                progressDialog!!.setTitle(getString(fr.free.nrw.commons.R.string.saving_gpx_file))
-                progressDialog!!.show()
+            runNearbyMenuAction {
+                val dialog = progressDialog ?: return@runNearbyMenuAction
+                dialog.setTitle(getString(fr.free.nrw.commons.R.string.saving_gpx_file))
+                dialog.show()
                 savePlacesAsGPX()
-            } catch (e: Exception) {
-                throw IllegalStateException(e)
             }
             false
         }
         saveAsKMLButton.setOnMenuItemClickListener {
-            try {
-                progressDialog!!.setTitle(getString(fr.free.nrw.commons.R.string.saving_kml_file))
-                progressDialog!!.show()
+            runNearbyMenuAction {
+                val dialog = progressDialog ?: return@runNearbyMenuAction
+                dialog.setTitle(getString(fr.free.nrw.commons.R.string.saving_kml_file))
+                dialog.show()
                 savePlacesAsKML()
-            } catch (e: Exception) {
-                throw IllegalStateException(e)
             }
             false
+        }
+    }
+
+    /** Shows a red pin when only places without a picture are shown, red and green pins otherwise. */
+    private fun showOnlyNeedsPhotoState(item: MenuItem) {
+        if (NearbyFilterState.getInstance().isNeedPhotoSelected) {
+            item.setIcon(fr.free.nrw.commons.R.drawable.ic_nearby_red_pin)
+            item.setTitle(fr.free.nrw.commons.R.string.nearby_show_all_places)
+        } else {
+            item.setIcon(fr.free.nrw.commons.R.drawable.ic_nearby_all_pins)
+            item.setTitle(fr.free.nrw.commons.R.string.nearby_show_only_needs_photo)
+        }
+    }
+
+    // Cache and export actions surface all storage failures as IllegalStateException to the menu host.
+    @Suppress("TooGenericExceptionCaught")
+    private inline fun runNearbyMenuAction(action: () -> Unit) {
+        try {
+            action()
+        } catch (e: Exception) {
+            throw IllegalStateException(e)
         }
     }
 
@@ -471,23 +504,12 @@ class NearbyParentFragment :
         // Initialize the launcher in the appropriate lifecycle method (e.g., onViewCreated)
         inAppCameraLocationPermissionLauncher =
             registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
-                val areAllGranted = result.values.all { it }
-
-                if (areAllGranted) {
-                    controller?.locationPermissionCallback?.onLocationPermissionGranted()
-                } else {
-                    if (shouldShowRequestPermissionRationale(permission.ACCESS_FINE_LOCATION)) {
-                        controller?.handleShowRationaleFlowCameraLocation(
-                            requireActivity(),
-                            inAppCameraLocationPermissionLauncher, // Reference it directly
-                            cameraPickLauncherForResult,
-                        )
-                    } else {
-                        controller?.locationPermissionCallback?.onLocationPermissionDenied(
-                            getString(fr.free.nrw.commons.R.string.in_app_camera_location_permission_denied),
-                        )
-                    }
-                }
+                cameraCoordinator.handleLocationPermissionResult(
+                    requireActivity(),
+                    result,
+                    inAppCameraLocationPermissionLauncher,
+                    cameraPickLauncherForResult,
+                )
             }
         _isDarkTheme = systemThemeUtils?.isDeviceInNightMode() == true
         if (isMonumentsEnabled) {
@@ -523,6 +545,7 @@ class NearbyParentFragment :
         presenter?.attachView(this)
         isPermissionDenied = false
         recenterToUserLocation = false
+        hasCenteredMapOnLocation = false
         initThemePreferences()
         initViews()
         presenter?.setActionListeners(applicationKvStore)
@@ -595,7 +618,8 @@ class NearbyParentFragment :
         initNearbyFilter()
         addCheckBoxCallback()
         if (!isCameFromExploreMap()) {
-            moveCameraToPosition(lastMapFocus!!)
+            // Jump instead of animating from 0,0: searches use the visible map area
+            binding?.map?.controller?.setCenter(lastMapFocus)
         }
         moveCameraToPosition(lastMapFocus!!)
         initRvNearbyList()
@@ -678,6 +702,25 @@ class NearbyParentFragment :
     fun addPhotoMarkerIfDepictsMode() {
         if (isDepictsPickerMode) {
             addPhotoMarkers(allPhotoLatLngs!!)
+        }
+    }
+
+    /**
+     * called when new location data is received from Explore map without re-creating the fragment
+     */
+    fun onExploreMapDataReceived(bundle: Bundle) {
+        if (bundle.containsKey("prev_zoom")) {
+            prevZoom = bundle.getDouble("prev_zoom")
+            prevLatitude = bundle.getDouble("prev_latitude")
+            prevLongitude = bundle.getDouble("prev_longitude")
+            if (binding?.map != null) {
+                moveCameraToPosition(GeoPoint(prevLatitude, prevLongitude), prevZoom, 1L)
+            }
+            if (isResumed) {
+                val changeType =
+                    fr.free.nrw.commons.location.LocationServiceManager.LocationChangeType.MAP_UPDATED
+                presenter?.updateMapAndList(changeType)
+            }
         }
     }
 
@@ -850,7 +893,7 @@ class NearbyParentFragment :
         locationPermissionLauncher.launch(permission.ACCESS_FINE_LOCATION)
     }
 
-    private fun locationPermissionGranted() {
+    private fun locationPermissionGranted(shouldRecenter: Boolean = true) {
         isPermissionDenied = false
         applicationKvStore.putBoolean("doNotAskForLocationPermission", false)
         lastKnownLocation = locationManager.getLastLocation()
@@ -858,11 +901,14 @@ class NearbyParentFragment :
 
         if (target != null) {
             val targetP = GeoPoint(target.latitude, target.longitude)
-            mapCenter = targetP
-            binding?.map?.controller?.setCenter(targetP)
             updateUserLocationOverlays(targetP, true)
-            if (!isCameFromExploreMap() && !isDepictsPickerMode) {
-                moveCameraToPosition(targetP)
+            if (shouldRecenter) {
+                mapCenter = targetP
+                binding?.map?.controller?.setCenter(targetP)
+                if (!isCameFromExploreMap() && !isDepictsPickerMode) {
+                    moveCameraToPosition(targetP)
+                }
+                hasCenteredMapOnLocation = true
             }
         } else if (locationManager.isGPSProviderEnabled() || locationManager.isNetworkProviderEnabled()) {
             locationManager.requestLocationUpdatesFromProvider(LocationManager.NETWORK_PROVIDER)
@@ -918,9 +964,9 @@ class NearbyParentFragment :
             !isDepictsPickerMode
         ) {
             if (activity?.let { locationPermissionsHelper?.checkLocationPermission(it) } == true) {
-                locationPermissionGranted()
+                locationPermissionGranted(shouldRecenter = !hasCenteredMapOnLocation)
             } else {
-                startMapWithoutPermission()
+                startMapWithoutPermission(shouldRecenter = !hasCenteredMapOnLocation)
             }
         }
         drawableCache = HashMap()
@@ -931,7 +977,7 @@ class NearbyParentFragment :
      * coordinates, other than that it points to the last known location which can be get by the key
      * "LastLocation" from applicationKvStore
      */
-    private fun startMapWithoutPermission() {
+    private fun startMapWithoutPermission(shouldRecenter: Boolean = true) {
         if (applicationKvStore!!.getString("LastLocation") != null) {
             val locationLatLng =
                 applicationKvStore!!
@@ -948,10 +994,13 @@ class NearbyParentFragment :
         } else {
             lastKnownLocation = defaultLatLng
         }
-        if (binding!!.map != null && !isCameFromExploreMap()) {
-            moveCameraToPosition(
-                GeoPoint(lastKnownLocation!!.latitude, lastKnownLocation!!.longitude),
-            )
+        if (shouldRecenter) {
+            if (binding!!.map != null && !isCameFromExploreMap()) {
+                moveCameraToPosition(
+                    GeoPoint(lastKnownLocation!!.latitude, lastKnownLocation!!.longitude),
+                )
+            }
+            hasCenteredMapOnLocation = true
         }
         presenter!!.onMapReady()
     }
@@ -966,6 +1015,10 @@ class NearbyParentFragment :
         super.onPause()
         binding!!.map.onPause()
         compositeDisposable.clear()
+        exportDisposable.clear()
+        if (progressDialog?.isShowing == true) {
+            progressDialog?.dismiss()
+        }
         presenter!!.detachView()
         registerUnregisterLocationListener(true)
         try {
@@ -977,15 +1030,24 @@ class NearbyParentFragment :
                 locationManager!!.removeLocationListener(presenter!!)
                 locationManager!!.unregisterLocationManager()
             }
-        } catch (e: Exception) {
+        } catch (e: IllegalArgumentException) {
             Timber.e(e)
             // Broadcast receivers should always be unregistered inside catch,
             // you never know if they were already registered or not
+        } catch (e: IllegalStateException) {
+            Timber.e(e)
+        } catch (e: SecurityException) {
+            Timber.e(e)
         }
     }
 
     override fun onDestroyView() {
         super.onDestroyView()
+        exportDisposable.clear()
+        if (progressDialog?.isShowing == true) {
+            progressDialog?.dismiss()
+        }
+        progressDialog = null
         searchQueryDisposable?.dispose()
         searchQueryDisposable = null
         searchRunnable?.let {
@@ -996,6 +1058,10 @@ class NearbyParentFragment :
 
         if (presenter == null) Timber.w("NearbyParentFragment: presenter is null")
         if (applicationKvStore == null) Timber.w("NearbyParentFragment: applicationKvStore is null")
+
+        if (::uploadCoordinator.isInitialized && uploadCoordinator.isInternalUploadInProgress) {
+            return
+        }
 
         presenter?.removeNearbyPreferences(applicationKvStore ?: return)
     }
@@ -1058,6 +1124,9 @@ class NearbyParentFragment :
             isIconified = false
             setQuery("", false)
             clearFocus()
+
+            imeOptions = imeOptions or EditorInfo.IME_FLAG_NO_EXTRACT_UI
+            enableSearchIconFocus(R.string.nearby_filter_search)
         }
         binding!!.nearbyFilter.searchViewLayout.searchView.setOnQueryTextFocusChangeListener { v, hasFocus ->
             setLayoutHeightAlignedToWidth(
@@ -1433,7 +1502,6 @@ class NearbyParentFragment :
                                         Snackbar.LENGTH_INDEFINITE,
                                     )
                                 hasShownOfflinePinsMessage = false
-                                searchable = false
                                 setProgressBarVisibility(false)
                             }
 
@@ -1523,11 +1591,7 @@ class NearbyParentFragment :
         // Note: This only happens when the nearby fragment is opened immediately upon app launch,
         // otherwise {screenTopRightLatLng} and {screenBottomLeftLatLng} are used to determine
         // the east and west corner LatLng.
-        if (screenTopRightLatLng?.latitude == 0.0 &&
-            screenTopRightLatLng?.longitude == 0.0 &&
-            screenBottomLeftLatLng?.latitude == 0.0 &&
-            screenBottomLeftLatLng.longitude == 0.0
-        ) {
+        if (isZeroLatLng(screenTopRightLatLng) && isZeroLatLng(screenBottomLeftLatLng)) {
             val delta = FALLBACK_BOUNDS_DELTA_DEGREES
             val westCornerLat = currentLatLng.latitude - delta
             val westCornerLong = currentLatLng.longitude - delta
@@ -1686,7 +1750,8 @@ class NearbyParentFragment :
                 .fromCallable {
                     nearbyController?.getPlacesAsKML(mapFocus)
                 }
-        compositeDisposable.add(
+        exportDisposable.clear()
+        exportDisposable.add(
             savePlacesObservable
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
@@ -1701,7 +1766,7 @@ class NearbyParentFragment :
                             val fileName =
                                 "KML_" + timeStamp + "_" + System.currentTimeMillis() + ".kml"
                             val saved = saveFile(kmlString, fileName)
-                            progressDialog!!.hide()
+                            progressDialog?.dismiss()
                             if (saved) {
                                 showOpenFileDialog(requireContext(), fileName, false)
                             } else {
@@ -1712,9 +1777,12 @@ class NearbyParentFragment :
                                         Toast.LENGTH_SHORT,
                                     ).show()
                             }
+                        } else {
+                            progressDialog?.dismiss()
                         }
                     },
                     { throwable: Throwable ->
+                        progressDialog?.dismiss()
                         Timber.d(throwable)
                         showErrorMessage(
                             getString(fr.free.nrw.commons.R.string.error_fetching_nearby_places) +
@@ -1734,7 +1802,8 @@ class NearbyParentFragment :
                 .fromCallable {
                     nearbyController?.getPlacesAsGPX(mapFocus)
                 }
-        compositeDisposable.add(
+        exportDisposable.clear()
+        exportDisposable.add(
             savePlacesObservable
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
@@ -1749,7 +1818,7 @@ class NearbyParentFragment :
                             val fileName =
                                 "GPX_" + timeStamp + "_" + System.currentTimeMillis() + ".gpx"
                             val saved = saveFile(gpxString, fileName)
-                            progressDialog!!.hide()
+                            progressDialog?.dismiss()
                             if (saved) {
                                 showOpenFileDialog(requireContext(), fileName, true)
                             } else {
@@ -1760,9 +1829,12 @@ class NearbyParentFragment :
                                         Toast.LENGTH_SHORT,
                                     ).show()
                             }
+                        } else {
+                            progressDialog?.dismiss()
                         }
                     },
                     { throwable: Throwable ->
+                        progressDialog?.dismiss()
                         Timber.d(throwable)
                         showErrorMessage(
                             getString(fr.free.nrw.commons.R.string.error_fetching_nearby_places) +
@@ -1838,9 +1910,9 @@ class NearbyParentFragment :
         val intent = Intent(Intent.ACTION_VIEW)
 
         if (isGPX) {
-            intent.setDataAndType(uri, "application/gpx")
+            intent.setDataAndType(uri, "application/gpx+xml")
         } else {
-            intent.setDataAndType(uri, "application/kml")
+            intent.setDataAndType(uri, "application/vnd.google-earth.kml+xml")
         }
 
         intent.setFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -1848,10 +1920,16 @@ class NearbyParentFragment :
             context.startActivity(intent)
         } catch (e: ActivityNotFoundException) {
             Timber.e(e, "No application available to open the GPX/KML file")
+            val errorMessageRes =
+                if (isGPX) {
+                    fr.free.nrw.commons.R.string.no_application_available_to_open_gpx_files
+                } else {
+                    fr.free.nrw.commons.R.string.no_application_available_to_open_kml_files
+                }
             Toast
                 .makeText(
                     context,
-                    fr.free.nrw.commons.R.string.no_application_available_to_open_gpx_files,
+                    errorMessageRes,
                     Toast.LENGTH_SHORT,
                 ).show()
         }
@@ -1938,6 +2016,7 @@ class NearbyParentFragment :
                         true,
                         isMonumentsEnabled,
                         customQuery,
+                        isOnlyNeedsPhoto(),
                     )
                 }
 
@@ -1948,6 +2027,7 @@ class NearbyParentFragment :
                 .subscribe(
                     { nearbyPlacesInfo: NearbyPlacesInfo ->
                         if (nearbyPlacesInfo.placeList == null || nearbyPlacesInfo.placeList.isEmpty()) {
+                            showNoPlaces()
                             showErrorMessage(getString(fr.free.nrw.commons.R.string.no_nearby_places_around))
                             setProgressBarVisibility(false)
                             presenter!!.lockUnlockNearby(false)
@@ -1994,6 +2074,7 @@ class NearbyParentFragment :
                         true,
                         isMonumentsEnabled,
                         customQuery,
+                        isOnlyNeedsPhoto(),
                     )
                 }
 
@@ -2004,6 +2085,7 @@ class NearbyParentFragment :
                 .subscribe(
                     { nearbyPlacesInfo: NearbyPlacesInfo ->
                         if (nearbyPlacesInfo.placeList == null || nearbyPlacesInfo.placeList.isEmpty()) {
+                            showNoPlaces()
                             showErrorMessage(getString(fr.free.nrw.commons.R.string.no_nearby_places_around))
                             setProgressBarVisibility(false)
                             presenter!!.lockUnlockNearby(false)
@@ -2119,11 +2201,6 @@ class NearbyParentFragment :
         } else {
             binding!!.mapProgressBar.visibility = View.GONE
         }
-    }
-
-    fun setTabItemContributions() {
-        (activity as MainActivity).binding?.pager?.currentItem
-        // TODO
     }
 
     /**
@@ -2366,8 +2443,10 @@ class NearbyParentFragment :
         val displayExists = false
         val displayNeedsPhoto = false
         val displayWlm = false
+        // When selectedLabels is empty, show all places
+        val onlyNeedsPhoto = isOnlyNeedsPhoto()
         if (selectedLabels == null || selectedLabels.size == 0) {
-            replaceMarkerOverlays(NearbyController.markerLabelList)
+            replaceMarkerOverlays(placesToShow(NearbyController.markerLabelList, onlyNeedsPhoto))
             return
         }
         val placeGroupsToShow = ArrayList<MarkerPlaceGroup>()
@@ -2375,20 +2454,8 @@ class NearbyParentFragment :
             val place = markerPlaceGroup.place
             // When label filter is engaged
             // then compare it against place's label
-            if (selectedLabels != null &&
-                (selectedLabels.size != 0 || !filterForPlaceState) &&
-                (
-                    !selectedLabels.contains(place.label) &&
-                        !(
-                            selectedLabels.contains(Label.BOOKMARKS) &&
-                                markerPlaceGroup.isBookmarked
-                        )
-                )
-            ) {
-                continue
-            }
-
-            if (!displayWlm && place.isMonument) {
+            val isHiddenMonument = !displayWlm && place.isMonument
+            if (!matchesSelectedLabels(markerPlaceGroup, selectedLabels) || isHiddenMonument) {
                 continue
             }
 
@@ -2422,7 +2489,7 @@ class NearbyParentFragment :
                 )
             }
         }
-        replaceMarkerOverlays(placeGroupsToShow)
+        replaceMarkerOverlays(placesToShow(placeGroupsToShow, onlyNeedsPhoto))
     }
 
     override fun getCameraTarget(): LatLng? = if (binding!!.map == null) null else mapFocus
@@ -2656,38 +2723,6 @@ class NearbyParentFragment :
         }
         if (currentLatLng == null) {
             recenterToUserLocation = true
-            return
-        }
-
-        /*
-         * FIXME: With the revamp of the location permission helper in the MR
-         *  #5494[1], there is a doubt that the following code is redundant.
-         *  If we could confirm the same, the following code can be removed. If it
-         *  turns out to be necessary, we could replace this with a comment
-         *  clarifying why it is necessary.
-         *
-         * Ref: https://github.com/commons-app/apps-android-commons/pull/5494#discussion_r1560404794
-         */
-        if (lastMapFocus != null) {
-            val myLocation = Location("")
-            val destLocation = Location("")
-            destLocation.latitude = binding!!.map.mapCenter.latitude
-            destLocation.longitude = binding!!.map.mapCenter.longitude
-            myLocation.latitude = lastMapFocus!!.latitude
-            myLocation.longitude = lastMapFocus!!.longitude
-            val distance = myLocation.distanceTo(destLocation) // in meters
-            if (lastMapFocus != null) {
-                if (isNetworkConnectionEstablished) {
-                    searchable =
-                        if (distance > SEARCH_RADIUS_METERS) {
-                            true
-                        } else {
-                            false
-                        }
-                }
-            } else {
-                searchable = false
-            }
         }
     }
 
@@ -2756,11 +2791,10 @@ class NearbyParentFragment :
     private fun passInfoToSheet(place: Place) {
         selectedPlace = place
         dataList = ArrayList()
-        // TODO: Decide button text for fitting in the screen
         (dataList as ArrayList<BottomSheetItem>).add(
             BottomSheetItem(
                 R.drawable.ic_round_star_border_24px,
-                "",
+                resources.getString(fr.free.nrw.commons.R.string.nearby_bookmark),
             ),
         )
         (dataList as ArrayList<BottomSheetItem>).add(
@@ -2780,7 +2814,7 @@ class NearbyParentFragment :
         (dataList as ArrayList<BottomSheetItem>).add(
             BottomSheetItem(
                 R.drawable.ic_feedback_black_24dp,
-                resources.getString(fr.free.nrw.commons.R.string.nearby_wikitalk),
+                resources.getString(fr.free.nrw.commons.R.string.nearby_report_problem_short),
             ),
         )
         if (place.hasWikipediaLink()) {
@@ -2914,7 +2948,7 @@ class NearbyParentFragment :
                 Timber.d("Camera button tapped. Place: %s", selectedPlace.toString())
                 storeSharedPrefs(selectedPlace!!)
                 activity?.let {
-                    controller!!.initiateCameraPick(
+                    cameraCoordinator.initiateCameraPick(
                         it,
                         inAppCameraLocationPermissionLauncher,
                         cameraPickLauncherForResult,
@@ -2928,7 +2962,7 @@ class NearbyParentFragment :
                 Timber.d("Gallery button tapped. Place: %s", selectedPlace.toString())
                 storeSharedPrefs(selectedPlace!!)
                 activity?.let {
-                    controller!!.initiateGalleryPick(
+                    contributionImagePicker.initiateGalleryPick(
                         it,
                         galleryPickLauncherForResult,
                         false,
@@ -2943,7 +2977,7 @@ class NearbyParentFragment :
                 storeSharedPrefs(selectedPlace!!)
                 activity?.let {
                     // Pass singleSelection = true for Nearby flow
-                    controller!!.initiateCustomGalleryPickWithPermission(
+                    contributionImagePicker.initiateCustomGalleryPickWithPermission(
                         it,
                         customSelectorLauncherForResult,
                         singleSelection = true,
@@ -2981,6 +3015,8 @@ class NearbyParentFragment :
                             descriptions = mediaResponse.descriptions ?: emptyMap(),
                             depictionIds = mediaResponse.depictionIds ?: emptyList(),
                             categoriesHiddenStatus = mediaResponse.categoriesHiddenStatus ?: emptyMap(),
+                            mimeType = mediaResponse.mimeType,
+                            mediaType = mediaResponse.mediaType,
                         )
                     // Remove existing fragment before showing new details
                     if (::mediaDetails.isInitialized && mediaDetails.isAdded) {
@@ -3045,6 +3081,7 @@ class NearbyParentFragment :
 
     private fun storeSharedPrefs(selectedPlace: Place) {
         applicationKvStore!!.putJson<Place>(WikidataConstants.PLACE_OBJECT, selectedPlace)
+        uploadCoordinator.isInternalUploadInProgress = true
         val place =
             applicationKvStore!!.getJson<Place>(WikidataConstants.PLACE_OBJECT, Place::class.java)
 
@@ -3096,9 +3133,13 @@ class NearbyParentFragment :
                 locationManager!!.registerLocationManager()
                 Timber.d("Location service manager added and registered")
             }
-        } catch (e: Exception) {
+        } catch (e: IllegalArgumentException) {
             Timber.e(e)
             // Broadcasts are tricky, should be catchedonR
+        } catch (e: IllegalStateException) {
+            Timber.e(e)
+        } catch (e: SecurityException) {
+            Timber.e(e)
         }
     }
 
@@ -3122,6 +3163,16 @@ class NearbyParentFragment :
      * Clears all markers from the map and resets certain map overlays and gestures. After clearing
      * markers, it re-adds a scale bar overlay and rotation gesture overlay to the map.
      */
+    override fun isOnlyNeedsPhoto(): Boolean =
+        NearbyFilterState.getInstance().isNeedPhotoSelected && !isDepictsPickerMode
+
+    override fun showNoPlaces() {
+        presenter?.placeDetailsLoader?.loadPlacesDataAyncJob?.cancel()
+        NearbyController.markerLabelList.clear()
+        replaceMarkerOverlays(emptyList())
+        updateListFragment(emptyList())
+    }
+
     override fun clearAllMarkers() {
         binding!!.map.overlayManager.clear()
 
@@ -3414,7 +3465,7 @@ class NearbyParentFragment :
                 R.drawable.ic_round_star_filled_24px -> getString(fr.free.nrw.commons.R.string.menu_bookmark)
                 R.drawable.ic_directions_black_24dp -> getString(fr.free.nrw.commons.R.string.nearby_directions)
                 R.drawable.ic_wikidata_logo_24dp -> getString(fr.free.nrw.commons.R.string.nearby_wikidata)
-                R.drawable.ic_feedback_black_24dp -> getString(fr.free.nrw.commons.R.string.nearby_wikitalk)
+                R.drawable.ic_feedback_black_24dp -> getString(fr.free.nrw.commons.R.string.nearby_report_problem)
                 R.drawable.ic_wikipedia_logo_24dp -> getString(fr.free.nrw.commons.R.string.nearby_wikipedia)
                 R.drawable.ic_commons_icon_vector -> getString(fr.free.nrw.commons.R.string.nearby_commons)
                 else -> "Long click"
@@ -3527,7 +3578,6 @@ class NearbyParentFragment :
         private const val MARKER_PRIORITY_MONUMENT = 3
         private const val MARKER_PRIORITY_GREEN = 2
         private const val MARKER_PRIORITY_GREY = 1
-        private const val SEARCH_RADIUS_METERS = 2000.0
         private const val CURRENT_LOCATION_LABEL_FONT_SIZE = 24
         private const val CURRENT_LOCATION_ANCHOR = 0.5f
         private const val LOCATION_CIRCLE_GRAY = 128
@@ -3559,6 +3609,23 @@ class NearbyParentFragment :
             return fragment
         }
 
+        /**
+         * Returns true if the given location is exactly (0.0, 0.0), which is what the map
+         * returns for its corners when it has not been laid out yet
+         */
+        internal fun isZeroLatLng(latLng: LatLng?): Boolean =
+            latLng?.latitude == 0.0 && latLng.longitude == 0.0
+
+        /**
+         * Returns true if the place has one of the selected labels, or if bookmarks are
+         * selected and the place is bookmarked
+         */
+        internal fun matchesSelectedLabels(
+            markerPlaceGroup: MarkerPlaceGroup,
+            selectedLabels: List<Label>
+        ): Boolean = selectedLabels.contains(markerPlaceGroup.place.label) ||
+            (selectedLabels.contains(Label.BOOKMARKS) && markerPlaceGroup.isBookmarked)
+
         private val isExternalStorageWritable: Boolean
             get() {
                 val state = Environment.getExternalStorageState()
@@ -3589,5 +3656,18 @@ class NearbyParentFragment :
          * @return `true` if '(' or ')' is found, `false` otherwise.
          */
         fun containsParentheses(input: String): Boolean = input.contains("(") || input.contains(")")
+
+        /**
+         * Drops the places that already have a picture (green pins) when [onlyNeedsPhoto] is set.
+         */
+        fun placesToShow(
+            placeGroups: List<MarkerPlaceGroup>,
+            onlyNeedsPhoto: Boolean,
+        ): List<MarkerPlaceGroup> =
+            if (onlyNeedsPhoto) {
+                placeGroups.filter { it.place.pic.isNullOrBlank() }
+            } else {
+                placeGroups
+            }
     }
 }

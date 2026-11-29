@@ -5,10 +5,13 @@ import android.net.Uri
 import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.contributions.Contribution
 import fr.free.nrw.commons.contributions.Contribution.Companion.STATE_FAILED
+import fr.free.nrw.commons.contributions.Contribution.Companion.STATE_METADATA_PENDING
+import fr.free.nrw.commons.contributions.Contribution.Companion.STATE_PAUSED
 import fr.free.nrw.commons.contributions.Contribution.Companion.STATE_QUEUED
 import fr.free.nrw.commons.contributions.ContributionsRepository
 import fr.free.nrw.commons.repository.UploadRepository
 import fr.free.nrw.commons.upload.worker.WorkRequestHelper
+import fr.free.nrw.commons.utils.ImageUtils.IMAGE_DUPLICATE
 import fr.free.nrw.commons.utils.ImageUtils.IMAGE_OK
 import io.mockk.Runs
 import io.mockk.every
@@ -67,9 +70,26 @@ class PendingUploadsPresenterTest {
             contributionsRepository.getAllContributionsWithStates(listOf(STATE_FAILED))
         } returns Single.just(failedContributions)
 
-        presenter.restartFailedUploads(context)
+        presenter.restartUploadsWithState(STATE_FAILED, context)
 
         failedContributions.forEach { assertEquals(STATE_QUEUED, it.state) }
+        verify(exactly = 40) { contributionsRepository.save(any<Contribution>()) }
+    }
+
+    /**
+     * Test that resuming queues every paused upload stored in the database, not only the ones
+     * loaded in the list on the screen
+     */
+    @Test
+    fun testRestartPausedUploadsQueuesEveryPausedUpload() {
+        val pausedContributions = List(40) { failedContribution().apply { state = STATE_PAUSED } }
+        every {
+            contributionsRepository.getAllContributionsWithStates(listOf(STATE_PAUSED))
+        } returns Single.just(pausedContributions)
+
+        presenter.restartUploadsWithState(STATE_PAUSED, context)
+
+        pausedContributions.forEach { assertEquals(STATE_QUEUED, it.state) }
         verify(exactly = 40) { contributionsRepository.save(any<Contribution>()) }
     }
 
@@ -85,6 +105,30 @@ class PendingUploadsPresenterTest {
         assertEquals(STATE_QUEUED, contribution.state)
         verify(exactly = 1) { contributionsRepository.save(contribution) }
     }
+
+    /**
+     * Test that retrying an upload whose file is already on Commons queues it again, instead of
+     * deleting it as a duplicate of that file
+     */
+    @Test
+    fun testRestartUploadKeepsAnUploadAlreadyOnCommons() {
+        every { uploadRepository.checkDuplicateImage(any(), any()) } returns Single.just(IMAGE_DUPLICATE)
+        every { contributionsRepository.deleteContributionFromDB(any()) } returns Completable.complete()
+        val single = metadataPendingContribution()
+        val all = List(2) { metadataPendingContribution() }
+
+        presenter.restartUpload(single, context)
+        presenter.restartUploads(all, 0, context)
+
+        (all + single).forEach { assertEquals(STATE_QUEUED, it.state) }
+        verify(exactly = 0) { contributionsRepository.deleteContributionFromDB(any()) }
+    }
+
+    private fun metadataPendingContribution() =
+        failedContribution().apply {
+            state = STATE_METADATA_PENDING
+            uploadedFilename = "Example.jpg"
+        }
 
     private fun failedContribution() =
         Contribution(

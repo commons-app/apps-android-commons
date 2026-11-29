@@ -6,6 +6,9 @@ import fr.free.nrw.commons.wikidata.model.BaseModel
 import fr.free.nrw.commons.wikidata.model.notifications.Notification
 import org.apache.commons.lang3.StringUtils
 
+// Suppressed TooManyFunctions because the class is a MediaWiki query response holder whose
+// methods only read response fields or post-process redirects and converted titles on pages.
+@Suppress("TooManyFunctions")
 class MwQueryResult :
     BaseModel(),
     PostProcessable {
@@ -60,7 +63,7 @@ class MwQueryResult :
 
         pages.forEach { page ->
             redirects.forEach { redirect ->
-                // TODO: Looks like result pages and redirects can also be matched on the "index"
+                // Note: Looks like result pages and redirects can also be matched on the "index"
                 // property.  Confirm in the API docs and consider updating.
                 if (page.title() == redirect.to()) {
                     page.redirectFrom(redirect.from())
