@@ -1,3 +1,6 @@
+// Suppressed TooManyFunctions because this is the whole key-value storage API: a getter
+// with and without a default and a setter for each supported type, plus contains,
+// remove and clearAll.
 @file:Suppress("TooManyFunctions")
 
 package fr.free.nrw.commons.kvstore

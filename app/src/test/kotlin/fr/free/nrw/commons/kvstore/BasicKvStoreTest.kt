@@ -249,6 +249,9 @@ class BasicKvStoreTest {
         Assert.assertEquals("Alice", store.authorName)
         Assert.assertEquals("1.0,2.0", store.lastLocation)
         Assert.assertEquals(3, store.uploadCount)
+
+        verify(prefs).getBoolean(PreferenceKeys.LOGIN_SKIPPED, false)
+        verify(prefs).getBoolean(PreferenceKeys.OPEN_DOCUMENT_PHOTO_PICKER_PREF, true)
     }
 
     @Test
