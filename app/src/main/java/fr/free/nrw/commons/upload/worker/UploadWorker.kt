@@ -19,12 +19,14 @@ import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.auth.SessionManager
 import fr.free.nrw.commons.auth.csrf.CsrfTokenClient
+import fr.free.nrw.commons.category.CategoryRedirectResolver
 import fr.free.nrw.commons.contributions.ChunkInfo
 import fr.free.nrw.commons.contributions.Contribution
 import fr.free.nrw.commons.contributions.ContributionDao
 import fr.free.nrw.commons.customselector.database.UploadedStatus
 import fr.free.nrw.commons.customselector.database.UploadedStatusDao
 import fr.free.nrw.commons.di.ApplicationlessInjection
+import fr.free.nrw.commons.filepicker.PickedFiles
 import fr.free.nrw.commons.media.MediaClient
 import fr.free.nrw.commons.nearby.PlacesRepository
 import fr.free.nrw.commons.upload.FileUtilsWrapper
@@ -32,6 +34,7 @@ import fr.free.nrw.commons.upload.StashUploadResult
 import fr.free.nrw.commons.upload.StashUploadState
 import fr.free.nrw.commons.upload.UploadClient
 import fr.free.nrw.commons.wikidata.WikidataEditService
+import fr.free.nrw.commons.wikidata.mwapi.MwException
 import io.reactivex.schedulers.Schedulers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -39,8 +42,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.io.File
 import java.util.Date
 import java.util.Random
+import java.util.concurrent.TimeUnit
 import java.util.regex.Pattern
 import javax.inject.Inject
 
@@ -80,6 +85,9 @@ class UploadWorker(
 
     @Inject
     lateinit var notificationHelper: UploadNotificationHelper
+
+    @Inject
+    lateinit var categoryRedirectResolver: CategoryRedirectResolver
 
     private val processingUploadsNotificationTag = BuildConfig.APPLICATION_ID + " : upload_tag"
 
@@ -222,6 +230,9 @@ class UploadWorker(
                 return Result.retry()
             }
 
+            withContext(Dispatchers.IO) {
+                deleteUnusedUploadCopies()
+            }
             return Result.success()
         } catch (e: CancellationException) {
             throw e
@@ -276,6 +287,11 @@ class UploadWorker(
                 Timber.e(exception, "Saving captions and depicts failed for %s", uploadedFilename)
                 contribution.state = Contribution.STATE_METADATA_PENDING
                 contribution.errorInfo = exception.uploadErrorCode()
+                // Wikidata errors keep their code apart from the readable message saved above
+                contribution.setRetryWait(
+                    exception.retryAfterMillis(),
+                    (exception as? MwException)?.errorCode ?: contribution.errorInfo,
+                )
                 notificationHelper.showFailedNotification(contribution)
                 contributionDao.saveSynchronous(contribution)
             }
@@ -315,6 +331,7 @@ class UploadWorker(
                             StashUploadState.FAILED,
                             fileKey = null,
                             errorMessage = it.message,
+                            retryAfterMillis = it.retryAfterMillis(),
                         )
                     }.blockingSingle()
             when (stashUploadResult.state) {
@@ -325,6 +342,11 @@ class UploadWorker(
                     val uniqueFileName = findUniqueFileName(filename)
 
                     try {
+                        // Save the file under the categories that redirect categories point to
+                        media.categories?.let { categories ->
+                            media.categories = categoryRedirectResolver.resolve(categories).blockingGet()
+                        }
+
                         // Upload the file from stash
                         val uploadResult =
                             uploadClient
@@ -348,6 +370,7 @@ class UploadWorker(
                             notificationHelper.showFailedNotification(contribution)
                             contribution.state = Contribution.STATE_FAILED
                             contribution.chunkInfo = null
+                            contribution.retryNotBefore = null
                             contributionDao.save(contribution).blockingAwait()
                         }
                     } catch (exception: Exception) {
@@ -362,6 +385,7 @@ class UploadWorker(
                                 Contribution.STATE_FAILED
                             }
                         contribution.errorInfo = errorCode
+                        contribution.setRetryWait(exception.retryAfterMillis())
                         notificationHelper.showFailedNotification(contribution)
                         contributionDao.saveSynchronous(contribution)
                         if (stashErrorCodes.contains(errorCode)) {
@@ -383,6 +407,7 @@ class UploadWorker(
                     contribution.state = Contribution.STATE_FAILED
                     contribution.chunkInfo = null
                     contribution.errorInfo = stashUploadResult.errorMessage
+                    contribution.setRetryWait(stashUploadResult.retryAfterMillis)
                     notificationHelper.showErrorNotification(contribution)
                     contributionDao.saveSynchronous(contribution)
                     if (stashUploadResult.errorMessage.equals(
@@ -409,6 +434,7 @@ class UploadWorker(
             Timber.e("Stash upload failed for contribution: $filename")
             notificationHelper.showFailedNotification(contribution)
             contribution.errorInfo = exception.message
+            contribution.setRetryWait(exception.retryAfterMillis())
             contribution.state = Contribution.STATE_FAILED
             clearChunks(contribution)
         }
@@ -447,6 +473,18 @@ class UploadWorker(
                 Intent.FLAG_GRANT_READ_URI_PERMISSION,
             )
         }
+    }
+
+    /**
+     * Saves when this failed upload may be retried automatically, from the error code (by default
+     * the one just put in errorInfo) and the wait the server asked for, or clears it if there is
+     * nothing to wait for.
+     */
+    private fun Contribution.setRetryWait(
+        retryAfterMillis: Long?,
+        errorCode: String? = errorInfo,
+    ) {
+        retryNotBefore = nextAutomaticRetry(errorCode, retryAfterMillis, retries, System.currentTimeMillis())
     }
 
     private fun clearChunks(contribution: Contribution) {
@@ -542,6 +580,8 @@ class UploadWorker(
 
         // Upload success, save to uploaded status.
         saveIntoUploadedStatus(contribution)
+        // The file is on Commons now, so the app's own copy is not needed any more
+        fileUtilsWrapper.deleteUploadFile(contribution.localUriPath)
     }
 
     /**
@@ -568,6 +608,32 @@ class UploadWorker(
                 )
             }
         }
+    }
+
+    /**
+     * Deletes copies of picked pictures that no upload uses any more, for example when the upload
+     * wizard was closed without uploading. Copies from the last day are kept, because they may
+     * belong to an upload wizard that is still open.
+     */
+    internal fun deleteUnusedUploadCopies(copiesDirectory: File = PickedFiles.tempImageDirectory(appContext)) {
+        val inUse =
+            contributionDao
+                .getContribution(
+                    listOf(
+                        Contribution.STATE_QUEUED,
+                        Contribution.STATE_IN_PROGRESS,
+                        Contribution.STATE_PAUSED,
+                        Contribution.STATE_FAILED,
+                        Contribution.STATE_METADATA_PENDING,
+                    ),
+                ).blockingGet()
+                .mapNotNull { it.localUriPath?.canonicalPath }
+                .toSet()
+        val keepNewerThan = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(1)
+        copiesDirectory
+            .listFiles()
+            ?.filter { it.lastModified() < keepNewerThan && it.canonicalPath !in inUse }
+            ?.forEach { fileUtilsWrapper.deleteUploadFile(it) }
     }
 
     internal fun findUniqueFileName(fileName: String): String {

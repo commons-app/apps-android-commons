@@ -27,7 +27,9 @@ import fr.free.nrw.commons.data.DBOpenHelper
 import fr.free.nrw.commons.db.AppDatabase
 import fr.free.nrw.commons.di.ApplicationlessInjection
 import fr.free.nrw.commons.explore.recentsearches.RecentSearchesTable
+import fr.free.nrw.commons.kvstore.BasicKvStore
 import fr.free.nrw.commons.kvstore.JsonKvStore
+import fr.free.nrw.commons.kvstore.PreferenceKeys
 import fr.free.nrw.commons.kvstore.firstRun
 import fr.free.nrw.commons.kvstore.hasUserManuallyRemovedLocation
 import fr.free.nrw.commons.language.AppLanguageLookUpTable
@@ -137,11 +139,14 @@ class CommonsApplication : MultiDexApplication() {
                 .setNetworkFetcher(customOkHttpNetworkFetcher)
                 .setDownsampleEnabled(true)
                 .build()
-        try {
-            Fresco.initialize(this, config)
-        } catch (e: Exception) {
-            Timber.e(e)
-            // TODO: Remove when we're able to initialize Fresco in test builds.
+        if ("robolectric" != android.os.Build.FINGERPRINT) {
+            try {
+                Fresco.initialize(this, config)
+            } catch (e: Exception) {
+                Timber.e(e)
+            }
+        } else {
+            Timber.d("Skipping Fresco initialization in Robolectric test builds.")
         }
 
         createNotificationChannel(this)
@@ -239,12 +244,13 @@ class CommonsApplication : MultiDexApplication() {
         // Reset the flag in case the worker never started and its finally block wasn't called.
         WorkRequestHelper.markUploadWorkerAsStopped()
 
+        val userName = sessionManager.userName
         val cacheDirectory = context.cacheDir
         val applicationDirectory = File(cacheDirectory.parent)
         // lib/ holds the app native libraries, databases/ and no_backup/ hold
-        // databases that are still open (Room, WorkManager). Deleting them breaks
-        // later queries, so their contents are cleared in code instead.
-        val foldersKept = setOf("lib", "databases", "no_backup")
+        // databases that are still open (Room, WorkManager), and shared_prefs/
+        // holds SharedPreferences files that are cleared selectively in code.
+        val foldersKept = setOf("lib", "databases", "no_backup", "shared_prefs")
         if (applicationDirectory.exists()) {
             val fileNames = applicationDirectory.list()
             for (fileName in fileNames) {
@@ -265,8 +271,14 @@ class CommonsApplication : MultiDexApplication() {
                 Completable.fromAction {
                     Timber.d("All accounts have been removed")
                     clearImageCache()
-                    // TODO: fix preference manager
-                    defaultPrefs.clearAll()
+                    defaultPrefs.remove(PreferenceKeys.IS_USER_LOGGED_IN)
+                    defaultPrefs.remove(PreferenceKeys.USE_AUTHOR_NAME)
+                    defaultPrefs.remove(PreferenceKeys.AUTHOR_NAME)
+                    defaultPrefs.remove(PreferenceKeys.REVERT_COUNT)
+                    defaultPrefs.remove(PreferenceKeys.UPLOAD_COUNT)
+                    if (!userName.isNullOrBlank()) {
+                        BasicKvStore(context, userName).clearAll()
+                    }
                     defaultPrefs.firstRun = false
                     updateAllDatabases()
                 },
