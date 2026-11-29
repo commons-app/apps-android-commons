@@ -850,6 +850,7 @@
   <string name="failed_to_save_gpx_file">Error message.</string>
   <string name="saving_kml_file">Progress message.</string>
   <string name="saving_gpx_file">Progress message.</string>
+  <string name="saving_in_progress">Progress dialog message shown on the Nearby screen while exporting nearby places to a GPX or KML file. Appears below the dialog title {{msg-wm|Commons-android-strings-saving gpx file}} or {{msg-wm|Commons-android-strings-saving kml file}}.</string>
   <string name="custom_picker_images_selected_title_appendix">Custom selector indicator.</string>
   <string name="multiple_files_depiction">{{Doc-commons-app-depicts}}</string>
   <string name="multiple_files_depiction_header">Notice when uploading several files.</string>
@@ -928,4 +929,5 @@
   <string name="unsupported_format_desc">Text of the dialog {{msg-wm|Commons-android-strings-unsupported format title}}.\n\n%s is the list of supported formats, one per line, each line starting with a bullet. For example:\n• JPEG\n• PNG\nThe format names come from {{msg-wm|Commons-android-strings-format jpeg}} and the messages after it.</string>
   <string name="unsupported_files_skipped_title">Title of the dialog shown when some of the files the user wants to upload are not in a supported format. Those files are skipped. After the user taps OK, the upload continues with the other files.</string>
   <string name="unsupported_files_skipped_desc">Text of the dialog {{msg-wm|Commons-android-strings-unsupported files skipped title}}.\n\n%s is the list of supported formats, one per line, each line starting with a bullet. For example:\n• JPEG\n• PNG\nThe format names come from {{msg-wm|Commons-android-strings-format jpeg}} and the messages after it.</string>
+  <string name="custom_selector_folder_handled">Description, read by screen readers, of the Commons logo shown on a folder of the custom picture picker when every picture in that folder has already been uploaded to Commons or marked as not for upload. The folder is also greyed out.</string>
 </resources>
