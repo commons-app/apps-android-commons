@@ -8,11 +8,13 @@ import depictedItem
 import fr.free.nrw.commons.explore.depictions.DepictsClient
 import fr.free.nrw.commons.repository.UploadRepository
 import io.reactivex.Single
+import io.reactivex.schedulers.TestScheduler
 import org.junit.Before
 import org.junit.Test
 import org.mockito.ArgumentMatchers.anyString
 import org.mockito.Mock
 import org.mockito.MockitoAnnotations
+import java.util.concurrent.TimeUnit
 
 class DepictModelTest {
     @Mock
@@ -20,10 +22,13 @@ class DepictModelTest {
 
     private lateinit var model: DepictModel
 
+    private lateinit var testScheduler: TestScheduler
+
     @Before
     fun setUp() {
         MockitoAnnotations.openMocks(this)
-        model = DepictModel(depictsClient)
+        testScheduler = TestScheduler()
+        model = DepictModel(depictsClient, testScheduler)
     }
 
     @Test
@@ -38,7 +43,59 @@ class DepictModelTest {
         model
             .searchAllEntities("Test Article", mock<UploadRepository>())
             .test()
-            .assertValue { it.contains(existing) && it.contains(pending) }
+            .assertValueCount(2)
+            .assertValueAt(0) { it == listOf(existing) }
+            .assertValueAt(1) { it.contains(existing) && it.contains(pending) }
+    }
+
+    @Test
+    fun `Wikidata results are emitted before the Wikipedia fallback completes`() {
+        val existing = depictedItem(name = "Other", id = "Q1")
+        whenever(depictsClient.searchForDepictions("Test Article", 25, 0))
+            .thenReturn(Single.just(listOf(existing)))
+        whenever(depictsClient.searchForUnlinkedWikipediaArticle("Test Article"))
+            .thenReturn(Single.never())
+
+        model
+            .searchAllEntities("Test Article", mock<UploadRepository>())
+            .test()
+            .assertNoErrors()
+            .assertValueCount(1)
+            .assertValue { it == listOf(existing) }
+    }
+
+    @Test
+    fun `Wikipedia fallback has an overall deadline`() {
+        val existing = depictedItem(name = "Other", id = "Q1")
+        whenever(depictsClient.searchForDepictions("Test Article", 25, 0))
+            .thenReturn(Single.just(listOf(existing)))
+        whenever(depictsClient.searchForUnlinkedWikipediaArticle("Test Article"))
+            .thenReturn(Single.never())
+        val observer =
+            model
+                .searchAllEntities("Test Article", mock<UploadRepository>())
+                .test()
+                .assertValueCount(1)
+
+        testScheduler.advanceTimeBy(9, TimeUnit.SECONDS)
+
+        observer.assertNoErrors().assertValueCount(1)
+    }
+
+    @Test
+    fun `Wikipedia fallback error keeps the Wikidata results`() {
+        val existing = depictedItem(name = "Other", id = "Q1")
+        whenever(depictsClient.searchForDepictions("Test Article", 25, 0))
+            .thenReturn(Single.just(listOf(existing)))
+        whenever(depictsClient.searchForUnlinkedWikipediaArticle("Test Article"))
+            .thenReturn(Single.error(Exception("lookup failed")))
+
+        model
+            .searchAllEntities("Test Article", mock<UploadRepository>())
+            .test()
+            .assertNoErrors()
+            .assertValueCount(1)
+            .assertValue { it == listOf(existing) }
     }
 
     @Test

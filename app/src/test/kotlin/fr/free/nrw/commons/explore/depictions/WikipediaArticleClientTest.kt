@@ -8,6 +8,8 @@ import fr.free.nrw.commons.R
 import fr.free.nrw.commons.wikidata.WikipediaArticleInterface
 import fr.free.nrw.commons.wikidata.model.WikipediaArticleResponse
 import io.reactivex.Single
+import io.reactivex.schedulers.Schedulers
+import io.reactivex.schedulers.TestScheduler
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -33,7 +35,7 @@ class WikipediaArticleClientTest {
         MockitoAnnotations.openMocks(this)
         originalLocale = Locale.getDefault()
         Locale.setDefault(Locale.ENGLISH)
-        client = WikipediaArticleClient(wikipediaArticleInterface, context)
+        client = WikipediaArticleClient(wikipediaArticleInterface, context, Schedulers.trampoline())
         whenever(wikipediaArticleInterface.getPageProps(anyString())).thenReturn(Single.error(Exception("not found")))
         stubSiteMatrix("en", "ja", "eo")
     }
@@ -100,6 +102,24 @@ class WikipediaArticleClientTest {
         client.findUnlinkedArticle("Test Article").test().assertValue(
             WikipediaArticleClient.Article("eo", "Test Article"),
         )
+    }
+
+    @Test
+    fun `findUnlinkedArticle bounds edition lookups on the injected scheduler`() {
+        val scheduler = TestScheduler()
+        val scheduledClient = WikipediaArticleClient(wikipediaArticleInterface, context, scheduler)
+        var lookupCount = 0
+        whenever(wikipediaArticleInterface.getPageProps(anyString())).thenAnswer {
+            lookupCount++
+            Single.never<WikipediaArticleResponse>()
+        }
+        stubSiteMatrix("fr", "de", "es", "it", "nl", "sv", "no", "fi")
+
+        scheduledClient.findUnlinkedArticle("Test Article").test()
+        scheduler.triggerActions()
+        scheduler.triggerActions()
+
+        assert(lookupCount == 4)
     }
 
     @Test

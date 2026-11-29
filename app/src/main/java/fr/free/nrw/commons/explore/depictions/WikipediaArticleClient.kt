@@ -3,15 +3,18 @@ package fr.free.nrw.commons.explore.depictions
 import android.content.Context
 import com.google.gson.JsonObject
 import fr.free.nrw.commons.R
+import fr.free.nrw.commons.di.CommonsApplicationModule.Companion.IO_THREAD
 import fr.free.nrw.commons.wikidata.WikipediaArticleInterface
 import io.reactivex.Flowable
 import io.reactivex.Maybe
+import io.reactivex.Scheduler
 import io.reactivex.Single
 import timber.log.Timber
 import java.net.URLEncoder
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
+import javax.inject.Named
 import javax.inject.Singleton
 
 /** MediaWiki replaces underscores with spaces and ignores surrounding whitespace in titles. */
@@ -26,6 +29,7 @@ class WikipediaArticleClient
     constructor(
         private val wikipediaArticleInterface: WikipediaArticleInterface,
         private val context: Context,
+        @param:Named(IO_THREAD) private val ioScheduler: Scheduler,
     ) {
         @Volatile
         private var cachedLanguages: List<String>? = null
@@ -82,6 +86,7 @@ class WikipediaArticleClient
                 ?.let { Single.just(it) }
                 ?: wikipediaArticleInterface
                     .getSiteMatrix(SITE_MATRIX_URL)
+                    .subscribeOn(ioScheduler)
                     .map(::languageCodes)
                     .doOnSuccess { cachedLanguages = it }
                     .onErrorReturnItem(emptyList())
@@ -133,6 +138,7 @@ class WikipediaArticleClient
         ): Maybe<Article> =
             wikipediaArticleInterface
                 .getPageProps(pagePropsUrl(language, title))
+                .subscribeOn(ioScheduler)
                 .flatMapMaybe { response ->
                     val page =
                         response.query

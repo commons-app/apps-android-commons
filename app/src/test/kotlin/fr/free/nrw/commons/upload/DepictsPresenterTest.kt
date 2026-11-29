@@ -1,6 +1,9 @@
 package fr.free.nrw.commons.upload
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import com.nhaarman.mockitokotlin2.any
+import com.nhaarman.mockitokotlin2.argumentCaptor
+import com.nhaarman.mockitokotlin2.isNull
 import com.nhaarman.mockitokotlin2.never
 import com.nhaarman.mockitokotlin2.times
 import com.nhaarman.mockitokotlin2.verify
@@ -20,6 +23,7 @@ import fr.free.nrw.commons.upload.depicts.DepictsPresenter
 import fr.free.nrw.commons.upload.depicts.DepictsSearchHandler
 import fr.free.nrw.commons.upload.depicts.DepictsSelectionHandler
 import fr.free.nrw.commons.upload.depicts.DepictsSession
+import fr.free.nrw.commons.upload.structure.depictions.DepictedItem
 import fr.free.nrw.commons.wikidata.WikidataDisambiguationItems
 import fr.free.nrw.commons.wikidata.WikidataItemCreationClient
 import io.reactivex.Flowable
@@ -184,17 +188,25 @@ class DepictsPresenterTest {
     }
 
     @Test
-    fun `pending Wikipedia depiction requires login`() {
-        val pending = depictedItem(id = "pending-wikipedia:en:Test Article")
+    fun `pending Wikipedia depiction requires login and publishes an unselected copy`() {
+        val pending = depictedItem(id = "pending-wikipedia:en:Test Article", isSelected = true)
         whenever(wikipediaArticleClient.articleFromPendingDepictionId(pending.id))
             .thenReturn(WikipediaArticleClient.Article("en", "Test Article"))
         whenever(sessionManager.isUserLoggedIn).thenReturn(false)
+        session.depictedItems.value = listOf(pending)
 
         depictsPresenter.onDepictItemClicked(pending)
 
         verify(view).showDepictionCreationMessage(R.string.depicts_item_creation_login_required)
         verify(repository, never()).onDepictItemClicked(pending, null)
         verify(wikidataItemCreationClient, never()).createItem(anyString(), anyString())
+        val listCaptor = argumentCaptor<List<DepictedItem>>()
+        verify(view).setDepictsList(listCaptor.capture())
+        val updated = listCaptor.allValues.single()
+        assert(updated.single().id == pending.id)
+        assert(!updated.single().isSelected)
+        assert(pending.isSelected)
+        assert(session.depictedItems.value == updated)
     }
 
     @Test
@@ -214,6 +226,69 @@ class DepictsPresenterTest {
         verify(repository).onDepictItemClicked(created, null)
         verify(view).showDepictionCreationMessage(R.string.depicts_item_created)
         assert(session.depictedItems.value == listOf(created))
+    }
+
+    @Test
+    fun `pending Wikipedia depiction keeps QID when metadata lookup fails`() {
+        val pending = depictedItem(id = "pending-wikipedia:en:Test Article")
+        whenever(wikipediaArticleClient.articleFromPendingDepictionId(pending.id))
+            .thenReturn(WikipediaArticleClient.Article("en", "Test Article"))
+        whenever(sessionManager.isUserLoggedIn).thenReturn(true)
+        whenever(wikidataItemCreationClient.createItem("en", "Test Article")).thenReturn(Single.just("Q123"))
+        whenever(repository.getDepictions(listOf("Q123"))).thenReturn(Flowable.error(Exception("lookup failed")))
+        session.depictedItems.value = listOf(pending)
+
+        depictsPresenter.onDepictItemClicked(pending)
+        testScheduler.triggerActions()
+
+        val itemCaptor = argumentCaptor<DepictedItem>()
+        verify(repository).onDepictItemClicked(itemCaptor.capture(), isNull())
+        assert(itemCaptor.allValues.single().id == "Q123")
+        assert(itemCaptor.allValues.single().isSelected)
+        assert(
+            session.depictedItems
+                .value
+                ?.single()
+                ?.id == "Q123",
+        )
+        assert(
+            session.depictedItems
+                .value
+                ?.single()
+                ?.isSelected == true,
+        )
+        verify(view).showDepictionCreationMessage(R.string.depicts_item_created)
+    }
+
+    @Test
+    fun `creation outcome survives view teardown`() {
+        val pending = depictedItem(id = "pending-wikipedia:en:Test Article")
+        whenever(wikipediaArticleClient.articleFromPendingDepictionId(pending.id))
+            .thenReturn(WikipediaArticleClient.Article("en", "Test Article"))
+        whenever(sessionManager.isUserLoggedIn).thenReturn(true)
+        whenever(wikidataItemCreationClient.createItem("en", "Test Article")).thenReturn(Single.just("Q123"))
+        whenever(repository.getDepictions(listOf("Q123")))
+            .thenReturn(Flowable.just(listOf(depictedItem(id = "Q123"))))
+        session.depictedItems.value = listOf(pending)
+
+        depictsPresenter.onDepictItemClicked(pending)
+        depictsPresenter.onDetachView()
+        verify(view).dismissProgressDialog()
+        testScheduler.triggerActions()
+
+        val reattachedView = Mockito.mock(DepictsContract.View::class.java)
+        depictsPresenter.onAttachView(reattachedView)
+
+        verify(reattachedView).showDepictionCreationMessage(R.string.depicts_item_created)
+        verify(view, never()).showDepictionCreationMessage(R.string.depicts_item_created)
+        verify(repository).onDepictItemClicked(any(), isNull())
+        assert(session.pendingDepictionIds.isEmpty())
+        assert(
+            session.depictedItems
+                .value
+                ?.single()
+                ?.id == "Q123",
+        )
     }
 
     @Test

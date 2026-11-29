@@ -477,6 +477,7 @@ class DepictsProgressViewHandler(
      */
     override fun dismissProgressDialog() {
         ref.fragment.progressDialog?.dismiss()
+        ref.fragment.progressDialog = null
     }
 }
 
