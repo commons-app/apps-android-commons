@@ -24,7 +24,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import androidx.test.rule.ActivityTestRule
 import androidx.test.rule.GrantPermissionRule
-import fr.free.nrw.commons.auth.LoginActivity
+import fr.free.nrw.commons.contributions.MainActivity
 import fr.free.nrw.commons.filepicker.UploadableFile
 import fr.free.nrw.commons.upload.UploadActivity
 import org.hamcrest.Matchers.allOf
@@ -50,19 +50,24 @@ class MultipleImageUploadTest {
         )!!
 
     @get:Rule
-    val activityRule = ActivityTestRule(LoginActivity::class.java)
+    val activityRule = ActivityTestRule(MainActivity::class.java, false, false)
 
     @Before
     fun setUp() {
         Intents.init()
-        UITestHelper.loginUser()
-        UITestHelper.skipWelcome()
         val context = ApplicationProvider.getApplicationContext<Context>()
         PreferenceManager
             .getDefaultSharedPreferences(context)
             .edit()
             .putBoolean("openDocumentPhotoPickerPref", true)
+            .putBoolean("login_skipped", false)
+            .putBoolean("firstrun", false)
+            .putBoolean("last_opened_nearby", false)
+            .putBoolean("hasAlreadyLaunchedBigMultiupload", true)
             .apply()
+        activityRule.launchActivity(null)
+        UITestHelper.sleep(3000)
+        UITestHelper.skipWelcome()
     }
 
     @After
