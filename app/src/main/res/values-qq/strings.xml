@@ -846,6 +846,7 @@
   <string name="failed_to_save_gpx_file">Error message.</string>
   <string name="saving_kml_file">Progress message.</string>
   <string name="saving_gpx_file">Progress message.</string>
+  <string name="saving_in_progress">Progress dialog message shown on the Nearby screen while exporting nearby places to a GPX or KML file. Appears below the dialog title {{msg-wm|Commons-android-strings-saving gpx file}} or {{msg-wm|Commons-android-strings-saving kml file}}.</string>
   <string name="custom_picker_images_selected_title_appendix">Custom selector indicator.</string>
   <string name="multiple_files_depiction">{{Doc-commons-app-depicts}}</string>
   <string name="multiple_files_depiction_header">Notice when uploading several files.</string>

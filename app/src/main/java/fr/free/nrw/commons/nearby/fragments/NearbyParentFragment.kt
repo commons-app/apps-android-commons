@@ -122,6 +122,7 @@ import fr.free.nrw.commons.wikidata.WikidataEditListener.WikidataP18EditListener
 import io.reactivex.Completable
 import io.reactivex.Observable
 import io.reactivex.android.schedulers.AndroidSchedulers
+import io.reactivex.disposables.CompositeDisposable
 import io.reactivex.disposables.Disposable
 import io.reactivex.schedulers.Schedulers
 import org.osmdroid.events.MapEventsReceiver
@@ -255,6 +256,7 @@ class NearbyParentFragment :
     private var selectedPlace: Place? = null
     private var clickedMarker: Marker? = null
     private var progressDialog: ProgressDialog? = null
+    private val exportDisposable = CompositeDisposable()
     private var isPermissionDenied = false
     private var recenterToUserLocation = false
     private var hasCenteredMapOnLocation = false
@@ -407,7 +409,7 @@ class NearbyParentFragment :
             )
         progressDialog = ProgressDialog(activity)
         progressDialog!!.setCancelable(false)
-        progressDialog!!.setMessage("Saving in progress...")
+        progressDialog!!.setMessage(getString(fr.free.nrw.commons.R.string.saving_in_progress))
         setHasOptionsMenu(true)
 
         // Inflate the layout for this fragment
@@ -455,16 +457,18 @@ class NearbyParentFragment :
 
         saveAsGPXButton.setOnMenuItemClickListener {
             runNearbyMenuAction {
-                progressDialog!!.setTitle(getString(fr.free.nrw.commons.R.string.saving_gpx_file))
-                progressDialog!!.show()
+                val dialog = progressDialog ?: return@runNearbyMenuAction
+                dialog.setTitle(getString(fr.free.nrw.commons.R.string.saving_gpx_file))
+                dialog.show()
                 savePlacesAsGPX()
             }
             false
         }
         saveAsKMLButton.setOnMenuItemClickListener {
             runNearbyMenuAction {
-                progressDialog!!.setTitle(getString(fr.free.nrw.commons.R.string.saving_kml_file))
-                progressDialog!!.show()
+                val dialog = progressDialog ?: return@runNearbyMenuAction
+                dialog.setTitle(getString(fr.free.nrw.commons.R.string.saving_kml_file))
+                dialog.show()
                 savePlacesAsKML()
             }
             false
@@ -1011,6 +1015,10 @@ class NearbyParentFragment :
         super.onPause()
         binding!!.map.onPause()
         compositeDisposable.clear()
+        exportDisposable.clear()
+        if (progressDialog?.isShowing == true) {
+            progressDialog?.dismiss()
+        }
         presenter!!.detachView()
         registerUnregisterLocationListener(true)
         try {
@@ -1035,6 +1043,11 @@ class NearbyParentFragment :
 
     override fun onDestroyView() {
         super.onDestroyView()
+        exportDisposable.clear()
+        if (progressDialog?.isShowing == true) {
+            progressDialog?.dismiss()
+        }
+        progressDialog = null
         searchQueryDisposable?.dispose()
         searchQueryDisposable = null
         searchRunnable?.let {
@@ -1741,7 +1754,8 @@ class NearbyParentFragment :
                 .fromCallable {
                     nearbyController?.getPlacesAsKML(mapFocus)
                 }
-        compositeDisposable.add(
+        exportDisposable.clear()
+        exportDisposable.add(
             savePlacesObservable
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
@@ -1756,7 +1770,7 @@ class NearbyParentFragment :
                             val fileName =
                                 "KML_" + timeStamp + "_" + System.currentTimeMillis() + ".kml"
                             val saved = saveFile(kmlString, fileName)
-                            progressDialog!!.hide()
+                            progressDialog?.dismiss()
                             if (saved) {
                                 showOpenFileDialog(requireContext(), fileName, false)
                             } else {
@@ -1767,9 +1781,12 @@ class NearbyParentFragment :
                                         Toast.LENGTH_SHORT,
                                     ).show()
                             }
+                        } else {
+                            progressDialog?.dismiss()
                         }
                     },
                     { throwable: Throwable ->
+                        progressDialog?.dismiss()
                         Timber.d(throwable)
                         showErrorMessage(
                             getString(fr.free.nrw.commons.R.string.error_fetching_nearby_places) +
@@ -1789,7 +1806,8 @@ class NearbyParentFragment :
                 .fromCallable {
                     nearbyController?.getPlacesAsGPX(mapFocus)
                 }
-        compositeDisposable.add(
+        exportDisposable.clear()
+        exportDisposable.add(
             savePlacesObservable
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
@@ -1804,7 +1822,7 @@ class NearbyParentFragment :
                             val fileName =
                                 "GPX_" + timeStamp + "_" + System.currentTimeMillis() + ".gpx"
                             val saved = saveFile(gpxString, fileName)
-                            progressDialog!!.hide()
+                            progressDialog?.dismiss()
                             if (saved) {
                                 showOpenFileDialog(requireContext(), fileName, true)
                             } else {
@@ -1815,9 +1833,12 @@ class NearbyParentFragment :
                                         Toast.LENGTH_SHORT,
                                     ).show()
                             }
+                        } else {
+                            progressDialog?.dismiss()
                         }
                     },
                     { throwable: Throwable ->
+                        progressDialog?.dismiss()
                         Timber.d(throwable)
                         showErrorMessage(
                             getString(fr.free.nrw.commons.R.string.error_fetching_nearby_places) +
