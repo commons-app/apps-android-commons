@@ -125,6 +125,7 @@ import fr.free.nrw.commons.wikidata.WikidataEditListener.WikidataP18EditListener
 import io.reactivex.Completable
 import io.reactivex.Observable
 import io.reactivex.android.schedulers.AndroidSchedulers
+import io.reactivex.disposables.CompositeDisposable
 import io.reactivex.disposables.Disposable
 import io.reactivex.schedulers.Schedulers
 import org.osmdroid.events.MapEventsReceiver
@@ -258,6 +259,7 @@ class NearbyParentFragment :
     private var selectedPlace: Place? = null
     private var clickedMarker: Marker? = null
     private var progressDialog: ProgressDialog? = null
+    private val exportDisposable = CompositeDisposable()
     private var isPermissionDenied = false
     private var recenterToUserLocation = false
     private var hasCenteredMapOnLocation = false
@@ -410,7 +412,7 @@ class NearbyParentFragment :
             )
         progressDialog = ProgressDialog(activity)
         progressDialog!!.setCancelable(false)
-        progressDialog!!.setMessage("Saving in progress...")
+        progressDialog!!.setMessage(getString(fr.free.nrw.commons.R.string.saving_in_progress))
         setHasOptionsMenu(true)
 
         // Inflate the layout for this fragment
@@ -458,16 +460,18 @@ class NearbyParentFragment :
 
         saveAsGPXButton.setOnMenuItemClickListener {
             runNearbyMenuAction {
-                progressDialog!!.setTitle(getString(fr.free.nrw.commons.R.string.saving_gpx_file))
-                progressDialog!!.show()
+                val dialog = progressDialog ?: return@runNearbyMenuAction
+                dialog.setTitle(getString(fr.free.nrw.commons.R.string.saving_gpx_file))
+                dialog.show()
                 savePlacesAsGPX()
             }
             false
         }
         saveAsKMLButton.setOnMenuItemClickListener {
             runNearbyMenuAction {
-                progressDialog!!.setTitle(getString(fr.free.nrw.commons.R.string.saving_kml_file))
-                progressDialog!!.show()
+                val dialog = progressDialog ?: return@runNearbyMenuAction
+                dialog.setTitle(getString(fr.free.nrw.commons.R.string.saving_kml_file))
+                dialog.show()
                 savePlacesAsKML()
             }
             false
@@ -1014,6 +1018,10 @@ class NearbyParentFragment :
         super.onPause()
         binding!!.map.onPause()
         compositeDisposable.clear()
+        exportDisposable.clear()
+        if (progressDialog?.isShowing == true) {
+            progressDialog?.dismiss()
+        }
         presenter!!.detachView()
         registerUnregisterLocationListener(true)
         try {
@@ -1038,6 +1046,11 @@ class NearbyParentFragment :
 
     override fun onDestroyView() {
         super.onDestroyView()
+        exportDisposable.clear()
+        if (progressDialog?.isShowing == true) {
+            progressDialog?.dismiss()
+        }
+        progressDialog = null
         searchQueryDisposable?.dispose()
         searchQueryDisposable = null
         searchRunnable?.let {
@@ -1581,11 +1594,7 @@ class NearbyParentFragment :
         // Note: This only happens when the nearby fragment is opened immediately upon app launch,
         // otherwise {screenTopRightLatLng} and {screenBottomLeftLatLng} are used to determine
         // the east and west corner LatLng.
-        if (screenTopRightLatLng?.latitude == 0.0 &&
-            screenTopRightLatLng?.longitude == 0.0 &&
-            screenBottomLeftLatLng?.latitude == 0.0 &&
-            screenBottomLeftLatLng.longitude == 0.0
-        ) {
+        if (isZeroLatLng(screenTopRightLatLng) && isZeroLatLng(screenBottomLeftLatLng)) {
             val delta = FALLBACK_BOUNDS_DELTA_DEGREES
             val westCornerLat = currentLatLng.latitude - delta
             val westCornerLong = currentLatLng.longitude - delta
@@ -1744,7 +1753,8 @@ class NearbyParentFragment :
                 .fromCallable {
                     nearbyController?.getPlacesAsKML(mapFocus)
                 }
-        compositeDisposable.add(
+        exportDisposable.clear()
+        exportDisposable.add(
             savePlacesObservable
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
@@ -1759,7 +1769,7 @@ class NearbyParentFragment :
                             val fileName =
                                 "KML_" + timeStamp + "_" + System.currentTimeMillis() + ".kml"
                             val saved = saveFile(kmlString, fileName)
-                            progressDialog!!.hide()
+                            progressDialog?.dismiss()
                             if (saved) {
                                 showOpenFileDialog(requireContext(), fileName, false)
                             } else {
@@ -1770,9 +1780,12 @@ class NearbyParentFragment :
                                         Toast.LENGTH_SHORT,
                                     ).show()
                             }
+                        } else {
+                            progressDialog?.dismiss()
                         }
                     },
                     { throwable: Throwable ->
+                        progressDialog?.dismiss()
                         Timber.d(throwable)
                         showErrorMessage(
                             getString(fr.free.nrw.commons.R.string.error_fetching_nearby_places) +
@@ -1792,7 +1805,8 @@ class NearbyParentFragment :
                 .fromCallable {
                     nearbyController?.getPlacesAsGPX(mapFocus)
                 }
-        compositeDisposable.add(
+        exportDisposable.clear()
+        exportDisposable.add(
             savePlacesObservable
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
@@ -1807,7 +1821,7 @@ class NearbyParentFragment :
                             val fileName =
                                 "GPX_" + timeStamp + "_" + System.currentTimeMillis() + ".gpx"
                             val saved = saveFile(gpxString, fileName)
-                            progressDialog!!.hide()
+                            progressDialog?.dismiss()
                             if (saved) {
                                 showOpenFileDialog(requireContext(), fileName, true)
                             } else {
@@ -1818,9 +1832,12 @@ class NearbyParentFragment :
                                         Toast.LENGTH_SHORT,
                                     ).show()
                             }
+                        } else {
+                            progressDialog?.dismiss()
                         }
                     },
                     { throwable: Throwable ->
+                        progressDialog?.dismiss()
                         Timber.d(throwable)
                         showErrorMessage(
                             getString(fr.free.nrw.commons.R.string.error_fetching_nearby_places) +
@@ -2429,6 +2446,7 @@ class NearbyParentFragment :
         val displayExists = false
         val displayNeedsPhoto = false
         val displayWlm = false
+        // When selectedLabels is empty, show all places
         val onlyNeedsPhoto = isOnlyNeedsPhoto()
         if (selectedLabels == null || selectedLabels.size == 0) {
             replaceMarkerOverlays(placesToShow(NearbyController.markerLabelList, onlyNeedsPhoto))
@@ -2439,20 +2457,8 @@ class NearbyParentFragment :
             val place = markerPlaceGroup.place
             // When label filter is engaged
             // then compare it against place's label
-            if (selectedLabels != null &&
-                (selectedLabels.size != 0 || !filterForPlaceState) &&
-                (
-                    !selectedLabels.contains(place.label) &&
-                        !(
-                            selectedLabels.contains(Label.BOOKMARKS) &&
-                                markerPlaceGroup.isBookmarked
-                        )
-                )
-            ) {
-                continue
-            }
-
-            if (!displayWlm && place.isMonument) {
+            val isHiddenMonument = !displayWlm && place.isMonument
+            if (!matchesSelectedLabels(markerPlaceGroup, selectedLabels) || isHiddenMonument) {
                 continue
             }
 
@@ -3605,6 +3611,23 @@ class NearbyParentFragment :
             fragment.arguments = args
             return fragment
         }
+
+        /**
+         * Returns true if the given location is exactly (0.0, 0.0), which is what the map
+         * returns for its corners when it has not been laid out yet
+         */
+        internal fun isZeroLatLng(latLng: LatLng?): Boolean =
+            latLng?.latitude == 0.0 && latLng.longitude == 0.0
+
+        /**
+         * Returns true if the place has one of the selected labels, or if bookmarks are
+         * selected and the place is bookmarked
+         */
+        internal fun matchesSelectedLabels(
+            markerPlaceGroup: MarkerPlaceGroup,
+            selectedLabels: List<Label>
+        ): Boolean = selectedLabels.contains(markerPlaceGroup.place.label) ||
+            (selectedLabels.contains(Label.BOOKMARKS) && markerPlaceGroup.isBookmarked)
 
         private val isExternalStorageWritable: Boolean
             get() {
