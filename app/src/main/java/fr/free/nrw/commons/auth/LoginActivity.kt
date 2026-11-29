@@ -178,7 +178,15 @@ class LoginActivity : BaseActivity() {
             }
 
             loginButton.setOnClickListener { performLogin() }
-            oauthLoginButton?.setOnClickListener { startOAuthLogin() }
+            val isOAuthConfigured =
+                BuildConfig.OAUTH_CLIENT_ID.isNotBlank() &&
+                    BuildConfig.OAUTH_CLIENT_ID != DEFAULT_OAUTH_CLIENT_ID
+            if (isOAuthConfigured) {
+                oauthLoginButton?.visibility = View.VISIBLE
+                oauthLoginButton?.setOnClickListener { startOAuthLogin() }
+            } else {
+                oauthLoginButton?.visibility = View.GONE
+            }
             skipLogin.setOnClickListener { skipLogin() }
             forgotPassword.setOnClickListener { forgotPassword() }
             aboutPrivacyPolicy.setOnClickListener { onPrivacyPolicyClicked() }
@@ -696,5 +704,6 @@ class LoginActivity : BaseActivity() {
         const val RESULT_TYPE_NONE = "NONE"
         const val SAVE_PKCE_VERIFIER = "pkce_verifier"
         const val OAUTH_REDIRECT_URI = "fr.free.nrw.commons://oauth-callback"
+        private const val DEFAULT_OAUTH_CLIENT_ID = "YOUR_OAUTH_CLIENT_ID"
     }
 }
