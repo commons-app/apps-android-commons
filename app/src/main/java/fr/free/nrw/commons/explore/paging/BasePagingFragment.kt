@@ -1,6 +1,5 @@
 package fr.free.nrw.commons.explore.paging
 
-import android.content.Context
 import android.content.res.Configuration
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -56,6 +55,9 @@ abstract class BasePagingFragment<T> private constructor(
             viewLifecycleOwner,
             Observer(loadingAdapter::submitList),
         )
+        // Connect the presenter here, not in onAttach(). It shows its results in this fragment's
+        // views, and those don't exist yet in onAttach()
+        injectedPresenter.onAttachView(this)
     }
 
     /**
@@ -68,13 +70,9 @@ abstract class BasePagingFragment<T> private constructor(
         }
     }
 
-    override fun onAttach(context: Context) {
-        super.onAttach(context)
-        injectedPresenter.onAttachView(this)
-    }
-
-    override fun onDetach() {
-        super.onDetach()
+    override fun onDestroyView() {
+        super.onDestroyView()
+        // Disconnect when the views are destroyed, so the presenter never updates views that are gone
         injectedPresenter.onDetachView()
     }
 
