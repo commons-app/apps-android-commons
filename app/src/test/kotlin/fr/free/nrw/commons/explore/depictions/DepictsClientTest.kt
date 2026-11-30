@@ -114,6 +114,103 @@ class DepictsClientTest {
         verify(depictsInterface, never()).searchForDepictsByText(any(), any())
     }
 
+    @Test
+    fun `searchInSteps shows the label matches first and then adds the full-text matches`() {
+        givenLabelMatches("Q1", "Q2")
+        givenTextMatches("Q2", "Q3")
+        givenEntities("Q1", "Q2")
+        givenEntities("Q3")
+
+        depictsClient
+            .searchForDepictionsInSteps("Paris Texas", 25)
+            .map { items -> items.map(DepictedItem::id) }
+            .test()
+            .assertValues(listOf("Q1", "Q2"), listOf("Q1", "Q2", "Q3"))
+    }
+
+    @Test
+    fun `searchInSteps shows the label matches once when the full-text search adds nothing`() {
+        givenLabelMatches("Q1", "Q2")
+        givenTextMatches("Q2", "Q1")
+        givenEntities("Q1", "Q2")
+
+        depictsClient
+            .searchForDepictionsInSteps("Paris Texas", 25)
+            .map { items -> items.map(DepictedItem::id) }
+            .test()
+            .assertValues(listOf("Q1", "Q2"))
+    }
+
+    @Test
+    fun `searchInSteps keeps the label matches when the full-text search fails`() {
+        givenLabelMatches("Q1")
+        whenever(depictsInterface.searchForDepictsByText("Paris Texas", "25"))
+            .thenReturn(Single.error(IOException("no network")))
+        givenEntities("Q1")
+
+        depictsClient
+            .searchForDepictionsInSteps("Paris Texas", 25)
+            .map { items -> items.map(DepictedItem::id) }
+            .test()
+            .assertValues(listOf("Q1"))
+            .assertNoErrors()
+    }
+
+    @Test
+    fun `searchInSteps shows no empty list before the full-text matches arrive`() {
+        givenLabelMatches()
+        givenTextMatches("Q3")
+        givenEntities("Q3")
+
+        depictsClient
+            .searchForDepictionsInSteps("Paris Texas", 25)
+            .map { items -> items.map(DepictedItem::id) }
+            .test()
+            .assertValues(listOf("Q3"))
+    }
+
+    @Test
+    fun `searchInSteps shows one empty list when nothing is found`() {
+        givenLabelMatches()
+        givenTextMatches()
+
+        depictsClient
+            .searchForDepictionsInSteps("Paris Texas", 25)
+            .test()
+            .assertValues(emptyList())
+
+        verify(depictsInterface, never()).getEntities(any())
+    }
+
+    @Test
+    fun `searchInSteps shows at most 50 items`() {
+        givenLabelMatches(*(1..40).map { "Q$it" }.toTypedArray(), limit = "50")
+        givenTextMatches(*(41..60).map { "Q$it" }.toTypedArray(), limit = "50")
+        givenEntities(*(1..40).map { "Q$it" }.toTypedArray())
+        givenEntities(*(41..50).map { "Q$it" }.toTypedArray())
+
+        depictsClient
+            .searchForDepictionsInSteps("Paris Texas", 50)
+            .test()
+            .assertValueCount(2)
+            .assertValueAt(1) { it.size == 50 }
+    }
+
+    private fun givenTextMatches(
+        vararg ids: String,
+        limit: String = "25",
+    ) {
+        whenever(depictsInterface.searchForDepictsByText("Paris Texas", limit))
+            .thenReturn(Single.just(textMatches(*ids)))
+    }
+
+    private fun givenEntities(vararg ids: String) {
+        val entityMap = ids.associateWith { entity(descriptions = mapOf("en" to "description"), id = it) }
+        val entities = mock<Entities>()
+        whenever(entities.getEntityMap()).thenReturn(entityMap)
+        whenever(depictsInterface.getEntities(ids.joinToString("|"))).thenReturn(Single.just(entities))
+    }
+
     private fun givenLabelMatches(
         vararg ids: String,
         limit: String = "25",
