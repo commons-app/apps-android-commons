@@ -9,6 +9,7 @@ import fr.free.nrw.commons.contributions.MainActivity
 import fr.free.nrw.commons.databinding.FragmentBookmarksBinding
 import fr.free.nrw.commons.di.CommonsDaggerSupportFragment
 import fr.free.nrw.commons.kvstore.JsonKvStore
+import fr.free.nrw.commons.kvstore.loginSkipped
 import fr.free.nrw.commons.theme.BaseActivity
 import javax.inject.Inject
 import javax.inject.Named
@@ -53,7 +54,7 @@ class BookmarkFragment : CommonsDaggerSupportFragment() {
             BookmarksPagerAdapter(
                 supportFragmentManager,
                 requireContext(),
-                applicationKvStore!!.getBoolean("login_skipped"),
+                applicationKvStore!!.loginSkipped,
             )
         binding!!.viewPagerBookmarks.adapter = adapter
         binding!!.tabLayout.setupWithViewPager(binding!!.viewPagerBookmarks)

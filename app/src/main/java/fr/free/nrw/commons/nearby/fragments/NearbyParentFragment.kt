@@ -70,6 +70,9 @@ import fr.free.nrw.commons.databinding.FragmentNearbyParentBinding
 import fr.free.nrw.commons.di.CommonsDaggerSupportFragment
 import fr.free.nrw.commons.filepicker.FilePicker
 import fr.free.nrw.commons.kvstore.JsonKvStore
+import fr.free.nrw.commons.kvstore.doNotAskForLocationPermission
+import fr.free.nrw.commons.kvstore.lastLocation
+import fr.free.nrw.commons.kvstore.loginSkipped
 import fr.free.nrw.commons.location.LatLng
 import fr.free.nrw.commons.location.LocationPermissionsHelper
 import fr.free.nrw.commons.location.LocationPermissionsHelper.LocationPermissionCallback
@@ -564,9 +567,9 @@ class NearbyParentFragment :
             .getAdditionalHttpRequestProperties()
             .put("Referer", "http://maps.wikimedia.org/")
 
-        if (lastMapFocus == null && applicationKvStore?.getString("LastLocation") != null) {
+        if (lastMapFocus == null && applicationKvStore?.lastLocation != null) {
             // Checking for last searched location
-            val locationLatLng = applicationKvStore!!.getString("LastLocation")!!.split(",")
+            val locationLatLng = applicationKvStore!!.lastLocation!!.split(",")
             lastMapFocus = GeoPoint(locationLatLng[0].toDouble(), locationLatLng[1].toDouble())
         } else if (lastMapFocus == null) {
             lastMapFocus = GeoPoint(DEFAULT_LATITUDE, DEFAULT_LONGITUDE)
@@ -822,7 +825,7 @@ class NearbyParentFragment :
             activity is MainActivity &&
             (activity as MainActivity).activeFragment == ActiveFragment.NEARBY
         ) {
-            if (applicationKvStore!!.getBoolean("doNotAskForLocationPermission", false) &&
+            if (applicationKvStore!!.doNotAskForLocationPermission &&
                 !locationPermissionsHelper!!.checkLocationPermission(requireActivity())
             ) {
                 isPermissionDenied = true
@@ -895,7 +898,7 @@ class NearbyParentFragment :
 
     private fun locationPermissionGranted(shouldRecenter: Boolean = true) {
         isPermissionDenied = false
-        applicationKvStore.putBoolean("doNotAskForLocationPermission", false)
+        applicationKvStore.doNotAskForLocationPermission = false
         lastKnownLocation = locationManager.getLastLocation()
         val target = lastKnownLocation
 
@@ -978,10 +981,10 @@ class NearbyParentFragment :
      * "LastLocation" from applicationKvStore
      */
     private fun startMapWithoutPermission(shouldRecenter: Boolean = true) {
-        if (applicationKvStore!!.getString("LastLocation") != null) {
+        if (applicationKvStore!!.lastLocation != null) {
             val locationLatLng =
                 applicationKvStore!!
-                    .getString("LastLocation")!!
+                    .lastLocation!!
                     .split(",".toRegex())
                     .dropLastWhile { it.isEmpty() }
                     .toTypedArray()
@@ -1409,10 +1412,10 @@ class NearbyParentFragment :
      * @return returns the last location, if available, else returns default location
      */
     override fun getMapCenter(): LatLng {
-        if (applicationKvStore!!.getString("LastLocation") != null) {
+        if (applicationKvStore!!.lastLocation != null) {
             val locationLatLng =
                 applicationKvStore!!
-                    .getString("LastLocation")!!
+                    .lastLocation!!
                     .split(",".toRegex())
                     .dropLastWhile { it.isEmpty() }
                     .toTypedArray()
@@ -2288,7 +2291,7 @@ class NearbyParentFragment :
     }
 
     override fun displayLoginSkippedWarning() {
-        if (applicationKvStore!!.getBoolean("login_skipped", false)) {
+        if (applicationKvStore!!.loginSkipped) {
             // prompt the user to login
             AlertDialog
                 .Builder(requireContext())
