@@ -34,7 +34,6 @@ import fr.free.nrw.commons.upload.FileUtilsWrapper
 import fr.free.nrw.commons.upload.StashUploadResult
 import fr.free.nrw.commons.upload.StashUploadState
 import fr.free.nrw.commons.upload.UploadClient
-import fr.free.nrw.commons.utils.getStringSafe
 import fr.free.nrw.commons.wikidata.WikidataEditService
 import fr.free.nrw.commons.wikidata.mwapi.MwException
 import io.reactivex.schedulers.Schedulers
@@ -329,7 +328,7 @@ class UploadWorker(
 
         val notificationProgressUpdater =
             NotificationUpdateProgressListener(
-                appContext.getStringSafe(
+                appContext.getString(
                     R.string.upload_progress_notification_title_finishing,
                     displayTitle,
                 ),
