@@ -124,7 +124,7 @@ class FolderBrowserTest {
      */
     @Test
     fun testOpenFolder() {
-        whenever(defaultKvStore.getBoolean("displayDeletionButton")).thenReturn(true)
+        whenever(defaultKvStore.getBoolean("displayDeletionButton", false)).thenReturn(true)
 
         folderBrowser.openFolder(1, "folder", 0)
 
@@ -150,7 +150,7 @@ class FolderBrowserTest {
      */
     @Test
     fun testOnNavigatedBackHidesOverflowMenu() {
-        whenever(defaultKvStore.getBoolean("displayDeletionButton")).thenReturn(true)
+        whenever(defaultKvStore.getBoolean("displayDeletionButton", false)).thenReturn(true)
         folderBrowser.openFolder(1, "folder", 0)
 
         folderBrowser.onNavigatedBack()

@@ -33,6 +33,9 @@ import fr.free.nrw.commons.contributions.ContributionUploadCoordinator
 import fr.free.nrw.commons.di.ApplicationlessInjection
 import fr.free.nrw.commons.filepicker.FilePicker
 import fr.free.nrw.commons.kvstore.JsonKvStore
+import fr.free.nrw.commons.kvstore.displayDeletionButton
+import fr.free.nrw.commons.kvstore.hasUserManuallyRemovedLocation
+import fr.free.nrw.commons.kvstore.loginSkipped
 import fr.free.nrw.commons.location.LocationServiceManager
 import fr.free.nrw.commons.logging.CommonsLogSender
 import fr.free.nrw.commons.recentlanguages.RecentLanguagesDao
@@ -143,7 +146,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
         multiSelectListPref?.setOnPreferenceChangeListener { _, newValue ->
             if (newValue is HashSet<*> && !newValue.contains(getString(R.string.exif_tag_location)))
             {
-                defaultKvStore.putBoolean("has_user_manually_removed_location", true)
+                defaultKvStore.hasUserManuallyRemovedLocation = true
             }
             true
         }
@@ -183,7 +186,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
         showDeletionButtonPreference?.setOnPreferenceChangeListener { _, newValue ->
             val isEnabled = newValue as Boolean
             // Save preference when user toggles the button
-            defaultKvStore.putBoolean("displayDeletionButton", isEnabled)
+            defaultKvStore.displayDeletionButton = isEnabled
             true
         }
 
@@ -227,7 +230,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
         )
 
         // Disable some settings when not logged in.
-        if (defaultKvStore.getBoolean("login_skipped", false)) {
+        if (defaultKvStore.loginSkipped) {
             findPreference<Preference>("useExternalStorage")?.isEnabled = false
             findPreference<Preference>("useAuthorName")?.isEnabled = false
             findPreference<Preference>("displayNearbyCardView")?.isEnabled = false

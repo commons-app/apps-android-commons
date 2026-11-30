@@ -10,6 +10,8 @@ import fr.free.nrw.commons.R
 import fr.free.nrw.commons.auth.SessionManager
 import fr.free.nrw.commons.contributions.Contribution
 import fr.free.nrw.commons.kvstore.JsonKvStore
+import fr.free.nrw.commons.kvstore.authorName
+import fr.free.nrw.commons.kvstore.useAuthorName
 import fr.free.nrw.commons.settings.Prefs
 import fr.free.nrw.commons.utils.ViewUtil.showLongToast
 import timber.log.Timber
@@ -41,8 +43,8 @@ class UploadController
             // If author name is enabled and set, use it
 
             val media = contribution.media
-            if (store.getBoolean("useAuthorName", false)) {
-                val authorName = store.getString("authorName", "")
+            if (store.useAuthorName) {
+                val authorName = store.authorName
                 media.author = authorName
             }
 
