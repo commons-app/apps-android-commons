@@ -69,6 +69,7 @@ import fr.free.nrw.commons.delete.ReasonBuilder
 import fr.free.nrw.commons.description.DescriptionEditHelper
 import fr.free.nrw.commons.di.CommonsDaggerSupportFragment
 import fr.free.nrw.commons.kvstore.JsonKvStore
+import fr.free.nrw.commons.kvstore.loginSkipped
 import fr.free.nrw.commons.location.LocationServiceManager
 import fr.free.nrw.commons.review.ReviewHelper
 import fr.free.nrw.commons.utils.LangCodeUtils.getLocalizedResources
@@ -308,7 +309,7 @@ class MediaDetailFragment :
             binding.depictionsEditButton.visibility = View.VISIBLE
         }
 
-        if (applicationKvStore.getBoolean("login_skipped")) {
+        if (applicationKvStore.loginSkipped) {
             binding.nominateDeletion.visibility = View.GONE
             binding.coordinateEdit.visibility = View.GONE
         }

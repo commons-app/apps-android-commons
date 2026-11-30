@@ -235,4 +235,42 @@ class BasicKvStoreTest {
         verify(editor).putInt(KEY_VERSION, 99)
         verify(editor).apply()
     }
+
+    @Test
+    fun typedGettersUseExpectedKeysAndDefaults() {
+        whenever(prefs.getBoolean(PreferenceKeys.LOGIN_SKIPPED, false)).thenReturn(true)
+        whenever(prefs.getBoolean(PreferenceKeys.OPEN_DOCUMENT_PHOTO_PICKER_PREF, true)).thenReturn(false)
+        whenever(prefs.getString(PreferenceKeys.AUTHOR_NAME, "")).thenReturn("Alice")
+        whenever(prefs.getString(PreferenceKeys.LAST_LOCATION, null)).thenReturn("1.0,2.0")
+        whenever(prefs.getInt(PreferenceKeys.UPLOAD_COUNT, 0)).thenReturn(3)
+
+        Assert.assertTrue(store.loginSkipped)
+        Assert.assertFalse(store.openDocumentPhotoPickerPref)
+        Assert.assertEquals("Alice", store.authorName)
+        Assert.assertEquals("1.0,2.0", store.lastLocation)
+        Assert.assertEquals(3, store.uploadCount)
+
+        verify(prefs).getBoolean(PreferenceKeys.LOGIN_SKIPPED, false)
+        verify(prefs).getBoolean(PreferenceKeys.OPEN_DOCUMENT_PHOTO_PICKER_PREF, true)
+    }
+
+    @Test
+    fun typedSettersUseExpectedKeys() {
+        store.loginSkipped = true
+        store.authorName = "Alice"
+        store.uploadCount = 3
+        store.lastLocation = "1.0,2.0"
+
+        verify(editor).putBoolean(PreferenceKeys.LOGIN_SKIPPED, true)
+        verify(editor).putString(PreferenceKeys.AUTHOR_NAME, "Alice")
+        verify(editor).putInt(PreferenceKeys.UPLOAD_COUNT, 3)
+        verify(editor).putString(PreferenceKeys.LAST_LOCATION, "1.0,2.0")
+    }
+
+    @Test
+    fun typedLastLocationSetterRemovesNullValue() {
+        store.lastLocation = null
+
+        verify(editor).remove(PreferenceKeys.LAST_LOCATION)
+    }
 }
