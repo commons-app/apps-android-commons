@@ -288,18 +288,19 @@ class DepictsItemCreationHandler(
             !dependencies.isUserLoggedIn ->
                 revertPendingDepiction(depictedItem, R.string.depicts_item_creation_login_required)
             !session.pendingDepictionIds.add(depictedItem.id) -> Unit
-            else -> createWikidataItem(depictedItem, article)
+            else -> createWikidataItem(depictedItem, article, session.media)
         }
     }
 
     private fun createWikidataItem(
         depictedItem: DepictedItem,
         article: WikipediaArticleClient.Article,
+        media: Media?,
     ) {
         viewProvider().showProgressDialog()
         session.creationDisposables.add(
             dependencies.wikidataItemCreationClient
-                .createItem(article.languageCode, article.title)
+                .createItem(article.languageCode, article.siteDbName, article.title)
                 .flatMap { qid ->
                     repository
                         .getDepictions(listOf(qid))
@@ -317,7 +318,7 @@ class DepictsItemCreationHandler(
                     session.pendingDepictionIds.remove(depictedItem.id)
                     viewProvider().dismissProgressDialog()
                 }.subscribe({ createdItem ->
-                    repository.onDepictItemClicked(createdItem, session.media)
+                    repository.onDepictItemClicked(createdItem, media)
                     val updated =
                         session.depictedItems
                             .value

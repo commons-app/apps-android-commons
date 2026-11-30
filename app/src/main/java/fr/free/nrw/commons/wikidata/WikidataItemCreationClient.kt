@@ -21,15 +21,19 @@ class WikidataItemCreationClient
     ) {
         /**
          * Creates an item with a label and sitelink for the given Wikipedia article and returns its QID.
+         * [siteDbName] is the exact site ID from the MediaWiki site matrix, which differs from
+         * "${languageCode}wiki" for hyphenated language codes.
          */
         fun createItem(
             languageCode: String,
+            siteDbName: String,
             title: String,
         ): Single<String> =
             Single
                 .fromCallable { csrfTokenClient.getTokenBlocking() }
-                .flatMap { token -> wikidataInterface.postCreateItem(itemData(languageCode, title), token) }
-                .map { response ->
+                .flatMap { token ->
+                    wikidataInterface.postCreateItem(itemData(languageCode, siteDbName, title), token)
+                }.map { response ->
                     response.entity
                         ?.id()
                         ?.takeIf { it.startsWith("Q") }
@@ -38,9 +42,10 @@ class WikidataItemCreationClient
 
         private fun itemData(
             languageCode: String,
+            siteDbName: String,
             title: String,
         ): String {
-            val site = "${languageCode}wiki"
+            val site = siteDbName.ifBlank { "${languageCode}wiki" }
             return gson.toJson(
                 mapOf(
                     "labels" to mapOf(languageCode to mapOf("language" to languageCode, "value" to title)),

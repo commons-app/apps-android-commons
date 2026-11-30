@@ -21,6 +21,9 @@ data class WikipediaArticleResponse(
         /** Returns true when the page exists in the article namespace. */
         fun isExistingArticle(): Boolean = missing == null && ns == 0 && !title.isNullOrBlank()
 
+        /** Returns true when MediaWiki marks the page as a disambiguation page. */
+        fun isDisambiguation(): Boolean = pageprops?.disambiguation != null
+
         /** Returns the linked Wikidata item ID, if any. */
         fun wikidataId(): String? = pageprops?.wikidataId?.takeIf { it.isNotBlank() }
     }
@@ -29,5 +32,7 @@ data class WikipediaArticleResponse(
     data class PageProps(
         @SerializedName("wikibase_item")
         val wikidataId: String? = null,
+        @SerializedName("disambiguation")
+        val disambiguation: String? = null,
     )
 }

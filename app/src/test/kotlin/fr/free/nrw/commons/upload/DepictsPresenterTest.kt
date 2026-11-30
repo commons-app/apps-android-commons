@@ -3,6 +3,7 @@ package fr.free.nrw.commons.upload
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.argumentCaptor
+import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.isNull
 import com.nhaarman.mockitokotlin2.never
 import com.nhaarman.mockitokotlin2.times
@@ -191,7 +192,7 @@ class DepictsPresenterTest {
     fun `pending Wikipedia depiction requires login and publishes an unselected copy`() {
         val pending = depictedItem(id = "pending-wikipedia:en:Test Article", isSelected = true)
         whenever(wikipediaArticleClient.articleFromPendingDepictionId(pending.id))
-            .thenReturn(WikipediaArticleClient.Article("en", "Test Article"))
+            .thenReturn(WikipediaArticleClient.Article("en", "Test Article", "enwiki"))
         whenever(sessionManager.isUserLoggedIn).thenReturn(false)
         session.depictedItems.value = listOf(pending)
 
@@ -199,7 +200,7 @@ class DepictsPresenterTest {
 
         verify(view).showDepictionCreationMessage(R.string.depicts_item_creation_login_required)
         verify(repository, never()).onDepictItemClicked(pending, null)
-        verify(wikidataItemCreationClient, never()).createItem(anyString(), anyString())
+        verify(wikidataItemCreationClient, never()).createItem(anyString(), anyString(), anyString())
         val listCaptor = argumentCaptor<List<DepictedItem>>()
         verify(view).setDepictsList(listCaptor.capture())
         val updated = listCaptor.allValues.single()
@@ -210,19 +211,66 @@ class DepictsPresenterTest {
     }
 
     @Test
+    fun `pending Wikipedia depiction failure publishes an unselected copy`() {
+        val pending = depictedItem(id = "pending-wikipedia:en|enwiki|Test Article", isSelected = true)
+        whenever(wikipediaArticleClient.articleFromPendingDepictionId(pending.id))
+            .thenReturn(WikipediaArticleClient.Article("en", "Test Article", "enwiki"))
+        whenever(sessionManager.isUserLoggedIn).thenReturn(true)
+        whenever(wikidataItemCreationClient.createItem("en", "enwiki", "Test Article"))
+            .thenReturn(Single.error(Exception("creation failed")))
+        session.depictedItems.value = listOf(pending)
+
+        depictsPresenter.onDepictItemClicked(pending)
+        testScheduler.triggerActions()
+
+        verify(view).showDepictionCreationMessage(R.string.depicts_item_creation_failed)
+        verify(repository, never()).onDepictItemClicked(any(), any())
+        val listCaptor = argumentCaptor<List<DepictedItem>>()
+        verify(view).setDepictsList(listCaptor.capture())
+        assert(
+            !listCaptor.allValues
+                .last()
+                .single()
+                .isSelected,
+        )
+        assert(pending.isSelected)
+        assert(session.pendingDepictionIds.isEmpty())
+    }
+
+    @Test
+    fun `creation recovery keeps the media that was being edited`() {
+        val pending = depictedItem(id = "pending-wikipedia:en|enwiki|Test Article")
+        whenever(wikipediaArticleClient.articleFromPendingDepictionId(pending.id))
+            .thenReturn(WikipediaArticleClient.Article("en", "Test Article", "enwiki"))
+        whenever(sessionManager.isUserLoggedIn).thenReturn(true)
+        whenever(wikidataItemCreationClient.createItem("en", "enwiki", "Test Article"))
+            .thenReturn(Single.just("Q123"))
+        whenever(repository.getDepictions(listOf("Q123"))).thenReturn(Flowable.just(listOf(depictedItem(id = "Q123"))))
+        session.media = media
+
+        depictsPresenter.onDepictItemClicked(pending)
+        depictsPresenter.onDetachView()
+        testScheduler.triggerActions()
+
+        verify(repository).onDepictItemClicked(any(), eq(media))
+    }
+
+    @Test
     fun `pending Wikipedia depiction creates item and selects it`() {
         val pending = depictedItem(id = "pending-wikipedia:en:Test Article")
         val created = depictedItem(id = "Q123")
         whenever(wikipediaArticleClient.articleFromPendingDepictionId(pending.id))
-            .thenReturn(WikipediaArticleClient.Article("en", "Test Article"))
+            .thenReturn(WikipediaArticleClient.Article("en", "Test Article", "enwiki"))
         whenever(sessionManager.isUserLoggedIn).thenReturn(true)
-        whenever(wikidataItemCreationClient.createItem("en", "Test Article")).thenReturn(Single.just("Q123"))
+        whenever(wikidataItemCreationClient.createItem("en", "enwiki", "Test Article"))
+            .thenReturn(Single.just("Q123"))
         whenever(repository.getDepictions(listOf("Q123"))).thenReturn(Flowable.just(listOf(created)))
         session.depictedItems.value = listOf(pending)
 
         depictsPresenter.onDepictItemClicked(pending)
         testScheduler.triggerActions()
 
+        verify(wikidataItemCreationClient).createItem("en", "enwiki", "Test Article")
         verify(repository).onDepictItemClicked(created, null)
         verify(view).showDepictionCreationMessage(R.string.depicts_item_created)
         assert(session.depictedItems.value == listOf(created))
@@ -232,9 +280,10 @@ class DepictsPresenterTest {
     fun `pending Wikipedia depiction keeps QID when metadata lookup fails`() {
         val pending = depictedItem(id = "pending-wikipedia:en:Test Article")
         whenever(wikipediaArticleClient.articleFromPendingDepictionId(pending.id))
-            .thenReturn(WikipediaArticleClient.Article("en", "Test Article"))
+            .thenReturn(WikipediaArticleClient.Article("en", "Test Article", "enwiki"))
         whenever(sessionManager.isUserLoggedIn).thenReturn(true)
-        whenever(wikidataItemCreationClient.createItem("en", "Test Article")).thenReturn(Single.just("Q123"))
+        whenever(wikidataItemCreationClient.createItem("en", "enwiki", "Test Article"))
+            .thenReturn(Single.just("Q123"))
         whenever(repository.getDepictions(listOf("Q123"))).thenReturn(Flowable.error(Exception("lookup failed")))
         session.depictedItems.value = listOf(pending)
 
@@ -264,9 +313,10 @@ class DepictsPresenterTest {
     fun `creation outcome survives view teardown`() {
         val pending = depictedItem(id = "pending-wikipedia:en:Test Article")
         whenever(wikipediaArticleClient.articleFromPendingDepictionId(pending.id))
-            .thenReturn(WikipediaArticleClient.Article("en", "Test Article"))
+            .thenReturn(WikipediaArticleClient.Article("en", "Test Article", "enwiki"))
         whenever(sessionManager.isUserLoggedIn).thenReturn(true)
-        whenever(wikidataItemCreationClient.createItem("en", "Test Article")).thenReturn(Single.just("Q123"))
+        whenever(wikidataItemCreationClient.createItem("en", "enwiki", "Test Article"))
+            .thenReturn(Single.just("Q123"))
         whenever(repository.getDepictions(listOf("Q123")))
             .thenReturn(Flowable.just(listOf(depictedItem(id = "Q123"))))
         session.depictedItems.value = listOf(pending)

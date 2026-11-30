@@ -40,7 +40,7 @@ class WikidataItemCreationClientTest {
         whenever(csrfTokenClient.getTokenBlocking()).thenReturn("token")
         whenever(wikidataInterface.postCreateItem(anyString(), eq("token"))).thenReturn(Single.just(response))
 
-        client.createItem("ja", "タイトル").test().assertValue("Q123")
+        client.createItem("ja", "jawiki", "タイトル").test().assertValue("Q123")
 
         val data = argumentCaptor<String>()
         verify(wikidataInterface).postCreateItem(data.capture(), eq("token"))
@@ -49,10 +49,28 @@ class WikidataItemCreationClientTest {
     }
 
     @Test
+    fun `createItem uses the exact site DB name for hyphenated editions`() {
+        val entity = mock<Entities.Entity>()
+        whenever(entity.id()).thenReturn("Q123")
+        val response = mock<WbCreateEntityResponse>()
+        whenever(response.entity).thenReturn(entity)
+        whenever(csrfTokenClient.getTokenBlocking()).thenReturn("token")
+        whenever(wikidataInterface.postCreateItem(anyString(), eq("token"))).thenReturn(Single.just(response))
+
+        client.createItem("zh-min-nan", "zh_min_nanwiki", "標題").test().assertValue("Q123")
+
+        val data = argumentCaptor<String>()
+        verify(wikidataInterface).postCreateItem(data.capture(), eq("token"))
+        assert(
+            data.firstValue.contains("\"zh_min_nanwiki\":{\"site\":\"zh_min_nanwiki\",\"title\":\"標題\"}"),
+        )
+    }
+
+    @Test
     fun `createItem fails when Wikidata returns no entity`() {
         whenever(csrfTokenClient.getTokenBlocking()).thenReturn("token")
         whenever(wikidataInterface.postCreateItem(anyString(), eq("token")))
             .thenReturn(Single.just(mock<WbCreateEntityResponse>()))
-        client.createItem("en", "Title").test().assertError(IllegalStateException::class.java)
+        client.createItem("en", "enwiki", "Title").test().assertError(IllegalStateException::class.java)
     }
 }
