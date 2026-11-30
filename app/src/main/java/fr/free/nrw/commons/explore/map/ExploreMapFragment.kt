@@ -23,6 +23,7 @@ import fr.free.nrw.commons.databinding.FragmentExploreMapBinding
 import fr.free.nrw.commons.di.CommonsDaggerSupportFragment
 import fr.free.nrw.commons.explore.paging.LiveDataConverter
 import fr.free.nrw.commons.kvstore.JsonKvStore
+import fr.free.nrw.commons.kvstore.doNotAskForLocationPermission
 import fr.free.nrw.commons.location.LatLng
 import fr.free.nrw.commons.location.LocationPermissionsHelper
 import fr.free.nrw.commons.location.LocationPermissionsHelper.LocationPermissionCallback
@@ -116,7 +117,7 @@ class ExploreMapFragment(
 
     internal val onLocationPermissionGrantedAction: () -> Unit = {
         isPermissionDenied = false
-        applicationKvStore.putBoolean("doNotAskForLocationPermission", false)
+        applicationKvStore.doNotAskForLocationPermission = false
         val target = locationManager.getLastLocation()
         locationHelper.lastKnownLocation = target
         if (target != null) {
@@ -371,7 +372,7 @@ private const val MAX_MAP_ZOOM = 22.0
  * and viewport dependencies are initialized.
  */
 fun ExploreMapFragment.performMapReadyActions() {
-    if (applicationKvStore.getBoolean("doNotAskForLocationPermission", false) &&
+    if (applicationKvStore.doNotAskForLocationPermission &&
         locationPermissionsHelper?.checkLocationPermission(requireActivity()) != true
     ) {
         isPermissionDenied = true
