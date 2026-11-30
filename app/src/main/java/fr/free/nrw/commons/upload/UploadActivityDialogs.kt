@@ -10,6 +10,9 @@ import androidx.appcompat.app.AlertDialog
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.auth.LoginActivity
 import fr.free.nrw.commons.kvstore.BasicKvStore
+import fr.free.nrw.commons.kvstore.hasAlreadyLaunchedBigMultiupload
+import fr.free.nrw.commons.kvstore.hasAlreadyLaunchedCategoriesDialog
+import fr.free.nrw.commons.kvstore.isAnyImageCancelled
 import fr.free.nrw.commons.upload.mediaDetails.UploadMediaPresenter
 import fr.free.nrw.commons.utils.DialogUtil.showAlertDialog
 import fr.free.nrw.commons.utils.ViewUtil.showLongToast
@@ -72,7 +75,7 @@ internal class UploadActivityDialogs : UploadContract.Feedback {
      */
     override fun setImageCancelled(isCancelled: Boolean) {
         val basicKvStore = BasicKvStore(activity, "IsAnyImageCancelled")
-        basicKvStore.putBoolean("IsAnyImageCancelled", isCancelled)
+        basicKvStore.isAnyImageCancelled = isCancelled
     }
 
     /** Displays an upload alert and runs its acknowledgement action. */
@@ -111,7 +114,7 @@ internal class UploadActivityDialogs : UploadContract.Feedback {
                 .setPositiveButton("OK") { _: DialogInterface?, _: Int ->
                     if (checkBox.isChecked) {
                         // Save the user's choice to not show the dialog again
-                        activity.defaultKvStore.putBoolean("hasAlreadyLaunchedCategoriesDialog", true)
+                        activity.defaultKvStore.hasAlreadyLaunchedCategoriesDialog = true
                     }
                     activity.presenter!!.checkImageQuality(0)
                     UploadMediaPresenter.isCategoriesDialogShowing = false
@@ -161,7 +164,7 @@ internal class UploadActivityDialogs : UploadContract.Feedback {
                     UploadMediaPresenter.isBatteryDialogShowing = false
                 },
             )
-            activity.defaultKvStore.putBoolean("hasAlreadyLaunchedBigMultiupload", true)
+            activity.defaultKvStore.hasAlreadyLaunchedBigMultiupload = true
         }
     }
 }

@@ -23,6 +23,7 @@ import fr.free.nrw.commons.feedback.OnFeedbackSubmitCallback
 import fr.free.nrw.commons.feedback.model.Feedback
 import fr.free.nrw.commons.kvstore.BasicKvStore
 import fr.free.nrw.commons.kvstore.JsonKvStore
+import fr.free.nrw.commons.kvstore.userAchievementsLevel
 import fr.free.nrw.commons.logging.CommonsLogSender
 import io.reactivex.Single
 import io.reactivex.android.schedulers.AndroidSchedulers
@@ -91,7 +92,7 @@ class MoreBottomSheetFragment : BottomSheetDialogFragment() {
      */
     private fun setUserName() {
         val store = BasicKvStore(requireContext(), getUserName())
-        val level = store.getString("userAchievementsLevel", "0")
+        val level = store.userAchievementsLevel
         if (level == "0") {
             binding?.moreProfile?.text =
                 getString(

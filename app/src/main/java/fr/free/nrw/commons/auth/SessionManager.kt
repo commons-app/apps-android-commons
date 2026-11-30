@@ -8,6 +8,7 @@ import android.text.TextUtils
 import fr.free.nrw.commons.BuildConfig.ACCOUNT_TYPE
 import fr.free.nrw.commons.auth.login.LoginResult
 import fr.free.nrw.commons.kvstore.JsonKvStore
+import fr.free.nrw.commons.kvstore.isUserLoggedIn
 import io.reactivex.Completable
 import io.reactivex.Observable
 import javax.inject.Inject
@@ -48,7 +49,7 @@ class SessionManager
             }
 
         val isUserLoggedIn: Boolean
-            get() = defaultKvStore.getBoolean("isUserLoggedIn", false)
+            get() = defaultKvStore.isUserLoggedIn
 
         fun updateAccount(result: LoginResult) {
             if (createAccount(result.userName!!, result.password!!)) {
@@ -76,7 +77,9 @@ class SessionManager
 
         fun doesAccountExist(): Boolean = currentAccount != null
 
-        fun setUserLoggedIn(isLoggedIn: Boolean) = defaultKvStore.putBoolean("isUserLoggedIn", isLoggedIn)
+        fun setUserLoggedIn(isLoggedIn: Boolean) {
+            defaultKvStore.isUserLoggedIn = isLoggedIn
+        }
 
         fun forceLogin(context: Context?) = context?.let { LoginActivity.startYourself(it) }
 

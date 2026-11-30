@@ -19,6 +19,7 @@ import fr.free.nrw.commons.auth.LoginActivity
 import fr.free.nrw.commons.databinding.FragmentMoreBottomSheetLoggedOutBinding
 import fr.free.nrw.commons.di.ApplicationlessInjection
 import fr.free.nrw.commons.kvstore.JsonKvStore
+import fr.free.nrw.commons.kvstore.loginSkipped
 import fr.free.nrw.commons.logging.CommonsLogSender
 import fr.free.nrw.commons.settings.SettingsActivity
 import timber.log.Timber
@@ -75,7 +76,7 @@ class MoreBottomSheetLoggedOutFragment : BottomSheetDialogFragment() {
     }
 
     fun onLogoutClicked() {
-        applicationKvStore.putBoolean("login_skipped", false)
+        applicationKvStore.loginSkipped = false
         val intent = Intent(context, LoginActivity::class.java)
         requireActivity().finish() // Kill the activity from which you will go to next activity
         startActivity(intent)
