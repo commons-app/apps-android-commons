@@ -1,6 +1,7 @@
 package fr.free.nrw.commons.upload.worker
 
 import android.annotation.SuppressLint
+import android.app.ForegroundServiceStartNotAllowedException
 import android.app.Notification
 import android.content.Context
 import android.content.Intent
@@ -43,6 +44,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
+import java.util.Collections
 import java.util.Date
 import java.util.Random
 import java.util.concurrent.TimeUnit
@@ -95,14 +97,6 @@ class UploadWorker(
 
     private val statesToProcess = ArrayList<Int>()
 
-    private val stashErrorCodes =
-        listOf(
-            "uploadstash-file-not-found",
-            "stashfailed",
-            "verification-error",
-            "chunk-too-small",
-        )
-
     init {
         ApplicationlessInjection
             .getInstance(appContext)
@@ -151,15 +145,32 @@ class UploadWorker(
     override suspend fun doWork(): Result {
         try {
             var totalUploadsStarted = 0
+            withContext(Dispatchers.IO) {
+                resumeInterruptedUploads()
+            }
             // Start a foreground service
-            setForeground(createForegroundInfo())
+            try {
+                setForeground(createForegroundInfo())
+            } catch (e: IllegalStateException) {
+                // Android 12+ does not let a background app start a foreground service,
+                // for example when the worker is retried after the app was killed.
+                // Keep uploading as normal background work instead of failing.
+                if (!isForegroundStartNotAllowed(e)) {
+                    throw e
+                }
+                Timber.w(e, "Could not start the foreground service, uploading in the background")
+            }
             notificationManager = NotificationManagerCompat.from(appContext)
             val processingUploads =
                 notificationHelper.getNotificationBuilder(
                     CommonsApplication.NOTIFICATION_CHANNEL_ID_UPLOADS,
                 )
             withContext(Dispatchers.IO) {
-                while (contributionDao
+                // Stop taking new uploads once this worker is stopped. A blocking upload
+                // keeps running after the coroutine is cancelled, so without this check
+                // a stopped worker could keep looping next to the one replacing it.
+                while (!isStopped &&
+                    contributionDao
                         .getContribution(statesToProcess)
                         .blockingGet()
                         .size > 0 &&
@@ -204,7 +215,8 @@ class UploadWorker(
                     val sortedQueuedContributionsList: List<Contribution> =
                         queuedContributions.sortedBy { it.dateUploadStartedInMillis() }
 
-                    var contribution = sortedQueuedContributionsList.first()
+                    // The queue can change between the loop check and this query
+                    var contribution = sortedQueuedContributionsList.firstOrNull() ?: break
 
                     if (contributionDao.getContribution(contribution.pageId) != null) {
                         contribution.transferred = 0
@@ -212,7 +224,12 @@ class UploadWorker(
                         contributionDao.saveSynchronous(contribution)
                         setProgressAsync(Data.Builder().putInt("progress", totalUploadsStarted).build())
                         totalUploadsStarted++
-                        uploadContribution(contribution = contribution)
+                        uploadsInThisProcess.add(contribution.pageId)
+                        try {
+                            uploadContribution(contribution = contribution)
+                        } finally {
+                            uploadsInThisProcess.remove(contribution.pageId)
+                        }
                     }
                 }
                 // Dismiss the global notification
@@ -318,6 +335,7 @@ class UploadWorker(
                 contribution,
             )
 
+        val resumedFromChunks = contribution.chunkInfo != null
         try {
             // Upload the file to stash
             val stashUploadResult =
@@ -404,8 +422,17 @@ class UploadWorker(
                 else -> {
                     Timber.e("""upload file to stash failed with status: ${stashUploadResult.state}""")
 
-                    contribution.state = Contribution.STATE_FAILED
                     contribution.chunkInfo = null
+                    if (restartsFromFirstChunk(resumedFromChunks, stashUploadResult.errorMessage)) {
+                        // Put it back in the queue without its chunks, so the loop sends it again
+                        // from the start. It has no chunks now, so this happens only once.
+                        Timber.w("Resumed upload failed with %s, sending it again", stashUploadResult.errorMessage)
+                        contribution.state = Contribution.STATE_QUEUED
+                        contribution.transferred = 0
+                        contributionDao.saveSynchronous(contribution)
+                        return
+                    }
+                    contribution.state = Contribution.STATE_FAILED
                     contribution.errorInfo = stashUploadResult.errorMessage
                     contribution.setRetryWait(stashUploadResult.retryAfterMillis)
                     notificationHelper.showErrorNotification(contribution)
@@ -610,6 +637,27 @@ class UploadWorker(
         }
     }
 
+    // ForegroundServiceStartNotAllowedException only exists on Android 12 (API 31) and newer
+    private fun isForegroundStartNotAllowed(e: IllegalStateException): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && e is ForegroundServiceStartNotAllowedException
+
+    /**
+     * Puts uploads that are still marked in progress back in the queue, unless this process is
+     * still uploading them. Those were left behind by a worker that was killed mid upload (for
+     * example with the app process), and the loop in doWork would never start while they stay
+     * in progress.
+     */
+    internal fun resumeInterruptedUploads() {
+        contributionDao
+            .getContribution(listOf(Contribution.STATE_IN_PROGRESS))
+            .blockingGet()
+            .filter { it.pageId !in uploadsInThisProcess }
+            .forEach {
+                it.state = Contribution.STATE_QUEUED
+                contributionDao.saveSynchronous(it)
+            }
+    }
+
     /**
      * Deletes copies of picked pictures that no upload uses any more, for example when the upload
      * wizard was closed without uploading. Copies from the last day are kept, because they may
@@ -665,5 +713,11 @@ class UploadWorker(
                 }
         }
         return sequenceFileName!!
+    }
+
+    companion object {
+        // Uploads (pageIds) this process is sending right now. Uploads still marked in progress
+        // that are not in here were interrupted, so they can go back in the queue.
+        internal val uploadsInThisProcess: MutableSet<String> = Collections.synchronizedSet(HashSet())
     }
 }

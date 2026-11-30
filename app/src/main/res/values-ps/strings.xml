@@ -376,6 +376,7 @@
   <string name="result">پايله</string>
   <string name="quiz_back_button">که تاسو هغه انځورونو راپورته‌کولو ته دوام ورکړئ چې ړنگېدو ته اړتيا لري؛ نو ښايي ستاسو گڼون باندې بنديز ولگول شي.\nايا تاسو ډاډه ياست چې ازموينه پای ته ورسوئ؟</string>
   <string name="selfie_answer">ځان‌انځورونه ډېر پوهنيز ارزښت نلري. مهرباني وکړئ ځان انځور مه راپورته کوئ؛ پرته له دې چې تاسو د مخه د ځان په اړه د ويکي‌پېډيا ليکنه ولرئ.</string>
+  <string name="congratulatory_message_quiz">تاسو %1$s سم ځوابونه ترلاسه کړل.\nمبارک شه!</string>
   <string name="quiz_continue">پرله‌پورې</string>
   <string name="warning_for_no_answer">د پوښتنې ځواب لپاره له دو خوښنو يوه وټاکئ</string>
   <string name="user_not_logged_in">د ننوتلو موده پای ته ورسېده. مهرباني وکړئ بيا ننوځئ.</string>
@@ -481,6 +482,7 @@
   <string name="show_deletion_button_explanation">په دوديزه ټاکونکي کې د \"پوښۍ ړنگول\" ټنۍ چارن کړئ</string>
   <string name="option_allow">پرېښول</string>
   <string name="option_dismiss">تړل</string>
+  <string name="in_app_camera_needs_location">مهرباني وکړئ په اوڼنو کې د ځای لاسرسی بل کړئ او بیا هڅه وکړئ.\n\nيادونه: که کاريال د لنډې مودې دننه له سولگر څخه د ځای ترلاسنه کې پاتې راغی؛ نو راپورته‌کېدنه ښايي موقعيت ونلري.</string>
   <string name="open_document_photo_picker_title">د لاسوند پربنسټ انځور راخيستونکی کارول</string>
   <string name="open_document_photo_picker_explanation">د اندرويد نوی انځور ټاکونکی د موقعيت مالوماتو له لاسه ورکولو سره مخ دی.\nکه تاسو د کارېدو وړ ښکاري؛ نو چارن يې کړئ.</string>
   <string name="location_loss_warning">د دې گولول کولی شي د نوي اندرويد انځور ټاکونکی پيل کړي. دا د موقعيت د مالوماتو له لاسه ورکولو گواښونه لري.\n\nد نورو مالوماتو لپاره \'نور ولولئ\' کېاږئ.</string>
@@ -636,6 +638,7 @@
   <string name="nearby_needs_location">څېرمه‌ځايونه د ښه کار کولو لپاره د موقعيت چارنولو ته اړتيا لري</string>
   <string name="explore_map_needs_location">د څېرمه‌ځايونو د انځورونو ښودلو لپاره د سپړنې نخشې ته د موقعيت اجازې ته اړتیا ده</string>
   <string name="upload_map_location_access">د خپلکاري ځای ټاکلو لپاره تاسو بايد ځای اجازه ورکړئ.</string>
+  <string name="use_location_from_similar_image">ايا تاسو دا دواړه انځورونه يو ځای کې ويستي دي؟ ايا تاسو غواړئ د انځور ښي خوا کې د هغې ځمک‌لنډوالی/ځمک‌اوږدوالی وکاروئ؟</string>
   <string name="load_more">نور بارول</string>
   <string name="nearby_no_results">هیڅ ځای ونه موندل شو، هڅه وکړئ د خپل لټون گړنې بدلې کړئ.</string>
   <string name="todo_improve">وړانديز شوي اصلاحات:</string>
@@ -782,6 +785,8 @@
   <string name="request_user_block">د دې کارن د بنديز غوښتنه</string>
   <string name="welcome_to_full_screen_mode_text">د ټول سکرين ټاکنې دريځ ته ښه راغلاست</string>
   <string name="full_screen_mode_zoom_info">د نژدې‌کولو او لرې‌کولو لپاره دوه گوتې وکاروئ.</string>
+  <string name="full_screen_mode_features_info">د دې چارو ترسره کولو لپاره گړندی او اوږد کش ورکړئ:\n- کيڼ/ښي: مخکېني/راتلونکي ته ورتلل\n- پورته: ټاکل\n- کښته: د نه راپورته‌کولو په توگه په نښه کول.</string>
+  <string name="set_up_avatar_toast_string">د خپلې سرمشريزې ځان‌بڼې ټاکلو لپاره د هر انځور په درې ټکيزې غوره‌نۍ کې د \"ځان‌بڼې په توگه ټاکل\" وټوکئ.</string>
   <string name="similar_coordinate_description_auto_set">دا همغږيتوبونه کره همغږيتوبونه نه دي؛ خو هغه کس چې دا انځور يې راپورته کړی فکر کوي چې دوی کافي نږدې دي.</string>
   <string name="storage_permissions_denied">د زخيره‌کولو اجازه رد شوه</string>
   <string name="unable_to_share_upload_item">د دې توکي د شريکولو توان نه‌لري</string>
@@ -800,6 +805,7 @@
   <string name="error_sending_thanks">ليکوال ته د مننې لېږلو کې تېروتنه.</string>
   <string name="invalid_login_message">ستاسو د ننوتلو وخت پای ته رسېدلی.\nمهرباني وکړئ بيا ننوځئ.</string>
   <string name="no_application_available_to_open_gpx_files">د جي‌اېف‌اېکس دوتنو پرانیستلو لپاره هېڅ کاريال شتون نه‌لري.</string>
+  <string name="no_application_available_to_open_kml_files">د کی‌اېم‌اېل دوتنو پرانېستلو لپاره هېڅ کاريال شتون نلري</string>
   <string name="file_saved_successfully">دوتنه په برياليتوب سره خوندي شوه</string>
   <string name="do_you_want_to_open_gpx_file">ايا تاسو غواړئ چې جي‌اېف‌اېکس دوتنه پرانېځئ؟</string>
   <string name="do_you_want_to_open_kml_file">ايا تاسو غواړئ چې کی‌اېم‌اېل دوتنه پرانېځئ؟</string>
@@ -817,7 +823,9 @@
   <string name="please_enter_some_comments">مهرباني وکړئ، ځينې څرگندونې وليکئ.</string>
   <string name="talk">خبرې اترې</string>
   <string name="write_something_about_the_item">د %1$s توکي په اړه يو څه وليکئ. دا به په ټولواله توگه ښکاره شي.</string>
+  <string name="does_not_exist_anymore_no_picture_can_ever_be_taken_of_it">\'%1$s\' نور شتون نه لري، هېڅ انځور يې اخيستل کېدی نشي.</string>
   <string name="is_at_a_different_place_wikidata">\'%1$s\' بل ځای کې دی.</string>
+  <string name="is_at_a_different_place_please_specify_the_correct_place_below_if_possible_tell_us_the_correct_latitude_longitude">\'%1$s\' بل ځای کې دی. مهرباني وکړئ سم ځای يې مشخص کړئ او که شونې وي؛ سم ځمک‌لنډوالی او ځمک‌اوږدوالی يې وليکئ.</string>
   <string name="other_problem_or_information_please_explain_below">بله ستونزه يا مالومات (مهرباني وکړئ لاندې يې څرگند کړئ).</string>
   <string name="feedback_destination_note">ستاسو غبرگونونه لاندې ويکي مخ کې خپرېږي: a href=\"https://commons.wikimedia.org/wiki/Commons:Mobile_app/Feedback\"&gt;ټولگړی:موبايل کاريال/غبرگون&lt;/a&gt;</string>
   <string name="are_you_sure_that_you_want_cancel_all_the_uploads">ايا تاسو ډاډه ياست چې دا راپورته‌کېدنې ناگارول غواړئ؟</string>

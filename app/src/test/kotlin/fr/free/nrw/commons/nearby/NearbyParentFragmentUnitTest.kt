@@ -1,5 +1,6 @@
 package fr.free.nrw.commons.nearby
 
+import android.app.ProgressDialog
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.ContextWrapper
@@ -37,6 +38,12 @@ import fr.free.nrw.commons.location.LocationServiceManager.LocationChangeType
 import fr.free.nrw.commons.nearby.fragments.NearbyParentFragment
 import fr.free.nrw.commons.nearby.presenter.NearbyParentFragmentPresenter
 import fr.free.nrw.commons.wikidata.WikidataEditListener
+import io.reactivex.android.plugins.RxAndroidPlugins
+import io.reactivex.disposables.CompositeDisposable
+import io.reactivex.disposables.Disposables
+import io.reactivex.plugins.RxJavaPlugins
+import io.reactivex.schedulers.Schedulers
+import io.reactivex.schedulers.TestScheduler
 import org.junit.Assert
 import org.junit.Before
 import org.junit.Ignore
@@ -58,6 +65,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
 import org.robolectric.shadows.ShadowActivity
 import org.robolectric.shadows.ShadowToast
+import java.io.IOException
 import java.lang.reflect.Method
 
 @RunWith(RobolectricTestRunner::class)
@@ -590,6 +598,134 @@ class NearbyParentFragmentUnitTest {
         verify(mapController).animateTo(GeoPoint(TEST_GPS_LAT, TEST_GPS_LNG))
         verify(presenter).onMapReady()
         Assert.assertTrue(Whitebox.getInternalState<Boolean>(fragment, "hasCenteredMapOnLocation"))
+    }
+
+    @Test
+    fun `savePlacesAsGPX dismisses progressDialog on error`() {
+        val progressDialog = setupExportTest()
+        val controller = mock(NearbyController::class.java)
+        whenever(controller.getPlacesAsGPX(any())).thenThrow(IOException("network error"))
+        Whitebox.setInternalState(fragment, "nearbyController", controller)
+
+        RxJavaPlugins.setIoSchedulerHandler { Schedulers.trampoline() }
+        RxAndroidPlugins.setInitMainThreadSchedulerHandler { Schedulers.trampoline() }
+        RxAndroidPlugins.setMainThreadSchedulerHandler { Schedulers.trampoline() }
+        try {
+            invokePrivateNoArg("savePlacesAsGPX")
+            verify(progressDialog).dismiss()
+            verify(presenter).lockUnlockNearby(false)
+        } finally {
+            RxJavaPlugins.reset()
+            RxAndroidPlugins.reset()
+            NearbyController.currentLocation = null
+        }
+    }
+
+    @Test
+    fun `savePlacesAsKML dismisses progressDialog on error`() {
+        val progressDialog = setupExportTest()
+        val controller = mock(NearbyController::class.java)
+        whenever(controller.getPlacesAsKML(any())).thenThrow(IOException("network error"))
+        Whitebox.setInternalState(fragment, "nearbyController", controller)
+
+        RxJavaPlugins.setIoSchedulerHandler { Schedulers.trampoline() }
+        RxAndroidPlugins.setInitMainThreadSchedulerHandler { Schedulers.trampoline() }
+        RxAndroidPlugins.setMainThreadSchedulerHandler { Schedulers.trampoline() }
+        try {
+            invokePrivateNoArg("savePlacesAsKML")
+            verify(progressDialog).dismiss()
+            verify(presenter).lockUnlockNearby(false)
+        } finally {
+            RxJavaPlugins.reset()
+            RxAndroidPlugins.reset()
+            NearbyController.currentLocation = null
+        }
+    }
+
+    @Test
+    fun `stopQuery clears compositeDisposable without cancelling in-flight export`() {
+        val progressDialog = setupExportTest()
+        val controller = mock(NearbyController::class.java)
+        whenever(controller.getPlacesAsGPX(any())).thenThrow(IOException("network error"))
+        Whitebox.setInternalState(fragment, "nearbyController", controller)
+
+        val mapDisposable = Disposables.empty()
+        val compositeDisposable =
+            Whitebox.getInternalState<CompositeDisposable>(fragment, "compositeDisposable")
+        compositeDisposable.add(mapDisposable)
+        val exportDisposable =
+            Whitebox.getInternalState<CompositeDisposable>(fragment, "exportDisposable")
+
+        val testScheduler = TestScheduler()
+        RxJavaPlugins.setIoSchedulerHandler { testScheduler }
+        RxAndroidPlugins.setInitMainThreadSchedulerHandler { Schedulers.trampoline() }
+        RxAndroidPlugins.setMainThreadSchedulerHandler { Schedulers.trampoline() }
+        try {
+            invokePrivateNoArg("savePlacesAsGPX")
+            Assert.assertEquals(1, exportDisposable.size())
+
+            fragment.stopQuery()
+
+            Assert.assertTrue(mapDisposable.isDisposed)
+            Assert.assertEquals(1, exportDisposable.size())
+
+            testScheduler.triggerActions()
+            verify(progressDialog).dismiss()
+        } finally {
+            RxJavaPlugins.reset()
+            RxAndroidPlugins.reset()
+            NearbyController.currentLocation = null
+        }
+    }
+
+    @Test
+    fun `onPause clears exportDisposable and dismisses showing progressDialog`() {
+        val progressDialog = setupExportTest()
+        whenever(progressDialog.isShowing).thenReturn(true)
+        val exportDisposable =
+            Whitebox.getInternalState<CompositeDisposable>(fragment, "exportDisposable")
+        val activeExport = Disposables.empty()
+        exportDisposable.add(activeExport)
+
+        fragment.onPause()
+
+        Assert.assertTrue(activeExport.isDisposed)
+        Assert.assertEquals(0, exportDisposable.size())
+        verify(progressDialog).dismiss()
+    }
+
+    @Test
+    fun `onDestroyView clears exportDisposable dismisses showing progressDialog and nulls it`() {
+        val progressDialog = mock(ProgressDialog::class.java)
+        whenever(progressDialog.isShowing).thenReturn(true)
+        Whitebox.setInternalState(fragment, "progressDialog", progressDialog)
+        whenever(uploadCoordinator.isInternalUploadInProgress).thenReturn(true)
+        val exportDisposable =
+            Whitebox.getInternalState<CompositeDisposable>(fragment, "exportDisposable")
+        val activeExport = Disposables.empty()
+        exportDisposable.add(activeExport)
+
+        fragment.onDestroyView()
+
+        Assert.assertTrue(activeExport.isDisposed)
+        Assert.assertEquals(0, exportDisposable.size())
+        verify(progressDialog).dismiss()
+        Assert.assertNull(Whitebox.getInternalState<ProgressDialog?>(fragment, "progressDialog"))
+    }
+
+    private fun setupExportTest(): ProgressDialog {
+        setupMapForRecenterTest()
+        whenever(mapView.mapCenter).thenReturn(GeoPoint(TEST_GPS_LAT, TEST_GPS_LNG))
+        NearbyController.currentLocation = null
+        val progressDialog = mock(ProgressDialog::class.java)
+        Whitebox.setInternalState(fragment, "progressDialog", progressDialog)
+        return progressDialog
+    }
+
+    private fun invokePrivateNoArg(methodName: String) {
+        val method: Method = NearbyParentFragment::class.java.getDeclaredMethod(methodName)
+        method.isAccessible = true
+        method.invoke(fragment)
     }
 
     private fun setupMapForRecenterTest(): IMapController {

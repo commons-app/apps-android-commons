@@ -8,6 +8,7 @@ import fr.free.nrw.commons.bookmarks.BookmarkFragment
 import fr.free.nrw.commons.contributions.ContributionsFragment.Companion.newInstance
 import fr.free.nrw.commons.contributions.MainActivity.ActiveFragment
 import fr.free.nrw.commons.explore.ExploreFragment
+import fr.free.nrw.commons.kvstore.loginSkipped
 import fr.free.nrw.commons.navtab.MoreBottomSheetFragment
 import fr.free.nrw.commons.navtab.MoreBottomSheetLoggedOutFragment
 import fr.free.nrw.commons.navtab.NavTab
@@ -40,7 +41,7 @@ class MainNavigationHelper(
     ): Boolean {
         if (fragment == null) {
             if (showBottom) {
-                val isLoggedOut = activity.applicationKvStore?.getBoolean("login_skipped") == true
+                val isLoggedOut = activity.applicationKvStore?.loginSkipped == true
                 val bottomSheet =
                     if (isLoggedOut) {
                         MoreBottomSheetLoggedOutFragment()
@@ -207,7 +208,7 @@ class MainNavigationHelper(
                         }
                         ActiveFragment.EXPLORE -> {
                             if (exploreFragment?.onBackPressed() != true) {
-                                if (activity.applicationKvStore?.getBoolean("login_skipped") == true) {
+                                if (activity.applicationKvStore?.loginSkipped == true) {
                                     dispatchSystemBack()
                                 } else {
                                     tabHandler.setSelectedItemId(NavTab.CONTRIBUTIONS.code())
