@@ -16,20 +16,20 @@ import io.reactivex.schedulers.Schedulers
 import timber.log.Timber
 import java.util.Objects
 
+// [[Category:Name]] or [[category:Name|sort key]]: the name stops at "|" or "]]".
+private val CATEGORY_LINK = Regex("""\[\[\s*[Cc]ategory\s*:\s*([^\]|]+?)\s*(?:\|[^\]]*)?\]\]""")
+
+/** Returns the names of the categories linked in [wikiText], without their sort keys. */
+internal fun parseCategories(wikiText: String): List<String> =
+    CATEGORY_LINK.findAll(wikiText).map { it.groupValues[1] }.toList()
+
 /**
  * Gets new categories from the WikiText and updates it on the UI
  *
  * @param s WikiText
  */
 internal fun MediaDetailFragment.updateCategoryList(s: String) {
-    val allCategories: MutableList<String> = ArrayList()
-    var i: Int = s.indexOf("[[Category:")
-    while (i != -1) {
-        val category: String = s.substring(i + "[[Category:".length, s.indexOf("]]", i))
-        allCategories.add(category)
-        i = s.indexOf("]]", i)
-        i = s.indexOf("[[Category:", i)
-    }
+    val allCategories: MutableList<String> = parseCategories(s).toMutableList()
     media!!.categories = allCategories
     if (allCategories.isEmpty()) {
         // Stick in a filler element.
