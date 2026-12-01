@@ -5,13 +5,14 @@
 * Gopala Krishna A
 * Mahadevaiah Siddaiah
 * Omshivaprakash
+* Srf123
 * VASANTH S.N.
 * ~aanzx
 * ಮಲ್ನಾಡಾಚ್ ಕೊಂಕ್ಣೊ
 -->
 <resources>
   <string name="commons_facebook">ಕಾಮನ್ಸ್ ಫೇಸ್ಬುಕ್ ಪುಟ</string>
-  <string name="commons_github" fuzzy="true">ಕಾಮನ್ಸ್‌ನ ಗಿಟ್‍ಹಬ್ ಮೂಲ ಕೋಡ್</string>
+  <string name="commons_github">ಕಾಮನ್ಸ್‌ನ ಗಿಟ್‍ಹಬ್ ಮೂಲ ಕೋಡ್</string>
   <string name="commons_logo">ಕಾಮನ್ಸ್‌ ಲಾಂಛನ</string>
   <string name="commons_website">ಕಾಮನ್ಸ್ ಜಾಲತಾಣ</string>
   <string name="exit_location_picker">ಸ್ಥಳ ಆಯ್ಕೆಯಿಂದ ನಿರ್ಗಮಿಸಿ</string>
@@ -44,10 +45,10 @@
   <string name="signup">ಸೈನ್ ಅಪ್</string>
   <string name="logging_in_title">ಲಾಗಿನ್ ಆಗುತ್ತಿದ್ದೀರಿ</string>
   <string name="logging_in_message">ದಯವಿಟ್ಟು ನಿರೀಕ್ಷಿಸಿ…</string>
-  <string name="login_success" fuzzy="true">ಲಾಗಿನ್ ಯಶಸ್ವಿ!</string>
-  <string name="login_failed" fuzzy="true">ಲಾಗಿನ್ ಸಾಧ್ಯವಾಗಿಲ್ಲ!</string>
+  <string name="login_success">ಲಾಗಿನ್ ಯಶಸ್ವಿ!</string>
+  <string name="login_failed">ಲಾಗಿನ್ ವಿಫಲವಾಗಿದೆ!</string>
   <string name="upload_failed">ಈ ಕಡತ ಕಂಡುಬಂದಿಲ್ಲ. ದಯವಿಟ್ಟು ಇನ್ನೊಂದು ಕಡತ ಪ್ರಯತ್ನಿಸಿ.</string>
-  <string name="authentication_failed" fuzzy="true">ದೃಢೀಕರಣ ವಿಫಲ, ದಯವಿಟ್ಟು ಮತ್ತೊಮ್ಮೆ ಲಾಗ್ ಇನ್ ಆಗಿ</string>
+  <string name="authentication_failed">ದೃಢೀಕರಣ ವಿಫಲವಾಗಿದೆ. ದಯವಿಟ್ಟು ಮತ್ತೊಮ್ಮೆ ಲಾಗಿನ್ ಆಗಿ.</string>
   <string name="uploading_started">ಅಪ್ಲೋಡ್ ಪ್ರಾರಂಭವಾಗಿದೆ!</string>
   <string name="upload_completed_notification_title">%1$s ಅಪ್ಲೋಡ್ ಆಗಿದೆ!</string>
   <string name="upload_completed_notification_text">ನಿಮ್ಮ ನಕಲೇರಿಕೆಯನ್ನು ನೋಡಲು ಮೆಲ್ಲಗೆ ತಟ್ಟಿ</string>
@@ -69,11 +70,11 @@
   <string name="share_title_hint">ತಲೆಬರಹ (ಕಡ್ಡಾಯ)</string>
   <string name="share_description_hint">ವಿವರ</string>
   <string name="share_caption_hint">ತಲೆಬರಹ</string>
-  <string name="login_failed_network" fuzzy="true">ಲಾಗಿನ್ ಮಾಡಲಾಗಲಿಲ್ಲ - ನೆಟ್ವರ್ಕ್ ವೈಫಲ್ಯ</string>
+  <string name="login_failed_network">ಲಾಗಿನ್ ಮಾಡಲಾಗಲಿಲ್ಲ - ನೆಟ್‍ವರ್ಕ್ ವೈಫಲ್ಯ</string>
   <string name="login_failed_throttled">ಹಲವಾರು ವಿಫಲ ಪ್ರಯತ್ನಗಳು. ದಯವಿಟ್ಟು ಕೆಲವು ನಿಮಿಷಗಳಲ್ಲಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
   <string name="login_failed_blocked">ಕ್ಷಮಿಸಿ, ಈ ಬಳಕೆದಾರರನ್ನು ಕಾಮನ್ಸ್ನಲ್ಲಿ ನಿರ್ಬಂಧಿಸಲಾಗಿದೆ</string>
   <string name="login_failed_2fa_needed">ನಿಮ್ಮ ಎರಡು ಅಂಶ ದೃಢೀಕರಣ ಕೋಡ್ ಅನ್ನು ನೀವು ಒದಗಿಸಬೇಕು.</string>
-  <string name="login_failed_generic" fuzzy="true">ಲಾಗಿನ್ ಸಾಧ್ಯವಾಗಿಲ್ಲ</string>
+  <string name="login_failed_generic">ಲಾಗಿನ್ ವಿಫಲವಾಗಿದೆ</string>
   <string name="share_upload_button">ಅಪ್ಲೋಡ್</string>
   <string name="multiple_share_base_title">ಈ ಸೆಟ್ ಹೆಸರಿಸಿ</string>
   <string name="provider_modifications">ಬದಲಾವಣೆಗಳು</string>
@@ -98,10 +99,10 @@
   <string name="preference_license">ಪೂರ್ವನಿಯೋಜಿತ ಪರವಾನಗಿ</string>
   <string name="use_previous">ಹಿಂದಿನ ಶೀರ್ಷಿಕೆ ಹಾಗೂ ವರ್ಣನೆಯನ್ನು ಬಳಸಿ</string>
   <string name="preference_theme">ಥೀಮ್</string>
-  <string name="license_name_cc_by_sa_four" fuzzy="true">Attribution-ShareAlike 4.0</string>
-  <string name="license_name_cc_by_four" fuzzy="true">Attribution 4.0</string>
-  <string name="license_name_cc_by_sa" fuzzy="true">Attribution-ShareAlike 3.0</string>
-  <string name="license_name_cc_by" fuzzy="true">Attribution 3.0</string>
+  <string name="license_name_cc_by_sa_four">Attribution-ShareAlike 4.0</string>
+  <string name="license_name_cc_by_four">Attribution 4.0</string>
+  <string name="license_name_cc_by_sa">Attribution-ShareAlike 3.0</string>
+  <string name="license_name_cc_by">Attribution 3.0</string>
   <string name="tutorial_3_text">ದಯವಿಟ್ಟು ಅಪ್‌ಲೋಡ್ ಮಾಡಬೇಡಿ:</string>
   <string name="tutorial_3_subtext_1">ಸೆಲ್ಫಿ ಅಥವಾ ನಿಮ್ಮ ಗೆಳೆಯರ ಚಿತ್ರಗಳು</string>
   <string name="tutorial_3_subtext_2">ನೀವು ಅಂತರ್ಜಾಲದಿಂದ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿದ ಚಿತ್ರಗಳು</string>
@@ -160,6 +161,9 @@
   <string name="about_translate_title">ಭಾಷೆಗಳು</string>
   <string name="about_translate_cancel">ರದ್ದುಮಾಡಿ</string>
   <string name="retry">ಪುನಃ ಪ್ರಯತ್ನಿಸಿ</string>
+  <string name="showcase_view_needs_photo">ಈ ಸ್ಥಳಕ್ಕೆ ಒಂದು ಛಾಯಾಚಿತ್ರದ ಅಗತ್ಯವಿದೆ.</string>
+  <string name="showcase_view_has_photo">ಈ ಸ್ಥಳವು ಈಗಾಗಲೇ ಒಂದು ಛಾಯಾಚಿತ್ರವನ್ನು ಹೊಂದಿದೆ.</string>
+  <string name="showcase_view_no_longer_exists">ಈ ಸ್ಥಳವು ಈಗ ಅಸ್ತಿತ್ವದಲ್ಲಿಲ್ಲ.</string>
   <string name="no_images_found">ಯಾವುದೇ ಚಿತ್ರಗಳು ಸಿಗಲಿಲ್ಲ!</string>
   <string name="block_notification_title">ನಿರ್ಬಂಧಿಸಲಾಗಿದೆ</string>
   <string name="app_widget_heading">ದಿನದ ಚಿತ್ರ</string>
@@ -170,10 +174,13 @@
   <string name="search_tab_title_media">ಮೀಡಿಯಾ</string>
   <string name="search_tab_title_categories">ವರ್ಗಗಳು</string>
   <string name="search_tab_title_depictions">ವಸ್ತುಗಳು</string>
+  <string name="explore_tab_title_map">ಭೂಪಟ</string>
+  <string name="quiz">ರಸಪ್ರಶ್ನೆ</string>
   <string name="question">ಪ್ರಶ್ನೆ</string>
   <string name="result">ಫಲಿತಾಂಶ</string>
   <string name="correct">ಸರಿಯಾದ ಉತ್ತರ</string>
   <string name="wrong">ತಪ್ಪಾದ ಉತ್ತರ</string>
+  <string name="rotate">ತಿರುಗಿಸು</string>
   <string name="delete">ಅಳಿಸು</string>
   <string name="Achievements">ಸಾಧನೆಗಳು</string>
   <string name="error_occurred">ದೋಷ ಉಂಟಾಯಿತು!</string>
@@ -192,7 +199,9 @@
   <string name="no_categories_found">ಯಾವುದೇ ವರ್ಗಗಳು ಸಿಗಲಿಲ್ಲ</string>
   <string name="delete_helper_show_deletion_title_success">ಯಶಸ್ವಿ</string>
   <string name="read_help_link">ಇನ್ನೂ ಓದಿ</string>
+  <string name="custom_selector_image_dimensions">%1$d × %2$d</string>
+  <string name="custom_selector_image_no_location">ಸ್ಥಳದ ಮಾಹಿತಿ ಇಲ್ಲ</string>
   <string name="no_location_found_title">ಯಾವುದೇ ಸ್ಥಳ ಕಂಡುಬಂದಿಲ್ಲ</string>
   <string name="no_location_found_message">ಈ ಚಿತ್ರವನ್ನು ತೆಗೆದ ಸ್ಥಳವನ್ನು ಸೇರಿಸಿ?\nಸ್ಥಳ ಡೇಟಾವು ವಿಕಿ ಸಂಪಾದಕರಿಗೆ ನಿಮ್ಮ ಚಿತ್ರವನ್ನು ಹುಡುಕಲು ಸಹಾಯ ಮಾಡುತ್ತದೆ, ಇದು ಹೆಚ್ಚು ಉಪಯುಕ್ತವಾಗಿದೆ.\nಧನ್ಯವಾದಗಳು.</string>
-  <string name="add_location" fuzzy="true">ಸ್ಥಳ ಸೇರಿಸಿ</string>
+  <string name="add_location">ಸ್ಥಳ ಸೇರಿಸಿ</string>
 </resources>
