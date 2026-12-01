@@ -3,6 +3,7 @@ package fr.free.nrw.commons.upload
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
+import androidx.fragment.app.Fragment
 import androidx.viewpager.widget.ViewPager
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.ViewPagerAdapter
@@ -76,8 +77,10 @@ class UploadProgressActivity : BaseActivity() {
      * titles from resources to the `titleList`.
      */
     fun setTabs() {
-        pendingUploadsFragment = PendingUploadsFragment()
-        failedUploadsFragment = FailedUploadsFragment()
+        // When the screen is recreated, the tabs keep showing the restored fragments,
+        // so reuse them instead of creating new ones.
+        pendingUploadsFragment = restoredOrNew { PendingUploadsFragment() }
+        failedUploadsFragment = restoredOrNew { FailedUploadsFragment() }
 
         viewPagerAdapter!!.setTabs(
             R.string.pending to pendingUploadsFragment!!,
@@ -85,6 +88,12 @@ class UploadProgressActivity : BaseActivity() {
         )
         viewPagerAdapter!!.notifyDataSetChanged()
     }
+
+    /**
+     * Returns the tab Android brought back after the screen was recreated, or creates a new one if there isn't one.
+     */
+    private inline fun <reified T : Fragment> restoredOrNew(create: () -> T): T =
+        supportFragmentManager.fragments.filterIsInstance<T>().firstOrNull() ?: create()
 
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
         menuInflater.inflate(R.menu.menu_uploads, menu)

@@ -26,19 +26,27 @@ import com.karumi.dexter.listener.PermissionRequest
 import com.karumi.dexter.listener.multi.MultiplePermissionsListener
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.activity.SingleWebViewActivity
+import fr.free.nrw.commons.auth.SessionManager
 import fr.free.nrw.commons.campaigns.CampaignView
-import fr.free.nrw.commons.contributions.ContributionController
+import fr.free.nrw.commons.contributions.ContributionCameraCoordinator
+import fr.free.nrw.commons.contributions.ContributionUploadCoordinator
 import fr.free.nrw.commons.di.ApplicationlessInjection
 import fr.free.nrw.commons.filepicker.FilePicker
 import fr.free.nrw.commons.kvstore.JsonKvStore
+import fr.free.nrw.commons.kvstore.displayDeletionButton
+import fr.free.nrw.commons.kvstore.hasUserManuallyRemovedLocation
+import fr.free.nrw.commons.kvstore.loginSkipped
 import fr.free.nrw.commons.location.LocationServiceManager
 import fr.free.nrw.commons.logging.CommonsLogSender
 import fr.free.nrw.commons.recentlanguages.RecentLanguagesDao
+import fr.free.nrw.commons.settings.sync.SettingsSyncUIHandler
+import fr.free.nrw.commons.settings.sync.SyncUIContext
 import fr.free.nrw.commons.utils.DialogUtil
 import fr.free.nrw.commons.utils.PermissionUtils
 import fr.free.nrw.commons.utils.StringUtil
 import fr.free.nrw.commons.utils.ViewUtil
 import fr.free.nrw.commons.utils.handleWebUrl
+import io.reactivex.disposables.CompositeDisposable
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Named
@@ -56,10 +64,21 @@ class SettingsFragment : PreferenceFragmentCompat() {
     lateinit var recentLanguagesDao: RecentLanguagesDao
 
     @Inject
-    lateinit var contributionController: ContributionController
+    lateinit var cameraCoordinator: ContributionCameraCoordinator
+
+    @Inject
+    lateinit var uploadCoordinator: ContributionUploadCoordinator
 
     @Inject
     lateinit var locationManager: LocationServiceManager
+
+    @Inject
+    lateinit var sessionManager: SessionManager
+
+    @Inject
+    lateinit var settingsSyncUIHandler: SettingsSyncUIHandler
+
+    private val compositeDisposable = CompositeDisposable()
 
     internal val languageController = SettingsLanguageController(this)
 
@@ -71,11 +90,11 @@ class SettingsFragment : PreferenceFragmentCompat() {
 
     private val cameraPickLauncherForResult: ActivityResultLauncher<Intent> =
         registerForActivityResult(StartActivityForResult()) { result ->
-        contributionController.handleActivityResultWithCallback(
+        uploadCoordinator.handleActivityResultWithCallback(
             requireActivity(),
             object: FilePicker.HandleActivityResult {
                 override fun onHandleActivityResult(callbacks: FilePicker.Callbacks) {
-                    contributionController.onPictureReturnedFromCamera(
+                    FilePicker.onPictureReturnedFromCamera(
                         result,
                         requireActivity(),
                         callbacks
@@ -127,7 +146,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
         multiSelectListPref?.setOnPreferenceChangeListener { _, newValue ->
             if (newValue is HashSet<*> && !newValue.contains(getString(R.string.exif_tag_location)))
             {
-                defaultKvStore.putBoolean("has_user_manually_removed_location", true)
+                defaultKvStore.hasUserManuallyRemovedLocation = true
             }
             true
         }
@@ -153,7 +172,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
                     &&
                 shouldShowRequestPermissionRationale(permission.ACCESS_FINE_LOCATION)
             ) {
-                contributionController.handleShowRationaleFlowCameraLocation(
+                cameraCoordinator.handleShowRationaleFlowCameraLocation(
                     requireActivity(),
                     inAppCameraLocationPermissionLauncher,
                     cameraPickLauncherForResult
@@ -167,7 +186,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
         showDeletionButtonPreference?.setOnPreferenceChangeListener { _, newValue ->
             val isEnabled = newValue as Boolean
             // Save preference when user toggles the button
-            defaultKvStore.putBoolean("displayDeletionButton", isEnabled)
+            defaultKvStore.displayDeletionButton = isEnabled
             true
         }
 
@@ -197,8 +216,21 @@ class SettingsFragment : PreferenceFragmentCompat() {
             true
         }
 
+        settingsSyncUIHandler.setupSyncPreferences(
+            backupPref = findPreference("backupSettings"),
+            restorePref = findPreference("restoreSettings"),
+            uiContext =
+                SyncUIContext(
+                    context = requireContext(),
+                    activity = requireActivity(),
+                    layoutInflater = layoutInflater,
+                    compositeDisposable = compositeDisposable,
+                    isFragmentAdded = { isAdded },
+                ),
+        )
+
         // Disable some settings when not logged in.
-        if (defaultKvStore.getBoolean("login_skipped", false)) {
+        if (defaultKvStore.loginSkipped) {
             findPreference<Preference>("useExternalStorage")?.isEnabled = false
             findPreference<Preference>("useAuthorName")?.isEnabled = false
             findPreference<Preference>("displayNearbyCardView")?.isEnabled = false
@@ -209,7 +241,15 @@ class SettingsFragment : PreferenceFragmentCompat() {
             findPreference<Preference>("openDocumentPhotoPickerPref")?.isEnabled = false
             findPreference<Preference>("inAppCameraLocationPref")?.isEnabled = false
             findPreference<Preference>("vanishAccount")?.isEnabled = false
+            findPreference<Preference>("backupSettings")?.isEnabled = false
+            findPreference<Preference>("restoreSettings")?.isEnabled = false
         }
+    }
+
+    override fun onDestroyView() {
+        settingsSyncUIHandler.dismissProgressDialog()
+        compositeDisposable.clear()
+        super.onDestroyView()
     }
 
     /**
@@ -310,7 +350,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
      */
     private fun requestExternalStoragePermissions() {
         Dexter.withActivity(requireActivity())
-            .withPermissions(*PermissionUtils.PERMISSIONS_STORAGE)
+            .withPermissions(PermissionUtils.PERMISSIONS_STORAGE.asList())
             .withListener(object : MultiplePermissionsListener {
                 override fun onPermissionsChecked(report: MultiplePermissionsReport) {
                     ViewUtil.showLongToast(requireActivity(), getString(R.string.log_collection_started))

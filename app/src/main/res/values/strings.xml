@@ -1,6 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <!--accessibility UI description strings-->
+  <string name="preference_category_sync">Cloud Backup &amp; Sync</string>
+  <string name="backup_settings">Backup settings to Commons</string>
+  <string name="backup_settings_summary">Save app settings and bookmarks to your user page on Wikimedia Commons</string>
+  <string name="restore_settings">Restore settings from Commons</string>
+  <string name="restore_settings_summary">Restore app settings and bookmarks from your user page on Wikimedia Commons</string>
+  <string name="sync_backup_confirm_title">Backup Settings to User Page?</string>
+  <string name="sync_backup_confirm_message">This will save your app settings and bookmarked places (including coordinates) to User:%1$s/commons-android-app.json. Note that Wikimedia user pages are publicly accessible.</string>
+  <string name="sync_backup_success">Settings successfully saved to your user page!</string>
+  <string name="sync_backup_failed">Failed to save settings: %1$s</string>
+  <string name="sync_restore_confirm_title">Restore Settings from User Page?</string>
+  <string name="sync_restore_confirm_message">This will restore your app settings and merge bookmarked places from User:%1$s/commons-android-app.json.</string>
+  <string name="sync_restore_success">Settings and bookmarks successfully restored!</string>
+  <string name="sync_restore_failed">Failed to restore settings: %1$s</string>
+  <string name="sync_no_backup_found">No settings backup found on user page.</string>
+  <string name="sync_in_progress">Syncing settings with Wikimedia Commons…</string>
   <string name="commons_facebook">Commons Facebook Page</string>
   <string name="commons_github">Commons GitHub Source Code</string>
   <string name="commons_logo">Commons Logo</string>
@@ -780,6 +795,11 @@ Upload your first media by tapping on the add button.</string>
   <string name="custom_selector_duplicates_warning">Some selected images are duplicates and will be removed before upload.</string>
   <string name="custom_selector_button_limit_text">Max: %1$d</string>
   <string name="custom_selector_limit_error_desc">Error: Upload Limit Exceeded</string>
+  <string name="custom_selector_switch_to_list_view">Switch to list view</string>
+  <string name="custom_selector_switch_to_grid_view">Switch to grid view</string>
+  <string name="custom_selector_image_dimensions">%1$d × %2$d</string>
+  <string name="custom_selector_image_has_location">Has location data</string>
+  <string name="custom_selector_image_no_location">No location data</string>
   <string name="place_state_wlm">WLM</string>
   <string name="wlm_upload_info">This image will be entered into the Wiki Loves Monuments contest</string>
   <string name="display_monuments">Display monuments</string>
@@ -861,6 +881,7 @@ Upload your first media by tapping on the add button.</string>
   <string name="error_sending_thanks">Error sending thanks to author.</string>
   <string name="invalid_login_message">Your log-in has expired. Please log in again.</string>
   <string name="no_application_available_to_open_gpx_files">No application available to open GPX files</string>
+  <string name="no_application_available_to_open_kml_files">No application available to open KML files</string>
   <string name="file_saved_successfully">File Saved Successfully</string>
   <string name="do_you_want_to_open_gpx_file">Do you want to open the GPX file?</string>
   <string name="do_you_want_to_open_kml_file">Do you want to open the KML file?</string>
@@ -868,6 +889,7 @@ Upload your first media by tapping on the add button.</string>
   <string name="failed_to_save_gpx_file">Failed to save the GPX file.</string>
   <string name="saving_kml_file">Saving as a KML file...</string>
   <string name="saving_gpx_file">Saving as a GPX file...</string>
+  <string name="saving_in_progress">Saving in progress...</string>
   <plurals name="custom_picker_images_selected_title_appendix">
     <item quantity="one">%1$d image selected</item>
     <item quantity="other">%1$d images selected</item>
@@ -958,4 +980,5 @@ Upload your first media by tapping on the add button.</string>
 
   <string name="unsupported_files_skipped_title">Unsupported Files Skipped</string>
   <string name="unsupported_files_skipped_desc">Some files were skipped due to an unsupported format. The app will continue uploading remaining files that match the following supported formats:\n\n%s</string>
+  <string name="custom_selector_folder_handled">All pictures in this folder have been uploaded or marked as not for upload</string>
 </resources>
