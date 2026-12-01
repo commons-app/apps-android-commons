@@ -57,10 +57,19 @@ class CategorySearchResults(
         if (term.isEmpty()) {
             items.filter { !repository.isSpammyCategory(it.name) }
         } else {
-            items
-                .filterNot { CategoriesModel.isUnwantedCategory(it.name) && it.name != term }
-                .sortedBy { !it.isSelected && it.name != term && repository.isSpammyCategory(it.name) }
+            val wanted = items.filterNot { CategoriesModel.isUnwantedCategory(it.name) && it.name != term }
+            yearsLast(wanted, term)
         }
+
+    /**
+     * Moves categories with a year below the others, keeping selected ones and an exact match in
+     * place. Results arrive in pieces (first search, then next pages), so this is also applied to
+     * the whole list once a next page is added.
+     */
+    fun yearsLast(
+        items: List<CategoryItem>,
+        term: String,
+    ): List<CategoryItem> = items.sortedBy { !it.isSelected && it.name != term && repository.isSpammyCategory(it.name) }
 
     /**
      * Next page of results for a typed search, with the same filter as [searchResults].
