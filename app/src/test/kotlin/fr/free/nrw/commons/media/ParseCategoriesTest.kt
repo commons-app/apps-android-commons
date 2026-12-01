@@ -3,8 +3,8 @@ package fr.free.nrw.commons.media
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Reads category names out of a file page's wikitext. */
-class MediaDetailCategoriesTest {
+/** Reads the category links out of a file page's wikitext. */
+class ParseCategoriesTest {
     @Test
     fun readsPlainCategories() {
         assertEquals(
@@ -14,10 +14,12 @@ class MediaDetailCategoriesTest {
     }
 
     @Test
-    fun leavesOutTheSortKey() {
+    fun keepsTheSortKey() {
         assertEquals(
-            listOf("Objets monuments historiques in Tarn (choir stalls)"),
-            parseCategories("[[Category:Objets monuments historiques in Tarn (choir stalls)|Albi cathedral]]"),
+            listOf("Objets monuments historiques in Tarn (rood screens)|Albi", "Bridges| "),
+            parseCategories(
+                "[[Category:Objets monuments historiques in Tarn (rood screens)|Albi]]\n[[Category:Bridges| ]]",
+            ),
         )
     }
 

@@ -6,6 +6,7 @@ import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.TestCommonsApplication
 import fr.free.nrw.commons.actions.PageEditClient
+import fr.free.nrw.commons.media.parseCategories
 import fr.free.nrw.commons.notification.NotificationHelper
 import fr.free.nrw.commons.utils.ViewUtilWrapper
 import io.reactivex.Observable
@@ -117,6 +118,28 @@ class CategoryEditHelperUnitTests {
             ArgumentMatchers.anyString(),
             ArgumentMatchers.anyString(),
             ArgumentMatchers.anyString(),
+        )
+    }
+
+    @Test
+    fun categoryEditKeepsSortKeys() {
+        val wikiText = "{{Information}}\n[[Category:Choir stalls in Tarn|Albi]]\n"
+        helper.makeCategoryEdit(context, media, parseCategories(wikiText) + "Bridges", wikiText)
+        Mockito.verify(pageEditClient).edit(
+            "File:Example.jpg",
+            "{{Information}}\n[[Category:Choir stalls in Tarn|Albi]]\n[[Category:Bridges]]\n\n",
+            "Adding categories",
+        )
+    }
+
+    @Test
+    fun categoryEditDoesNotRepeatLowercaseCategoryLinks() {
+        val wikiText = "{{Information}}\n[[category:Bridges]]\n[[Category:Rivers]]\n"
+        helper.makeCategoryEdit(context, media, parseCategories(wikiText), wikiText)
+        Mockito.verify(pageEditClient).edit(
+            "File:Example.jpg",
+            "{{Information}}\n[[Category:Bridges]]\n[[Category:Rivers]]\n\n",
+            "Adding categories",
         )
     }
 }

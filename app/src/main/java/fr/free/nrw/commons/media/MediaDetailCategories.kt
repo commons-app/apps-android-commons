@@ -16,12 +16,15 @@ import io.reactivex.schedulers.Schedulers
 import timber.log.Timber
 import java.util.Objects
 
-// [[Category:Name]] or [[category:Name|sort key]]: the name stops at "|" or "]]".
-private val CATEGORY_LINK = Regex("""\[\[\s*[Cc]ategory\s*:\s*([^\]|]+?)\s*(?:\|[^\]]*)?\]\]""")
+// [[Category:Name]] or [[category:Name|sort key]]: group 1 is the name, group 2 the "|sort key".
+private val CATEGORY_LINK = Regex("""\[\[\s*[Cc]ategory\s*:\s*([^\]|]+?)\s*(\|[^\]]*)?\]\]""")
 
-/** Returns the names of the categories linked in [wikiText], without their sort keys. */
+/**
+ * Returns the categories linked in [wikiText], each with its "|sort key" if it has one,
+ * so that a category edit writes the sort key back. [sanitise] leaves only the name.
+ */
 internal fun parseCategories(wikiText: String): List<String> =
-    CATEGORY_LINK.findAll(wikiText).map { it.groupValues[1] }.toList()
+    CATEGORY_LINK.findAll(wikiText).map { it.groupValues[1] + it.groupValues[2] }.toList()
 
 /**
  * Gets new categories from the WikiText and updates it on the UI
