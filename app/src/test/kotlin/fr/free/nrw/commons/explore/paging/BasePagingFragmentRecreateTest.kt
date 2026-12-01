@@ -1,6 +1,7 @@
 package fr.free.nrw.commons.explore.paging
 
 import android.os.Looper
+import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.testing.WorkManagerTestInitHelper
 import fr.free.nrw.commons.OkHttpConnectionFactory
@@ -54,6 +55,27 @@ class BasePagingFragmentRecreateTest {
         assertNotSame("Android should have made a new list fragment", listBefore, listAfter)
         // The presenter holds what the list loaded, so a new one would load everything again
         assertSame("The list lost what it loaded", presenterBefore, listAfter.listPresenter)
+    }
+
+    @Test
+    fun listKeepsItsScrollPositionWhenTheConfigurationChanges() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        controller
+            .get()
+            .supportFragmentManager
+            .beginTransaction()
+            .add(R.id.fragmentContainer, ExploreFragment(), "explore")
+            .commitNow()
+        shadowOf(Looper.getMainLooper()).idle()
+        val list = featuredList(controller)
+        val recyclerView = list.requireView().findViewById<RecyclerView>(R.id.paginatedSearchResultsList)
+        val layoutManagerBefore = recyclerView.layoutManager
+
+        // Some phones send this right after a dark/light mode switch
+        list.onConfigurationChanged(list.resources.configuration)
+
+        // The layout manager holds the scroll position, so a new one would start again at the top
+        assertSame("The list lost its scroll position", layoutManagerBefore, recyclerView.layoutManager)
     }
 
     /** Returns the Featured list inside Explore's Featured tab. */

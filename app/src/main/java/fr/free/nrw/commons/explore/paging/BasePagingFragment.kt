@@ -77,9 +77,9 @@ abstract class BasePagingFragment<T> private constructor(
      */
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        binding.paginatedSearchResultsList.apply {
-            layoutManager = GridLayoutManager(context, if (isPortrait) 1 else 2)
-        }
+        // Only change the number of columns. A new layout manager would start again at the top
+        (binding.paginatedSearchResultsList.layoutManager as? GridLayoutManager)?.spanCount =
+            if (isPortrait) 1 else 2
     }
 
     override fun onDestroyView() {
