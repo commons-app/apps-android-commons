@@ -6,6 +6,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
 import androidx.lifecycle.Observer
 import androidx.paging.PagedListAdapter
 import androidx.recyclerview.widget.ConcatAdapter
@@ -23,8 +24,19 @@ abstract class BasePagingFragment<T> private constructor(
     abstract val pagedListAdapter: PagedListAdapter<T, *>
     abstract val injectedPresenter: PagingContract.Presenter<T>
     abstract val errorTextId: Int
-    private val loadingAdapter by lazy { FooterAdapter { injectedPresenter.retryFailedRequest() } }
+    private val loadingAdapter by lazy { FooterAdapter { listPresenter.retryFailedRequest() } }
     private val concatAdapter by lazy { ConcatAdapter(pagedListAdapter, loadingAdapter) }
+    private val presenterHolder: PagingPresenterHolder by viewModels()
+
+    /**
+     * The presenter of this list. After a dark/light mode switch, this is still the presenter
+     * from before, with the pictures it already loaded, not a new empty one.
+     */
+    @Suppress("UNCHECKED_CAST") // The holder belongs to this fragment, so it only has its own presenter
+    internal val listPresenter: PagingContract.Presenter<T>
+        get() =
+            (presenterHolder.presenter ?: injectedPresenter.also { presenterHolder.presenter = it })
+                as PagingContract.Presenter<T>
 
     protected lateinit var binding: FragmentSearchPaginatedBinding
 
@@ -51,13 +63,13 @@ abstract class BasePagingFragment<T> private constructor(
             layoutManager = GridLayoutManager(context, if (isPortrait) 1 else 2)
             adapter = concatAdapter
         }
-        injectedPresenter.listFooterData.observe(
+        listPresenter.listFooterData.observe(
             viewLifecycleOwner,
             Observer(loadingAdapter::submitList),
         )
         // Connect the presenter here, not in onAttach(). It shows its results in this fragment's
         // views, and those don't exist yet in onAttach()
-        injectedPresenter.onAttachView(this)
+        listPresenter.onAttachView(this)
     }
 
     /**
@@ -73,11 +85,11 @@ abstract class BasePagingFragment<T> private constructor(
     override fun onDestroyView() {
         super.onDestroyView()
         // Disconnect when the views are destroyed, so the presenter never updates views that are gone
-        injectedPresenter.onDetachView()
+        listPresenter.onDetachView()
     }
 
     fun onQueryUpdated(query: String) {
-        injectedPresenter.onQueryUpdated(query)
+        listPresenter.onQueryUpdated(query)
     }
 
     abstract fun getEmptyText(query: String): String
