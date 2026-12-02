@@ -131,7 +131,7 @@ class MwQueryPage : BaseModel() {
         val isHidden: Boolean = false
         private val size = 0
         private val pages = 0
-        private val files = 0
+        val files = 0
         private val subcats = 0
     }
 
