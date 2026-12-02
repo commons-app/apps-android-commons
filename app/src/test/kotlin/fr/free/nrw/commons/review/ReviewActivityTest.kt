@@ -127,6 +127,60 @@ class ReviewActivityTest {
         activity.swipeToNext()
     }
 
+    /**
+     * The category question is skipped in both directions when the image has no visible category
+     */
+    @Test
+    fun testCategoryQuestionIsSkippedWithoutVisibleCategories() {
+        val pager = activity.findViewById<ReviewViewPager>(R.id.view_pager_review)
+
+        pager.currentItem = 1
+        pager.currentItem = ReviewImageFragment.CATEGORY
+        Assert.assertEquals(3, pager.currentItem)
+
+        pager.currentItem = ReviewImageFragment.CATEGORY
+        Assert.assertEquals(1, pager.currentItem)
+    }
+
+    @Test
+    fun testCategoryQuestionIsShownWithVisibleCategories() {
+        Whitebox.setInternalState(activity, "hasNonHiddenCategories", true)
+        val pager = activity.findViewById<ReviewViewPager>(R.id.view_pager_review)
+
+        pager.currentItem = 1
+        pager.currentItem = ReviewImageFragment.CATEGORY
+
+        Assert.assertEquals(ReviewImageFragment.CATEGORY, pager.currentItem)
+    }
+
+    /**
+     * "Yes" goes over a skipped category question to the next one, not to the next image
+     */
+    @Test
+    fun testSwipeToNextSkipsCategoryQuestion() {
+        val pager = activity.findViewById<ReviewViewPager>(R.id.view_pager_review)
+        pager.currentItem = 1
+
+        activity.swipeToNext()
+
+        Assert.assertEquals(3, pager.currentItem)
+    }
+
+    /**
+     * Swiping works only while the questions are about the image which is shown
+     */
+    @Test
+    fun testSwipingIsDisabledWhileImageLoads() {
+        doReturn(Single.never<Media>()).`when`(reviewHelper)?.getRandomMedia()
+        val pager = activity.findViewById<ReviewViewPager>(R.id.view_pager_review)
+
+        activity.questionsEnabled = true
+        Assert.assertTrue(pager.isSwipeEnabled)
+
+        activity.runRandomizer()
+        Assert.assertFalse(pager.isSwipeEnabled)
+    }
+
     @Test
     @Throws(Exception::class)
     fun testFindNonHiddenCategories() {
