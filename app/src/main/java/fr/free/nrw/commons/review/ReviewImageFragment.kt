@@ -28,7 +28,7 @@ class ReviewImageFragment : CommonsDaggerSupportFragment() {
         private const val COPYRIGHT = 1
         private const val THANKS = 3
         private const val BULLET_GAP_DP = 8
-        private const val LIST_INDENT_DP = 16
+        private const val LIST_INDENT_DP = 24
 
         /**
          * Builds the text of the category question: [intro], then one line per category.
@@ -83,9 +83,10 @@ class ReviewImageFragment : CommonsDaggerSupportFragment() {
     private fun updateCategoriesQuestion(): CharSequence {
         val media = reviewActivity.media
         if (media?.categoriesHiddenStatus != null && isAdded) {
-            // Filter category name attribute from all categories
+            // Filter category name attribute from all categories.
+            // Hidden categories are maintenance categories that a reviewer cannot act on, so skip them.
             val categories =
-                media.categoriesHiddenStatus.keys.map { key ->
+                media.categoriesHiddenStatus.filterValues { isHidden -> !isHidden }.keys.map { key ->
                     var value = key
                     // Each category returned has a format like "Category:<some-category-name>"
                     // so remove the prefix "Category:"

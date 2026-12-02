@@ -163,7 +163,7 @@ class ReviewImageFragmentTest {
         shadowOf(Looper.getMainLooper()).idle()
         val media = mock(Media::class.java)
         Whitebox.setInternalState(activity, "media", media)
-        doReturn(linkedMapOf("Category:Bars" to false, "Category:CC-BY-4.0" to true))
+        doReturn(linkedMapOf("Category:Bars" to false, "Category:CC-BY-4.0" to false))
             .`when`(media)
             .categoriesHiddenStatus
         val method: Method =
@@ -176,6 +176,49 @@ class ReviewImageFragmentTest {
             context.getString(R.string.review_category_list_intro) + "\nBars\nCC-BY-4.0",
             result.toString(),
         )
+    }
+
+    @Test
+    fun testUpdateCategoriesQuestionSkipsHiddenCategories() {
+        shadowOf(Looper.getMainLooper()).idle()
+        val media = mock(Media::class.java)
+        Whitebox.setInternalState(activity, "media", media)
+        doReturn(
+            linkedMapOf(
+                "Category:Self-published work" to true,
+                "Category:Sunsets" to false,
+                "Category:Files with coordinates missing SDC location of creation" to true,
+                "Category:Leoforos Nikis (Thessaloniki)" to false,
+            ),
+        ).`when`(media).categoriesHiddenStatus
+        val method: Method =
+            ReviewImageFragment::class.java.getDeclaredMethod("updateCategoriesQuestion")
+        method.isAccessible = true
+
+        val result = method.invoke(fragment) as CharSequence
+
+        assertEquals(
+            context.getString(R.string.review_category_list_intro) +
+                "\nSunsets\nLeoforos Nikis (Thessaloniki)",
+            result.toString(),
+        )
+    }
+
+    @Test
+    fun testUpdateCategoriesQuestionWithOnlyHiddenCategoriesShowsNoCategoryNotice() {
+        shadowOf(Looper.getMainLooper()).idle()
+        val media = mock(Media::class.java)
+        Whitebox.setInternalState(activity, "media", media)
+        doReturn(linkedMapOf("Category:Self-published work" to true))
+            .`when`(media)
+            .categoriesHiddenStatus
+        val method: Method =
+            ReviewImageFragment::class.java.getDeclaredMethod("updateCategoriesQuestion")
+        method.isAccessible = true
+
+        val result = method.invoke(fragment) as CharSequence
+
+        assertEquals(context.getString(R.string.review_no_category), result.toString())
     }
 
     @Test
