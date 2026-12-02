@@ -532,7 +532,7 @@
   <string name="review_copyright_explanation">An explanation in the review screen.</string>
   <string name="review_thanks_explanation">An explanation in the review screen. %1$s is a username.</string>
   <string name="review_no_category">A notice in the review screen.</string>
-  <string name="review_category_explanation">\'%1$s\' is replaced by a formatted number (of categories).</string>
+  <string name="review_category_list_intro">Sentence on the review screen, shown below the question {{msg-wm|Commons-android-strings-review category}}. It introduces a list of the categories the image is in, with one category per line below it.</string>
   <string name="review_spam_report_question">A prompt in the review screen.</string>
   <string name="review_c_violation_report_question">A prompt in the review screen.</string>
   <string name="review_thanks_yes_button_text">Button in the review screen.</string>
