@@ -7,6 +7,7 @@ import fr.free.nrw.commons.di.NetworkingModule
 import fr.free.nrw.commons.notification.models.Notification
 import fr.free.nrw.commons.notification.models.NotificationType
 import fr.free.nrw.commons.utils.DateUtil
+import fr.free.nrw.commons.wikidata.mwapi.MwQueryPage
 import fr.free.nrw.commons.wikidata.mwapi.MwQueryResponse
 import io.reactivex.Observable
 import io.reactivex.Single
@@ -19,6 +20,9 @@ import javax.inject.Singleton
 import fr.free.nrw.commons.wikidata.model.notifications.Notification as WikimediaNotification
 
 private const val NOTIFICATION_WIKIS = "wikidatawiki|commonswiki|enwiki"
+private const val COMMONS_WIKI = "commonswiki"
+private const val THANK_TYPE = "edit-thank"
+private const val MAX_REVISIONS_PER_REQUEST = 50
 
 @Singleton
 class NotificationClient
@@ -35,11 +39,52 @@ class NotificationClient
                     continueStr = null,
                 ).map {
                     it.query()?.notifications()?.list() ?: emptyList()
-                }.flatMap {
-                    Observable.fromIterable(it)
-                }.map {
-                    it.toCommonsNotification()
-                }.toList()
+                }.flatMapSingle { notifications ->
+                    getThankedUploads(notifications).map { uploads ->
+                        notifications.map { notification ->
+                            val upload = uploads[notification.revisionId()].takeIf { notification.isCommonsThank() }
+                            notification.toCommonsNotification(upload)
+                        }
+                    }
+                }.first(emptyList())
+
+        /**
+         * Finds which thanks are for uploading a file. Thanks for other edits are left out.
+         * The thank itself does not say, so this looks at the thanked revisions: the one which
+         * created a file page is the upload.
+         *
+         * @return the file pages, by thanked revision
+         */
+        private fun getThankedUploads(notifications: List<WikimediaNotification>): Single<Map<Long, MwQueryPage>> {
+            val revisionIds =
+                notifications
+                    .filter { it.isCommonsThank() }
+                    .mapNotNull { it.revisionId() }
+                    .distinct()
+            return Observable
+                .fromIterable(revisionIds.chunked(MAX_REVISIONS_PER_REQUEST))
+                .concatMap { ids ->
+                    service
+                        .getRevisions(ids.joinToString("|"))
+                        .map { response -> response.query()?.pages() ?: emptyList() }
+                        .map { pages -> pages.filter { it.imageInfo() != null } }
+                        .onErrorReturn { throwable ->
+                            Timber.e(throwable, "Failed to load the thanked revisions")
+                            emptyList()
+                        }
+                }.flatMapIterable { it }
+                .toList()
+                .map { pages ->
+                    pages
+                        .flatMap { page ->
+                            page
+                                .revisions()
+                                .orEmpty()
+                                .filter { it.isPageCreation() }
+                                .map { it.revisionId() to page }
+                        }.toMap()
+                }
+        }
 
         /**
          * Unread count across Commons, Wikidata, and English Wikipedia.
@@ -96,7 +141,11 @@ class NotificationClient
                 Observable.just(fallback)
             }
 
-        private fun WikimediaNotification.toCommonsNotification(): Notification {
+        private fun WikimediaNotification.isCommonsThank() = type() == THANK_TYPE && commonsWiki() == COMMONS_WIKI
+
+        private fun WikimediaNotification.commonsWiki() = wiki().ifEmpty { COMMONS_WIKI }
+
+        private fun WikimediaNotification.toCommonsNotification(thankedUpload: MwQueryPage?): Notification {
             val notificationText = contents?.compactHeader ?: ""
             val notificationType =
                 if (notificationText.contains("Sent you an email", ignoreCase = true)) {
@@ -110,9 +159,10 @@ class NotificationClient
                 notificationText = notificationText,
                 date = DateUtil.getMonthOnlyDateString(getTimestamp()),
                 link = contents?.links?.getPrimary()?.url ?: "",
-                iconUrl = "",
+                iconUrl = thankedUpload?.imageInfo()?.getThumbUrl() ?: "",
                 notificationId = id().toString(),
-                wiki = wiki().ifEmpty { "commonswiki" },
+                wiki = commonsWiki(),
+                thankedFile = thankedUpload?.title() ?: "",
             )
         }
     }

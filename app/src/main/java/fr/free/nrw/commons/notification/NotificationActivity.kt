@@ -8,15 +8,21 @@ import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
+import androidx.core.os.BundleCompat
 import androidx.core.view.ViewGroupCompat
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.snackbar.Snackbar
 import fr.free.nrw.commons.CommonsApplication
+import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.auth.SessionManager
 import fr.free.nrw.commons.auth.csrf.InvalidLoginTokenException
 import fr.free.nrw.commons.databinding.ActivityNotificationBinding
+import fr.free.nrw.commons.media.MediaClient
+import fr.free.nrw.commons.media.MediaDetailPagerFragment
+import fr.free.nrw.commons.media.MediaDetailProvider
 import fr.free.nrw.commons.notification.models.Notification
 import fr.free.nrw.commons.notification.models.NotificationType
 import fr.free.nrw.commons.theme.BaseActivity
@@ -27,14 +33,21 @@ import fr.free.nrw.commons.utils.applyEdgeToEdgeTopInsets
 import fr.free.nrw.commons.utils.handleWebUrl
 import io.reactivex.Observable
 import io.reactivex.android.schedulers.AndroidSchedulers
+import io.reactivex.disposables.Disposable
 import io.reactivex.schedulers.Schedulers
 import timber.log.Timber
 import javax.inject.Inject
 
+// Suppressed TooManyFunctions because the screen also provides the media details shown over its
+// list, and the provider methods must be on the activity.
+
 /**
  * Created by root on 18.12.2017.
  */
-class NotificationActivity : BaseActivity() {
+@Suppress("TooManyFunctions")
+class NotificationActivity :
+    BaseActivity(),
+    MediaDetailProvider {
     private lateinit var labels: NotificationLabels
     private lateinit var binding: ActivityNotificationBinding
 
@@ -43,6 +56,13 @@ class NotificationActivity : BaseActivity() {
 
     @Inject
     lateinit var sessionManager: SessionManager
+
+    @Inject
+    lateinit var mediaClient: MediaClient
+
+    /** The thanked file whose details are shown. */
+    private var media: Media? = null
+    private var mediaDisposable: Disposable? = null
 
     private val tagNotificationWorkerFragment = "NotificationWorkerFragment"
     private var mNotificationWorkerFragment: NotificationWorkerFragment? = null
@@ -63,6 +83,7 @@ class NotificationActivity : BaseActivity() {
         ViewGroupCompat.installCompatInsetsDispatch(binding.root)
         applyEdgeToEdgeTopInsets(binding.toolbar.toolbar)
         binding.listView.applyEdgeToEdgeBottomPaddingInsets()
+        binding.mediaContainer.applyEdgeToEdgeBottomPaddingInsets()
         setContentView(binding.root)
         mNotificationWorkerFragment =
             supportFragmentManager.findFragmentByTag(
@@ -72,6 +93,17 @@ class NotificationActivity : BaseActivity() {
         labels.setPageTitle(isRead)
         setSupportActionBar(binding.toolbar.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
+
+        media = savedInstanceState?.let { BundleCompat.getParcelable(it, STATE_MEDIA, Media::class.java) }
+        supportFragmentManager.addOnBackStackChangedListener { updateMediaContainer() }
+        updateMediaContainer()
+        // When the screen is recreated, the restored fragment waits to be told what to show
+        findMediaDetails()?.showImage(0)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putParcelable(STATE_MEDIA, media)
     }
 
     override fun onSupportNavigateUp(): Boolean {
@@ -131,8 +163,11 @@ class NotificationActivity : BaseActivity() {
         adapter =
             NotificationAdapter { item ->
                 Timber.d("Notification clicked %s", item.link)
+                mediaDisposable?.dispose()
                 if (item.notificationType == NotificationType.EMAIL) {
                     ViewUtil.showLongSnackbar(binding.container, getString(R.string.check_your_email_inbox))
+                } else if (item.thankedFile.isNotEmpty()) {
+                    openThankedFile(item)
                 } else {
                     handleUrl(item.link)
                 }
@@ -215,6 +250,59 @@ class NotificationActivity : BaseActivity() {
         handleWebUrl(this, Uri.parse(url))
     }
 
+    /** Opens the details of the file, or the link of the notification if the file can't be loaded. */
+    private fun openThankedFile(notification: Notification) {
+        binding.progressBar.visibility = View.VISIBLE
+        mediaDisposable =
+            mediaClient
+                .getMedia(notification.thankedFile)
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe({ media ->
+                    binding.progressBar.visibility = View.GONE
+                    this.media = media
+                    showMediaDetails()
+                }, { throwable ->
+                    Timber.e(throwable, "Failed to load the thanked file")
+                    binding.progressBar.visibility = View.GONE
+                    handleUrl(notification.link)
+                })
+        mediaDisposable?.let { compositeDisposable.add(it) }
+    }
+
+    private fun showMediaDetails() {
+        supportFragmentManager
+            .beginTransaction()
+            .replace(R.id.mediaContainer, MediaDetailPagerFragment.newInstance(false, true))
+            .addToBackStack(null)
+            // The file can finish loading after the user left the app
+            .commitAllowingStateLoss()
+        supportFragmentManager.executePendingTransactions()
+        findMediaDetails()?.showImage(0)
+    }
+
+    private fun findMediaDetails() =
+        supportFragmentManager.findFragmentById(R.id.mediaContainer) as? MediaDetailPagerFragment
+
+    private fun updateMediaContainer() {
+        val isMediaShown = supportFragmentManager.backStackEntryCount > 0
+        binding.mediaContainer.isVisible = isMediaShown
+        binding.listView.isVisible = !isMediaShown
+    }
+
+    override fun getMediaAtPosition(i: Int): Media? = media
+
+    override fun getTotalMediaCount(): Int = if (media == null) 0 else 1
+
+    override fun getContributionStateAt(position: Int): Int? = null
+
+    override fun refreshNominatedMedia(index: Int) {
+        if (supportFragmentManager.backStackEntryCount == 1) {
+            supportFragmentManager.popBackStackImmediate()
+            showMediaDetails()
+        }
+    }
+
     private fun setItems(notificationList: List<Notification>?) {
         if (notificationList.isNullOrEmpty()) {
             ViewUtil.showShortSnackbar(binding.container, R.string.no_notifications)
@@ -229,6 +317,8 @@ class NotificationActivity : BaseActivity() {
     }
 
     companion object {
+        private const val STATE_MEDIA = "media"
+
         fun startYourself(
             context: Context,
             title: String,

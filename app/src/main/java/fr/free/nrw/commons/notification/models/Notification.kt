@@ -11,4 +11,6 @@ data class Notification(
     var iconUrl: String,
     var notificationId: String,
     var wiki: String = "commonswiki",
+    /** Title of the uploaded file this notification thanks for, empty for every other notification. */
+    var thankedFile: String = "",
 )
