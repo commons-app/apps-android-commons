@@ -202,6 +202,9 @@ class ImageAdapter(
                 defaultDispatcher,
                 uploadingContributionList,
             )
+            if (showAlreadyActionedImages) {
+                imageLoader.queryAndSetDuplicate(holder, image, allImages, ioDispatcher)
+            }
             scope.launch {
                 val sharedPreferences: SharedPreferences =
                     context.getSharedPreferences(CUSTOM_SELECTOR_PREFERENCE_KEY, 0)
@@ -228,6 +231,7 @@ class ImageAdapter(
                                 .load(image.uri)
                                 .thumbnail(THUMBNAIL_SIZE_MULTIPLIER)
                                 .into(holder.image)
+                            imageLoader.queryAndSetDuplicate(holder, image, allImages, ioDispatcher)
                         }
                     }
 
@@ -302,6 +306,7 @@ class ImageAdapter(
                     .load(allImages[next].uri)
                     .thumbnail(THUMBNAIL_SIZE_MULTIPLIER)
                     .into(holder.image)
+                imageLoader.queryAndSetDuplicate(holder, allImages[next], allImages, ioDispatcher)
                 notifyItemInserted(position)
                 notifyItemRangeChanged(position, itemCount + 1)
             }
@@ -435,6 +440,7 @@ class ImageAdapter(
         private val uploadedGroup: Group = itemView.findViewById(R.id.uploaded_group)
         private val uploadingGroup: Group = itemView.findViewById(R.id.uploading_group)
         private val notForUploadGroup: Group = itemView.findViewById(R.id.not_for_upload_group)
+        private val duplicateGroup: Group = itemView.findViewById(R.id.duplicate_group)
         private val selectedGroup: Group = itemView.findViewById(R.id.selected_group)
         val imageName: TextView? = itemView.findViewById(R.id.image_name)
         val imageDetails: TextView? = itemView.findViewById(R.id.image_details)
@@ -459,6 +465,7 @@ class ImageAdapter(
          */
         fun itemUploaded() {
             uploadedGroup.visibility = View.VISIBLE
+            duplicateGroup.visibility = duplicateVisibility
         }
 
         /**
@@ -466,6 +473,7 @@ class ImageAdapter(
          */
         fun itemUploading() {
             uploadingGroup.visibility = View.VISIBLE
+            duplicateGroup.visibility = duplicateVisibility
         }
 
         /**
@@ -473,6 +481,7 @@ class ImageAdapter(
          */
         fun itemNotForUpload() {
             notForUploadGroup.visibility = View.VISIBLE
+            duplicateGroup.visibility = duplicateVisibility
         }
 
         fun isItemUploaded(): Boolean = uploadedGroup.visibility == View.VISIBLE
@@ -487,6 +496,7 @@ class ImageAdapter(
          */
         fun itemNotUploading() {
             uploadingGroup.visibility = View.GONE
+            duplicateGroup.visibility = duplicateVisibility
         }
 
         /**
@@ -494,6 +504,7 @@ class ImageAdapter(
          */
         fun itemNotUploaded() {
             uploadedGroup.visibility = View.GONE
+            duplicateGroup.visibility = duplicateVisibility
         }
 
         /**
@@ -501,7 +512,27 @@ class ImageAdapter(
          */
         fun itemForUpload() {
             notForUploadGroup.visibility = View.GONE
+            duplicateGroup.visibility = duplicateVisibility
         }
+
+        /**
+         * Item is a near copy of a picture taken just before or after it. The uploaded, uploading
+         * and not for upload views take priority over it.
+         */
+        var isDuplicate: Boolean = false
+            set(value) {
+                field = value
+                duplicateGroup.visibility = duplicateVisibility
+            }
+
+        private val duplicateVisibility: Int
+            get() {
+                val hasOtherStatus =
+                    uploadedGroup.visibility == View.VISIBLE ||
+                        uploadingGroup.visibility == View.VISIBLE ||
+                        notForUploadGroup.visibility == View.VISIBLE
+                return if (isDuplicate && !hasOtherStatus) View.VISIBLE else View.GONE
+            }
     }
 
     /**

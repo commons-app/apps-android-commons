@@ -891,6 +891,7 @@
   <string name="error_sending_thanks">向作者发送感谢时出错。</string>
   <string name="invalid_login_message">您的登录已过期。请重新登录。</string>
   <string name="no_application_available_to_open_gpx_files">没有可用于开启GPX文件的应用程序</string>
+  <string name="no_application_available_to_open_kml_files">没有可用于开启KML文件的应用程序</string>
   <string name="file_saved_successfully">文件保存成功</string>
   <string name="do_you_want_to_open_gpx_file">您想打开GPX文件吗？</string>
   <string name="do_you_want_to_open_kml_file">您想打开KML文件吗？</string>
@@ -898,6 +899,7 @@
   <string name="failed_to_save_gpx_file">无法保存GPX文件。</string>
   <string name="saving_kml_file">保存为KML文件...</string>
   <string name="saving_gpx_file">保存为GPX文件...</string>
+  <string name="saving_in_progress">正在保存中…</string>
   <plurals name="custom_picker_images_selected_title_appendix">
     <item quantity="one">已选择%1$d个图像</item>
     <item quantity="other">已选择%1$d个图像</item>
@@ -978,4 +980,5 @@
   <string name="unsupported_format_desc">所选文件无法打开。维基共享资源严格要求以下格式：\n\n%s</string>
   <string name="unsupported_files_skipped_title">已跳过不支持的文件</string>
   <string name="unsupported_files_skipped_desc">由于格式不支持，已跳过部分文件。应用将继续上传符合以下受支持格式的剩余文件：\n\n%s</string>
+  <string name="custom_selector_folder_handled">此文件夹中的所有图片均已上传，或已标记为不需上传</string>
 </resources>

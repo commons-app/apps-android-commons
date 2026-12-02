@@ -8,6 +8,21 @@
 * Upwinxp
 -->
 <resources>
+  <string name="preference_category_sync">Varnostno kopiranje in sinhronizacija v oblaku</string>
+  <string name="backup_settings">Nastavitve za varnostno kopiranje v Zbirko</string>
+  <string name="backup_settings_summary">Obnovite nastavitve aplikacij in zaznamke na svojo uporabniško stran v Wikimedijini zbirki</string>
+  <string name="restore_settings">Obnova nastavitev iz Zbirke</string>
+  <string name="restore_settings_summary">Obnovite nastavitve aplikacij in zaznamke z vaše uporabniške strani v Wikimedijini zbirki</string>
+  <string name="sync_backup_confirm_title">Želite varnostno kopirati nastavitve na uporabniško stran?</string>
+  <string name="sync_backup_confirm_message">S tem boste shranili nastavitve aplikacije in zaznamke krajev (vključno s koordinatami) v datoteko User:%1$s/commons-android-app.json. Upoštevajte, da so uporabniške strani Wikimedie javno dostopne.</string>
+  <string name="sync_backup_success">Nastavitve so bile uspešno shranjene na vašo uporabniško stran!</string>
+  <string name="sync_backup_failed">Shranjevanje nastavitev ni uspelo: %1$s</string>
+  <string name="sync_restore_confirm_title">Želite obnoviti nastavitve z uporabniške strani?</string>
+  <string name="sync_restore_confirm_message">To bo obnovilo vaše nastavitve aplikacij in združilo zaznamke krajev iz User:%1$s/commons-android-app.json.</string>
+  <string name="sync_restore_success">Nastavitve in zaznamki so bili uspešno obnovljeni!</string>
+  <string name="sync_restore_failed">Obnova nastavitev ni uspela: %1$s</string>
+  <string name="sync_no_backup_found">Na uporabniški strani ni bila najdena varnostna kopija nastavitev.</string>
+  <string name="sync_in_progress">Sinhronizacija nastavitev z Wikimedijino zbirko ...</string>
   <string name="commons_facebook">Facebook stran Zbirke</string>
   <string name="commons_github">Izvorna koda Zbirke v shrambi GitHub</string>
   <string name="commons_logo">Logotip Zbirke</string>
@@ -741,6 +756,11 @@
   <string name="custom_selector_duplicates_warning">Nekatere izbrane slike so podvojene in bodo pred nalaganjem odstranjene.</string>
   <string name="custom_selector_button_limit_text">Največ: %1$d</string>
   <string name="custom_selector_limit_error_desc">Napaka: presežena omejitev nalaganja</string>
+  <string name="custom_selector_switch_to_list_view">Preklopite na pogled seznama</string>
+  <string name="custom_selector_switch_to_grid_view">Perklopite na mrežni pogled</string>
+  <string name="custom_selector_image_dimensions">%1$d × %2$d</string>
+  <string name="custom_selector_image_has_location">Ima podatke o lokaciji</string>
+  <string name="custom_selector_image_no_location">Ni podatkov o lokaciji</string>
   <string name="place_state_wlm">WLM</string>
   <string name="wlm_upload_info">Ta slika bo vključena v natečaj Viki obožuje spomenike</string>
   <string name="display_monuments">Prikaži spomenike</string>
@@ -821,6 +841,7 @@
   <string name="error_sending_thanks">Napaka pri pošiljanju zahvale avtorju.</string>
   <string name="invalid_login_message">Vaša prijava je potekla. Prosimo, prijavite se znova.</string>
   <string name="no_application_available_to_open_gpx_files">Na voljo ni nobena aplikacija za odpiranje datotek GPX</string>
+  <string name="no_application_available_to_open_kml_files">Na voljo ni nobena aplikacija za odpiranje datotek KML</string>
   <string name="file_saved_successfully">Datoteka je uspešno shranjena</string>
   <string name="do_you_want_to_open_gpx_file">Ali želite odpreti datoteko GPX?</string>
   <string name="do_you_want_to_open_kml_file">Ali želite odpreti datoteko KML?</string>
@@ -828,6 +849,7 @@
   <string name="failed_to_save_gpx_file">Shranjevanje datoteke GPX ni uspelo.</string>
   <string name="saving_kml_file">Shranjevanje kot datoteka KML ...</string>
   <string name="saving_gpx_file">Shranjevanje kot datoteka GPX ...</string>
+  <string name="saving_in_progress">Shranjevanje poteka ...</string>
   <plurals name="custom_picker_images_selected_title_appendix">
     <item quantity="one">%1$d izbrana slika</item>
     <item quantity="two">%1$d izbrani sliki</item>
@@ -878,6 +900,8 @@
   <string name="caption_copied_to_clipboard">Napis je kopiran v odložišče</string>
   <string name="congratulations_all_pictures_in_this_album_have_been_either_uploaded_or_marked_as_not_for_upload">Čestitamo, vse slike v tem albumu so naložene ali označene kot neprimerne za nalaganje.</string>
   <string name="show_in_explore">Prikaži v Raziskuj</string>
+  <string name="nearby_show_only_needs_photo">Prikaži samo kraje, ki potrebujejo fotografijo</string>
+  <string name="nearby_show_all_places">Prikaži vse kraje</string>
   <string name="show_in_nearby">Prikaži v Bližnje</string>
   <string name="image_tag_line_created_and_uploaded_by">Ustvaril_a in naložil_a: %1$s</string>
   <string name="image_tag_line_created_by_and_uploaded_by">Ustvaril_a %1$s in naložil_a %2$s</string>
@@ -903,4 +927,5 @@
   <string name="unsupported_format_desc">Izbranih datotek ni bilo mogoče odpreti. Wikimedijina zbirka strogo zahteva naslednje formate: \n\n %s</string>
   <string name="unsupported_files_skipped_title">Nepodprte datoteke preskočene</string>
   <string name="unsupported_files_skipped_desc">Nekatere datoteke so bile preskočene zaradi nepodprtega formata. Aplikacija bo nadaljevala z nalaganjem preostalih datotek, ki ustrezajo naslednjim podprtim formatom: \n\n %s</string>
+  <string name="custom_selector_folder_handled">Vse slike v tej mapi so bile posodobljene ali označene, da niso za naložitev.</string>
 </resources>
