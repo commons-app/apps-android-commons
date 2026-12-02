@@ -4,6 +4,8 @@ import android.os.Looper
 import androidx.fragment.app.Fragment
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.testing.WorkManagerTestInitHelper
+import com.facebook.drawee.backends.pipeline.Fresco
+import com.facebook.soloader.SoLoader
 import fr.free.nrw.commons.OkHttpConnectionFactory
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.TestCommonsApplication
@@ -30,6 +32,8 @@ class ExploreFragmentRecreateTest {
         OkHttpConnectionFactory.CLIENT = createTestClient()
         // The main screen also starts background jobs (for example the upload count)
         WorkManagerTestInitHelper.initializeTestWorkManager(ApplicationProvider.getApplicationContext())
+        SoLoader.setInTestMode()
+        Fresco.initialize(ApplicationProvider.getApplicationContext())
     }
 
     @Test
