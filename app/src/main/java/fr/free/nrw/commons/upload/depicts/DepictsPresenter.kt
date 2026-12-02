@@ -4,17 +4,22 @@ import android.annotation.SuppressLint
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import fr.free.nrw.commons.Media
+import fr.free.nrw.commons.R
+import fr.free.nrw.commons.auth.SessionManager
 import fr.free.nrw.commons.auth.csrf.InvalidLoginTokenException
 import fr.free.nrw.commons.bookmarks.items.BookmarkItemsController
 import fr.free.nrw.commons.di.CommonsApplicationModule.Companion.IO_THREAD
 import fr.free.nrw.commons.di.CommonsApplicationModule.Companion.MAIN_THREAD
+import fr.free.nrw.commons.explore.depictions.WikipediaArticleClient
 import fr.free.nrw.commons.nearby.Place
 import fr.free.nrw.commons.repository.UploadRepository
 import fr.free.nrw.commons.upload.UploadItem
 import fr.free.nrw.commons.upload.structure.depictions.DepictedItem
 import fr.free.nrw.commons.wikidata.WikidataDisambiguationItems
+import fr.free.nrw.commons.wikidata.WikidataItemCreationClient
 import io.reactivex.Flowable
 import io.reactivex.Scheduler
+import io.reactivex.Single
 import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.disposables.CompositeDisposable
 import io.reactivex.processors.PublishProcessor
@@ -66,6 +71,15 @@ class DepictsPresenter
         @Inject
         lateinit var depictsHelper: DepictEditHelper
 
+        @Inject
+        lateinit var wikipediaArticleClient: WikipediaArticleClient
+
+        @Inject
+        lateinit var wikidataItemCreationClient: WikidataItemCreationClient
+
+        @Inject
+        lateinit var sessionManager: SessionManager
+
         /**
          * Builds the search results. It reads [controller] and [depictsDao] each time they are
          * needed, exactly like the presenter did before the search logic was moved.
@@ -74,7 +88,7 @@ class DepictsPresenter
             DepictsSearchHandler(repository, { controller }, { depictsDao }, ioScheduler)
 
         override fun onAttachView(view: DepictsContract.View) {
-            this.view = view
+            attachView(view)
             compositeDisposable.add(
                 searchTerm
                     .observeOn(mainThreadScheduler)
@@ -97,15 +111,42 @@ class DepictsPresenter
         }
 
         override fun onDetachView() {
+            view.dismissProgressDialog()
             view = DUMMY
+            session.isViewAttached = false
             media = null
             compositeDisposable.clear()
+        }
+
+        private fun attachView(view: DepictsContract.View) {
+            this.view = view
+            session.isViewAttached = true
+            val messages = session.pendingCreationMessages.toList()
+            session.pendingCreationMessages.clear()
+            if (messages.isNotEmpty()) {
+                view.setDepictsList(depictedItems.value.orEmpty())
+                messages.forEach(view::showDepictionCreationMessage)
+            }
         }
 
         override fun getUploads(): List<UploadItem> = repository.getUploads()
 
         override fun onPreviousButtonClicked() {
             view.goToPreviousScreen()
+        }
+
+        override fun onDepictItemClicked(depictedItem: DepictedItem) {
+            DepictsItemCreationHandler(
+                repository,
+                session,
+                { view },
+                DepictsCreationDependencies(
+                    wikipediaArticleClient,
+                    wikidataItemCreationClient,
+                    sessionManager.isUserLoggedIn,
+                ),
+                DepictsSchedulers(ioScheduler, mainThreadScheduler),
+            ).onDepictItemClicked(depictedItem)
         }
 
         /**
@@ -121,6 +162,10 @@ class DepictsPresenter
          * from the depiction list
          */
         override fun verifyDepictions() {
+            if (session.pendingDepictionIds.isNotEmpty()) {
+                view.showDepictionCreationMessage(R.string.depicts_item_creation_in_progress)
+                return
+            }
             if (repository.getSelectedDepictions().isNotEmpty()) {
                 if (::depictsDao.isInitialized) {
                     // save all the selected Depicted item in room Database
@@ -138,6 +183,10 @@ class DepictsPresenter
          */
         @SuppressLint("CheckResult")
         override fun updateDepictions(media: Media) {
+            if (session.pendingDepictionIds.isNotEmpty()) {
+                view.showDepictionCreationMessage(R.string.depicts_item_creation_in_progress)
+                return
+            }
             if (repository.getSelectedDepictions().isNotEmpty() ||
                 repository.getSelectedExistingDepictions().size != view.getExistingDepictions()?.size
             ) {
@@ -185,7 +234,7 @@ class DepictsPresenter
             view: DepictsContract.View,
             media: Media,
         ) {
-            this.view = view
+            attachView(view)
             this.media = media
             repository.setSelectedExistingDepictions(view.getExistingDepictions().orEmpty())
             compositeDisposable.add(
@@ -211,6 +260,110 @@ class DepictsPresenter
     }
 
 /**
+ * Creates Wikidata items for Wikipedia articles shown as pending depictions.
+ */
+data class DepictsSchedulers(
+    val io: Scheduler,
+    val main: Scheduler,
+)
+
+data class DepictsCreationDependencies(
+    val wikipediaArticleClient: WikipediaArticleClient,
+    val wikidataItemCreationClient: WikidataItemCreationClient,
+    val isUserLoggedIn: Boolean,
+)
+
+class DepictsItemCreationHandler(
+    private val repository: UploadRepository,
+    private val session: DepictsSession,
+    private val viewProvider: () -> DepictsContract.View,
+    private val dependencies: DepictsCreationDependencies,
+    private val schedulers: DepictsSchedulers,
+) {
+    fun onDepictItemClicked(depictedItem: DepictedItem) {
+        val article =
+            dependencies.wikipediaArticleClient.articleFromPendingDepictionId(depictedItem.id)
+        when {
+            article == null -> repository.onDepictItemClicked(depictedItem, session.media)
+            !dependencies.isUserLoggedIn ->
+                revertPendingDepiction(depictedItem, R.string.depicts_item_creation_login_required)
+            !session.pendingDepictionIds.add(depictedItem.id) -> Unit
+            else -> createWikidataItem(depictedItem, article, session.media)
+        }
+    }
+
+    private fun createWikidataItem(
+        depictedItem: DepictedItem,
+        article: WikipediaArticleClient.Article,
+        media: Media?,
+    ) {
+        viewProvider().showProgressDialog()
+        session.creationDisposables.add(
+            dependencies.wikidataItemCreationClient
+                .createItem(article.languageCode, article.siteDbName, article.title)
+                .flatMap { qid ->
+                    repository
+                        .getDepictions(listOf(qid))
+                        .firstOrError()
+                        .map { items ->
+                            items.firstOrNull()?.copy(isSelected = true)
+                                ?: selectedFallback(depictedItem, qid)
+                        }.onErrorResumeNext { error ->
+                            Timber.e(error, "Failed to load created Wikidata item %s", qid)
+                            Single.just(selectedFallback(depictedItem, qid))
+                        }
+                }.subscribeOn(schedulers.io)
+                .observeOn(schedulers.main)
+                .doFinally {
+                    session.pendingDepictionIds.remove(depictedItem.id)
+                    viewProvider().dismissProgressDialog()
+                }.subscribe({ createdItem ->
+                    repository.onDepictItemClicked(createdItem, media)
+                    val updated =
+                        session.depictedItems
+                            .value
+                            .orEmpty()
+                            .filterNot { it.id == depictedItem.id } +
+                            createdItem
+                    session.depictedItems.value = updated
+                    viewProvider().setDepictsList(updated)
+                    reportCreationOutcome(R.string.depicts_item_created)
+                }, { error ->
+                    Timber.e(error, "Failed to create Wikidata item")
+                    revertPendingDepiction(depictedItem, R.string.depicts_item_creation_failed)
+                }),
+        )
+    }
+
+    private fun selectedFallback(
+        depictedItem: DepictedItem,
+        qid: String,
+    ): DepictedItem = depictedItem.copy(id = qid, isSelected = true)
+
+    private fun revertPendingDepiction(
+        depictedItem: DepictedItem,
+        messageRes: Int,
+    ) {
+        val updated =
+            session.depictedItems.value.orEmpty().map {
+                if (it.id == depictedItem.id) it.copy(isSelected = false) else it
+            }
+        session.depictedItems.value = updated
+        viewProvider().setDepictsList(updated)
+        viewProvider().dismissProgressDialog()
+        reportCreationOutcome(messageRes)
+    }
+
+    private fun reportCreationOutcome(messageRes: Int) {
+        if (session.isViewAttached) {
+            viewProvider().showDepictionCreationMessage(messageRes)
+        } else {
+            session.pendingCreationMessages.add(messageRes)
+        }
+    }
+}
+
+/**
  * Holds the state that [DepictsPresenter] shares with [DepictsSelectionHandler], so that both
  * always work on the same media, depicted items and disposables.
  */
@@ -218,14 +371,25 @@ class DepictsSession
     @Inject
     constructor() {
         /**
-         * Disposables of every subscription started by the depicts presenter
+         * Disposables of the subscriptions bound to the current view
          */
         val compositeDisposable: CompositeDisposable = CompositeDisposable()
+
+        val creationDisposables: CompositeDisposable = CompositeDisposable()
+
+        val pendingCreationMessages: MutableList<Int> = mutableListOf()
+
+        var isViewAttached: Boolean = false
 
         /**
          * The depicted items currently shown to the user
          */
         val depictedItems: MutableLiveData<List<DepictedItem>> = MutableLiveData()
+
+        /**
+         * Pending Wikipedia articles whose Wikidata items are being created
+         */
+        val pendingDepictionIds: MutableSet<String> = mutableSetOf()
 
         /**
          * The media whose depictions are being edited, or null while uploading
