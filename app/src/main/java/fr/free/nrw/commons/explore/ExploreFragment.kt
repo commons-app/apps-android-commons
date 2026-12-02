@@ -93,6 +93,15 @@ class ExploreFragment : CommonsDaggerSupportFragment() {
     }
 
     /**
+     * Returns the restored Featured or Mobile uploads tab, found by its category, or null if there
+     * is none. Both tabs are ExploreListRootFragments, so the type alone can't tell them apart.
+     */
+    private fun restoredListTab(category: String): ExploreListRootFragment? =
+        childFragmentManager.fragments
+            .filterIsInstance<ExploreListRootFragment>()
+            .firstOrNull { it.arguments?.getString("categoryName") == category }
+
+    /**
      * Sets the titles in the tabLayout and fragments in the viewPager
      */
     fun setTabs() {
@@ -112,9 +121,13 @@ class ExploreFragment : CommonsDaggerSupportFragment() {
             mapArguments.putDouble("prev_longitude", prevLongitude)
         }
 
-        featuredRootFragment = ExploreListRootFragment(featuredArguments)
-        mobileRootFragment = ExploreListRootFragment(mobileArguments)
-        mapRootFragment = ExploreMapRootFragment(mapArguments)
+        // When the screen is recreated (for example after a dark/light mode switch), the tabs keep
+        // showing the fragments Android restored, so reuse them instead of creating new ones.
+        featuredRootFragment = restoredListTab(FEATURED_IMAGES_CATEGORY) ?: ExploreListRootFragment(featuredArguments)
+        mobileRootFragment = restoredListTab(MOBILE_UPLOADS_CATEGORY) ?: ExploreListRootFragment(mobileArguments)
+        mapRootFragment =
+            childFragmentManager.fragments.filterIsInstance<ExploreMapRootFragment>().firstOrNull()
+                ?: ExploreMapRootFragment(mapArguments)
 
         (activity as MainActivity).showTabs()
         (activity as BaseActivity).supportActionBar!!.setDisplayHomeAsUpEnabled(false)
