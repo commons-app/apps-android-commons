@@ -15,6 +15,7 @@ import fr.free.nrw.commons.contributions.MainActivity
 import fr.free.nrw.commons.databinding.FragmentExploreBinding
 import fr.free.nrw.commons.di.CommonsDaggerSupportFragment
 import fr.free.nrw.commons.kvstore.JsonKvStore
+import fr.free.nrw.commons.kvstore.loginSkipped
 import fr.free.nrw.commons.theme.BaseActivity
 import fr.free.nrw.commons.utils.ActivityUtils.startActivityWithFlags
 import javax.inject.Inject
@@ -204,7 +205,7 @@ class ExploreFragment : CommonsDaggerSupportFragment() {
         inflater: MenuInflater,
     ) {
         // if logged in 'Show in Nearby' menu item is visible
-        if (applicationKvStore!!.getBoolean("login_skipped") == false) {
+        if (!applicationKvStore!!.loginSkipped) {
             inflater.inflate(R.menu.explore_fragment_menu, menu)
 
             val others = menu.findItem(R.id.list_item_show_in_nearby)

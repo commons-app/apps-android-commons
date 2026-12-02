@@ -7,6 +7,7 @@ import fr.free.nrw.commons.contributions.Contribution
 import fr.free.nrw.commons.customselector.database.NotForUploadStatusDao
 import fr.free.nrw.commons.customselector.database.UploadedStatus
 import fr.free.nrw.commons.customselector.database.UploadedStatusDao
+import fr.free.nrw.commons.customselector.helper.DuplicateImageFinder
 import fr.free.nrw.commons.customselector.helper.ImageHelper
 import fr.free.nrw.commons.customselector.model.Image
 import fr.free.nrw.commons.customselector.ui.adapter.ImageAdapter.ImageViewHolder
@@ -61,6 +62,12 @@ class ImageLoader
         private var mapHolderImage: HashMap<ImageViewHolder, Image> = HashMap()
         private var mapResult: HashMap<String, Result> = HashMap()
         private var mapImageSHA1: HashMap<Uri, String> = HashMap()
+
+        /**
+         * Finds pictures that are near copies of the one taken just before or after.
+         */
+        private val duplicateImageFinder by lazy { DuplicateImageFinder(context.contentResolver) }
+        private var mapHolderDuplicateImage: HashMap<ImageViewHolder, Image> = HashMap()
 
         /**
          * Coroutine Scope.
@@ -238,6 +245,33 @@ class ImageLoader
         }
 
         /**
+         * Shows the image as a duplicate if it is a near copy of a picture taken just before or after it.
+         *
+         * @param image The image shown in the holder.
+         * @param images All images of the folder, sorted by date taken.
+         * @param ioDispatcher Dispatcher to read the images on.
+         */
+        fun queryAndSetDuplicate(
+            holder: ImageViewHolder,
+            image: Image,
+            images: List<Image>,
+            ioDispatcher: CoroutineDispatcher,
+        ) {
+            // Keep the current look when the same image is bound again (e.g. on selection),
+            // so the overlay doesn't blink.
+            if (mapHolderDuplicateImage[holder] != image) {
+                mapHolderDuplicateImage[holder] = image
+                holder.isDuplicate = false
+            }
+            scope.launch {
+                val isDuplicate = duplicateImageFinder.isDuplicate(image, images, ioDispatcher)
+                if (mapHolderDuplicateImage[holder] == image) {
+                    holder.isDuplicate = isDuplicate
+                }
+            }
+        }
+
+        /**
          * Finds out the next actionable image position
          */
         suspend fun nextActionableImage(
@@ -247,66 +281,41 @@ class ImageLoader
             nextImagePosition: Int,
             currentlyUploadingImages: List<Contribution>,
         ): Int {
-            var next: Int
             // Traversing from given position to the end
             for (i in nextImagePosition until allImages.size) {
                 val currentImage = allImages[i]
-
-                if (currentlyUploadingImages.any { it.contentUri == currentImage.uri }) {
-                    continue // Skip this image as it's currently being uploaded
-                }
-
-                val imageSHA1: String =
-                    when (mapImageSHA1[currentImage.uri] != null) {
-                        true -> mapImageSHA1[currentImage.uri]!!
-                        else ->
-                            CustomSelectorUtils.getImageSHA1(
-                                currentImage.uri,
-                                ioDispatcher,
-                                fileUtilsWrapper,
-                                context.contentResolver,
-                            )
-                    }
-                next = notForUploadStatusDao.find(imageSHA1)
-
-                // After checking the image in the not for upload table, if the image is present then
-                // skips the image and moves to next image for checking
-                if (next > 0) {
-                    continue
-
-                    // Otherwise checks in already uploaded table
-                } else {
-                    next = uploadedStatusDao.findByImageSHA1(imageSHA1, true)
-
-                    // If the image is not present in the already uploaded table, checks for its
-                    // modified SHA1 in already uploaded table
-                    if (next <= 0) {
-                        val modifiedImageSha1 = getSHA1(currentImage, defaultDispatcher)
-                        next =
-                            uploadedStatusDao.findByModifiedImageSHA1(
-                                modifiedImageSha1,
-                                true,
-                            )
-
-                        // If the modified image SHA1 is not present in the already uploaded table,
-                        // returns the position as next actionable image position
-                        if (next <= 0) {
-                            return i
-
-                            // If present in the db then skips iteration for the image and moves to the next
-                            // for checking
-                        } else {
-                            continue
-                        }
-
-                        // If present in the db then skips iteration for the image and moves to the next
-                        // for checking
-                    } else {
-                        continue
-                    }
+                // Skip images that are currently being uploaded
+                val isUploading = currentlyUploadingImages.any { it.contentUri == currentImage.uri }
+                if (!isUploading && isActionableImage(currentImage, ioDispatcher, defaultDispatcher)) {
+                    return i
                 }
             }
             return -1
+        }
+
+        /**
+         * Checks whether the image is neither in the not for upload table nor in the already
+         * uploaded table, looking up both its SHA1 and its modified SHA1
+         */
+        private suspend fun isActionableImage(
+            image: Image,
+            ioDispatcher: CoroutineDispatcher,
+            defaultDispatcher: CoroutineDispatcher,
+        ): Boolean {
+            val imageSHA1: String =
+                mapImageSHA1[image.uri]
+                    ?: CustomSelectorUtils.getImageSHA1(
+                        image.uri,
+                        ioDispatcher,
+                        fileUtilsWrapper,
+                        context.contentResolver,
+                    )
+            return notForUploadStatusDao.find(imageSHA1) <= 0 &&
+                uploadedStatusDao.findByImageSHA1(imageSHA1, true) <= 0 &&
+                uploadedStatusDao.findByModifiedImageSHA1(
+                    getSHA1(image, defaultDispatcher),
+                    true,
+                ) <= 0
         }
 
         /**

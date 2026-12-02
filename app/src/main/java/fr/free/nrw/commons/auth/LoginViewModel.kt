@@ -11,6 +11,7 @@ import fr.free.nrw.commons.auth.login.LoginClient
 import fr.free.nrw.commons.auth.login.LoginFailedException
 import fr.free.nrw.commons.auth.login.LoginResult
 import fr.free.nrw.commons.kvstore.JsonKvStore
+import fr.free.nrw.commons.kvstore.loginSkipped
 import io.reactivex.disposables.CompositeDisposable
 import timber.log.Timber
 import java.util.Locale
@@ -69,9 +70,9 @@ class LoginViewModel(
      */
     fun checkLoginStatus() {
         if (sessionManager.currentAccount != null && sessionManager.isUserLoggedIn) {
-            applicationKvStore.putBoolean("login_skipped", false)
+            applicationKvStore.loginSkipped = false
             _loginState.value = LoginState.AlreadyLoggedIn
-        } else if (applicationKvStore.getBoolean("login_skipped", false)) {
+        } else if (applicationKvStore.loginSkipped) {
             _loginState.value = LoginState.Skipped
         }
     }
@@ -147,7 +148,7 @@ class LoginViewModel(
      * Records login as skipped and transitions state to Skipped.
      */
     fun skipLogin() {
-        applicationKvStore.putBoolean("login_skipped", true)
+        applicationKvStore.loginSkipped = true
         _loginState.value = LoginState.Skipped
     }
 

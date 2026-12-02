@@ -90,9 +90,10 @@ class DepictModel
 
         private fun networkItems(query: String): Flowable<List<DepictedItem>> =
             depictsClient
-                .searchForDepictions(query, SEARCH_DEPICTS_LIMIT, 0)
-                .onErrorResumeWithEmptyList()
-                .toFlowable()
+                .searchForDepictionsInSteps(query, SEARCH_DEPICTS_LIMIT)
+                .onErrorResumeNext { t: Throwable ->
+                    Flowable.just(emptyList<DepictedItem>()).also { Timber.e(t) }
+                }
 
         fun cleanUp() {
             nearbyPlaces.offer(emptyList())

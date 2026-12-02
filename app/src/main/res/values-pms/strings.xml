@@ -3,6 +3,9 @@
 * Borichèt
 -->
 <resources>
+  <string name="preference_category_sync">Còpia e sincronisassion an sla nìvola</string>
+  <string name="backup_settings">Paràmeter ëd còpia ansima a Commons</string>
+  <string name="backup_settings_summary">Argistré j\'ampostassion e ij marcapàgine ëd l\'aplicassion ansima a soa pàgina d\'utent su Wikimedia Commons</string>
   <string name="commons_facebook">Pàgina su Facebook ëd Comun</string>
   <string name="commons_github">Còdes sorgiss GitHub ëd Comun</string>
   <string name="commons_logo">Marca ëd Comun</string>
