@@ -119,8 +119,8 @@ class ReviewImageFragment : CommonsDaggerSupportFragment() {
 
         val question: String
         var explanation: CharSequence? = null
-        val yesButtonText: String
-        val noButtonText: String
+        var yesButtonText = getString(R.string.yes)
+        var noButtonText = getString(R.string.no)
 
         binding?.buttonYes?.setOnClickListener { onYesButtonClicked() }
 
@@ -131,8 +131,6 @@ class ReviewImageFragment : CommonsDaggerSupportFragment() {
                 }
                 question = getString(R.string.review_spam)
                 explanation = getString(R.string.review_spam_explanation)
-                yesButtonText = getString(R.string.yes)
-                noButtonText = getString(R.string.no)
                 binding?.buttonNo?.setOnClickListener {
                     reviewActivity.reviewController.reportSpam(requireActivity(), reviewCallback)
                 }
@@ -141,8 +139,6 @@ class ReviewImageFragment : CommonsDaggerSupportFragment() {
                 enableButtons()
                 question = getString(R.string.review_copyright)
                 explanation = getString(R.string.review_copyright_explanation)
-                yesButtonText = getString(R.string.yes)
-                noButtonText = getString(R.string.no)
                 binding?.buttonNo?.setOnClickListener {
                     reviewActivity.reviewController.reportPossibleCopyRightViolation(
                         requireActivity(),
@@ -154,39 +150,16 @@ class ReviewImageFragment : CommonsDaggerSupportFragment() {
                 enableButtons()
                 question = getString(R.string.review_category)
                 explanation = updateCategoriesQuestion()
-                yesButtonText = getString(R.string.yes)
-                noButtonText = getString(R.string.no)
-                binding?.buttonNo?.setOnClickListener {
-                    reviewActivity.reviewController.reportWrongCategory(
-                        requireActivity(),
-                        reviewCallback,
-                    )
-                    // No swiping back to report the categories twice
-                    reviewActivity.questionsEnabled = false
-                    reviewActivity.swipeToNext()
-                }
+                bindCategoryReportButton()
             }
             THANKS -> {
                 enableButtons()
                 question = getString(R.string.review_thanks)
 
-                user = reviewActivity.reviewController.firstRevision?.user()
-                    ?: savedInstanceState?.getString(savedUser)
-
-                // if the user is null because of whatsoever reason, review will not be sent anyways
-                if (!user.isNullOrEmpty()) {
-                    explanation = getString(R.string.review_thanks_explanation, user)
-                }
-
+                explanation = bindThanksQuestion(savedInstanceState)
                 // Note that the yes and no buttons are swapped in this section
                 yesButtonText = getString(R.string.review_thanks_yes_button_text)
                 noButtonText = getString(R.string.review_thanks_no_button_text)
-                binding?.buttonYes?.setTextColor(Color.parseColor("#116aaa"))
-                binding?.buttonNo?.setTextColor(Color.parseColor("#228b22"))
-                binding?.buttonNo?.setOnClickListener {
-                    reviewActivity.reviewController.sendThanks(requireActivity())
-                    reviewActivity.swipeToNext()
-                }
             }
             else -> {
                 enableButtons()
@@ -204,6 +177,41 @@ class ReviewImageFragment : CommonsDaggerSupportFragment() {
             buttonNo.text = noButtonText
         }
         return binding?.root
+    }
+
+    /**
+     * Report incorrect categories and prevent returning to this question while the report is pending.
+     */
+    private fun bindCategoryReportButton() {
+        binding?.buttonNo?.setOnClickListener {
+            reviewActivity.reviewController.reportWrongCategory(
+                requireActivity(),
+                reviewCallback,
+            )
+            // No swiping back to report the categories twice
+            reviewActivity.questionsEnabled = false
+            reviewActivity.swipeToNext()
+        }
+    }
+
+    /**
+     * Bind the Thanks action and describe who will receive the thanks, if known.
+     */
+    private fun bindThanksQuestion(savedInstanceState: Bundle?): CharSequence? {
+        user = reviewActivity.reviewController.firstRevision?.user()
+            ?: savedInstanceState?.getString(savedUser)
+
+        // if the user is null because of whatsoever reason, review will not be sent anyways
+        val explanation =
+            if (user.isNullOrEmpty()) null else getString(R.string.review_thanks_explanation, user)
+
+        binding?.buttonYes?.setTextColor(Color.parseColor("#116aaa"))
+        binding?.buttonNo?.setTextColor(Color.parseColor("#228b22"))
+        binding?.buttonNo?.setOnClickListener {
+            reviewActivity.reviewController.sendThanks(requireActivity())
+            reviewActivity.swipeToNext()
+        }
+        return explanation
     }
 
     /**
