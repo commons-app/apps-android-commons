@@ -467,4 +467,12 @@ class CategoriesModelTest {
         val input = categoriesModel.isSpammyCategory("Japan in the 1400s")
         Assert.assertTrue(input)
     }
+
+    @Test
+    fun `only needing and taken on categories are unwanted`() {
+        Assert.assertTrue(CategoriesModel.isUnwantedCategory("Media needing categories as of 30 March 2017"))
+        Assert.assertTrue(CategoriesModel.isUnwantedCategory("Photographs taken on 2015-11-08"))
+        Assert.assertFalse(CategoriesModel.isUnwantedCategory("Olea (ship, 1981)"))
+        Assert.assertFalse(CategoriesModel.isUnwantedCategory("Paris in the 1990s"))
+    }
 }

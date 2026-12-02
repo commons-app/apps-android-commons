@@ -17,6 +17,8 @@ import fr.free.nrw.commons.R
 import fr.free.nrw.commons.auth.SessionManager
 import fr.free.nrw.commons.auth.csrf.InvalidLoginTokenException
 import fr.free.nrw.commons.databinding.ActivityNotificationBinding
+import fr.free.nrw.commons.media.MediaClient
+import fr.free.nrw.commons.media.MediaDetailProvider
 import fr.free.nrw.commons.notification.models.Notification
 import fr.free.nrw.commons.notification.models.NotificationType
 import fr.free.nrw.commons.theme.BaseActivity
@@ -34,7 +36,10 @@ import javax.inject.Inject
 /**
  * Created by root on 18.12.2017.
  */
-class NotificationActivity : BaseActivity() {
+class NotificationActivity(
+    private val thankedFileNavigator: ThankedFileNavigator = ThankedFileNavigator(),
+) : BaseActivity(),
+    MediaDetailProvider by thankedFileNavigator {
     private lateinit var labels: NotificationLabels
     private lateinit var binding: ActivityNotificationBinding
 
@@ -44,10 +49,13 @@ class NotificationActivity : BaseActivity() {
     @Inject
     lateinit var sessionManager: SessionManager
 
+    @Inject
+    lateinit var mediaClient: MediaClient
+
     private val tagNotificationWorkerFragment = "NotificationWorkerFragment"
     private var mNotificationWorkerFragment: NotificationWorkerFragment? = null
     private lateinit var adapter: NotificationAdapter
-    private var notificationList: MutableList<Notification> = mutableListOf()
+    private var notificationList: List<Notification> = emptyList()
     private var notificationMenuItem: MenuItem? = null
 
     /**
@@ -63,6 +71,7 @@ class NotificationActivity : BaseActivity() {
         ViewGroupCompat.installCompatInsetsDispatch(binding.root)
         applyEdgeToEdgeTopInsets(binding.toolbar.toolbar)
         binding.listView.applyEdgeToEdgeBottomPaddingInsets()
+        binding.mediaContainer.applyEdgeToEdgeBottomPaddingInsets()
         setContentView(binding.root)
         mNotificationWorkerFragment =
             supportFragmentManager.findFragmentByTag(
@@ -72,6 +81,7 @@ class NotificationActivity : BaseActivity() {
         labels.setPageTitle(isRead)
         setSupportActionBar(binding.toolbar.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        thankedFileNavigator.attach(this, binding)
     }
 
     override fun onSupportNavigateUp(): Boolean {
@@ -90,7 +100,8 @@ class NotificationActivity : BaseActivity() {
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe({ result ->
                     if (result) {
-                        notificationList.remove(notification)
+                        // The shown copy may have got its thumbnail since the tap
+                        notificationList = notificationList.filterNot { it.isSameAs(notification) }
                         setItems(notificationList)
                         adapter.notifyDataSetChanged()
                         ViewUtil.showLongSnackbar(binding.container, getString(R.string.notification_mark_read))
@@ -131,8 +142,13 @@ class NotificationActivity : BaseActivity() {
         adapter =
             NotificationAdapter { item ->
                 Timber.d("Notification clicked %s", item.link)
+                thankedFileNavigator.cancel()
                 if (item.notificationType == NotificationType.EMAIL) {
                     ViewUtil.showLongSnackbar(binding.container, getString(R.string.check_your_email_inbox))
+                } else if (item.thankedFile.isNotEmpty()) {
+                    compositeDisposable.add(
+                        thankedFileNavigator.open(item, mediaClient) { handleUrl(item.link) },
+                    )
                 } else {
                     handleUrl(item.link)
                 }
@@ -166,10 +182,10 @@ class NotificationActivity : BaseActivity() {
                     .getNotifications(archived)
                     .subscribeOn(Schedulers.io())
                     .observeOn(AndroidSchedulers.mainThread())
-                    .subscribe({ notificationList ->
+                    .doOnSuccess { notificationList ->
                         notificationList.reversed()
                         Timber.d("Number of notifications is %d", notificationList.size)
-                        this.notificationList = notificationList.toMutableList()
+                        this.notificationList = notificationList
                         if (notificationList.isEmpty()) {
                             labels.setEmptyView(isRead)
                             binding.container.visibility = View.GONE
@@ -178,6 +194,17 @@ class NotificationActivity : BaseActivity() {
                             setItems(notificationList)
                         }
                         binding.progressBar.visibility = View.GONE
+                    }.observeOn(Schedulers.io())
+                    .flatMap { controller.addThankedFiles(it) }
+                    .observeOn(AndroidSchedulers.mainThread())
+                    .subscribe({ withThankedFiles ->
+                        // Some may have been marked as read meanwhile, so only update what is still shown
+                        val updatedList =
+                            notificationList.map { shown -> withThankedFiles.find { it.isSameAs(shown) } ?: shown }
+                        if (updatedList != notificationList) {
+                            notificationList = updatedList
+                            setItems(updatedList)
+                        }
                     }, { throwable ->
                         Timber.e(throwable, "Error occurred while loading notifications")
                         ViewUtil.showShortSnackbar(binding.container, R.string.error_notifications)
@@ -185,7 +212,7 @@ class NotificationActivity : BaseActivity() {
                     }),
             )
         } else {
-            notificationList = mNotificationWorkerFragment?.notificationList?.toMutableList() ?: mutableListOf()
+            notificationList = mNotificationWorkerFragment?.notificationList ?: emptyList()
             setItems(notificationList)
         }
     }
