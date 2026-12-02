@@ -1,8 +1,15 @@
 package fr.free.nrw.commons.review
 
 import android.graphics.Color
+import android.graphics.Typeface
 import android.os.Bundle
-import android.text.Html
+import android.text.Layout
+import android.text.Spannable
+import android.text.SpannableStringBuilder
+import android.text.style.AlignmentSpan
+import android.text.style.BulletSpan
+import android.text.style.LeadingMarginSpan
+import android.text.style.StyleSpan
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -20,6 +27,41 @@ class ReviewImageFragment : CommonsDaggerSupportFragment() {
         private const val SPAM = 0
         private const val COPYRIGHT = 1
         private const val THANKS = 3
+        private const val BULLET_GAP_DP = 8
+        private const val LIST_INDENT_DP = 24
+
+        /**
+         * Builds the text of the category question: [intro], then one line per category.
+         * Each category is bold and bulleted, so that long category names are easy to tell apart.
+         *
+         * @param intro sentence shown above the list
+         * @param categories category names, without the "Category:" prefix
+         * @param bulletGapPx space between a bullet and its category name, in pixels
+         * @param indentPx space between the left edge and the bullets, in pixels
+         */
+        internal fun buildCategoryList(
+            intro: String,
+            categories: List<String>,
+            bulletGapPx: Int,
+            indentPx: Int,
+        ): CharSequence =
+            SpannableStringBuilder(intro).apply {
+                categories.forEach { category ->
+                    append('\n')
+                    val start = length
+                    append(category)
+                    setSpan(StyleSpan(Typeface.BOLD), start, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    setSpan(LeadingMarginSpan.Standard(indentPx), start, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    setSpan(BulletSpan(bulletGapPx), start, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    // The question is centered, but a bullet only lines up with its text when left-aligned.
+                    setSpan(
+                        AlignmentSpan.Standard(Layout.Alignment.ALIGN_NORMAL),
+                        start,
+                        length,
+                        Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
+                    )
+                }
+            }
     }
 
     private var position: Int = 0
@@ -38,12 +80,13 @@ class ReviewImageFragment : CommonsDaggerSupportFragment() {
         this.position = position
     }
 
-    private fun updateCategoriesQuestion(): String {
+    private fun updateCategoriesQuestion(): CharSequence {
         val media = reviewActivity.media
         if (media?.categoriesHiddenStatus != null && isAdded) {
-            // Filter category name attribute from all categories
+            // Filter category name attribute from all categories.
+            // Hidden categories are maintenance categories that a reviewer cannot act on, so skip them.
             val categories =
-                media.categoriesHiddenStatus.keys.map { key ->
+                media.categoriesHiddenStatus.filterValues { isHidden -> !isHidden }.keys.map { key ->
                     var value = key
                     // Each category returned has a format like "Category:<some-category-name>"
                     // so remove the prefix "Category:"
@@ -52,22 +95,15 @@ class ReviewImageFragment : CommonsDaggerSupportFragment() {
                     }
                     value
                 }
+            val namedCategories = categories.filter { it.isNotEmpty() }
 
-            val catString = categories.joinToString(", ")
-            if (catString.isNotEmpty() && binding?.tvReviewQuestionContext != null) {
-                val formattedCatString = "<b>$catString</b>"
-                val stringToConvertHtml =
-                    getString(
-                        R.string.review_category_explanation,
-                        formattedCatString,
-                    )
-                val formattedString =
-                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
-                        Html.fromHtml(stringToConvertHtml, Html.FROM_HTML_MODE_LEGACY).toString()
-                    } else {
-                        Html.fromHtml(stringToConvertHtml).toString()
-                    }
-                return formattedString
+            if (namedCategories.isNotEmpty() && binding?.tvReviewQuestionContext != null) {
+                return buildCategoryList(
+                    getString(R.string.review_category_list_intro),
+                    namedCategories,
+                    (BULLET_GAP_DP * resources.displayMetrics.density).toInt(),
+                    (LIST_INDENT_DP * resources.displayMetrics.density).toInt(),
+                )
             }
         }
         return getString(R.string.review_no_category)
@@ -82,7 +118,7 @@ class ReviewImageFragment : CommonsDaggerSupportFragment() {
         binding = FragmentReviewImageBinding.inflate(inflater, container, false)
 
         val question: String
-        var explanation: String? = null
+        var explanation: CharSequence? = null
         val yesButtonText: String
         val noButtonText: String
 
