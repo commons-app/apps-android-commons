@@ -16,7 +16,10 @@ import androidx.fragment.app.FragmentTransaction
 import androidx.test.core.app.ApplicationProvider
 import com.facebook.drawee.backends.pipeline.Fresco
 import com.facebook.soloader.SoLoader
+import com.nhaarman.mockitokotlin2.any
+import com.nhaarman.mockitokotlin2.argumentCaptor
 import com.nhaarman.mockitokotlin2.doReturn
+import com.nhaarman.mockitokotlin2.verify
 import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.OkHttpConnectionFactory
 import fr.free.nrw.commons.R
@@ -118,6 +121,50 @@ class ReviewImageFragmentTest {
         assertEquals(yesButton.alpha, 1f)
         assertEquals(noButton.isEnabled, true)
         assertEquals(noButton.alpha, 1f)
+    }
+
+    /**
+     * The first question can be answered when it is made again after swiping back to it
+     */
+    @Test
+    fun testFirstQuestionIsEnabledWhenImageIsLoaded() {
+        activity.questionsEnabled = true
+
+        Assert.assertTrue(createQuestion(0).findViewById<Button>(R.id.button_yes).isEnabled)
+    }
+
+    @Test
+    fun testFirstQuestionIsDisabledWhileImageLoads() {
+        activity.questionsEnabled = false
+
+        Assert.assertFalse(createQuestion(0).findViewById<Button>(R.id.button_yes).isEnabled)
+    }
+
+    /**
+     * The categories can't be reported twice by swiping back, unless the report failed
+     */
+    @Test
+    fun testSwipingIsDisabledWhileCategoriesAreReported() {
+        val reviewController = mock(ReviewController::class.java)
+        activity.reviewController = reviewController
+        activity.questionsEnabled = true
+
+        createQuestion(ReviewImageFragment.CATEGORY).findViewById<Button>(R.id.button_no).performClick()
+        Assert.assertFalse(activity.questionsEnabled)
+
+        val callback = argumentCaptor<ReviewController.ReviewCallback>()
+        verify(reviewController).reportWrongCategory(any(), callback.capture())
+        callback.firstValue.onFailure()
+        Assert.assertTrue(activity.questionsEnabled)
+    }
+
+    private fun createQuestion(position: Int): View {
+        val question = ReviewImageFragment().apply { arguments = Bundle().apply { putInt("position", position) } }
+        activity.supportFragmentManager
+            .beginTransaction()
+            .add(question, null)
+            .commitNow()
+        return question.onCreateView(activity.layoutInflater, null, null)!!
     }
 
     @Test
