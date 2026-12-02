@@ -126,6 +126,9 @@ class ReviewImageFragment : CommonsDaggerSupportFragment() {
 
         when (position) {
             SPAM -> {
+                if (reviewActivity.questionsEnabled) {
+                    enableButtons()
+                }
                 question = getString(R.string.review_spam)
                 explanation = getString(R.string.review_spam_explanation)
                 yesButtonText = getString(R.string.yes)
@@ -158,6 +161,8 @@ class ReviewImageFragment : CommonsDaggerSupportFragment() {
                         requireActivity(),
                         reviewCallback,
                     )
+                    // No swiping back to report the categories twice
+                    reviewActivity.questionsEnabled = false
                     reviewActivity.swipeToNext()
                 }
             }
@@ -220,7 +225,7 @@ class ReviewImageFragment : CommonsDaggerSupportFragment() {
                 }
 
                 override fun onFailure() {
-                    // do nothing
+                    (activity as? ReviewActivity)?.questionsEnabled = true
                 }
 
                 override fun onTokenException(e: Exception) {
@@ -246,10 +251,12 @@ class ReviewImageFragment : CommonsDaggerSupportFragment() {
 
                 override fun disableButtons() {
                     this@ReviewImageFragment.disableButtons()
+                    (activity as? ReviewActivity)?.questionsEnabled = false
                 }
 
                 override fun enableButtons() {
                     this@ReviewImageFragment.enableButtons()
+                    (activity as? ReviewActivity)?.questionsEnabled = true
                 }
             }
 

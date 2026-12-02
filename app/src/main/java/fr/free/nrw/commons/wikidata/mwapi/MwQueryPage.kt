@@ -89,6 +89,9 @@ class MwQueryPage : BaseModel() {
     class Revision {
         @SerializedName("revid")
         private val revisionId: Long = 0
+
+        @SerializedName("parentid")
+        private val parentId: Long? = null
         private val user: String? = null
 
         @SerializedName("contentformat")
@@ -102,6 +105,9 @@ class MwQueryPage : BaseModel() {
         private val content: String? = null
 
         fun revisionId(): Long = revisionId
+
+        /** Whether this revision created the page, which for a file is its first upload. */
+        fun isPageCreation(): Boolean = parentId == 0L
 
         fun user(): String = user ?: ""
 
