@@ -1,8 +1,12 @@
 package fr.free.nrw.commons.review
 
 import android.content.Context
+import android.graphics.Typeface
 import android.os.Bundle
 import android.os.Looper
+import android.text.Spanned
+import android.text.style.BulletSpan
+import android.text.style.StyleSpan
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.Button
@@ -131,6 +135,62 @@ class ReviewImageFragmentTest {
             ReviewImageFragment::class.java.getDeclaredMethod("updateCategoriesQuestion")
         method.isAccessible = true
         method.invoke(fragment)
+    }
+
+    @Test
+    fun testBuildCategoryListMakesEachCategoryABoldBulletedLine() {
+        val categories = listOf("Bars", "CC-BY-4.0")
+
+        val result =
+            ReviewImageFragment.buildCategoryList("Intro:", categories, 16, 32) as Spanned
+
+        assertEquals("Intro:\nBars\nCC-BY-4.0", result.toString())
+        categories.forEach { category ->
+            val start = result.toString().indexOf(category)
+            val end = start + category.length
+            assertEquals(
+                Typeface.BOLD,
+                result.getSpans(start, end, StyleSpan::class.java).single().style,
+            )
+            assertEquals(1, result.getSpans(start, end, BulletSpan::class.java).size)
+        }
+        assertEquals(0, result.getSpans(0, "Intro:".length, StyleSpan::class.java).size)
+        assertEquals(0, result.getSpans(0, "Intro:".length, BulletSpan::class.java).size)
+    }
+
+    @Test
+    fun testUpdateCategoriesQuestionListsEachCategoryOnItsOwnLine() {
+        shadowOf(Looper.getMainLooper()).idle()
+        val media = mock(Media::class.java)
+        Whitebox.setInternalState(activity, "media", media)
+        doReturn(linkedMapOf("Category:Bars" to false, "Category:CC-BY-4.0" to true))
+            .`when`(media)
+            .categoriesHiddenStatus
+        val method: Method =
+            ReviewImageFragment::class.java.getDeclaredMethod("updateCategoriesQuestion")
+        method.isAccessible = true
+
+        val result = method.invoke(fragment) as CharSequence
+
+        assertEquals(
+            context.getString(R.string.review_category_list_intro) + "\nBars\nCC-BY-4.0",
+            result.toString(),
+        )
+    }
+
+    @Test
+    fun testUpdateCategoriesQuestionWithoutCategoriesShowsNoCategoryNotice() {
+        shadowOf(Looper.getMainLooper()).idle()
+        val media = mock(Media::class.java)
+        Whitebox.setInternalState(activity, "media", media)
+        doReturn(emptyMap<String, Boolean>()).`when`(media).categoriesHiddenStatus
+        val method: Method =
+            ReviewImageFragment::class.java.getDeclaredMethod("updateCategoriesQuestion")
+        method.isAccessible = true
+
+        val result = method.invoke(fragment) as CharSequence
+
+        assertEquals(context.getString(R.string.review_no_category), result.toString())
     }
 
     @Test
