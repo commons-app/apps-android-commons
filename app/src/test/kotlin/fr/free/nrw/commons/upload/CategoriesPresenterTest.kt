@@ -151,6 +151,28 @@ class CategoriesPresenterTest {
     }
 
     @Test
+    fun `a category with a year from the first search stays below one from the next page`() {
+        categoriesPresenter.onAttachView(view)
+        whenever(repository.getUploads()).thenReturn(emptyList())
+        whenever(repository.getSelectedCategories()).thenReturn(emptyList())
+        whenever(repository.searchAll(any(), any(), any()))
+            .thenReturn(Observable.just(listOf(categoryItem("Tokyo"), categoryItem("Tokyo in the 1990s"))))
+        whenever(repository.searchMore("Tokyo"))
+            .thenReturn(Single.just(listOf(categoryItem("Tokyo Dome"))))
+        whenever(repository.isSpammyCategory("Tokyo in the 1990s")).thenReturn(true)
+        categoriesPresenter.searchForCategories("Tokyo")
+        testScheduler.triggerActions()
+
+        categoriesPresenter.loadMoreCategories()
+        testScheduler.triggerActions()
+
+        assertEquals(
+            listOf("Tokyo", "Tokyo Dome", "Tokyo in the 1990s"),
+            categoriesPresenter.categoryList.value!!.map { it.name },
+        )
+    }
+
+    @Test
     fun `loadMoreCategories does nothing for the suggestions shown before typing`() {
         categoriesPresenter.onAttachView(view)
         whenever(repository.getUploads()).thenReturn(emptyList())
@@ -396,6 +418,18 @@ class CategoriesPresenterTest {
 
         verify(view).showNoCategorySelected()
         verify(categoryEditHelper, never()).makeCategoryEdit(any(), any(), any(), any())
+    }
+
+    @Test
+    fun `Test selectCategories when the place category lookup fails`() {
+        RxJavaPlugins.setErrorHandler { swallowedErrors.add(it) }
+        whenever(repository.getPlaceCategories()).thenReturn(Single.error(IOException("timeout")))
+        categoriesPresenter.onAttachView(view)
+
+        categoriesPresenter.selectCategories()
+        testScheduler.triggerActions()
+
+        assertEquals(emptyList<Throwable>(), swallowedErrors)
     }
 
     private val categoryEditHelper = mock<CategoryEditHelper>()

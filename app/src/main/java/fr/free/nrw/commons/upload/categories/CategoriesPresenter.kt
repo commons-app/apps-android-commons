@@ -170,7 +170,7 @@ class CategoriesPresenter
                                 return@subscribe
                             }
                             val shown = categoryList.value.orEmpty()
-                            val merged = (shown + found).distinctBy { it.name }
+                            val merged = searchResults.yearsLast((shown + found).distinctBy { it.name }, term)
                             if (merged.size > shown.size) {
                                 view.showError(null)
                                 categoryList.value = merged
@@ -346,7 +346,10 @@ class CategoriesPresenter
                     .getPlaceCategories()
                     .subscribeOn(ioScheduler)
                     .observeOn(mainThreadScheduler)
-                    .subscribe { categorySelection.selectNewCategories(it, media, categoryList) },
+                    .subscribe(
+                        { categorySelection.selectNewCategories(it, media, categoryList) },
+                        { t: Throwable -> Timber.e(t) },
+                    ),
             )
         }
     }

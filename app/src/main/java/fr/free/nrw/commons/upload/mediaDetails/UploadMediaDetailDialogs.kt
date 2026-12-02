@@ -10,6 +10,8 @@ import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.kvstore.BasicKvStore
+import fr.free.nrw.commons.kvstore.isAnyImageCancelled
+import fr.free.nrw.commons.kvstore.showDuplicatePicturePopup
 import fr.free.nrw.commons.nearby.Place
 import fr.free.nrw.commons.upload.ImageCoordinates
 import fr.free.nrw.commons.upload.SimilarImageDialogFragment
@@ -40,7 +42,7 @@ internal class UploadMediaDetailDialogs : UploadMediaDetailsContract.Dialogs {
         similarImageCoordinates: ImageCoordinates?,
     ) {
         val basicKvStore = BasicKvStore(fragment.requireActivity(), "IsAnyImageCancelled")
-        if (!basicKvStore.getBoolean("IsAnyImageCancelled", false)) {
+        if (!basicKvStore.isAnyImageCancelled) {
             val newFragment = SimilarImageDialogFragment()
             newFragment.isCancelable = false
             newFragment.callback =
@@ -140,7 +142,7 @@ internal class UploadMediaDetailDialogs : UploadMediaDetailsContract.Dialogs {
 
     /** Displays the duplicate filename confirmation dialog. */
     override fun showDuplicatePicturePopup(uploadItem: UploadItem) {
-        if (fragment.defaultKvStore.getBoolean("showDuplicatePicturePopup", true)) {
+        if (fragment.defaultKvStore.showDuplicatePicturePopup) {
             val uploadTitleFormat = fragment.getString(R.string.upload_title_duplicate)
             val checkBoxView =
                 View
@@ -148,7 +150,7 @@ internal class UploadMediaDetailDialogs : UploadMediaDetailsContract.Dialogs {
             val checkBox = checkBoxView.findViewById<View>(R.id.never_ask_again) as CheckBox
             checkBox.setOnCheckedChangeListener { buttonView: CompoundButton?, isChecked: Boolean ->
                 if (isChecked) {
-                    fragment.defaultKvStore.putBoolean("showDuplicatePicturePopup", false)
+                    fragment.defaultKvStore.showDuplicatePicturePopup = false
                 }
             }
             showAlertDialog(
