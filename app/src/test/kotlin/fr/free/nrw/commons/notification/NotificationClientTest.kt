@@ -124,12 +124,27 @@ class NotificationClientTest {
             ),
         )
 
-        val notifications = notificationClient.getNotifications(false).blockingGet()
+        val notifications = loadWithThankedFiles()
 
+        assertEquals(listOf("1", "2", "3", "4", "5"), notifications.map { it.notificationId })
         assertEquals(listOf("File:Uploaded.jpg", "", "", "", ""), notifications.map { it.thankedFile })
         assertEquals(listOf("https://thumb/Uploaded.jpg", "", "", "", ""), notifications.map { it.iconUrl })
         assertEquals(List(5) { "https://diff" }, notifications.map { it.link })
         verify(service).getRevisions("10|20")
+    }
+
+    /**
+     * The list does not wait for the thanked revisions
+     */
+    @Test
+    fun notificationsAreLoadedWithoutThankedRevisions() {
+        mockNotifications(notificationJson(id = 1, type = "edit-thank", revisionId = 10))
+
+        val notification = notificationClient.getNotifications(false).blockingGet().single()
+
+        assertEquals(10L, notification.thankedRevision)
+        assertEquals("", notification.thankedFile)
+        verify(service, Mockito.never()).getRevisions(anyString())
     }
 
     /**
@@ -146,7 +161,7 @@ class NotificationClientTest {
             ),
         )
 
-        val notification = notificationClient.getNotifications(false).blockingGet().single()
+        val notification = loadWithThankedFiles().single()
 
         assertEquals("", notification.thankedFile)
         assertEquals("", notification.iconUrl)
@@ -160,7 +175,7 @@ class NotificationClientTest {
         mockNotifications(notificationJson(id = 1, type = "edit-thank", revisionId = 10))
         Mockito.`when`(service.getRevisions("10")).thenReturn(Observable.error(IOException("failure")))
 
-        val notification = notificationClient.getNotifications(false).blockingGet().single()
+        val notification = loadWithThankedFiles().single()
 
         assertEquals("1", notification.notificationId)
         assertEquals("", notification.thankedFile)
@@ -176,7 +191,7 @@ class NotificationClientTest {
         )
         Mockito.`when`(service.getRevisions(anyString())).thenReturn(Observable.just(queryResponse("{}")))
 
-        assertEquals(51, notificationClient.getNotifications(false).blockingGet().size)
+        assertEquals(51, loadWithThankedFiles().size)
 
         verify(service).getRevisions((1..50).joinToString("|"))
         verify(service).getRevisions("51")
@@ -232,6 +247,12 @@ class NotificationClientTest {
 
         assertEquals(100, notificationClient.getUnreadCount().blockingGet())
     }
+
+    private fun loadWithThankedFiles() =
+        notificationClient
+            .getNotifications(false)
+            .flatMap { notificationClient.addThankedFiles(it) }
+            .blockingGet()
 
     private fun mockNotifications(vararg notifications: String) {
         Mockito

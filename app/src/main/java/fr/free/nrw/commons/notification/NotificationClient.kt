@@ -39,14 +39,27 @@ class NotificationClient
                     continueStr = null,
                 ).map {
                     it.query()?.notifications()?.list() ?: emptyList()
-                }.flatMapSingle { notifications ->
-                    getThankedUploads(notifications).map { uploads ->
-                        notifications.map { notification ->
-                            val upload = uploads[notification.revisionId()].takeIf { notification.isCommonsThank() }
-                            notification.toCommonsNotification(upload)
-                        }
-                    }
-                }.first(emptyList())
+                }.flatMap {
+                    Observable.fromIterable(it)
+                }.map {
+                    it.toCommonsNotification()
+                }.toList()
+
+        /**
+         * Adds the file and its thumbnail to the thanks for an upload. Everything else stays as it is,
+         * also when the request fails.
+         */
+        fun addThankedFiles(notifications: List<Notification>): Single<List<Notification>> =
+            getThankedUploads(notifications).map { uploads ->
+                notifications.map { notification ->
+                    uploads[notification.thankedRevision]?.let { upload ->
+                        notification.copy(
+                            iconUrl = upload.imageInfo()?.getThumbUrl() ?: "",
+                            thankedFile = upload.title(),
+                        )
+                    } ?: notification
+                }
+            }
 
         /**
          * Finds which thanks are for uploading a file. Thanks for other edits are left out.
@@ -55,12 +68,8 @@ class NotificationClient
          *
          * @return the file pages, by thanked revision
          */
-        private fun getThankedUploads(notifications: List<WikimediaNotification>): Single<Map<Long, MwQueryPage>> {
-            val revisionIds =
-                notifications
-                    .filter { it.isCommonsThank() }
-                    .mapNotNull { it.revisionId() }
-                    .distinct()
+        private fun getThankedUploads(notifications: List<Notification>): Single<Map<Long, MwQueryPage>> {
+            val revisionIds = notifications.mapNotNull { it.thankedRevision }.distinct()
             return Observable
                 .fromIterable(revisionIds.chunked(MAX_REVISIONS_PER_REQUEST))
                 .concatMap { ids ->
@@ -145,7 +154,7 @@ class NotificationClient
 
         private fun WikimediaNotification.commonsWiki() = wiki().ifEmpty { COMMONS_WIKI }
 
-        private fun WikimediaNotification.toCommonsNotification(thankedUpload: MwQueryPage?): Notification {
+        private fun WikimediaNotification.toCommonsNotification(): Notification {
             val notificationText = contents?.compactHeader ?: ""
             val notificationType =
                 if (notificationText.contains("Sent you an email", ignoreCase = true)) {
@@ -159,10 +168,10 @@ class NotificationClient
                 notificationText = notificationText,
                 date = DateUtil.getMonthOnlyDateString(getTimestamp()),
                 link = contents?.links?.getPrimary()?.url ?: "",
-                iconUrl = thankedUpload?.imageInfo()?.getThumbUrl() ?: "",
+                iconUrl = "",
                 notificationId = id().toString(),
                 wiki = commonsWiki(),
-                thankedFile = thankedUpload?.title() ?: "",
+                thankedRevision = revisionId().takeIf { isCommonsThank() },
             )
         }
     }
