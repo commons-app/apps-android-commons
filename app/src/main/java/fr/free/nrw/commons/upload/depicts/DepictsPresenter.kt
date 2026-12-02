@@ -383,7 +383,7 @@ class DepictsSearchHandler(
                 }.map { it.distinctBy(DepictedItem::id) }
         } else {
             return Flowable
-                .zip(
+                .combineLatest(
                     repository
                         .getDepictions(repository.getSelectedExistingDepictions())
                         .map { list ->
