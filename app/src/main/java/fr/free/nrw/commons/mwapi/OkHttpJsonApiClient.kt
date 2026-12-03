@@ -249,91 +249,13 @@ class OkHttpJsonApiClient @Inject constructor(
     ): List<Place>? {
         Timber.d("CUSTOM_SPARQL: %s", (customQuery != null).toString())
 
-        val locale = Locale.ROOT;
-        val wikidataQuery: String = if (customQuery != null) {
-                when (queryParams) {
-                    is NearbyQueryParams.Rectangular -> {
-                        val westCornerLat = queryParams.screenTopRight.latitude
-                        val westCornerLong = queryParams.screenTopRight.longitude
-                        val eastCornerLat = queryParams.screenBottomLeft.latitude
-                        val eastCornerLong = queryParams.screenBottomLeft.longitude
-                        customQuery
-                            .replace("\${LAT_WEST}", String.format(locale, "%.4f", westCornerLat))
-                            .replace("\${LONG_WEST}", String.format(locale, "%.4f", westCornerLong))
-                            .replace("\${LAT_EAST}", String.format(locale, "%.4f", eastCornerLat))
-                            .replace("\${LONG_EAST}", String.format(locale, "%.4f", eastCornerLong))
-                            .replace("\${LANG}", language)
-                    }
-                    is NearbyQueryParams.Radial -> {
-                        Timber.e(
-                            "%s%s",
-                            "okHttpJsonApiClient.getNearbyPlaces invoked with custom query",
-                            "and radial coordinates. This is currently not supported."
-                        )
-                        ""
-                    }
-                }
-        } else when (queryParams) {
-            is NearbyQueryParams.Radial -> {
-                val placeHolderQuery: String = if (!shouldQueryForMonuments) {
-                    FileUtils.readFromResource("/queries/radius_query_for_nearby.rq")
-                } else {
-                    FileUtils.readFromResource("/queries/radius_query_for_nearby_monuments.rq")
-                }
-                placeHolderQuery.replace(
-                        "\${LAT}", String.format(locale, "%.4f", queryParams.center.latitude)
-                    ).replace(
-                        "\${LONG}", String.format(locale, "%.4f", queryParams.center.longitude)
-                    )
-                    .replace("\${RAD}", String.format(locale, "%.2f", queryParams.radiusInKm))
-            }
-
-            is NearbyQueryParams.Rectangular -> {
-                val placeHolderQuery: String = if (!shouldQueryForMonuments) {
-                    FileUtils.readFromResource("/queries/rectangle_query_for_nearby.rq")
-                } else {
-                    FileUtils.readFromResource("/queries/rectangle_query_for_nearby_monuments.rq")
-                }
-                val westCornerLat = queryParams.screenTopRight.latitude
-                val westCornerLong = queryParams.screenTopRight.longitude
-                val eastCornerLat = queryParams.screenBottomLeft.latitude
-                val eastCornerLong = queryParams.screenBottomLeft.longitude
-                placeHolderQuery
-                    .replace("\${LAT_WEST}", String.format(locale, "%.4f", westCornerLat))
-                    .replace("\${LONG_WEST}", String.format(locale, "%.4f", westCornerLong))
-                    .replace("\${LAT_EAST}", String.format(locale, "%.4f", eastCornerLat))
-                    .replace("\${LONG_EAST}", String.format(locale, "%.4f", eastCornerLong))
-                    .replace("\${LANG}", language)
-            }
-        }
-
-        val urlBuilder: HttpUrl.Builder = sparqlQueryUrl.toHttpUrlOrNull()!!
-            .newBuilder()
-            .addQueryParameter("query", queryParams.withPictureFilter(wikidataQuery))
-            .addQueryParameter("format", "json")
-
-        val request: Request = Request.Builder()
-            .url(urlBuilder.build())
-            .build()
-
-        val response = okHttpClient.newCall(request).execute()
-        if (response.body != null && response.isSuccessful) {
-            val json = response.body!!.string()
-            val nearbyResponse = gson.fromJson(json, NearbyResponse::class.java)
-            val bindings = nearbyResponse.results.bindings
-            val places: MutableList<Place> = ArrayList()
-            for (item in bindings) {
-                val placeFromNearbyItem = Place.from(item)
-                if (shouldQueryForMonuments && item.getMonument() != null) {
-                    placeFromNearbyItem.isMonument = true
-                } else {
-                    placeFromNearbyItem.isMonument = false
-                }
-                places.add(placeFromNearbyItem)
-            }
-            return places
-        }
-        throw IOException(response.message)
+        val wikidataQuery =
+            buildNearbyQuery(queryParams, language, shouldQueryForMonuments, customQuery)
+        val json = okHttpClient.runSparqlQuery(
+            sparqlQueryUrl,
+            queryParams.withPictureFilter(wikidataQuery)
+        )
+        return parseNearbyPlaces(gson, json, shouldQueryForMonuments)
     }
 
     @Throws(Exception::class)
