@@ -111,7 +111,8 @@ class ReviewHelper
 
         /**
          * Gets the categories of the media, from the least-used to the most-used one.
-         * Those with an unknown number of files come last. They keep their order if the numbers
+         * The size of a category counts its files, pages and subcategories.
+         * Those with an unknown size come last. They keep their order if the sizes
          * can't be fetched in time, so that the review does not wait for them.
          *
          * @param media
@@ -125,15 +126,15 @@ class ReviewHelper
             return reviewInterface
                 .getCategoryInfoOfFile(media.filename)
                 .map { response ->
-                    val fileCounts =
+                    val sizes =
                         response
                             .query()
                             ?.pages()
                             .orEmpty()
-                            .associate { it.title() to it.categoryInfo()?.files }
+                            .associate { it.title() to it.categoryInfo()?.size }
                     categories
                         .toList()
-                        .sortedBy { (title, _) -> fileCounts[title] ?: Int.MAX_VALUE }
+                        .sortedBy { (title, _) -> sizes[title] ?: Int.MAX_VALUE }
                         .toMap()
                 }.timeout(CATEGORY_INFO_TIMEOUT_SECONDS, TimeUnit.SECONDS)
                 .onErrorReturn {

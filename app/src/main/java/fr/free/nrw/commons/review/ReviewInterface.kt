@@ -39,7 +39,7 @@ interface ReviewInterface {
     ): Observable<MwQueryResponse>
 
     /**
-     * Fetches the non-hidden categories of a file, with the number of files in each of them
+     * Fetches the non-hidden categories of a file, with the size of each of them
      */
     @GET(
         "w/api.php?action=query&format=json&formatversion=2&generator=categories&" +

@@ -134,24 +134,24 @@ class ReviewHelperTest {
         val response =
             GsonUtil.defaultGson.fromJson(
                 """{"query":{"pages":[
-                    {"title":"Category:Common","categoryinfo":{"size":5001,"pages":0,"files":5000,"subcats":1}},
-                    {"title":"Category:Rare","categoryinfo":{"size":9003,"pages":0,"files":3,"subcats":9000}}
+                    {"title":"Category:Big","categoryinfo":{"size":9003,"pages":0,"files":3,"subcats":9000}},
+                    {"title":"Category:Small","categoryinfo":{"size":5001,"pages":0,"files":5000,"subcats":1}}
                 ]}}""",
                 MwQueryResponse::class.java,
             )
         whenever(reviewInterface.getCategoryInfoOfFile("Test.jpg")).thenReturn(Observable.just(response))
         val media =
             setupMediaWithCategories(
-                "Category:Common" to false,
-                "Category:Hidden" to true,
-                "Category:Rare" to false,
                 "Category:Unknown" to false,
+                "Category:Big" to false,
+                "Category:Hidden" to true,
+                "Category:Small" to false,
             )
 
         val categories = reviewHelper.getCategoriesFromLeastUsed(media).blockingFirst()
 
         assertEquals(
-            listOf("Category:Rare", "Category:Common", "Category:Unknown"),
+            listOf("Category:Small", "Category:Big", "Category:Unknown"),
             categories.filterValues { isHidden -> !isHidden }.keys.toList(),
         )
         assertEquals(media.categoriesHiddenStatus, categories)
