@@ -183,7 +183,6 @@ class NotificationActivity(
                     .subscribeOn(Schedulers.io())
                     .observeOn(AndroidSchedulers.mainThread())
                     .doOnSuccess { notificationList ->
-                        notificationList.reversed()
                         Timber.d("Number of notifications is %d", notificationList.size)
                         this.notificationList = notificationList
                         if (notificationList.isEmpty()) {

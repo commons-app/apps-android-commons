@@ -40,7 +40,8 @@ class NotificationClient
                 ).map {
                     it.query()?.notifications()?.list() ?: emptyList()
                 }.flatMap {
-                    Observable.fromIterable(it)
+                    // Echo lists the oldest first, show the newest first
+                    Observable.fromIterable(it.sortedByDescending(WikimediaNotification::getTimestamp))
                 }.map {
                     it.toCommonsNotification()
                 }.toList()
