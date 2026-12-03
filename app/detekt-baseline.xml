@@ -25,7 +25,6 @@
     <ID>LongMethod:ExploreMapFragment.kt$ExploreMapFragment$override fun onViewCreated( view: View, savedInstanceState: Bundle?, )</ID>
     <ID>LongMethod:ImageAdapter.kt$ImageAdapter$override fun onBindViewHolder( holder: ImageViewHolder, position: Int, )</ID>
     <ID>LongMethod:ImageLoader.kt$ImageLoader$fun queryAndSetView( holder: ImageViewHolder, image: Image, ioDispatcher: CoroutineDispatcher, defaultDispatcher: CoroutineDispatcher, uploadedContributionsList: List&lt;Contribution&gt;, )</ID>
-    <ID>LongMethod:LocationPickerActivity.kt$LocationPickerActivity$@SuppressLint("ClickableViewAccessibility") override fun onCreate(savedInstanceState: Bundle?)</ID>
     <ID>LongMethod:MediaDetailFragment.kt$@Composable fun FileUsagesContainer( commonsContainerState: MediaDetailViewModel.FileUsagesContainerState, globalContainerState: MediaDetailViewModel.FileUsagesContainerState, modifier: Modifier = Modifier, )</ID>
     <ID>LongMethod:MediaDetailFragment.kt$MediaDetailFragment$override fun onCreateView( inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?, ): View</ID>
     <ID>LongMethod:MediaDetailFragment.kt$MediaDetailFragment$private fun extractCaptionDescription(s: String)</ID>
@@ -278,8 +277,6 @@
     <ID>MagicNumber:LevelController.kt$LevelController.LevelInfo.LEVEL_9$90</ID>
     <ID>MagicNumber:LicenseAdapter.kt$LicenseAdapter$180f</ID>
     <ID>MagicNumber:LocationPickerActivity.kt$LocationPickerActivity$14.0</ID>
-    <ID>MagicNumber:LocationPickerActivity.kt$LocationPickerActivity$250</ID>
-    <ID>MagicNumber:LocationPickerActivity.kt$LocationPickerActivity$75f</ID>
     <ID>MagicNumber:LocationServiceManager.kt$LocationServiceManager$1000</ID>
     <ID>MagicNumber:LocationServiceManager.kt$LocationServiceManager$200</ID>
     <ID>MagicNumber:LocationServiceManager.kt$LocationServiceManager$5</ID>
