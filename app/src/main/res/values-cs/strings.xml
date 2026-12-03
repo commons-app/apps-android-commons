@@ -495,7 +495,6 @@
   <string name="review_copyright_explanation">Loga, snímky obrazovky a filmové plakáty obvykle porušují autorská práva.\nKlikněte NE pro nominaci tohoto souboru na smazání</string>
   <string name="review_thanks_explanation">Uživatel %1$s potěší vaše ocenění</string>
   <string name="review_no_category">Toto není kategorizováno!</string>
-  <string name="review_category_explanation">Tento obrázek patří do %1$s kategórií.</string>
   <string name="review_spam_report_question">Není to v pořádku, protože</string>
   <string name="review_c_violation_report_question">Porušuje to autorská prává, protože</string>
   <string name="review_thanks_yes_button_text">Další obrázek</string>

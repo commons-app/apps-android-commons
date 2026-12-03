@@ -516,7 +516,6 @@
   <string name="review_copyright_explanation">Логотипи, знімки екрану, плакати фільмів часто порушують авторське право. Натисніть НІ, щоб номінувати це зображення на вилучення</string>
   <string name="review_thanks_explanation">%1$s отримає заохочення від вашої подяки</string>
   <string name="review_no_category">Ох, та тут навіть категорій немає!</string>
-  <string name="review_category_explanation">Це зображення належить до наступних категорій: %1$s</string>
   <string name="review_spam_report_question">Файл недоречний для Вікісховища, тому що</string>
   <string name="review_c_violation_report_question">Це порушення авторських прав, тому що</string>
   <string name="review_thanks_yes_button_text">Наступне зображення</string>
