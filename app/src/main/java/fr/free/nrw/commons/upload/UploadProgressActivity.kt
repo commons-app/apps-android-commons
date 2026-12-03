@@ -79,8 +79,8 @@ class UploadProgressActivity : BaseActivity() {
     fun setTabs() {
         // When the screen is recreated, the tabs keep showing the restored fragments,
         // so reuse them instead of creating new ones.
-        pendingUploadsFragment = restoredOrNew { PendingUploadsFragment() }
-        failedUploadsFragment = restoredOrNew { FailedUploadsFragment() }
+        pendingUploadsFragment = activeFragment<PendingUploadsFragment>() ?: PendingUploadsFragment()
+        failedUploadsFragment = activeFragment<FailedUploadsFragment>() ?: FailedUploadsFragment()
 
         viewPagerAdapter!!.setTabs(
             R.string.pending to pendingUploadsFragment!!,
@@ -88,12 +88,6 @@ class UploadProgressActivity : BaseActivity() {
         )
         viewPagerAdapter!!.notifyDataSetChanged()
     }
-
-    /**
-     * Returns the tab Android brought back after the screen was recreated, or creates a new one if there isn't one.
-     */
-    private inline fun <reified T : Fragment> restoredOrNew(create: () -> T): T =
-        supportFragmentManager.fragments.filterIsInstance<T>().firstOrNull() ?: create()
 
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
         menuInflater.inflate(R.menu.menu_uploads, menu)
@@ -130,7 +124,7 @@ class UploadProgressActivity : BaseActivity() {
                                     getString(R.string.pause),
                                 ).setIcon(R.drawable.pause_icon)
                                 .setOnMenuItemClickListener {
-                                    activePendingUploadsFragment()?.pauseUploads()
+                                    activeFragment(pendingUploadsFragment)?.pauseUploads()
                                     setPausedIcon(true)
                                     true
                                 }.setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
@@ -144,7 +138,7 @@ class UploadProgressActivity : BaseActivity() {
                                     getString(R.string.cancel),
                                 ).setIcon(R.drawable.ic_cancel_upload)
                                 .setOnMenuItemClickListener {
-                                    activePendingUploadsFragment()?.deleteUploads()
+                                    activeFragment(pendingUploadsFragment)?.deleteUploads()
                                     true
                                 }.setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
                         }
@@ -158,7 +152,7 @@ class UploadProgressActivity : BaseActivity() {
                                     getString(R.string.resume),
                                 ).setIcon(R.drawable.play_icon)
                                 .setOnMenuItemClickListener {
-                                    activePendingUploadsFragment()?.restartUploads()
+                                    activeFragment(pendingUploadsFragment)?.restartUploads()
                                     setPausedIcon(false)
                                     true
                                 }.setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
@@ -172,7 +166,7 @@ class UploadProgressActivity : BaseActivity() {
                             .add(Menu.NONE, R.id.retry_icon, Menu.NONE, getString(R.string.retry))
                             .setIcon(R.drawable.ic_refresh_24dp)
                             .setOnMenuItemClickListener {
-                                activeFailedUploadsFragment()?.restartUploads()
+                                activeFragment(failedUploadsFragment)?.restartUploads()
                                 true
                             }.setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
                     }
@@ -185,7 +179,7 @@ class UploadProgressActivity : BaseActivity() {
                                 getString(R.string.cancel),
                             ).setIcon(R.drawable.ic_cancel_upload)
                             .setOnMenuItemClickListener {
-                                activeFailedUploadsFragment()?.deleteUploads()
+                                activeFragment(failedUploadsFragment)?.deleteUploads()
                                 true
                             }.setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
                     }
@@ -220,17 +214,12 @@ class UploadProgressActivity : BaseActivity() {
         updateMenuItems(binding.uploadProgressViewPager.currentItem)
     }
 
-    private fun activePendingUploadsFragment(): PendingUploadsFragment? =
+    private inline fun <reified T : Fragment> activeFragment(fallback: T? = null): T? =
         supportFragmentManager.fragments
-            .filterIsInstance<PendingUploadsFragment>()
+            .filterIsInstance<T>()
             .firstOrNull { it.isAdded }
-            ?: pendingUploadsFragment
-
-    private fun activeFailedUploadsFragment(): FailedUploadsFragment? =
-        supportFragmentManager.fragments
-            .filterIsInstance<FailedUploadsFragment>()
-            .firstOrNull { it.isAdded }
-            ?: failedUploadsFragment
+            ?: supportFragmentManager.fragments.filterIsInstance<T>().firstOrNull()
+            ?: fallback
 
     companion object {
         const val EXTRA_TARGET_TAB = "upload_target_tab"
