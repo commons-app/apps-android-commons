@@ -11,6 +11,7 @@ import android.view.MotionEvent
 import android.view.View
 import androidx.activity.OnBackPressedCallback
 import androidx.core.view.isVisible
+import androidx.viewpager.widget.ViewPager
 import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.auth.getUserName
@@ -43,6 +44,35 @@ class ReviewActivity : BaseActivity() {
     private var reviewImageFragment: ReviewImageFragment? = null
     private var hasNonHiddenCategories = false
     var media: Media? = null
+
+    /**
+     * Whether the questions are about the image which is shown, so they can be swiped and answered.
+     * False while the next image loads or while a nomination for deletion or a category report is sent.
+     */
+    var questionsEnabled = false
+        set(value) {
+            field = value
+            binding.viewPagerReview.isSwipeEnabled = value
+        }
+
+    /**
+     * Goes over the category question, in the direction of the swipe, if the media has no
+     * non-hidden category. Such media are already flagged by server-side bots, so no need to
+     * review manually.
+     */
+    private val categoryQuestionSkipper =
+        object : ViewPager.SimpleOnPageChangeListener() {
+            private var previousPosition = 0
+
+            override fun onPageSelected(position: Int) {
+                if (position == ReviewImageFragment.CATEGORY && !hasNonHiddenCategories) {
+                    binding.viewPagerReview.currentItem =
+                        if (previousPosition < position) position + 1 else position - 1
+                } else {
+                    previousPosition = position
+                }
+            }
+        }
 
     private val savedMedia = "saved_media"
 
@@ -83,6 +113,7 @@ class ReviewActivity : BaseActivity() {
         reviewPagerAdapter = ReviewPagerAdapter(supportFragmentManager)
         binding.viewPagerReview.adapter = reviewPagerAdapter
         binding.pagerIndicatorReview.setViewPager(binding.viewPagerReview)
+        binding.viewPagerReview.addOnPageChangeListener(categoryQuestionSkipper)
         binding.pbReviewImage.visibility = View.VISIBLE
 
         binding.skipImage.compoundDrawablesRelative[2]?.setColorFilter(
@@ -140,6 +171,7 @@ class ReviewActivity : BaseActivity() {
     @SuppressLint("CheckResult")
     fun runRandomizer(): Boolean {
         hasNonHiddenCategories = false
+        questionsEnabled = false
         binding.pbReviewImage.visibility = View.VISIBLE
         binding.viewPagerReview.currentItem = 0
 
@@ -178,9 +210,6 @@ class ReviewActivity : BaseActivity() {
      */
     private fun findNonHiddenCategories(media: Media) {
         this.media = media
-        // If non-hidden category is found then set hasNonHiddenCategories to true
-        // so that category review cannot be skipped
-        hasNonHiddenCategories = media.categoriesHiddenStatus.values.any { !it }
         reviewImageFragment = screenUi.getInstanceOfReviewImageFragment(reviewPagerAdapter)
         reviewImageFragment?.disableButtons()
         updateImage(media)
@@ -190,6 +219,9 @@ class ReviewActivity : BaseActivity() {
     private fun updateImage(media: Media) {
         reviewHelper.addViewedImagesToDB(media.pageId)
         this.media = media
+        // If non-hidden category is found then set hasNonHiddenCategories to true
+        // so that category review cannot be skipped
+        hasNonHiddenCategories = media.categoriesHiddenStatus.values.any { !it }
         val fileName = media.filename
 
         if (fileName.isNullOrEmpty()) {
@@ -210,8 +242,12 @@ class ReviewActivity : BaseActivity() {
             reviewHelper
                 .getFirstRevisionOfFile(fileName)
                 .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe { revision ->
+                .zipWith(
+                    reviewHelper.getCategoriesFromLeastUsed(media).subscribeOn(Schedulers.io()),
+                    { revision, categories -> revision to categories },
+                ).observeOn(AndroidSchedulers.mainThread())
+                .subscribe { (revision, categories) ->
+                    media.categoriesHiddenStatus = categories
                     reviewController.firstRevision = revision
                     reviewPagerAdapter.updateFileInformation()
                     val caption =
@@ -222,8 +258,10 @@ class ReviewActivity : BaseActivity() {
                         )
                     binding.tvImageCaption.text = caption
                     binding.pbReviewImage.visibility = View.GONE
-                    reviewImageFragment = screenUi.getInstanceOfReviewImageFragment(reviewPagerAdapter)
-                    reviewImageFragment?.enableButtons()
+                    questionsEnabled = true
+                    supportFragmentManager.fragments
+                        .filterIsInstance<ReviewImageFragment>()
+                        .forEach { it.enableButtons() }
                 },
         )
         binding.viewPagerReview.currentItem = 0
@@ -232,14 +270,8 @@ class ReviewActivity : BaseActivity() {
     fun swipeToNext() {
         val nextPos = binding.viewPagerReview.currentItem + 1
 
-        // If currently at category fragment, then check whether the media has any non-hidden category
         if (nextPos <= 3) {
             binding.viewPagerReview.currentItem = nextPos
-            if (nextPos == 2 && !hasNonHiddenCategories) {
-                // The media has no non-hidden category. Such media are already flagged by server-side bots, so no need
-                // to review manually.
-                swipeToNext()
-            }
         } else {
             runRandomizer()
         }

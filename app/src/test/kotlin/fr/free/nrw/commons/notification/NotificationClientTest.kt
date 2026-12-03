@@ -23,6 +23,7 @@ import org.mockito.Mockito.verify
 import org.mockito.MockitoAnnotations
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
+import java.io.IOException
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [21], application = TestCommonsApplication::class)
@@ -99,6 +100,104 @@ class NotificationClientTest {
     }
 
     /**
+     * A thank for an upload gets the file and its thumbnail, a thank for an edit of a file
+     * and other notifications stay as they are
+     */
+    @Test
+    fun thankForUploadGetsFileAndThumbnail() {
+        mockNotifications(
+            notificationJson(id = 1, type = "edit-thank", revisionId = 10),
+            notificationJson(id = 2, type = "edit-thank", revisionId = 20),
+            notificationJson(id = 3, type = "thank-you-edit", revisionId = 10),
+            notificationJson(id = 4, type = "edit-thank", revisionId = 40, wiki = "wikidatawiki"),
+            notificationJson(id = 5, type = "edit-thank", revisionId = null),
+        )
+        Mockito.`when`(service.getRevisions("10|20")).thenReturn(
+            Observable.just(
+                queryResponse(
+                    """{"pages":[
+                    {"pageid":1,"title":"File:Uploaded.jpg","revisions":[{"revid":10,"parentid":0}],
+                     "imageinfo":[{"thumburl":"https://thumb/Uploaded.jpg"}]},
+                    {"pageid":2,"title":"File:Edited.jpg","revisions":[{"revid":20,"parentid":19}],
+                     "imageinfo":[{"thumburl":"https://thumb/Edited.jpg"}]}]}""",
+                ),
+            ),
+        )
+
+        val notifications = loadWithThankedFiles()
+
+        assertEquals(listOf("1", "2", "3", "4", "5"), notifications.map { it.notificationId })
+        assertEquals(listOf("File:Uploaded.jpg", "", "", "", ""), notifications.map { it.thankedFile })
+        assertEquals(listOf("https://thumb/Uploaded.jpg", "", "", "", ""), notifications.map { it.iconUrl })
+        assertEquals(List(5) { "https://diff" }, notifications.map { it.link })
+        verify(service).getRevisions("10|20")
+    }
+
+    /**
+     * The list does not wait for the thanked revisions
+     */
+    @Test
+    fun notificationsAreLoadedWithoutThankedRevisions() {
+        mockNotifications(notificationJson(id = 1, type = "edit-thank", revisionId = 10))
+
+        val notification = notificationClient.getNotifications(false).blockingGet().single()
+
+        assertEquals(10L, notification.thankedRevision)
+        assertEquals("", notification.thankedFile)
+        verify(service, Mockito.never()).getRevisions(anyString())
+    }
+
+    /**
+     * Creating a page which is not a file is not an upload
+     */
+    @Test
+    fun thankForCreatingOtherPageStaysAsIs() {
+        mockNotifications(notificationJson(id = 1, type = "edit-thank", revisionId = 10))
+        Mockito.`when`(service.getRevisions("10")).thenReturn(
+            Observable.just(
+                queryResponse(
+                    """{"pages":[{"pageid":1,"title":"Category:New","revisions":[{"revid":10,"parentid":0}]}]}""",
+                ),
+            ),
+        )
+
+        val notification = loadWithThankedFiles().single()
+
+        assertEquals("", notification.thankedFile)
+        assertEquals("", notification.iconUrl)
+    }
+
+    /**
+     * Test that the notifications still show when the thanked revisions can't be loaded
+     */
+    @Test
+    fun notificationsStillShowWhenRevisionsFail() {
+        mockNotifications(notificationJson(id = 1, type = "edit-thank", revisionId = 10))
+        Mockito.`when`(service.getRevisions("10")).thenReturn(Observable.error(IOException("failure")))
+
+        val notification = loadWithThankedFiles().single()
+
+        assertEquals("1", notification.notificationId)
+        assertEquals("", notification.thankedFile)
+    }
+
+    /**
+     * The API takes at most 50 revisions at once
+     */
+    @Test
+    fun revisionsAreRequestedInGroupsOfFifty() {
+        mockNotifications(
+            *(1L..51L).map { notificationJson(id = it, type = "edit-thank", revisionId = it) }.toTypedArray(),
+        )
+        Mockito.`when`(service.getRevisions(anyString())).thenReturn(Observable.just(queryResponse("{}")))
+
+        assertEquals(51, loadWithThankedFiles().size)
+
+        verify(service).getRevisions((1..50).joinToString("|"))
+        verify(service).getRevisions("51")
+    }
+
+    /**
      * Test mark Notifications As Read
      */
     @Test
@@ -147,6 +246,37 @@ class NotificationClientTest {
             .thenReturn(Observable.just(response))
 
         assertEquals(100, notificationClient.getUnreadCount().blockingGet())
+    }
+
+    private fun loadWithThankedFiles() =
+        notificationClient
+            .getNotifications(false)
+            .flatMap { notificationClient.addThankedFiles(it) }
+            .blockingGet()
+
+    private fun mockNotifications(vararg notifications: String) {
+        Mockito
+            .`when`(service.getAllNotifications(anyString(), anyString(), any()))
+            .thenReturn(
+                Observable.just(
+                    queryResponse("""{"notifications":{"list":[${notifications.joinToString(",")}]}}"""),
+                ),
+            )
+    }
+
+    private fun queryResponse(query: String): MwQueryResponse =
+        GsonUtil.defaultGson.fromJson("""{"query":$query}""", MwQueryResponse::class.java)
+
+    private fun notificationJson(
+        id: Long,
+        type: String,
+        revisionId: Long?,
+        wiki: String = "commonswiki",
+    ): String {
+        val revision = revisionId?.let { "\"revid\":$it," }.orEmpty()
+        return """{"wiki":"$wiki","id":$id,"type":"$type",$revision
+            "timestamp":{"utciso8601":"2026-12-02T10:12:00Z"},
+            "*":{"compactHeader":"header","links":{"primary":{"url":"https://diff"}}}}"""
     }
 
     @Suppress("SameParameterValue")

@@ -532,7 +532,7 @@
   <string name="review_copyright_explanation">An explanation in the review screen.</string>
   <string name="review_thanks_explanation">An explanation in the review screen. %1$s is a username.</string>
   <string name="review_no_category">A notice in the review screen.</string>
-  <string name="review_category_explanation">\'%1$s\' is replaced by a formatted number (of categories).</string>
+  <string name="review_category_list_intro">Sentence on the review screen, shown below the question {{msg-wm|Commons-android-strings-review category}}. It introduces a list of the categories the image is in, with one category per line below it.</string>
   <string name="review_spam_report_question">A prompt in the review screen.</string>
   <string name="review_c_violation_report_question">A prompt in the review screen.</string>
   <string name="review_thanks_yes_button_text">Button in the review screen.</string>
@@ -730,6 +730,7 @@
   <string name="choose_a_location">Shown above the map after tapping the pencil to edit Coordinates on the Image description screen.</string>
   <string name="pan_and_zoom_to_adjust">Shown above the map and under {{msg-wm|Commons-android-strings-choose a location}} after tapping the pencil to edit Coordinates on the Image description screen.\n\nPanning means moving the map left/right/up/down, typically by touching the screen with one finger and moving it.\n\nZooming means making the map\'s scale bigger or smaller, typically by pinching with two fingers.\n\nExample in other app:\nhttps://igss.schneider-electric.com/features/pan-and-zoom-in-definition/</string>
   <string name="select_location_location_picker">Alternative text for the button at the bottom of the map for choosing a location.</string>
+  <string name="center_on_current_location">Accessibility content description for the floating action button on the location picker map that centers the map on the user\'s current GPS location. Appears above the button described by {{msg-wm|Commons-android-strings-select location location picker}}.</string>
   <string name="show_in_map_app">A button at the bottom of the map view in some cases.</string>
   <string name="modify_location">A button at the map view in some cases.</string>
   <string name="location_picker_image_view">Alternative text.</string>
