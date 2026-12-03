@@ -6,7 +6,7 @@ abstract class ContinuationClient<Network, Domain> {
     private val continuationStore: MutableMap<String, Map<String, String>?> = mutableMapOf()
     private val continuationExists: MutableMap<String, Boolean> = mutableMapOf()
 
-    private fun hasMorePagesFor(key: String) = continuationExists[key] ?: true
+    protected fun hasMorePagesFor(key: String) = continuationExists[key] ?: true
 
     fun continuationRequest(
         prefix: String,
@@ -37,6 +37,20 @@ abstract class ContinuationClient<Network, Domain> {
                     true
                 } ?: false
         }
+    }
+
+    /**
+     * Where the next page starts: empty for the first page, null when there are no more pages
+     */
+    protected fun continuationOf(key: String): Map<String, String>? =
+        if (hasMorePagesFor(key)) continuationStore[key] ?: emptyMap() else null
+
+    protected fun restoreContinuation(
+        key: String,
+        continuation: Map<String, String>?,
+    ) {
+        continuationExists[key] = continuation != null
+        if (continuation == null) continuationStore.remove(key) else continuationStore[key] = continuation
     }
 
     protected fun resetContinuation(

@@ -1,6 +1,7 @@
 package fr.free.nrw.commons.upload.worker
 
 import android.annotation.SuppressLint
+import android.app.ForegroundServiceStartNotAllowedException
 import android.app.Notification
 import android.content.Context
 import android.content.Intent
@@ -19,12 +20,14 @@ import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.auth.SessionManager
 import fr.free.nrw.commons.auth.csrf.CsrfTokenClient
+import fr.free.nrw.commons.category.CategoryRedirectResolver
 import fr.free.nrw.commons.contributions.ChunkInfo
 import fr.free.nrw.commons.contributions.Contribution
 import fr.free.nrw.commons.contributions.ContributionDao
 import fr.free.nrw.commons.customselector.database.UploadedStatus
 import fr.free.nrw.commons.customselector.database.UploadedStatusDao
 import fr.free.nrw.commons.di.ApplicationlessInjection
+import fr.free.nrw.commons.filepicker.PickedFiles
 import fr.free.nrw.commons.media.MediaClient
 import fr.free.nrw.commons.nearby.PlacesRepository
 import fr.free.nrw.commons.upload.FileUtilsWrapper
@@ -32,20 +35,26 @@ import fr.free.nrw.commons.upload.StashUploadResult
 import fr.free.nrw.commons.upload.StashUploadState
 import fr.free.nrw.commons.upload.UploadClient
 import fr.free.nrw.commons.wikidata.WikidataEditService
+import fr.free.nrw.commons.wikidata.mwapi.MwException
 import io.reactivex.schedulers.Schedulers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.io.File
+import java.util.Collections
 import java.util.Date
 import java.util.Random
+import java.util.concurrent.TimeUnit
 import java.util.regex.Pattern
 import javax.inject.Inject
 
 // Suppressed TooManyFunctions because the upload and its retry after the file is published
-// share the steps that save captions, depicts and P18.
-@Suppress("TooManyFunctions")
+// share the steps that save captions, depicts and P18. Network and storage failures must all be
+// mapped to recoverable upload states, so the worker-level handlers stay broad.
+@Suppress("TooManyFunctions", "TooGenericExceptionCaught")
 class UploadWorker(
     private var appContext: Context,
     workerParams: WorkerParameters,
@@ -79,19 +88,14 @@ class UploadWorker(
     @Inject
     lateinit var notificationHelper: UploadNotificationHelper
 
+    @Inject
+    lateinit var categoryRedirectResolver: CategoryRedirectResolver
+
     private val processingUploadsNotificationTag = BuildConfig.APPLICATION_ID + " : upload_tag"
 
     private val processingUploadsNotificationId = 101
 
     private val statesToProcess = ArrayList<Int>()
-
-    private val stashErrorCodes =
-        listOf(
-            "uploadstash-file-not-found",
-            "stashfailed",
-            "verification-error",
-            "chunk-too-small",
-        )
 
     init {
         ApplicationlessInjection
@@ -141,15 +145,32 @@ class UploadWorker(
     override suspend fun doWork(): Result {
         try {
             var totalUploadsStarted = 0
+            withContext(Dispatchers.IO) {
+                resumeInterruptedUploads()
+            }
             // Start a foreground service
-            setForeground(createForegroundInfo())
+            try {
+                setForeground(createForegroundInfo())
+            } catch (e: IllegalStateException) {
+                // Android 12+ does not let a background app start a foreground service,
+                // for example when the worker is retried after the app was killed.
+                // Keep uploading as normal background work instead of failing.
+                if (!isForegroundStartNotAllowed(e)) {
+                    throw e
+                }
+                Timber.w(e, "Could not start the foreground service, uploading in the background")
+            }
             notificationManager = NotificationManagerCompat.from(appContext)
             val processingUploads =
                 notificationHelper.getNotificationBuilder(
                     CommonsApplication.NOTIFICATION_CHANNEL_ID_UPLOADS,
                 )
             withContext(Dispatchers.IO) {
-                while (contributionDao
+                // Stop taking new uploads once this worker is stopped. A blocking upload
+                // keeps running after the coroutine is cancelled, so without this check
+                // a stopped worker could keep looping next to the one replacing it.
+                while (!isStopped &&
+                    contributionDao
                         .getContribution(statesToProcess)
                         .blockingGet()
                         .size > 0 &&
@@ -194,7 +215,8 @@ class UploadWorker(
                     val sortedQueuedContributionsList: List<Contribution> =
                         queuedContributions.sortedBy { it.dateUploadStartedInMillis() }
 
-                    var contribution = sortedQueuedContributionsList.first()
+                    // The queue can change between the loop check and this query
+                    var contribution = sortedQueuedContributionsList.firstOrNull() ?: break
 
                     if (contributionDao.getContribution(contribution.pageId) != null) {
                         contribution.transferred = 0
@@ -202,7 +224,12 @@ class UploadWorker(
                         contributionDao.saveSynchronous(contribution)
                         setProgressAsync(Data.Builder().putInt("progress", totalUploadsStarted).build())
                         totalUploadsStarted++
-                        uploadContribution(contribution = contribution)
+                        uploadsInThisProcess.add(contribution.pageId)
+                        try {
+                            uploadContribution(contribution = contribution)
+                        } finally {
+                            uploadsInThisProcess.remove(contribution.pageId)
+                        }
                     }
                 }
                 // Dismiss the global notification
@@ -220,7 +247,12 @@ class UploadWorker(
                 return Result.retry()
             }
 
+            withContext(Dispatchers.IO) {
+                deleteUnusedUploadCopies()
+            }
             return Result.success()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Timber.e(e, "UploadWorker encountered an error.")
             return Result.failure()
@@ -272,6 +304,11 @@ class UploadWorker(
                 Timber.e(exception, "Saving captions and depicts failed for %s", uploadedFilename)
                 contribution.state = Contribution.STATE_METADATA_PENDING
                 contribution.errorInfo = exception.uploadErrorCode()
+                // Wikidata errors keep their code apart from the readable message saved above
+                contribution.setRetryWait(
+                    exception.retryAfterMillis(),
+                    (exception as? MwException)?.errorCode ?: contribution.errorInfo,
+                )
                 notificationHelper.showFailedNotification(contribution)
                 contributionDao.saveSynchronous(contribution)
             }
@@ -298,6 +335,7 @@ class UploadWorker(
                 contribution,
             )
 
+        val resumedFromChunks = contribution.chunkInfo != null
         try {
             // Upload the file to stash
             val stashUploadResult =
@@ -311,6 +349,7 @@ class UploadWorker(
                             StashUploadState.FAILED,
                             fileKey = null,
                             errorMessage = it.message,
+                            retryAfterMillis = it.retryAfterMillis(),
                         )
                     }.blockingSingle()
             when (stashUploadResult.state) {
@@ -321,6 +360,11 @@ class UploadWorker(
                     val uniqueFileName = findUniqueFileName(filename)
 
                     try {
+                        // Save the file under the categories that redirect categories point to
+                        media.categories?.let { categories ->
+                            media.categories = categoryRedirectResolver.resolve(categories).blockingGet()
+                        }
+
                         // Upload the file from stash
                         val uploadResult =
                             uploadClient
@@ -344,6 +388,7 @@ class UploadWorker(
                             notificationHelper.showFailedNotification(contribution)
                             contribution.state = Contribution.STATE_FAILED
                             contribution.chunkInfo = null
+                            contribution.retryNotBefore = null
                             contributionDao.save(contribution).blockingAwait()
                         }
                     } catch (exception: Exception) {
@@ -358,6 +403,7 @@ class UploadWorker(
                                 Contribution.STATE_FAILED
                             }
                         contribution.errorInfo = errorCode
+                        contribution.setRetryWait(exception.retryAfterMillis())
                         notificationHelper.showFailedNotification(contribution)
                         contributionDao.saveSynchronous(contribution)
                         if (stashErrorCodes.contains(errorCode)) {
@@ -376,9 +422,19 @@ class UploadWorker(
                 else -> {
                     Timber.e("""upload file to stash failed with status: ${stashUploadResult.state}""")
 
-                    contribution.state = Contribution.STATE_FAILED
                     contribution.chunkInfo = null
+                    if (restartsFromFirstChunk(resumedFromChunks, stashUploadResult.errorMessage)) {
+                        // Put it back in the queue without its chunks, so the loop sends it again
+                        // from the start. It has no chunks now, so this happens only once.
+                        Timber.w("Resumed upload failed with %s, sending it again", stashUploadResult.errorMessage)
+                        contribution.state = Contribution.STATE_QUEUED
+                        contribution.transferred = 0
+                        contributionDao.saveSynchronous(contribution)
+                        return
+                    }
+                    contribution.state = Contribution.STATE_FAILED
                     contribution.errorInfo = stashUploadResult.errorMessage
+                    contribution.setRetryWait(stashUploadResult.retryAfterMillis)
                     notificationHelper.showErrorNotification(contribution)
                     contributionDao.saveSynchronous(contribution)
                     if (stashUploadResult.errorMessage.equals(
@@ -405,6 +461,7 @@ class UploadWorker(
             Timber.e("Stash upload failed for contribution: $filename")
             notificationHelper.showFailedNotification(contribution)
             contribution.errorInfo = exception.message
+            contribution.setRetryWait(exception.retryAfterMillis())
             contribution.state = Contribution.STATE_FAILED
             clearChunks(contribution)
         }
@@ -443,6 +500,18 @@ class UploadWorker(
                 Intent.FLAG_GRANT_READ_URI_PERMISSION,
             )
         }
+    }
+
+    /**
+     * Saves when this failed upload may be retried automatically, from the error code (by default
+     * the one just put in errorInfo) and the wait the server asked for, or clears it if there is
+     * nothing to wait for.
+     */
+    private fun Contribution.setRetryWait(
+        retryAfterMillis: Long?,
+        errorCode: String? = errorInfo,
+    ) {
+        retryNotBefore = nextAutomaticRetry(errorCode, retryAfterMillis, retries, System.currentTimeMillis())
     }
 
     private fun clearChunks(contribution: Contribution) {
@@ -485,14 +554,17 @@ class UploadWorker(
                         p18WasSkipped = imageClaim.skipped
                         if (null != revisionID) {
                             withContext(Dispatchers.IO) {
+                                // The place is only cached if Nearby could load its details
                                 val place = placesRepository.fetchPlace(wikiDataPlace.id)
-                                place.name = wikiDataPlace.name
-                                place.pic = HOME_URL + "File:$filename"
-                                placesRepository
-                                    .save(place)
-                                    .subscribeOn(Schedulers.io())
-                                    .blockingAwait()
-                                Timber.d("Updated WikiItem place ${place.name} with image ${place.pic}")
+                                if (place != null) {
+                                    place.name = wikiDataPlace.name
+                                    place.pic = HOME_URL + "File:$filename"
+                                    placesRepository
+                                        .save(place)
+                                        .subscribeOn(Schedulers.io())
+                                        .blockingAwait()
+                                    Timber.d("Updated WikiItem place ${place.name} with image ${place.pic}")
+                                }
                             }
                         }
                     }
@@ -535,6 +607,8 @@ class UploadWorker(
 
         // Upload success, save to uploaded status.
         saveIntoUploadedStatus(contribution)
+        // The file is on Commons now, so the app's own copy is not needed any more
+        fileUtilsWrapper.deleteUploadFile(contribution.localUriPath)
     }
 
     /**
@@ -561,6 +635,53 @@ class UploadWorker(
                 )
             }
         }
+    }
+
+    // ForegroundServiceStartNotAllowedException only exists on Android 12 (API 31) and newer
+    private fun isForegroundStartNotAllowed(e: IllegalStateException): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && e is ForegroundServiceStartNotAllowedException
+
+    /**
+     * Puts uploads that are still marked in progress back in the queue, unless this process is
+     * still uploading them. Those were left behind by a worker that was killed mid upload (for
+     * example with the app process), and the loop in doWork would never start while they stay
+     * in progress.
+     */
+    internal fun resumeInterruptedUploads() {
+        contributionDao
+            .getContribution(listOf(Contribution.STATE_IN_PROGRESS))
+            .blockingGet()
+            .filter { it.pageId !in uploadsInThisProcess }
+            .forEach {
+                it.state = Contribution.STATE_QUEUED
+                contributionDao.saveSynchronous(it)
+            }
+    }
+
+    /**
+     * Deletes copies of picked pictures that no upload uses any more, for example when the upload
+     * wizard was closed without uploading. Copies from the last day are kept, because they may
+     * belong to an upload wizard that is still open.
+     */
+    internal fun deleteUnusedUploadCopies(copiesDirectory: File = PickedFiles.tempImageDirectory(appContext)) {
+        val inUse =
+            contributionDao
+                .getContribution(
+                    listOf(
+                        Contribution.STATE_QUEUED,
+                        Contribution.STATE_IN_PROGRESS,
+                        Contribution.STATE_PAUSED,
+                        Contribution.STATE_FAILED,
+                        Contribution.STATE_METADATA_PENDING,
+                    ),
+                ).blockingGet()
+                .mapNotNull { it.localUriPath?.canonicalPath }
+                .toSet()
+        val keepNewerThan = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(1)
+        copiesDirectory
+            .listFiles()
+            ?.filter { it.lastModified() < keepNewerThan && it.canonicalPath !in inUse }
+            ?.forEach { fileUtilsWrapper.deleteUploadFile(it) }
     }
 
     internal fun findUniqueFileName(fileName: String): String {
@@ -592,5 +713,11 @@ class UploadWorker(
                 }
         }
         return sequenceFileName!!
+    }
+
+    companion object {
+        // Uploads (pageIds) this process is sending right now. Uploads still marked in progress
+        // that are not in here were interrupted, so they can go back in the queue.
+        internal val uploadsInThisProcess: MutableSet<String> = Collections.synchronizedSet(HashSet())
     }
 }

@@ -9,6 +9,7 @@ import fr.free.nrw.commons.contributions.MainActivity
 import fr.free.nrw.commons.databinding.FragmentBookmarksBinding
 import fr.free.nrw.commons.di.CommonsDaggerSupportFragment
 import fr.free.nrw.commons.kvstore.JsonKvStore
+import fr.free.nrw.commons.kvstore.loginSkipped
 import fr.free.nrw.commons.theme.BaseActivity
 import javax.inject.Inject
 import javax.inject.Named
@@ -53,7 +54,7 @@ class BookmarkFragment : CommonsDaggerSupportFragment() {
             BookmarksPagerAdapter(
                 supportFragmentManager,
                 requireContext(),
-                applicationKvStore!!.getBoolean("login_skipped"),
+                applicationKvStore!!.loginSkipped,
             )
         binding!!.viewPagerBookmarks.adapter = adapter
         binding!!.tabLayout.setupWithViewPager(binding!!.viewPagerBookmarks)
@@ -71,8 +72,26 @@ class BookmarkFragment : CommonsDaggerSupportFragment() {
      */
     fun setupTabLayout() {
         binding!!.tabLayout.visibility = View.VISIBLE
+        context?.resources?.configuration?.orientation?.let { orientation ->
+            updateTabMode(orientation)
+        }
         if (adapter!!.count == 1) {
             binding!!.tabLayout.visibility = View.GONE
+        }
+    }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        updateTabMode(newConfig.orientation)
+    }
+
+    private fun updateTabMode(orientation: Int) {
+        if (orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
+            binding?.tabLayout?.tabMode = com.google.android.material.tabs.TabLayout.MODE_FIXED
+            binding?.tabLayout?.tabGravity = com.google.android.material.tabs.TabLayout.GRAVITY_FILL
+        } else {
+            binding?.tabLayout?.tabMode = com.google.android.material.tabs.TabLayout.MODE_SCROLLABLE
+            binding?.tabLayout?.tabGravity = com.google.android.material.tabs.TabLayout.GRAVITY_FILL
         }
     }
 

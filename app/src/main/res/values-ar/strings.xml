@@ -35,6 +35,21 @@
 * مشعل الحربي
 -->
 <resources>
+  <string name="preference_category_sync">النسخة الاحتياطية والمزامنة السحابية</string>
+  <string name="backup_settings">إعدادات النسخة الاحتياطية إلى المشترك</string>
+  <string name="backup_settings_summary">حفظ إعدادات التطبيقات ومعلامات التطبيبات إلى صفحة المستخدم الخاص بك على ويكيميديا كومونز</string>
+  <string name="restore_settings">استعادة الإعدادات من المجمعات</string>
+  <string name="restore_settings_summary">استعادة إعدادات التطبيقات ومعلامات التطبيبات من صفحة المستخدم الخاص بك على ويكيميديا كومونز</string>
+  <string name="sync_backup_confirm_title">إعدادات النسخة الاحتياطية إلى صفحة المستخدم؟</string>
+  <string name="sync_backup_confirm_message">هذا سيوفر إعدادات التطبيق الخاص بك ومواقع المشاركة (بما في ذلك الإحداثيات) إلى المستخدم:%1$s/commons-android-app.json. لاحظ أن صفحات مستخدم ويكيميديا متاحة للجمهور.</string>
+  <string name="sync_backup_success">إعدادات مدخنة بنجاح على صفحة المستخدم الخاص بك!</string>
+  <string name="sync_backup_failed">فشل في حفظ الإعدادات: %1$s</string>
+  <string name="sync_restore_confirm_title">استعادة الإعدادات من صفحة المستخدم؟</string>
+  <string name="sync_restore_confirm_message">هذا سيستعيد إعدادات التطبيق الخاص بك ويشمل المواقع المحددة من المستخدم:%1$s/commons-android-app.json.</string>
+  <string name="sync_restore_success">إعدادات ومعلامات الموقع تم استعادتها بنجاح!</string>
+  <string name="sync_restore_failed">فشل في استعادة الإعدادات: %1$s</string>
+  <string name="sync_no_backup_found">لا يوجد نسخة احتياطية من الإعدادات في صفحة المستخدم</string>
+  <string name="sync_in_progress">مزامنة الإعدادات مع ويكيميديا كومونز...</string>
   <string name="commons_facebook">صفحة فيسبوك الخاصة بكومنز</string>
   <string name="commons_github">كود مصدر كومنز في غيت هب</string>
   <string name="commons_logo">شعار كومنز</string>
@@ -80,14 +95,6 @@
     <item quantity="few">مرفوع</item>
     <item quantity="many">مرفوع</item>
     <item quantity="other">%1$d تحميلات</item>
-  </plurals>
-  <plurals name="share_license_summary">
-    <item quantity="zero">سيتم ترخيص هذه الصور تحت %1$s</item>
-    <item quantity="one">سيتم ترخيص هذه الصورة تحت %1$s</item>
-    <item quantity="two">سيتم ترخيص هاتين الصورتين تحت ترخيص %1$s</item>
-    <item quantity="few">سيتم ترخيص هذه الصور تحت %1$s</item>
-    <item quantity="many">سيتم ترخيص هذه الصور تحت %1$s</item>
-    <item quantity="other">سيتم ترخيص هذه الصور تحت %1$s</item>
   </plurals>
   <plurals name="upload_count_title">
     <item quantity="zero">%1$d رفع</item>
@@ -136,7 +143,6 @@
   <string name="upload_completed_notification_title">رُفع %1$s!</string>
   <string name="upload_completed_notification_text">انقر لعرض ملفك المرفوع</string>
   <string name="upload_progress_notification_title_start">تحميل ملف: %1$s</string>
-  <string name="upload_progress_notification_title_in_progress">يجري رفع %1$s</string>
   <string name="upload_progress_notification_title_finishing">اكتمال رفع %1$s</string>
   <string name="upload_failed_notification_title">الفشل في التحميل</string>
   <string name="upload_metadata_pending_notification_title">يتم تحميل %1$s ، ولكن لا يتم حفظ أسمائها وصورها بعد</string>
@@ -753,6 +759,7 @@
   <string name="cancelling_upload">الغاء التحميل</string>
   <string name="retrying_upload">إعادة محاولة التحميل…</string>
   <string name="retrying_failed_uploads">إعادة محاولة جميع عمليات التحميل الفاشلة...</string>
+  <string name="upload_failed_server_error">لم يستطع المواطنون التعامل مع الطلب الآن رجاءً حاول مرة أخرى لاحقاً  (HTTP %1$d)</string>
   <string name="cancel_upload">إلغاء الرفع</string>
   <string name="limited_connection_explanation">لقد قمت بتمكين وضع الاتصال المحدود. جميع عمليات التحميل متوقفة مؤقتًا وستستأنف بمجرد تعطيل هذا الوضع.</string>
   <string name="limited_connection_is_on">وضع الاتصال المحدود قيد التشغيل.</string>
@@ -797,6 +804,11 @@
   <string name="custom_selector_duplicates_warning">بعض الصور المختارة مكررة وسيتم حذفها قبل التحميل.</string>
   <string name="custom_selector_button_limit_text">الحد الأقصى: %1$d</string>
   <string name="custom_selector_limit_error_desc">خطأ: تجاوز حد التحميل</string>
+  <string name="custom_selector_switch_to_list_view">انقل إلى عرض القائمة</string>
+  <string name="custom_selector_switch_to_grid_view">انقل إلى عرض الشبكة</string>
+  <string name="custom_selector_image_dimensions">%1$d × %2$d</string>
+  <string name="custom_selector_image_has_location">لديه بيانات الموقع</string>
+  <string name="custom_selector_image_no_location">لا توجد بيانات الموقع</string>
   <string name="place_state_wlm">دبليو إل إم</string>
   <string name="wlm_upload_info">سيتم إدخال هذه الصورة في مسابقة Wiki Loves Monuments</string>
   <string name="display_monuments">عرض الآثار</string>
@@ -877,6 +889,7 @@
   <string name="error_sending_thanks">حدث خطأ أثناء إرسال الشكر للمؤلف.</string>
   <string name="invalid_login_message">لقد انتهت صلاحية تسجيل الدخول الخاص بك. يرجى تسجيل الدخول مرة أخرى.</string>
   <string name="no_application_available_to_open_gpx_files">لا يوجد تطبيق متاح لفتح ملفات GPX</string>
+  <string name="no_application_available_to_open_kml_files">لا توجد تطبيق متاح لفتح ملفات KML</string>
   <string name="file_saved_successfully">تم حفظ الملف بنجاح</string>
   <string name="do_you_want_to_open_gpx_file">هل تريد فتح ملف GPX؟</string>
   <string name="do_you_want_to_open_kml_file">هل تريد فتح ملف KML؟</string>
@@ -884,6 +897,7 @@
   <string name="failed_to_save_gpx_file">فشل في حفظ ملف GPX.</string>
   <string name="saving_kml_file">حفظ كملف KML...</string>
   <string name="saving_gpx_file">حفظ كملف GPX...</string>
+  <string name="saving_in_progress">إنقاذ في التقدم...</string>
   <plurals name="custom_picker_images_selected_title_appendix">
     <item quantity="zero">لا صور تم اختيارها</item>
     <item quantity="one">%1$d صورة تم اختيارها</item>
@@ -940,6 +954,8 @@
   <string name="caption_copied_to_clipboard">نُسخت التعليق إلى الحافظة</string>
   <string name="congratulations_all_pictures_in_this_album_have_been_either_uploaded_or_marked_as_not_for_upload">مبروك، جميع الصور الموجودة في هذا الألبوم تم تحميلها أو تم وضع علامة عليها بأنها غير قابلة للتحميل.</string>
   <string name="show_in_explore">عرض في استكشاف</string>
+  <string name="nearby_show_only_needs_photo">أظهر فقط الأماكن التي تحتاج إلى صورة</string>
+  <string name="nearby_show_all_places">أظهر كل الأماكن</string>
   <string name="show_in_nearby">عرض في المناطق القريبة</string>
   <string name="image_tag_line_created_and_uploaded_by">تم الإنشاء والتحميل بواسطة: %1$s</string>
   <string name="image_tag_line_created_by_and_uploaded_by">تم إنشاؤه بواسطة %1$s وتم تحميله بواسطة %2$s</string>
@@ -966,4 +982,5 @@
   <string name="unsupported_format_desc">تعذر فتح الملفات المحددة. يتطلب ويكيميديا كومنز التنسيقات التالية بشكل صارم: \n\n%s</string>
   <string name="unsupported_files_skipped_title">تم تخطي الملفات غير المدعومة</string>
   <string name="unsupported_files_skipped_desc">تم تخطي بعض الملفات بسبب عدم توافق تنسيقها. سيستمر التطبيق في تحميل الملفات المتبقية التي تتوافق مع التنسيقات المدعومة التالية: \n\n%s</string>
+  <string name="custom_selector_folder_handled">جميع الصور في هذا المجلد تم تحميلها أو تم وضع علامة على أنها غير قابلة للتحميل</string>
 </resources>

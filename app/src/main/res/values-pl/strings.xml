@@ -32,6 +32,7 @@
 * Woytecr
 -->
 <resources>
+  <string name="preference_category_sync">Kopia zapasowa i synchronizacja w chmurze</string>
   <string name="commons_facebook">Strona Commons na Facebooku</string>
   <string name="commons_github">Kod źródłowy Commons na GitHubie</string>
   <string name="commons_logo">Logo Commons</string>
@@ -71,12 +72,6 @@
     <item quantity="few">%1$d przesłania</item>
     <item quantity="many">%1$d przesłań</item>
     <item quantity="other">%1$d przesłań</item>
-  </plurals>
-  <plurals name="share_license_summary">
-    <item quantity="one">Ten obraz będzie udostępniany na licencji %1$s</item>
-    <item quantity="few">Te obrazy będą udostępniane na licencji %1$s</item>
-    <item quantity="many">Te obrazy będą udostępniane na licencji %1$s</item>
-    <item quantity="other">Te obrazy będą udostępniane na licencji %1$s</item>
   </plurals>
   <plurals name="upload_count_title">
     <item quantity="one">%1$d Przesłany</item>
@@ -121,7 +116,6 @@
   <string name="upload_completed_notification_title">Przesłano %1$s!</string>
   <string name="upload_completed_notification_text">Dotknij, aby zobaczyć przesłany plik</string>
   <string name="upload_progress_notification_title_start">Przesyłanie pliku: %1$s</string>
-  <string name="upload_progress_notification_title_in_progress">Wysyłanie %1$s</string>
   <string name="upload_progress_notification_title_finishing">Zakończono wysyłanie pliku %1$s</string>
   <string name="upload_failed_notification_title">Nieudane wysyłanie %1$s</string>
   <string name="upload_metadata_pending_notification_title">Przesłano plik „%1$s”, ale jego podpisy i przedstawione obiekty nie zostały jeszcze zapisane</string>
@@ -397,7 +391,7 @@
   <string name="quiz_i_am_not_sure">Nie mam pewności</string>
   <string name="result">Wynik</string>
   <string name="quiz_back_button">Jeśli będziesz kontynuować przesyłanie zdjęć wymagających usunięcia, Twoje konto prawdopodobnie zostanie zablokowane. Czy na pewno chcesz zakończyć quiz?</string>
-  <string name="quiz_alert_message">Ponad %1$s przesłanych prze Ciebie zdjęć zostało usuniętych. Jeśli dalej będziesz przesyłać zdjęcia wymagające usunięcia, Twoje konto zostanie prawdopodobnie zablokowane.\n\nCzy chcesz ponownie wyświetlić samouczek, a następnie wziąć udział w quizie, aby dowiedzieć się, jakie rodzaje zdjęć warto, a jakich nie warto przesyłać?</string>
+  <string name="quiz_alert_message">Ponad %1$s przesłanych przez Ciebie zdjęć zostało usuniętych. Jeśli dalej będziesz przesyłać zdjęcia wymagające usunięcia, Twoje konto zostanie prawdopodobnie zablokowane.\n\nCzy chcesz ponownie wyświetlić samouczek, a następnie wziąć udział w quizie, aby dowiedzieć się, jakie rodzaje zdjęć warto, a jakich nie warto przesyłać?</string>
   <string name="selfie_answer">Selfie nie mają zbyt dużej wartości encyklopedycznej. Nie przesyłaj swojego zdjęcia, chyba że masz już artykuł na swój temat w Wikipedii.</string>
   <string name="taj_mahal_answer">Zdjęcia zabytków i scenerii zewnętrznych są w porządku do przesłania w większości krajów. Należy pamiętać, że tymczasowe instalacje artystyczne na zewnątrz są często chronione prawami autorskimi i nie można ich przesyłać.</string>
   <string name="screenshot_answer">Zrzuty ekranu witryn internetowych są uważane za dzieła pochodne i podlegają prawom autorskim do samej witryny. Można z nich korzystać po uzyskaniu zgody autora. Bez takiego pozwolenia wszelkie dzieła tworzone na podstawie ich prac są prawnie uważane za nielicencjonowane kopie będące własnością oryginalnego autora.</string>
@@ -643,7 +637,7 @@
   <string name="descriptions_picking_unsuccessful">Nie można uzyskać opisów.</string>
   <string name="description_activity_title">Edycja opisów i przypisów</string>
   <string name="share_image_via">Udostępnij obraz przez</string>
-  <string name="you_have_no_achievements_yet">Nie dokonałeś jeszcze żadnej edycji</string>
+  <string name="you_have_no_achievements_yet">Nie dokonano jeszcze żadnej edycji</string>
   <string name="no_achievements_yet">%1$s nie dokonał jeszcze żadnej edycji</string>
   <string name="account_created">Konto zostało utworzone!</string>
   <string name="text_copy">Skopiowano tekst do schowka</string>
@@ -732,6 +726,7 @@
   <string name="cancelling_upload">Anulowanie przesyłania…</string>
   <string name="retrying_upload">Ponawianie próby przesyłania…</string>
   <string name="retrying_failed_uploads">Ponawianie wszystkich nieudanych prób przesyłania…</string>
+  <string name="upload_failed_server_error">Commons nie może obecnie obsłużyć tego żądania. Spróbuj ponownie później (HTTP %1$d).</string>
   <string name="cancel_upload">Anuluj przesyłanie</string>
   <string name="limited_connection_explanation">Włączono tryb ograniczonego połączenia. Wszystkie operacje przesyłania są wstrzymane i zostaną wznowione po wyłączeniu tego trybu.</string>
   <string name="limited_connection_is_on">Tryb ograniczonego połączenia jest włączony.</string>
@@ -776,6 +771,11 @@
   <string name="custom_selector_duplicates_warning">Niektóre wybrane obrazy są duplikatami i zostaną usunięte przed przesłaniem.</string>
   <string name="custom_selector_button_limit_text">Maks.: %1$d</string>
   <string name="custom_selector_limit_error_desc">Błąd: przekroczono limit przesyłania</string>
+  <string name="custom_selector_switch_to_list_view">Przełącz na widok listy</string>
+  <string name="custom_selector_switch_to_grid_view">Przełącz na widok siatki</string>
+  <string name="custom_selector_image_dimensions">%1$d × %2$d</string>
+  <string name="custom_selector_image_has_location">Zawiera dane o lokalizacji</string>
+  <string name="custom_selector_image_no_location">Nie zawiera danych o lokalizacji</string>
   <string name="wlm_upload_info">Ten obraz zostanie zgłoszony do akcji Wiki Lubi Zabytki</string>
   <string name="display_monuments">Pokaż zabytki</string>
   <string name="wlm_month_message">To miesiąc akcji „Wiki Lubi Zabytki”!</string>
@@ -795,9 +795,9 @@
   <string name="advanced_query_info_text">Możesz dostosować zapytanie „W pobliżu”. Jeśli pojawią się błędy, zresetuj i zastosuj.</string>
   <string name="apply">Zastosuj</string>
   <string name="reset">Zresetuj</string>
-  <string name="location_message">Dane o lokalizacji pomagają edytujacym wiki znaleźć Twoje zdjęcie, dzięki czemu jest ono znacznie bardziej przydatne.\nTwoje ostatnio przesłane pliki nie zawierają lokalizacji.\nSugerujemy włączenie lokalizacji w ustawieniach aplikacji aparatu.\nDziękujemy za przesłanie!</string>
+  <string name="location_message">Dane o lokalizacji pomagają edytującym wiki znaleźć Twoja grafikę, dzięki czemu jest ona znacznie bardziej przydatna.\nTwoje ostatnio przesłane pliki nie zawierają danych o lokalizacji.\nSugerujemy włączenie lokalizacji w ustawieniach aplikacji aparatu.\nDziękujemy za przesłanie!</string>
   <string name="no_location_found_title">Nie odnaleziono lokalizacji</string>
-  <string name="no_location_found_message">Co powiesz na dodanie miejsca, w którym zrobiono to zdjęcie?\nDane o lokalizacji pomagają edytującym wiki znaleźć Twoje zdjęcie, dzięki czemu jest ono znacznie bardziej przydatne.\nDziękujemy!</string>
+  <string name="no_location_found_message">Co powiesz na dodanie miejsca, w którym zrobiono to zdjęcie?\nDane o lokalizacji pomagają edytującym wiki znaleźć Twoją grafikę, dzięki czemu jest ona znacznie bardziej przydatna.\nDziękujemy!</string>
   <string name="add_location">Dodaj położenie</string>
   <string name="feedback_sharing_data_alert">Usuń z tego e-maila wszelkie informacje, których nie chcesz udostępniać publicznie. Pamiętaj również, że Twój adres e-mail, z którego publikujesz, oraz powiązane imię i nazwisko i zdjęcie profilowe będą widoczne publicznie.</string>
   <string name="explore_map_details">Szczegóły</string>
@@ -862,6 +862,7 @@
   <string name="failed_to_save_gpx_file">Nie udało się zapisać tego pliku GPX.</string>
   <string name="saving_kml_file">Zapisywanie jako plik KML...</string>
   <string name="saving_gpx_file">Zapisywanie jako plik GPX...</string>
+  <string name="saving_in_progress">Trwa zapisywanie…</string>
   <plurals name="custom_picker_images_selected_title_appendix">
     <item quantity="one">%1$d wybrany obraz</item>
     <item quantity="few">%1$d wybrane obrazy</item>
@@ -916,6 +917,8 @@
   <string name="caption_copied_to_clipboard">Podpis skopiowano do schowka</string>
   <string name="congratulations_all_pictures_in_this_album_have_been_either_uploaded_or_marked_as_not_for_upload">Gratulacje, wszystkie zdjęcia w tym albumie zostały przesłane lub zostały oznaczone jako nie do przesłania.</string>
   <string name="show_in_explore">Pokaż w Eksploruj</string>
+  <string name="nearby_show_only_needs_photo">Pokaż tylko miejsca, które wymagają zdjęcia</string>
+  <string name="nearby_show_all_places">Pokaż wszystkie miejsca</string>
   <string name="show_in_nearby">Pokaż w Pobliżu</string>
   <string name="image_tag_line_created_and_uploaded_by">Utworzone i przesłane przez: %1$s</string>
   <string name="image_tag_line_created_by_and_uploaded_by">Utworzone przez %1$s i przesłane przez %2$s</string>
@@ -941,4 +944,5 @@
   <string name="unsupported_format_desc">Nie udało się otworzyć wybranych plików. Wikimedia Commons obsługuje wyłącznie następujące formaty:\n\n%s</string>
   <string name="unsupported_files_skipped_title">Pominięto nieobsługiwane pliki</string>
   <string name="unsupported_files_skipped_desc">Niektóre pliki zostały pominięte z powodu nieobsługiwanego formatu. Aplikacja będzie kontynuować przesyłanie pozostałych plików, które są zgodne z następującymi obsługiwanymi formatami:\n\n%s</string>
+  <string name="custom_selector_folder_handled">Wszystkie grafiki w tym folderze zostały przesłane lub oznaczone jako nieprzeznaczone do przesłania</string>
 </resources>

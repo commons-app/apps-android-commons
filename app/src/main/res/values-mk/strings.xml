@@ -5,6 +5,21 @@
 * Vlad5250
 -->
 <resources>
+  <string name="preference_category_sync">Резервна копија и усогласување во облак</string>
+  <string name="backup_settings">Направи резервен примерок на поставките на Ризницата</string>
+  <string name="backup_settings_summary">Зачувајте ги поставките на прилогот и обележувачите во вашата корисничка страница на Ризницата</string>
+  <string name="restore_settings">Поврати поставки од Ризницата</string>
+  <string name="restore_settings_summary">Повратете ги поставките на прилогот и обележувачите од вашата корисничка страница на Ризницата</string>
+  <string name="sync_backup_confirm_title">Да направам резервен примерок на поставките во корисничката страница?</string>
+  <string name="sync_backup_confirm_message">Ова ќе ги зачува поставките на вашиот прилог и обележаните места (вкл. координати) во User:%1$s/commons-android-app.json. Имајте на ум дека корисничките страници на Викимедија се јавно достапни.</string>
+  <string name="sync_backup_success">Поставките се успешно зачувани во вашата корисничка страница!</string>
+  <string name="sync_backup_failed">Не успеав да ги зачувам поставките: %1$s</string>
+  <string name="sync_restore_confirm_title">Да ги повратам поставките од корисничката страница?</string>
+  <string name="sync_restore_confirm_message">Ова ќе ги поврати вашите поставки на прилогот и ќе ги спои обележаните места од User:%1$s/commons-android-app.json.</string>
+  <string name="sync_restore_success">Поставките и обележувачите се успешно повратени!</string>
+  <string name="sync_restore_failed">Не успеав да ги повратам поставките: %1$s</string>
+  <string name="sync_no_backup_found">Не најдов резервен примерок на поставки на корисничката страница</string>
+  <string name="sync_in_progress">Ги усогласувам поставките со Ризницата…</string>
   <string name="commons_facebook">Ризницата на Фејсбук</string>
   <string name="commons_github">Изворен код на Ризницата на GitHub</string>
   <string name="commons_logo">Лого на Ризницата</string>
@@ -38,10 +53,6 @@
   <plurals name="multiple_uploads_title">
     <item quantity="one">%1$d подигање</item>
     <item quantity="other">%1$d подигања</item>
-  </plurals>
-  <plurals name="share_license_summary">
-    <item quantity="one">Сликава ќе се води под лиценцата %1$s</item>
-    <item quantity="other">Сликиве ќе се водат под лиценците %1$s</item>
   </plurals>
   <plurals name="upload_count_title">
     <item quantity="one">%1$d подигање</item>
@@ -82,7 +93,6 @@
   <string name="upload_completed_notification_title">Податотеката „%1$s“ е подигната!</string>
   <string name="upload_completed_notification_text">Допрете за да го погледате подигањето</string>
   <string name="upload_progress_notification_title_start">Подигање на податотеката: %1$s</string>
-  <string name="upload_progress_notification_title_in_progress">Подигање на „%1$s“</string>
   <string name="upload_progress_notification_title_finishing">Завршувам со подигање на „%1$s“</string>
   <string name="upload_failed_notification_title">Подигањето на %1$s не успеа</string>
   <string name="upload_metadata_pending_notification_title">%1$s е подигната, но нејзините описи и прикажувања сѐ уште не се зачувани</string>
@@ -690,6 +700,7 @@
   <string name="cancelling_upload">Го откажувам подигањето…</string>
   <string name="retrying_upload">Повторно се обидувам да подигнам…</string>
   <string name="retrying_failed_uploads">Повторно се обидувам да ги извршам сите неуспешни подигања…</string>
+  <string name="upload_failed_server_error">Ризницата во моментов не може да го сработи барањето. Обидете се подоцна. (HTTP %1$d)</string>
   <string name="cancel_upload">Откажи подигање</string>
   <string name="limited_connection_explanation">Овозможивте режим на ограничена врска. Сите подигања се времено запреми и ќе продолжат штом ќе го оневозможите овој режим.</string>
   <string name="limited_connection_is_on">Работи режимот на ограничена врска.</string>
@@ -734,6 +745,11 @@
   <string name="custom_selector_duplicates_warning">Некои избрани слики се дупликати и ќе бидат отстранети пред подигањето.</string>
   <string name="custom_selector_button_limit_text">Највеќе: %1$d</string>
   <string name="custom_selector_limit_error_desc">Грешка: Надминато е ограничувањето на подигања</string>
+  <string name="custom_selector_switch_to_list_view">Прејди на списочен приказ</string>
+  <string name="custom_selector_switch_to_grid_view">Прејди на решеткаст приказ</string>
+  <string name="custom_selector_image_dimensions">%1$d × %2$d</string>
+  <string name="custom_selector_image_has_location">Има податок за местоположба</string>
+  <string name="custom_selector_image_no_location">Нема податок за местоположба</string>
   <string name="place_state_wlm">WLM</string>
   <string name="wlm_upload_info">Оваа слика ќе учествува во натпреварот „Вики ги сака спомениците“</string>
   <string name="display_monuments">Прикажи споменици</string>
@@ -814,6 +830,7 @@
   <string name="error_sending_thanks">Грешка при испраќањето благодарност до авторот.</string>
   <string name="invalid_login_message">Најавата ви е истечена. Најавете се повторно.</string>
   <string name="no_application_available_to_open_gpx_files">Нема достапен прилог за отворање на GPX-податотеки</string>
+  <string name="no_application_available_to_open_kml_files">Нема достапен прилог за отворање на KML-податотеки</string>
   <string name="file_saved_successfully">Податотеката е успешно зачувана</string>
   <string name="do_you_want_to_open_gpx_file">Дали сакате да ја отворите GPX-податотеката?</string>
   <string name="do_you_want_to_open_kml_file">Дали сакате да ја отворите KML-податотеката?</string>
@@ -821,6 +838,7 @@
   <string name="failed_to_save_gpx_file">Не можев да ја зачувам GPX-податотеката.</string>
   <string name="saving_kml_file">Зачувување како KML-податотека...</string>
   <string name="saving_gpx_file">Зачувувам како GPX-податотека...</string>
+  <string name="saving_in_progress">Зачувувањето е во тек...</string>
   <plurals name="custom_picker_images_selected_title_appendix">
     <item quantity="one">Избрана е %1$d слика</item>
     <item quantity="other">Избрани се %1$d слики</item>
@@ -874,6 +892,8 @@
   <string name="caption_copied_to_clipboard">Толкувањето е ставено во меѓускладот</string>
   <string name="congratulations_all_pictures_in_this_album_have_been_either_uploaded_or_marked_as_not_for_upload">Честитаме. Сите слики од овој албум се подигнати или обележани за неподигање.</string>
   <string name="show_in_explore">Прикажи во „Истражи“</string>
+  <string name="nearby_show_only_needs_photo">Прикажи само места на кои им треба слика</string>
+  <string name="nearby_show_all_places">Прикажи ги сите места</string>
   <string name="show_in_nearby">Прикажи во „Во близина“</string>
   <string name="image_tag_line_created_and_uploaded_by">Создал: %1$s</string>
   <string name="image_tag_line_created_by_and_uploaded_by">Создал %1$s, а подигнал %2$s</string>
@@ -900,4 +920,5 @@
   <string name="unsupported_format_desc">Избраните податотеки не можеа да се отворат. Ризницата ги бара строго овие формати:\n\n%s</string>
   <string name="unsupported_files_skipped_title">Неподдржаните податотеки се прескокнати</string>
   <string name="unsupported_files_skipped_desc">Некои податотеки беа прескокнати поради неподдржан формат. Прилогот ќе продолжи да ги подига останатите податотеки што одговараат на следниве поддржани формати:\n\n%s</string>
+  <string name="custom_selector_folder_handled">Сите слики во оваа папка се подигнати или означени дека не се за подигање</string>
 </resources>

@@ -6,6 +6,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
+import android.widget.TextView
 import androidx.constraintlayout.widget.Group
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
@@ -18,6 +19,7 @@ import fr.free.nrw.commons.customselector.helper.ImageHelper.SHOW_ALREADY_ACTION
 import fr.free.nrw.commons.customselector.helper.ImageSelectionManager
 import fr.free.nrw.commons.customselector.listeners.ImageSelectListener
 import fr.free.nrw.commons.customselector.model.Image
+import fr.free.nrw.commons.customselector.model.ImageViewMode
 import fr.free.nrw.commons.customselector.ui.selector.ImageLoader
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -54,9 +56,15 @@ class ImageAdapter(
             imageSelectListener,
             imageLoader,
         ),
+    initialViewMode: ImageViewMode = ImageViewMode.GRID,
 ) : RecyclerView.Adapter<ImageAdapter.ImageViewHolder>(),
     FastScrollRecyclerView.SectionedAdapter {
     private val inflater: LayoutInflater = LayoutInflater.from(context)
+
+    /**
+     * Currently displayed layout. Changing it does not reset the selection state.
+     */
+    var viewMode: ImageViewMode = initialViewMode
 
     /**
      * ImageSelectedOrUpdated payload class.
@@ -123,15 +131,23 @@ class ImageAdapter(
     private var defaultDispatcher: CoroutineDispatcher = Dispatchers.Default
     private var ioDispatcher: CoroutineDispatcher = Dispatchers.IO
     private val scope: CoroutineScope = MainScope()
+    private val listItemDetailsBinder = ListItemDetailsBinder(context, scope, ioDispatcher)
 
     /**
      * Create View holder.
      */
+    override fun getItemViewType(position: Int): Int = viewMode.ordinal
+
     override fun onCreateViewHolder(
         parent: ViewGroup,
         viewType: Int,
     ): ImageViewHolder {
-        val itemView = inflater.inflate(R.layout.item_custom_selector_image, parent, false)
+        val itemLayout =
+            when (viewMode) {
+                ImageViewMode.GRID -> R.layout.item_custom_selector_image
+                ImageViewMode.LIST -> R.layout.item_custom_selector_image_list
+            }
+        val itemView = inflater.inflate(itemLayout, parent, false)
         return ImageViewHolder(itemView)
     }
 
@@ -142,7 +158,7 @@ class ImageAdapter(
         holder: ImageViewHolder,
         position: Int,
     ) {
-        if (images.size == 0) {
+        if (position >= images.size) {
             return
         }
         var image = images[position]
@@ -151,9 +167,15 @@ class ImageAdapter(
             // Image does not exist anymore, update adapter.
             holder.itemView.post {
                 val updatedPosition = images.indexOf(image)
-                images.remove(image)
-                notifyItemRemoved(updatedPosition)
-                notifyItemRangeChanged(updatedPosition, images.size)
+                if (updatedPosition != -1) {
+                    images.removeAt(updatedPosition)
+                    // Keep allImages in sync: getItemCount() reports its size, so
+                    // leaving it unchanged makes the RecyclerView bind positions
+                    // that no longer exist in images.
+                    allImages = allImages - image
+                    notifyItemRemoved(updatedPosition)
+                    notifyItemRangeChanged(updatedPosition, images.size)
+                }
             }
         } else {
             val sharedPreferences: SharedPreferences =
@@ -180,6 +202,9 @@ class ImageAdapter(
                 defaultDispatcher,
                 uploadingContributionList,
             )
+            if (showAlreadyActionedImages) {
+                imageLoader.queryAndSetDuplicate(holder, image, allImages, ioDispatcher)
+            }
             scope.launch {
                 val sharedPreferences: SharedPreferences =
                     context.getSharedPreferences(CUSTOM_SELECTOR_PREFERENCE_KEY, 0)
@@ -206,6 +231,7 @@ class ImageAdapter(
                                 .load(image.uri)
                                 .thumbnail(THUMBNAIL_SIZE_MULTIPLIER)
                                 .into(holder.image)
+                            imageLoader.queryAndSetDuplicate(holder, image, allImages, ioDispatcher)
                         }
                     }
 
@@ -218,6 +244,7 @@ class ImageAdapter(
                         .thumbnail(THUMBNAIL_SIZE_MULTIPLIER)
                         .into(holder.image)
                 }
+                listItemDetailsBinder.bind(holder, position, image, viewMode)
             }
 
             holder.itemView.setOnClickListener {
@@ -279,6 +306,7 @@ class ImageAdapter(
                     .load(allImages[next].uri)
                     .thumbnail(THUMBNAIL_SIZE_MULTIPLIER)
                     .into(holder.image)
+                imageLoader.queryAndSetDuplicate(holder, allImages[next], allImages, ioDispatcher)
                 notifyItemInserted(position)
                 notifyItemRangeChanged(position, itemCount + 1)
             }
@@ -393,7 +421,7 @@ class ImageAdapter(
         }
     }
 
-    fun getImageIdAt(position: Int): Long = images.get(position).id
+    val imageIds: List<Long> get() = images.map { it.id }
 
     /**
      * CleanUp function.
@@ -412,7 +440,11 @@ class ImageAdapter(
         private val uploadedGroup: Group = itemView.findViewById(R.id.uploaded_group)
         private val uploadingGroup: Group = itemView.findViewById(R.id.uploading_group)
         private val notForUploadGroup: Group = itemView.findViewById(R.id.not_for_upload_group)
+        private val duplicateGroup: Group = itemView.findViewById(R.id.duplicate_group)
         private val selectedGroup: Group = itemView.findViewById(R.id.selected_group)
+        val imageName: TextView? = itemView.findViewById(R.id.image_name)
+        val imageDetails: TextView? = itemView.findViewById(R.id.image_details)
+        val locationIndicator: ImageView? = itemView.findViewById(R.id.location_indicator)
 
         /**
          * Item selected view.
@@ -433,6 +465,7 @@ class ImageAdapter(
          */
         fun itemUploaded() {
             uploadedGroup.visibility = View.VISIBLE
+            duplicateGroup.visibility = duplicateVisibility
         }
 
         /**
@@ -440,6 +473,7 @@ class ImageAdapter(
          */
         fun itemUploading() {
             uploadingGroup.visibility = View.VISIBLE
+            duplicateGroup.visibility = duplicateVisibility
         }
 
         /**
@@ -447,6 +481,7 @@ class ImageAdapter(
          */
         fun itemNotForUpload() {
             notForUploadGroup.visibility = View.VISIBLE
+            duplicateGroup.visibility = duplicateVisibility
         }
 
         fun isItemUploaded(): Boolean = uploadedGroup.visibility == View.VISIBLE
@@ -461,6 +496,7 @@ class ImageAdapter(
          */
         fun itemNotUploading() {
             uploadingGroup.visibility = View.GONE
+            duplicateGroup.visibility = duplicateVisibility
         }
 
         /**
@@ -468,6 +504,7 @@ class ImageAdapter(
          */
         fun itemNotUploaded() {
             uploadedGroup.visibility = View.GONE
+            duplicateGroup.visibility = duplicateVisibility
         }
 
         /**
@@ -475,7 +512,27 @@ class ImageAdapter(
          */
         fun itemForUpload() {
             notForUploadGroup.visibility = View.GONE
+            duplicateGroup.visibility = duplicateVisibility
         }
+
+        /**
+         * Item is a near copy of a picture taken just before or after it. The uploaded, uploading
+         * and not for upload views take priority over it.
+         */
+        var isDuplicate: Boolean = false
+            set(value) {
+                field = value
+                duplicateGroup.visibility = duplicateVisibility
+            }
+
+        private val duplicateVisibility: Int
+            get() {
+                val hasOtherStatus =
+                    uploadedGroup.visibility == View.VISIBLE ||
+                        uploadingGroup.visibility == View.VISIBLE ||
+                        notForUploadGroup.visibility == View.VISIBLE
+                return if (isDuplicate && !hasOtherStatus) View.VISIBLE else View.GONE
+            }
     }
 
     /**
