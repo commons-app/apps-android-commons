@@ -171,7 +171,7 @@ class PendingUploadsPresenterTest {
             uploadRepository.checkDuplicateImage(any(), any())
         } returnsMany listOf(Single.error(SecurityException("Permission denied")), Single.just(IMAGE_OK))
 
-        presenter.restartFailedUploads(context)
+        presenter.restartUploadsWithState(STATE_FAILED, context)
 
         assertEquals(STATE_QUEUED, first.state)
         assertEquals(STATE_QUEUED, second.state)
