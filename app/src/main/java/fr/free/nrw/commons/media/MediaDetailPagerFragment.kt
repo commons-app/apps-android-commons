@@ -533,6 +533,7 @@ ${m.pageTitle.canonicalUri}""",
         val page = pageToRestore ?: return
         if (currentAdapter.count > page) {
             binding?.mediaDetailsPager?.setCurrentItem(page, false)
+            binding?.itemProgressBar?.visibility = View.GONE
             pageToRestore = null
             // The star, link and other buttons were set up for the page that was shown before
             activity?.invalidateOptionsMenu()
