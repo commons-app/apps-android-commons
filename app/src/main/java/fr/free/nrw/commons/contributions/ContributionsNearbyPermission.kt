@@ -8,6 +8,8 @@ import androidx.activity.result.ActivityResultCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.contributions.MainActivity.ActiveFragment
+import fr.free.nrw.commons.kvstore.displayLocationPermissionForCardView
+import fr.free.nrw.commons.kvstore.doNotAskForLocationPermission
 import fr.free.nrw.commons.nearby.NearbyNotificationCardView
 import fr.free.nrw.commons.utils.DialogUtil.showAlertDialog
 import fr.free.nrw.commons.utils.PermissionUtils.hasPermission
@@ -90,7 +92,7 @@ class ContributionsNearbyPermission(
             fragment.resources.getString(R.string.unable_to_display_nearest_place),
         )
         // Set to true as the user doesn't want the app to ask for location permission anymore
-        fragment.store!!.putBoolean("doNotAskForLocationPermission", true)
+        fragment.store!!.doNotAskForLocationPermission = true
     }
 
     /** Builds the opt-out checkbox used in the location permission explanation. */
@@ -100,7 +102,7 @@ class ContributionsNearbyPermission(
         checkBox!!.setOnCheckedChangeListener { buttonView: CompoundButton?, isChecked: Boolean ->
             if (isChecked) {
                 // Do not ask for permission on activity start again
-                fragment.store!!.putBoolean("displayLocationPermissionForCardView", false)
+                fragment.store!!.displayLocationPermissionForCardView = false
             }
         }
     }
@@ -109,9 +111,9 @@ class ContributionsNearbyPermission(
     private fun canExplainPermission(): Boolean {
         val canAskAgain =
             fragment.shouldShowRequestPermissionRationale(permission.ACCESS_FINE_LOCATION) &&
-                fragment.store!!.getBoolean("displayLocationPermissionForCardView", true)
+                fragment.store!!.displayLocationPermissionForCardView
         return canAskAgain &&
-            !fragment.store!!.getBoolean("doNotAskForLocationPermission", false) &&
+            !fragment.store!!.doNotAskForLocationPermission &&
             (fragment.activity as MainActivity).activeFragment == ActiveFragment.CONTRIBUTIONS
     }
 }

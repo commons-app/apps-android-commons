@@ -10,6 +10,7 @@ import fr.free.nrw.commons.repository.UploadRepository
 import fr.free.nrw.commons.upload.UploadItem
 import fr.free.nrw.commons.upload.UploadMediaDetail
 import io.reactivex.Observable
+import io.reactivex.Single
 import io.reactivex.schedulers.Schedulers
 import media
 import org.junit.Test
@@ -21,7 +22,21 @@ import org.robolectric.annotation.Config
 @Config(sdk = [21], application = TestCommonsApplication::class)
 class CategorySearchResultsTest {
     @Test
-    fun `upload search filters spam but preserves exact matches and nonempty captions`() {
+    fun `next page skips a page that the spam filter removed completely`() {
+        val repository = mock<UploadRepository>()
+        whenever(repository.searchMore("Cats")).thenReturn(
+            Single.just(listOf(categoryItem("Cats needing categories"))),
+            Single.just(listOf(categoryItem("Black cats"))),
+        )
+
+        CategorySearchResults(repository, Schedulers.trampoline())
+            .moreResults("Cats")
+            .test()
+            .assertValue(listOf(categoryItem("Black cats")))
+    }
+
+    @Test
+    fun `upload search moves spam down but keeps exact matches and nonempty captions`() {
         val repository = mock<UploadRepository>()
         val upload = mock<UploadItem>()
         whenever(upload.uploadMediaDetails).thenReturn(mutableListOf(UploadMediaDetail(captionText = "Title")))
@@ -39,7 +54,7 @@ class CategorySearchResultsTest {
         CategorySearchResults(repository, Schedulers.trampoline())
             .searchResults("2026", null)
             .test()
-            .assertValue(listOf(exact, ordinary))
+            .assertValue(listOf(exact, ordinary, spam))
             .assertComplete()
             .assertNoErrors()
 
@@ -67,6 +82,78 @@ class CategorySearchResultsTest {
                     !items[1].isSelected
             }.assertComplete()
             .assertNoErrors()
+    }
+
+    @Test
+    fun `typed search keeps a category with a year below the other results`() {
+        val repository = mock<UploadRepository>()
+        val ship = categoryItem("Olea (ship, 1981)")
+        val surname = categoryItem("Olea (surname)")
+        whenever(repository.searchAll(any(), any(), any())).thenReturn(Observable.just(listOf(ship, surname)))
+        whenever(repository.isSpammyCategory("Olea (ship, 1981)")).thenReturn(true)
+
+        CategorySearchResults(repository, Schedulers.trampoline())
+            .searchResults("Olea (s", null)
+            .test()
+            .assertValue(listOf(surname, ship))
+    }
+
+    @Test
+    fun `next page keeps a category with a year below the other results`() {
+        val repository = mock<UploadRepository>()
+        val ship = categoryItem("Olea (ship, 1981)")
+        val surname = categoryItem("Olea (surname)")
+        whenever(repository.searchMore("Olea")).thenReturn(Single.just(listOf(ship, surname)))
+        whenever(repository.isSpammyCategory("Olea (ship, 1981)")).thenReturn(true)
+
+        CategorySearchResults(repository, Schedulers.trampoline())
+            .moreResults("Olea")
+            .test()
+            .assertValue(listOf(surname, ship))
+    }
+
+    @Test
+    fun `suggestions before typing still drop categories with a year`() {
+        val repository = mock<UploadRepository>()
+        val ship = categoryItem("Olea (ship, 1981)")
+        val surname = categoryItem("Olea (surname)")
+        whenever(repository.searchAll(any(), any(), any())).thenReturn(Observable.just(listOf(ship, surname)))
+        whenever(repository.isSpammyCategory("Olea (ship, 1981)")).thenReturn(true)
+
+        CategorySearchResults(repository, Schedulers.trampoline())
+            .searchResults("", null)
+            .test()
+            .assertValue(listOf(surname))
+    }
+
+    @Test
+    fun `typed search still drops unwanted categories unless typed in full`() {
+        val repository = mock<UploadRepository>()
+        val needing = categoryItem("Olea needing categories")
+        val surname = categoryItem("Olea (surname)")
+        whenever(repository.searchAll(any(), any(), any())).thenReturn(Observable.just(listOf(needing, surname)))
+        val results = CategorySearchResults(repository, Schedulers.trampoline())
+
+        results.searchResults("Olea", null).test().assertValue(listOf(surname))
+        results.searchResults("Olea needing categories", null).test().assertValue(listOf(needing, surname))
+    }
+
+    @Test
+    fun `edit search keeps the file's own categories first even with a year`() {
+        val repository = mock<UploadRepository>()
+        whenever(repository.getSelectedExistingCategories()).thenReturn(listOf("Olea (ship, 1981)"))
+        whenever(repository.getCategories(any()))
+            .thenReturn(Observable.just(listOf(categoryItem("Olea (ship, 1981)"))))
+        whenever(repository.searchAll(any(), any(), any()))
+            .thenReturn(Observable.just(listOf(categoryItem("Olea (surname)"))))
+        whenever(repository.isSpammyCategory("Olea (ship, 1981)")).thenReturn(true)
+
+        CategorySearchResults(repository, Schedulers.trampoline())
+            .searchResults("Olea", media())
+            .test()
+            .assertValue { items ->
+                items.map { it.name } == listOf("Olea (ship, 1981)", "Olea (surname)") && items[0].isSelected
+            }
     }
 
     @Test

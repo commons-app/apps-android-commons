@@ -6,6 +6,8 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.contributions.ContributionController
 import fr.free.nrw.commons.filepicker.UploadableFile
+import fr.free.nrw.commons.kvstore.hasAlreadyLaunchedBigMultiupload
+import fr.free.nrw.commons.kvstore.hasAlreadyLaunchedCategoriesDialog
 import fr.free.nrw.commons.upload.UploadActivity.Companion.KEY_FOR_CURRENT_UPLOAD_IMAGE_SIZE
 import fr.free.nrw.commons.upload.UploadActivity.Companion.uploadIsOfAPlace
 import fr.free.nrw.commons.upload.categories.UploadCategoriesFragment
@@ -91,12 +93,12 @@ internal class UploadStepSetup {
         }
 
         if (view.uploadableFiles.size > 1) {
-            if (!activity.defaultKvStore.getBoolean("hasAlreadyLaunchedCategoriesDialog")) {
+            if (!activity.defaultKvStore.hasAlreadyLaunchedCategoriesDialog) {
                 // If there is only file, no need to show the image thumbnails
                 view.dialogs.showAlertDialogForCategories()
             }
             if (view.uploadableFiles.size > BATTERY_WARNING_FILE_COUNT &&
-                !activity.defaultKvStore.getBoolean("hasAlreadyLaunchedBigMultiupload")
+                !activity.defaultKvStore.hasAlreadyLaunchedBigMultiupload
             ) {
                 view.dialogs.showAlertForBattery()
             }
@@ -166,6 +168,7 @@ internal class UploadStepSetup {
             val fragment =
                 view.fragments!!.getOrNull(index) as? UploadMediaDetailFragment
                     ?: return
+            fragment.place = view.place ?: fragment.place
             fragment.fragmentCallback = uploadMediaDetailFragmentCallback
             fragment.initializeFragment()
         } else {

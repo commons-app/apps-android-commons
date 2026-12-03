@@ -69,6 +69,7 @@ import fr.free.nrw.commons.delete.ReasonBuilder
 import fr.free.nrw.commons.description.DescriptionEditHelper
 import fr.free.nrw.commons.di.CommonsDaggerSupportFragment
 import fr.free.nrw.commons.kvstore.JsonKvStore
+import fr.free.nrw.commons.kvstore.loginSkipped
 import fr.free.nrw.commons.location.LocationServiceManager
 import fr.free.nrw.commons.review.ReviewHelper
 import fr.free.nrw.commons.utils.LangCodeUtils.getLocalizedResources
@@ -308,7 +309,7 @@ class MediaDetailFragment :
             binding.depictionsEditButton.visibility = View.VISIBLE
         }
 
-        if (applicationKvStore.getBoolean("login_skipped")) {
+        if (applicationKvStore.loginSkipped) {
             binding.nominateDeletion.visibility = View.GONE
             binding.coordinateEdit.visibility = View.GONE
         }
@@ -495,7 +496,17 @@ class MediaDetailFragment :
             ) {
                 _binding?.mediaDetailImageProgressBar?.visibility = View.GONE
                 Timber.e(throwable, "Failed to load media detail image")
-                revealMediaDetailWithoutImage()
+                if (imageInfoCache == null) {
+                    revealMediaDetailWithoutImage()
+                } else {
+                    // The low resolution image stays on screen, so keep its shape instead of
+                    // the fixed height used when no image could be loaded at all.
+                    _binding
+                        ?.mediaDetailScrollView
+                        ?.width
+                        ?.takeIf { it > 0 }
+                        ?.let { updateAspectRatio(it) }
+                }
             }
         }
 
@@ -547,8 +558,8 @@ class MediaDetailFragment :
     }
 
     /** Refreshes categories after the category editor updates the file. */
-    fun updateCategories() {
-        refreshCategoryList()
+    fun updateCategories(categories: List<String>) {
+        refreshCategoryList(categories)
     }
 
     override fun updateCategoryDisplay(categories: List<String>?): Boolean {

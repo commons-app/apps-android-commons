@@ -3,6 +3,7 @@ package fr.free.nrw.commons.upload
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
+import androidx.fragment.app.Fragment
 import androidx.viewpager.widget.ViewPager
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.ViewPagerAdapter
@@ -76,8 +77,10 @@ class UploadProgressActivity : BaseActivity() {
      * titles from resources to the `titleList`.
      */
     fun setTabs() {
-        pendingUploadsFragment = PendingUploadsFragment()
-        failedUploadsFragment = FailedUploadsFragment()
+        // When the screen is recreated, the tabs keep showing the restored fragments,
+        // so reuse them instead of creating new ones.
+        pendingUploadsFragment = restoredOrNew { PendingUploadsFragment() }
+        failedUploadsFragment = restoredOrNew { FailedUploadsFragment() }
 
         viewPagerAdapter!!.setTabs(
             R.string.pending to pendingUploadsFragment!!,
@@ -85,6 +88,12 @@ class UploadProgressActivity : BaseActivity() {
         )
         viewPagerAdapter!!.notifyDataSetChanged()
     }
+
+    /**
+     * Returns the tab Android brought back after the screen was recreated, or creates a new one if there isn't one.
+     */
+    private inline fun <reified T : Fragment> restoredOrNew(create: () -> T): T =
+        supportFragmentManager.fragments.filterIsInstance<T>().firstOrNull() ?: create()
 
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
         menuInflater.inflate(R.menu.menu_uploads, menu)
@@ -109,39 +118,27 @@ class UploadProgressActivity : BaseActivity() {
     fun updateMenuItems(currentPosition: Int) {
         val targetMenu = menu ?: return
         targetMenu.clear()
-        when (currentPosition) {
-            0 -> addPendingMenuItems(targetMenu)
-            1 ->
-                if (isErrorIconsVisisble) {
-                    addActionMenuItem(targetMenu, R.id.retry_icon, R.string.retry, R.drawable.ic_refresh_24dp) {
-                        failedUploadsFragment!!.restartUploads()
-                    }
-                    addActionMenuItem(targetMenu, R.id.cancel_icon, R.string.cancel, R.drawable.ic_cancel_upload) {
-                        failedUploadsFragment!!.deleteUploads()
-                    }
+        if (currentPosition == 0 && isPendingIconsVisible) {
+            if (!isPaused) {
+                addActionMenuItem(targetMenu, R.id.pause_icon, R.string.pause, R.drawable.pause_icon) {
+                    pendingUploadsFragment!!.pauseUploads()
+                    setPausedIcon(true)
                 }
-        }
-    }
-
-    /**
-     * Populates [targetMenu] with pause/cancel or resume actions for the pending uploads tab.
-     *
-     * @param targetMenu The options menu to populate.
-     */
-    private fun addPendingMenuItems(targetMenu: Menu) {
-        if (!isPendingIconsVisible) return
-        if (!isPaused) {
-            addActionMenuItem(targetMenu, R.id.pause_icon, R.string.pause, R.drawable.pause_icon) {
-                pendingUploadsFragment!!.pauseUploads()
-                setPausedIcon(true)
+                addActionMenuItem(targetMenu, R.id.cancel_icon, R.string.cancel, R.drawable.ic_cancel_upload) {
+                    pendingUploadsFragment!!.deleteUploads()
+                }
+            } else {
+                addActionMenuItem(targetMenu, R.id.resume_icon, R.string.resume, R.drawable.play_icon) {
+                    pendingUploadsFragment!!.restartUploads()
+                    setPausedIcon(false)
+                }
+            }
+        } else if (currentPosition == 1 && isErrorIconsVisisble) {
+            addActionMenuItem(targetMenu, R.id.retry_icon, R.string.retry, R.drawable.ic_refresh_24dp) {
+                failedUploadsFragment!!.restartUploads()
             }
             addActionMenuItem(targetMenu, R.id.cancel_icon, R.string.cancel, R.drawable.ic_cancel_upload) {
-                pendingUploadsFragment!!.deleteUploads()
-            }
-        } else {
-            addActionMenuItem(targetMenu, R.id.resume_icon, R.string.resume, R.drawable.play_icon) {
-                pendingUploadsFragment!!.restartUploads()
-                setPausedIcon(false)
+                failedUploadsFragment!!.deleteUploads()
             }
         }
     }

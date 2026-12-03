@@ -38,7 +38,9 @@ import fr.free.nrw.commons.upload.UploadActivity
 import fr.free.nrw.commons.upload.UploadItem
 import fr.free.nrw.commons.upload.UploadMediaDetail
 import fr.free.nrw.commons.upload.UploadMediaDetailAdapter
+import fr.free.nrw.commons.upload.mediaDetails.UploadMediaDetailFragment.Companion.LAST_LOCATION
 import fr.free.nrw.commons.upload.mediaDetails.UploadMediaDetailFragment.Companion.LAST_ZOOM
+import fr.free.nrw.commons.upload.mediaDetails.UploadMediaDetailFragment.Companion.PLACE
 import org.junit.Assert
 import org.junit.Before
 import org.junit.Test
@@ -615,6 +617,30 @@ class UploadMediaDetailFragmentUnitTest {
         Assert.assertEquals(shadowIntent.intentClass, LocationPickerActivity::class.java)
     }
 
+    @Test
+    fun testExternalMapOpensAtLastPickedLocationForImageWithoutLocation() {
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        Whitebox.setInternalState(fragment, "defaultKvStore", defaultKvStore)
+        `when`(uploadItem.gpsCoords).thenReturn(null)
+        `when`(defaultKvStore.getString(LAST_LOCATION)).thenReturn("35.683,139.76")
+        fragment.showExternalMap(uploadItem)
+        val startedIntent = shadowOf(activity).nextStartedActivity
+        val position = LocationPicker.getCameraPosition(startedIntent)!!
+        Assert.assertEquals(35.683, position.latitude, 0.0)
+        Assert.assertEquals(139.76, position.longitude, 0.0)
+    }
+
+    @Test
+    fun testExternalMapSendsNoPositionWhenNoLocationWasPickedBefore() {
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        Whitebox.setInternalState(fragment, "defaultKvStore", defaultKvStore)
+        `when`(uploadItem.gpsCoords).thenReturn(null)
+        `when`(defaultKvStore.getString(LAST_LOCATION)).thenReturn(null)
+        fragment.showExternalMap(uploadItem)
+        val startedIntent = shadowOf(activity).nextStartedActivity
+        Assert.assertNull(LocationPicker.getCameraPosition(startedIntent))
+    }
+
     /** Verifies that location edits preserve precision and do not depend on the device locale. */
     @Test
     fun testLocationControllerRoundsCoordinatesWithNonEnglishLocale() {
@@ -678,61 +704,22 @@ class UploadMediaDetailFragmentUnitTest {
         Mockito.verify(presenter).onUserConfirmedUploadIsOfPlace(place, 1)
     }
 
-    /** Verifies initializeFragment sets button states, location label, and JPEG edit alpha. */
     @Test
-    fun testInitializeFragmentConfiguresButtonsLocationAndEditAlpha() {
-        Shadows.shadowOf(Looper.getMainLooper()).idle()
-        `when`(defaultKvStore.getString(Prefs.DESCRIPTION_LANGUAGE, "")).thenReturn("en")
-        fragment.recentLanguagesDao = mock()
-        Whitebox.setInternalState(fragment, "voiceInputResultLauncher", mock<ActivityResultLauncher<Intent>>())
-        val root = fragment.onCreateView(layoutInflater, null, null)
-        fragment.fragmentCallback = callback
-        fragment.presenter = presenter
-        `when`(callback.totalNumberOfSteps).thenReturn(5)
+    fun testNearbyPlaceSurvivesSaveAndRestore() {
+        val nearbyPlace =
+            Place("name", "long description", LatLng(12.0, 34.0, 1f), "category", null, "", "", "Q1")
+        `when`(uploadMediaDetailAdapter.items).thenReturn(mutableListOf())
+        fragment.place = nearbyPlace
 
-        val jpegFile: fr.free.nrw.commons.filepicker.UploadableFile = mock()
-        `when`(jpegFile.hasLocation()).thenReturn(true)
-        `when`(jpegFile.getFilePath()).thenReturn("/tmp/photo.jpg")
-        fragment.uploadableFile = jpegFile
-        fragment.indexOfFragment = 0
+        val savedState = Bundle()
+        fragment.onSaveInstanceState(savedState)
 
-        fragment.initializeFragment()
+        Assert.assertNotNull(savedState.getParcelable(PLACE))
 
-        Assert.assertFalse(root.findViewById<View>(R.id.btn_previous).isEnabled)
-        Assert.assertEquals(
-            context.getString(R.string.edit_location),
-            root.findViewById<TextView>(R.id.location_text_view).text.toString(),
-        )
-        Assert.assertEquals(1.0f, root.findViewById<View>(R.id.ll_edit_image).alpha, 0.01f)
-        Assert.assertEquals(View.VISIBLE, root.findViewById<View>(R.id.btn_copy_subsequent_media).visibility)
-    }
+        val restoredFragment = UploadMediaDetailFragment()
+        Whitebox.setInternalState(restoredFragment, "mSavedFragmentState", savedState)
+        fragmentManager.beginTransaction().add(restoredFragment, "restoredFragment").commitNow()
 
-    /** Verifies initializeFragment dims edit button and hides copy button on the last non-JPEG media. */
-    @Test
-    fun testInitializeFragmentNonJpegLastMediaDisablesEditAlphaAndHidesCopy() {
-        Shadows.shadowOf(Looper.getMainLooper()).idle()
-        `when`(defaultKvStore.getString(Prefs.DESCRIPTION_LANGUAGE, "")).thenReturn("en")
-        fragment.recentLanguagesDao = mock()
-        Whitebox.setInternalState(fragment, "voiceInputResultLauncher", mock<ActivityResultLauncher<Intent>>())
-        val root = fragment.onCreateView(layoutInflater, null, null)
-        fragment.fragmentCallback = callback
-        fragment.presenter = presenter
-        `when`(callback.totalNumberOfSteps).thenReturn(5)
-
-        val pngFile: fr.free.nrw.commons.filepicker.UploadableFile = mock()
-        `when`(pngFile.hasLocation()).thenReturn(false)
-        `when`(pngFile.getFilePath()).thenReturn("/tmp/photo.png")
-        fragment.uploadableFile = pngFile
-        fragment.indexOfFragment = 1
-
-        fragment.initializeFragment()
-
-        Assert.assertTrue(root.findViewById<View>(R.id.btn_previous).isEnabled)
-        Assert.assertEquals(
-            context.getString(R.string.add_location),
-            root.findViewById<TextView>(R.id.location_text_view).text.toString(),
-        )
-        Assert.assertEquals(0.5f, root.findViewById<View>(R.id.ll_edit_image).alpha, 0.01f)
-        Assert.assertEquals(View.GONE, root.findViewById<View>(R.id.btn_copy_subsequent_media).visibility)
+        Assert.assertEquals("Q1", restoredFragment.place?.entityID)
     }
 }

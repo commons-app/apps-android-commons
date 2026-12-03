@@ -3,6 +3,7 @@ package fr.free.nrw.commons.contributions
 import android.os.Bundle
 import android.view.View
 import fr.free.nrw.commons.Media
+import fr.free.nrw.commons.kvstore.displayNearbyCardView
 import fr.free.nrw.commons.media.MediaDetailPagerFragment
 import fr.free.nrw.commons.media.MediaDetailProvider
 import fr.free.nrw.commons.nearby.NearbyNotificationCardView
@@ -90,7 +91,10 @@ class ContributionsNavigator :
     /** Returns to the contributions list from media details. */
     override fun backButtonClicked(): Boolean {
         if (fragment.mediaDetailPagerFragment != null && fragment.mediaDetailPagerFragment!!.isVisible) {
-            if (fragment.store!!.getBoolean("displayNearbyCardView", true) && !fragment.isUserProfile) {
+            if (fragment.activity !is ProfileActivity &&
+                fragment.store!!.displayNearbyCardView &&
+                !fragment.isUserProfile
+            ) {
                 if (fragment.binding!!.cardViewNearby.cardViewVisibilityState
                     == NearbyNotificationCardView.CardViewVisibilityState.READY
                 ) {

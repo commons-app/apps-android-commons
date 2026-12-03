@@ -15,6 +15,7 @@ import fr.free.nrw.commons.contributions.MainActivity
 import fr.free.nrw.commons.databinding.FragmentExploreBinding
 import fr.free.nrw.commons.di.CommonsDaggerSupportFragment
 import fr.free.nrw.commons.kvstore.JsonKvStore
+import fr.free.nrw.commons.kvstore.loginSkipped
 import fr.free.nrw.commons.theme.BaseActivity
 import fr.free.nrw.commons.utils.ActivityUtils.startActivityWithFlags
 import javax.inject.Inject
@@ -92,6 +93,15 @@ class ExploreFragment : CommonsDaggerSupportFragment() {
     }
 
     /**
+     * Returns the restored Featured or Mobile uploads tab, found by its category, or null if there
+     * is none. Both tabs are ExploreListRootFragments, so the type alone can't tell them apart.
+     */
+    private fun restoredListTab(category: String): ExploreListRootFragment? =
+        childFragmentManager.fragments
+            .filterIsInstance<ExploreListRootFragment>()
+            .firstOrNull { it.arguments?.getString("categoryName") == category }
+
+    /**
      * Sets the titles in the tabLayout and fragments in the viewPager
      */
     fun setTabs() {
@@ -111,9 +121,13 @@ class ExploreFragment : CommonsDaggerSupportFragment() {
             mapArguments.putDouble("prev_longitude", prevLongitude)
         }
 
-        featuredRootFragment = ExploreListRootFragment(featuredArguments)
-        mobileRootFragment = ExploreListRootFragment(mobileArguments)
-        mapRootFragment = ExploreMapRootFragment(mapArguments)
+        // When the screen is recreated (for example after a dark/light mode switch), the tabs keep
+        // showing the fragments Android restored, so reuse them instead of creating new ones.
+        featuredRootFragment = restoredListTab(FEATURED_IMAGES_CATEGORY) ?: ExploreListRootFragment(featuredArguments)
+        mobileRootFragment = restoredListTab(MOBILE_UPLOADS_CATEGORY) ?: ExploreListRootFragment(mobileArguments)
+        mapRootFragment =
+            childFragmentManager.fragments.filterIsInstance<ExploreMapRootFragment>().firstOrNull()
+                ?: ExploreMapRootFragment(mapArguments)
 
         (activity as MainActivity).showTabs()
         (activity as BaseActivity).supportActionBar!!.setDisplayHomeAsUpEnabled(false)
@@ -124,6 +138,23 @@ class ExploreFragment : CommonsDaggerSupportFragment() {
             R.string.explore_tab_title_map to mapRootFragment!!,
         )
         viewPagerAdapter!!.notifyDataSetChanged()
+    }
+
+    /**
+     * called when new location data is received from Nearby map without re-creating the fragment
+     */
+    fun onNearbyMapDataReceived(bundle: Bundle) {
+        if (bundle.containsKey("prev_zoom")) {
+            prevZoom = bundle.getDouble("prev_zoom")
+        }
+        if (bundle.containsKey("prev_latitude")) {
+            prevLatitude = bundle.getDouble("prev_latitude")
+        }
+        if (bundle.containsKey("prev_longitude")) {
+            prevLongitude = bundle.getDouble("prev_longitude")
+        }
+        mapRootFragment?.onNearbyMapDataReceived(bundle)
+        binding?.viewPager?.currentItem = 2
     }
 
     /**
@@ -187,7 +218,7 @@ class ExploreFragment : CommonsDaggerSupportFragment() {
         inflater: MenuInflater,
     ) {
         // if logged in 'Show in Nearby' menu item is visible
-        if (applicationKvStore!!.getBoolean("login_skipped") == false) {
+        if (!applicationKvStore!!.loginSkipped) {
             inflater.inflate(R.menu.explore_fragment_menu, menu)
 
             val others = menu.findItem(R.id.list_item_show_in_nearby)

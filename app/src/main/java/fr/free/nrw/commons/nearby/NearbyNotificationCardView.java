@@ -14,6 +14,7 @@ import androidx.annotation.Nullable;
 
 import fr.free.nrw.commons.R;
 import fr.free.nrw.commons.contributions.MainActivity;
+import fr.free.nrw.commons.kvstore.KeyValueStoreKt;
 import fr.free.nrw.commons.utils.SwipableCardView;
 import fr.free.nrw.commons.utils.ViewUtil;
 import timber.log.Timber;
@@ -75,7 +76,7 @@ public class NearbyNotificationCardView extends SwipableCardView {
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         // If you don't setVisibility after getting layout params, then you will se an empty space in place of nearby NotificationCardView
-        if (getContext() instanceof MainActivity && ((MainActivity)getContext()).defaultKvStore.getBoolean("displayNearbyCardView", true) && this.cardViewVisibilityState == NearbyNotificationCardView.CardViewVisibilityState.READY) {
+        if (getContext() instanceof MainActivity && KeyValueStoreKt.getDisplayNearbyCardView(((MainActivity)getContext()).defaultKvStore) && this.cardViewVisibilityState == NearbyNotificationCardView.CardViewVisibilityState.READY) {
             setVisibility(VISIBLE);
         } else {
             setVisibility(GONE);
@@ -83,16 +84,20 @@ public class NearbyNotificationCardView extends SwipableCardView {
     }
 
 
-    private void setActionListeners(Place place) {
+    void setActionListeners(Place place) {
         this.setOnClickListener(view -> {
-            ((MainActivity) getContext()).centerMapToPlace(place);
+            if (getContext() instanceof MainActivity) {
+                ((MainActivity) getContext()).centerMapToPlace(place);
+            }
         });
     }
 
     @Override public boolean onSwipe(View view) {
         view.setVisibility(GONE);
         // Save shared preference for nearby card view accordingly
-        ((MainActivity) getContext()).defaultKvStore.putBoolean("displayNearbyCardView", false);
+        if (getContext() instanceof MainActivity) {
+            KeyValueStoreKt.setDisplayNearbyCardView(((MainActivity) getContext()).defaultKvStore, false);
+        }
         ViewUtil.showLongToast(getContext(),
             getResources().getString(R.string.nearby_notification_dismiss_message));
         return true;
@@ -119,6 +124,10 @@ public class NearbyNotificationCardView extends SwipableCardView {
      */
     public void updateContent(Place place) {
         Timber.d("Update nearby card notification content");
+        if (!(getContext() instanceof MainActivity)) {
+            setVisibility(GONE);
+            return;
+        }
         this.setVisibility(VISIBLE);
         cardViewVisibilityState = CardViewVisibilityState.READY;
         permissionRequestButton.setVisibility(GONE);

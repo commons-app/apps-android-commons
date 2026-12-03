@@ -21,6 +21,7 @@ import android.widget.Spinner
 import android.widget.TextView
 import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.FragmentTransaction
+import androidx.activity.ComponentActivity
 import androidx.test.core.app.ApplicationProvider
 import com.facebook.drawee.backends.pipeline.Fresco
 import com.facebook.drawee.controller.ControllerListener
@@ -31,21 +32,28 @@ import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.whenever
 import fr.free.nrw.commons.BuildConfig
 import fr.free.nrw.commons.Media
+import fr.free.nrw.commons.MediaDataExtractor
 import fr.free.nrw.commons.MediaType
 import fr.free.nrw.commons.OkHttpConnectionFactory
 import fr.free.nrw.commons.TestCommonsApplication
 import fr.free.nrw.commons.createTestClient
+import fr.free.nrw.commons.R
 import fr.free.nrw.commons.databinding.FragmentMediaDetailBinding
 import fr.free.nrw.commons.delete.DeleteHelper
 import fr.free.nrw.commons.delete.ReasonBuilder
+import fr.free.nrw.commons.description.EditDescriptionConstants.LIST_OF_DESCRIPTION_AND_CAPTION
 import fr.free.nrw.commons.explore.SearchActivity
 import fr.free.nrw.commons.kvstore.JsonKvStore
 import fr.free.nrw.commons.location.LatLng
 import fr.free.nrw.commons.location.LocationServiceManager
 import fr.free.nrw.commons.locationpicker.LocationPickerActivity
 import fr.free.nrw.commons.ui.widget.HtmlTextView
+import fr.free.nrw.commons.upload.UploadMediaDetail
 import com.facebook.imagepipeline.image.ImageInfo
 import io.reactivex.Single
+import io.reactivex.android.plugins.RxAndroidPlugins
+import io.reactivex.plugins.RxJavaPlugins
+import io.reactivex.schedulers.Schedulers
 import junit.framework.TestCase.assertEquals
 import org.junit.Assert
 import org.junit.Before
@@ -73,6 +81,8 @@ import org.robolectric.annotation.LooperMode
 import junit.framework.TestCase.assertTrue
 import org.robolectric.shadows.ShadowActivity
 import org.robolectric.shadows.ShadowIntent
+import org.robolectric.shadows.ShadowToast
+import java.io.IOException
 import java.lang.reflect.Field
 import java.util.Date
 import java.util.Locale
@@ -248,7 +258,7 @@ class MediaDetailFragmentUnitTests {
     @Throws(Exception::class)
     fun testOnCreateView() {
         Whitebox.setInternalState(fragment, "applicationKvStore", applicationKvStore)
-        `when`(applicationKvStore.getBoolean("login_skipped")).thenReturn(true)
+        `when`(applicationKvStore.getBoolean("login_skipped", false)).thenReturn(true)
         fragment.onCreateView(layoutInflater, null, savedInstanceState)
     }
 
@@ -265,6 +275,41 @@ class MediaDetailFragmentUnitTests {
         fragment.launchZoomActivity(binding.root)
     }
 
+    @Test
+    fun testLaunchZoomActivityOpensPngPreviewOfSvg() {
+        // The zoom screen can't draw SVG files, so it gets the PNG preview Commons already sent,
+        // plus the file name so it can ask Commons for a sharper one
+        val previewUrl =
+            "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4d/BlankMap-World.svg/" +
+                "500px-BlankMap-World.svg.png"
+        `when`(media.imageUrl).thenReturn("https://upload.wikimedia.org/wikipedia/commons/4/4d/BlankMap-World.svg")
+        `when`(media.mimeType).thenReturn("image/svg+xml")
+        `when`(media.thumbUrl).thenReturn(previewUrl)
+        `when`(media.filename).thenReturn("File:BlankMap-World.svg")
+
+        fragment.launchZoomActivity(binding.root)
+
+        val startedIntent = shadowOf(activity).nextStartedActivity
+        Assert.assertEquals(previewUrl, startedIntent.data.toString())
+        Assert.assertEquals(
+            "File:BlankMap-World.svg",
+            startedIntent.getStringExtra(ZoomableActivity.ZoomableActivityConstants.SVG_FILE_NAME),
+        )
+    }
+
+    @Test
+    fun testLaunchZoomActivityKeepsOtherImagesAsTheyAre() {
+        val jpgUrl = "https://upload.wikimedia.org/wikipedia/commons/a/ab/Some_photo.jpg"
+        `when`(media.imageUrl).thenReturn(jpgUrl)
+        `when`(media.mimeType).thenReturn("image/jpeg")
+        `when`(media.thumbUrl).thenReturn("https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/x.jpg")
+
+        fragment.launchZoomActivity(binding.root)
+
+        val startedIntent = shadowOf(activity).nextStartedActivity
+        Assert.assertEquals(jpgUrl, startedIntent.data.toString())
+        Assert.assertNull(startedIntent.getStringExtra(ZoomableActivity.ZoomableActivityConstants.SVG_FILE_NAME))
+    }
     @Test
     @Throws(Exception::class)
     fun testOnUpdateCoordinatesClickedCurrentLocationNull() {
@@ -312,7 +357,7 @@ class MediaDetailFragmentUnitTests {
     @Throws(Exception::class)
     fun testOnResume() {
         Whitebox.setInternalState(fragment, "applicationKvStore", applicationKvStore)
-        `when`(applicationKvStore.getBoolean("login_skipped")).thenReturn(true)
+        `when`(applicationKvStore.getBoolean("login_skipped", false)).thenReturn(true)
         fragment.onCreateView(layoutInflater, null, savedInstanceState)
         fragment.onResume()
     }
@@ -472,6 +517,62 @@ class MediaDetailFragmentUnitTests {
     }
 
     @Test
+    fun testExtractCaptionDescriptionWithCaptionThatHasNoDescription() {
+        `when`(media.captions).thenReturn(mapOf("de" to "Ein Beispiel"))
+        fragment.extractCaptionDescription(
+            "|description={{fr|1=Un exemple}}{{en|1=An example}}\n|source={{own}}",
+        )
+
+        val startedIntent = shadowOf(activity).nextStartedActivity
+        val details =
+            startedIntent.getParcelableArrayListExtra<UploadMediaDetail>(
+                LIST_OF_DESCRIPTION_AND_CAPTION,
+            )!!
+        Assert.assertEquals(
+            listOf(
+                UploadMediaDetail("fr", "Un exemple", ""),
+                UploadMediaDetail("en", "An example", ""),
+                UploadMediaDetail("de", "", "Ein Beispiel"),
+            ),
+            details,
+        )
+    }
+
+    @Test
+    fun testDescriptionEditShowsEditButtonAgainWhenWikiTextFailsToLoad() {
+        assertDescriptionEditRecovers(Single.error(IOException()))
+    }
+
+    @Test
+    fun testDescriptionEditShowsEditButtonAgainWhenEditorFailsToOpen() {
+        `when`(media.captions).thenThrow(IllegalStateException())
+        assertDescriptionEditRecovers(Single.just("|description={{en|1=An example}}\n|source={{own}}"))
+    }
+
+    private fun assertDescriptionEditRecovers(wikiText: Single<String>) {
+        RxJavaPlugins.setIoSchedulerHandler { Schedulers.trampoline() }
+        RxAndroidPlugins.setMainThreadSchedulerHandler { Schedulers.trampoline() }
+        try {
+            val mediaDataExtractor = mock(MediaDataExtractor::class.java)
+            `when`(media.filename).thenReturn("File:Example.jpg")
+            `when`(mediaDataExtractor.getCurrentWikiText("File:Example.jpg")).thenReturn(wikiText)
+            fragment.mediaDataExtractor = mediaDataExtractor
+
+            fragment.onDescriptionEditClicked()
+
+            Assert.assertEquals(View.GONE, binding.progressBarEdit.visibility)
+            Assert.assertEquals(View.VISIBLE, binding.descriptionEdit.visibility)
+            Assert.assertEquals(
+                context.getString(R.string.error_occurred),
+                ShadowToast.getTextOfLatestToast(),
+            )
+        } finally {
+            RxJavaPlugins.reset()
+            RxAndroidPlugins.reset()
+        }
+    }
+
+    @Test
     @Throws(Exception::class)
     fun testGetDescriptions() {
         MediaDetailDescriptionParser.parse("mock")
@@ -502,6 +603,18 @@ class MediaDetailFragmentUnitTests {
     @Throws(Exception::class)
     fun testSetupImageView() {
         fragment.setupImageView(media)
+    }
+
+    @Test
+    fun testOnMediaClickedOpensOtherFilesInTheBrowser() {
+        whenever(media.mediaType).thenReturn(MediaType.OTHER)
+        whenever(media.imageUrl).thenReturn("https://example.org/Example.pdf")
+
+        fragment.onMediaClicked()
+
+        val started = shadowOf(activity).nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, started.action)
+        assertEquals("https://example.org/Example.pdf", started.dataString)
     }
 
     @Test
@@ -623,5 +736,42 @@ class MediaDetailFragmentUnitTests {
             as ControllerListener<ImageInfo?>
         listener.onIntermediateImageSet("id", null)
         assertEquals(View.GONE, binding.mediaDetailImageProgressBar.visibility)
+    }
+
+    @Test
+    fun testFailedFullImageKeepsTheShapeOfTheLowResolutionImage() {
+        val listener = attachAndLayOut()
+        val lowResolution = mock(ImageInfo::class.java)
+        `when`(lowResolution.width).thenReturn(400)
+        `when`(lowResolution.height).thenReturn(600)
+
+        listener.onIntermediateImageSet("id", lowResolution)
+        listener.onFailure("id", Throwable("unknown image format"))
+
+        val width = binding.mediaDetailScrollView.width
+        assertEquals(width, binding.mediaDetailMediaContainer.layoutParams.width)
+        assertEquals(width * 600 / 400, binding.mediaDetailMediaContainer.layoutParams.height)
+    }
+
+    @Test
+    fun testFailureWithoutAnyImageUsesTheFixedHeight() {
+        val listener = attachAndLayOut()
+
+        listener.onFailure("id", Throwable("not found"))
+
+        assertEquals(
+            activity.resources.getDimensionPixelSize(R.dimen.dimen_250),
+            binding.mediaDetailMediaContainer.layoutParams.height,
+        )
+    }
+
+    /** Shows the binding in a visible activity, lays it out and returns the image listener. */
+    private fun attachAndLayOut(): ControllerListener<ImageInfo?> {
+        Robolectric.buildActivity(ComponentActivity::class.java).setup().get().setContentView(binding.root)
+        shadowOf(Looper.getMainLooper()).idle()
+        // Tall enough that the image is never reduced to leave room for the metadata.
+        fragment.frameLayoutHeight = Int.MAX_VALUE / 2
+        @Suppress("UNCHECKED_CAST")
+        return Whitebox.getInternalState(fragment, "aspectRatioListener") as ControllerListener<ImageInfo?>
     }
 }

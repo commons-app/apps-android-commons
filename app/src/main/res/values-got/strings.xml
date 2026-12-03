@@ -42,7 +42,6 @@
   <string name="upload_completed_notification_title">%1$s 𐌹𐌽𐌽𐌰𐍄𐌱𐌰𐌿𐍂𐌰𐌽!</string>
   <string name="upload_completed_notification_text">𐌸𐍂𐌿𐌺𐌾𐌰𐌽 𐌳𐌿 𐍃𐌰𐌹𐍈𐌰𐌽 𐌹𐌽𐌽𐌰𐍄𐌱𐌰𐌿𐍂 𐌸𐌴𐌹𐌽</string>
   <string name="upload_progress_notification_title_start">𐌹𐌽𐌽𐌰𐍄𐌱𐌰𐌹𐍂𐌰𐌳𐌰 𐍆𐌰𐌾𐌻: %1$s</string>
-  <string name="upload_progress_notification_title_in_progress">%1$s 𐌹𐌽𐌽𐌰𐍄𐌱𐌰𐌹𐍂𐌰𐌳𐌰</string>
   <string name="upload_failed_notification_subtitle">𐌸𐍂𐌿𐌺𐌾𐌰𐌽 𐌳𐌿 𐍃𐌰𐌹𐍈𐌰𐌽</string>
   <string name="upload_paused_notification_subtitle">𐌸𐍂𐌿𐌺𐌾𐌰𐌽 𐌳𐌿 𐍃𐌰𐌹𐍈𐌰𐌽</string>
   <string name="title_activity_contributions">𐌰𐍆𐍄𐌿𐌼𐌹𐍃𐍄𐌰 𐌹𐌽𐌽𐌰𐍄𐌱𐌰𐌿𐍂𐌰 𐌼𐌴𐌹𐌽𐌰</string>
@@ -251,7 +250,6 @@
   <string name="review_thanks">𐍅𐌹𐌻𐌴𐌹𐌶𐌿 𐌰𐍅𐌹𐌻𐌹𐌿𐌳𐍉 𐌸𐌰𐌼𐌼𐌰 𐌱𐌹𐌰𐌿𐌺𐌰𐌽𐌳?</string>
   <string name="review_spam_explanation">𐌰𐍄𐍄𐌴𐌺 \'𐌽𐌴\' 𐌳𐌿 𐌳𐍉𐌼𐌾𐌰𐌽 𐌸𐍉 𐍆𐍂𐌹𐍃𐌰𐌷𐍄 𐍆𐍂𐌰𐌵𐌹𐍃𐍄𐌴𐌹𐌽𐌰𐌹 𐌾𐌰𐌱𐌰𐌹 𐌽𐌹𐍃𐍄 𐌰𐌻𐌻𐌹𐍃 𐌱𐍂𐌿𐌺𐌰.</string>
   <string name="review_no_category">𐍉, 𐌸𐌰𐍄𐌰 𐌽𐌹 𐌷𐌰𐌱𐌰𐌹𐌸 𐌺𐌿𐌽𐌹!</string>
-  <string name="review_category_explanation">𐍃𐍉 𐍆𐍂𐌹𐍃𐌰𐌷𐍄𐍃 𐌷𐌰𐌱𐌰𐌹𐌸 %1$s 𐌺𐌿𐌽𐌾𐌰.</string>
   <string name="review_thanks_yes_button_text">𐌹𐍆𐍄𐌿𐌼𐌰 𐍆𐍂𐌹𐍃𐌰𐌷𐍄𐍃</string>
   <string name="review_thanks_no_button_text">𐌾𐌰𐌹, 𐌳𐌿𐍈𐌴 𐌽𐌹</string>
   <string name="no_image">𐌽𐌹 𐍆𐍂𐌹𐍃𐌰𐌷𐍄𐌴𐌹𐍃 𐌱𐍂𐌿𐌷𐍄𐍉𐍃</string>

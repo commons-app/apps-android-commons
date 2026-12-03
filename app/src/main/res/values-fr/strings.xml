@@ -89,10 +89,6 @@
     <item quantity="one">%1$d téléversement</item>
     <item quantity="other">%1$d téléversements</item>
   </plurals>
-  <plurals name="share_license_summary">
-    <item quantity="one">Cette image sera sous licence %1$s</item>
-    <item quantity="other">Ces images seront sous licence %1$s</item>
-  </plurals>
   <plurals name="upload_count_title">
     <item quantity="one">%1$d téléversement</item>
     <item quantity="other">%1$d téléversements</item>
@@ -132,7 +128,6 @@
   <string name="upload_completed_notification_title">%1$s téléversé !</string>
   <string name="upload_completed_notification_text">Appuyer pour voir votre téléversement</string>
   <string name="upload_progress_notification_title_start">Téléversement du fichier : %1$s</string>
-  <string name="upload_progress_notification_title_in_progress">%1$s en cours de téléversement</string>
   <string name="upload_progress_notification_title_finishing">Fin du téléversement de %1$s</string>
   <string name="upload_failed_notification_title">Le téléversement de %1$s a échoué</string>
   <string name="upload_paused_notification_title">Téléversement de %1$s en pause</string>
@@ -544,7 +539,6 @@
   <string name="review_copyright_explanation">Les logos, copies d’écran, affiches de film sont souvent des violations de droits d’auteur.\nCliquer sur NON pour proposer la suppression de cette image.</string>
   <string name="review_thanks_explanation">%1$s sera encouragé par votre appréciation</string>
   <string name="review_no_category">Oh, ceci n’est même pas catégorisé !</string>
-  <string name="review_category_explanation">Cette image est classée dans %1$s catégories.</string>
   <string name="review_spam_report_question">Ceci est hors sujet parce que c’est</string>
   <string name="review_c_violation_report_question">Ceci est une violation des droits d’auteur parce que c’est</string>
   <string name="review_thanks_yes_button_text">Image suivante</string>
