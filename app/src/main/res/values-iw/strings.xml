@@ -509,7 +509,6 @@
   <string name="review_copyright_explanation">סמלים, צילומי מסך, כרזות של סרטים, הם לעיתים קרובות הפרות זכויות יוצרים.\nנא ללחוץ \"לא\" כדי להציע את התמונה הזאת למחיקה.</string>
   <string name="review_thanks_explanation">ההערכה שלך תעודד את %1$s</string>
   <string name="review_no_category">אבוי, זה לא משויך לשום קטגוריה!</string>
-  <string name="review_category_explanation">התמונה הזאת משויכת ל־%1$s קטגוריות.</string>
   <string name="review_spam_report_question">היא פשוט לא שייכת כי ככה</string>
   <string name="review_c_violation_report_question">זאת הפרת זכויות יוצרים כי ככה</string>
   <string name="review_thanks_yes_button_text">התמונה הבאה</string>
