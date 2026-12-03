@@ -10,6 +10,7 @@ import io.reactivex.Single
 import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.schedulers.Schedulers
 import timber.log.Timber
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -109,6 +110,40 @@ class ReviewHelper
                 .map { it.query()?.firstPage()?.checkWhetherFileIsUsedInWikis() }
 
         /**
+         * Gets the categories of the media, from the least-used to the most-used one.
+         * The size of a category counts its files, pages and subcategories.
+         * Those with an unknown size come last. They keep their order if the sizes
+         * can't be fetched in time, so that the review does not wait for them.
+         *
+         * @param media
+         * @return the mapping of category title to hidden attribute, see [Media.categoriesHiddenStatus]
+         */
+        fun getCategoriesFromLeastUsed(media: Media): Observable<Map<String, Boolean>> {
+            val categories = media.categoriesHiddenStatus
+            if (categories.values.count { isHidden -> !isHidden } < 2) {
+                return Observable.just(categories)
+            }
+            return reviewInterface
+                .getCategoryInfoOfFile(media.filename)
+                .map { response ->
+                    val sizes =
+                        response
+                            .query()
+                            ?.pages()
+                            .orEmpty()
+                            .associate { it.title() to it.categoryInfo()?.size }
+                    categories
+                        .toList()
+                        .sortedBy { (title, _) -> sizes[title] ?: Int.MAX_VALUE }
+                        .toMap()
+                }.timeout(CATEGORY_INFO_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                .onErrorReturn {
+                    Timber.e(it)
+                    categories
+                }
+        }
+
+        /**
          * Checks if the change is reviewable or not.
          * - checks the type and revisionId of the change
          * - checks supported image extensions
@@ -144,6 +179,7 @@ class ReviewHelper
         }
 
         companion object {
+            private const val CATEGORY_INFO_TIMEOUT_SECONDS = 5L
             private val imageExtensions = arrayOf(".jpg", ".jpeg", ".png")
         }
     }
