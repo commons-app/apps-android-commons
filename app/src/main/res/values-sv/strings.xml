@@ -13,6 +13,9 @@
 * WikiPhoenix
 -->
 <resources>
+  <string name="preference_category_sync">Säkerhetskopiering och synkronisering i molnet</string>
+  <string name="backup_settings">Säkerhetskopiera inställningar till Commons</string>
+  <string name="backup_settings_summary">Spara appinställningar och bokmärken på din användarsida på Wikimedia Commons</string>
   <string name="commons_facebook">Commons Facebook-sida</string>
   <string name="commons_github">Commons källkod på GitHub</string>
   <string name="commons_logo">Commons-logotyp</string>
@@ -508,7 +511,6 @@
   <string name="review_copyright_explanation">Logotyper, skärmdumpar, filmaffischer är oftast upphovsbrott.\nKlicka NEJ för att nominera denna bild för radering</string>
   <string name="review_thanks_explanation">%1$s kommer att uppmuntras av din uppskattning</string>
   <string name="review_no_category">Oj, den är inte ens kategoriserad!</string>
-  <string name="review_category_explanation">Denna bild finns i %1$s kategorier.</string>
   <string name="review_spam_report_question">Det är irrelevant eftersom det är</string>
   <string name="review_c_violation_report_question">Den bryter mot upphovsrätten eftersom den är</string>
   <string name="review_thanks_yes_button_text">Nästa bild</string>

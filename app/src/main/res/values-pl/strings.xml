@@ -541,7 +541,6 @@
   <string name="review_copyright_explanation">Logo, zrzuty ekranu, plakaty filmowe często stanowią naruszenie praw autorskich.\nKliknij NIE, aby nominować ten obraz do usunięcia</string>
   <string name="review_thanks_explanation">%1$s będzie wdzięczny za Twoje docenienie</string>
   <string name="review_no_category">Och, to nie jest nawet skategoryzowane!</string>
-  <string name="review_category_explanation">Ten obraz należy do kategorii %1$s</string>
   <string name="review_spam_report_question">Jest poza zakresem, ponieważ</string>
   <string name="review_c_violation_report_question">Jest to naruszeniem praw autorskich, ponieważ</string>
   <string name="review_thanks_yes_button_text">Następny obraz</string>
