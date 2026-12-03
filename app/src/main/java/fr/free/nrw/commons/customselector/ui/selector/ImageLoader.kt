@@ -7,6 +7,7 @@ import fr.free.nrw.commons.contributions.Contribution
 import fr.free.nrw.commons.customselector.database.NotForUploadStatusDao
 import fr.free.nrw.commons.customselector.database.UploadedStatus
 import fr.free.nrw.commons.customselector.database.UploadedStatusDao
+import fr.free.nrw.commons.customselector.helper.DuplicateImageFinder
 import fr.free.nrw.commons.customselector.helper.ImageHelper
 import fr.free.nrw.commons.customselector.model.Image
 import fr.free.nrw.commons.customselector.ui.adapter.ImageAdapter.ImageViewHolder
@@ -61,6 +62,12 @@ class ImageLoader
         private var mapHolderImage: HashMap<ImageViewHolder, Image> = HashMap()
         private var mapResult: HashMap<String, Result> = HashMap()
         private var mapImageSHA1: HashMap<Uri, String> = HashMap()
+
+        /**
+         * Finds pictures that are near copies of the one taken just before or after.
+         */
+        private val duplicateImageFinder by lazy { DuplicateImageFinder(context.contentResolver) }
+        private var mapHolderDuplicateImage: HashMap<ImageViewHolder, Image> = HashMap()
 
         /**
          * Coroutine Scope.
@@ -233,6 +240,33 @@ class ImageLoader
                             holder.itemNotUploading()
                         }
                     }
+                }
+            }
+        }
+
+        /**
+         * Shows the image as a duplicate if it is a near copy of a picture taken just before or after it.
+         *
+         * @param image The image shown in the holder.
+         * @param images All images of the folder, sorted by date taken.
+         * @param ioDispatcher Dispatcher to read the images on.
+         */
+        fun queryAndSetDuplicate(
+            holder: ImageViewHolder,
+            image: Image,
+            images: List<Image>,
+            ioDispatcher: CoroutineDispatcher,
+        ) {
+            // Keep the current look when the same image is bound again (e.g. on selection),
+            // so the overlay doesn't blink.
+            if (mapHolderDuplicateImage[holder] != image) {
+                mapHolderDuplicateImage[holder] = image
+                holder.isDuplicate = false
+            }
+            scope.launch {
+                val isDuplicate = duplicateImageFinder.isDuplicate(image, images, ioDispatcher)
+                if (mapHolderDuplicateImage[holder] == image) {
+                    holder.isDuplicate = isDuplicate
                 }
             }
         }

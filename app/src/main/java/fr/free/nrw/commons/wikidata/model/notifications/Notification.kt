@@ -16,6 +16,9 @@ class Notification {
     private val type: String? = null
     private val category: String? = null
 
+    @SerializedName("revid")
+    private val revisionId: Long? = null
+
     private val title: Title? = null
     private var timestamp: Timestamp? = null
 
@@ -33,6 +36,8 @@ class Notification {
     fun key(): Long = id + wiki().hashCode()
 
     fun type(): String = type ?: ""
+
+    fun revisionId(): Long? = revisionId
 
     fun title(): Title? = title
 

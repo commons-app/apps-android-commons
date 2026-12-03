@@ -39,6 +39,20 @@ abstract class ContinuationClient<Network, Domain> {
         }
     }
 
+    /**
+     * Where the next page starts: empty for the first page, null when there are no more pages
+     */
+    protected fun continuationOf(key: String): Map<String, String>? =
+        if (hasMorePagesFor(key)) continuationStore[key] ?: emptyMap() else null
+
+    protected fun restoreContinuation(
+        key: String,
+        continuation: Map<String, String>?,
+    ) {
+        continuationExists[key] = continuation != null
+        if (continuation == null) continuationStore.remove(key) else continuationStore[key] = continuation
+    }
+
     protected fun resetContinuation(
         prefix: String,
         category: String,

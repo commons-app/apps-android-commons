@@ -17,6 +17,8 @@ class ExploreListRootFragment : ExploreMediaRootFragment {
     constructor()
 
     constructor(bundle: Bundle) {
+        // Saved by Android, so ExploreFragment can tell the restored Featured and Mobile tabs apart
+        arguments = bundleOf("categoryName" to bundle.getString("categoryName"))
         listFragment =
             CategoriesMediaFragment().apply {
                 arguments =
@@ -48,6 +50,10 @@ class ExploreListRootFragment : ExploreMediaRootFragment {
         view: View,
         savedInstanceState: Bundle?,
     ) {
+        if (savedInstanceState != null) {
+            // Android restored the list, but not the field pointing to it
+            listFragment = childFragmentManager.fragments.filterIsInstance<CategoriesMediaFragment>().firstOrNull()
+        }
         super.onViewCreated(view, savedInstanceState)
         if (savedInstanceState == null) {
             setFragment(listFragment!!, mediaDetails)
