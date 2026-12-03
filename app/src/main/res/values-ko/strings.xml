@@ -504,7 +504,6 @@
   <string name="review_copyright_explanation">로고, 스크린샷, 영화 포스터는 저작권 침해에 해당되는 경우가 많습니다. 이 이미지를 삭제하려면 아니오를 클릭하세요.</string>
   <string name="review_thanks_explanation">%1$s님은 감사에 격려받았을 것입니다</string>
   <string name="review_no_category">앗, 분류가 달리지 않은 것 같습니다!</string>
-  <string name="review_category_explanation">이 이미지는 %1$s 분류에 속해 있습니다.</string>
   <string name="review_spam_report_question">범위 밖이며 사유는</string>
   <string name="review_c_violation_report_question">저작권 위반이며 사유는</string>
   <string name="review_thanks_yes_button_text">다음 이미지</string>

@@ -496,7 +496,6 @@
   <string name="review_copyright_explanation">Is minic a bhíonn lógónna, scáileáin, agus póstaeir scannán ina sárú cóipchirt.\nCliceáil NÍL chun an íomhá seo a ainmniú le scriosadh.</string>
   <string name="review_thanks_explanation">Spreagfaidh do bhuíochas %1$s</string>
   <string name="review_no_category">Ó, níl sé seo fiú rangaithe!</string>
-  <string name="review_category_explanation">Tá an íomhá seo faoi chatagóir %1$s.</string>
   <string name="review_spam_report_question">Tá sé lasmuigh den raon feidhme mar gheall ar</string>
   <string name="review_c_violation_report_question">Is sárú cóipchirt é mar gheall air</string>
   <string name="review_thanks_yes_button_text">An chéad íomhá eile</string>
