@@ -1,6 +1,7 @@
 package fr.free.nrw.commons.explore
 
 import android.os.Looper
+import android.view.View
 import androidx.fragment.app.Fragment
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.testing.WorkManagerTestInitHelper
@@ -12,6 +13,8 @@ import fr.free.nrw.commons.TestCommonsApplication
 import fr.free.nrw.commons.contributions.MainActivity
 import fr.free.nrw.commons.createTestClient
 import fr.free.nrw.commons.media.MediaDetailPagerFragment
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -73,7 +76,7 @@ class ExploreFragmentRecreateTest {
     }
 
     @Test
-    fun exploreGoesBackToTheListWhenAFileWasOpen() {
+    fun exploreKeepsTheFileOpenWhenTheScreenIsRecreated() {
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         controller
             .get()
@@ -93,17 +96,19 @@ class ExploreFragmentRecreateTest {
         controller.recreate()
         shadowOf(Looper.getMainLooper()).idle()
 
-        // The file page comes back without its pictures, so Explore shows the list again instead
         val restoredExplore =
             controller.get().supportFragmentManager.findFragmentByTag("explore") as ExploreFragment
         val restoredFeatured: ExploreListRootFragment =
             Whitebox.getInternalState(restoredExplore, "featuredRootFragment")
-        val restoredFragments = restoredFeatured.childFragmentManager.fragments
-        assertTrue(
-            "The empty file page is still there",
-            restoredFragments.none { it is MediaDetailPagerFragment },
-        )
-        val restoredList: Fragment = Whitebox.getInternalState(restoredFeatured, "listFragment")
-        assertTrue("The list is not shown", restoredList.isAdded && !restoredList.isHidden)
+        val restoredDetails =
+            restoredFeatured.childFragmentManager.fragments
+                .filterIsInstance<MediaDetailPagerFragment>()
+                .firstOrNull()
+        assertTrue("The file page was closed", restoredDetails?.isAdded == true)
+        // The tab must know its file page again, or back and the list updates don't reach it
+        val connectedDetails: MediaDetailPagerFragment? = Whitebox.getInternalState(restoredFeatured, "mediaDetails")
+        assertSame("The tab lost its file page", restoredDetails, connectedDetails)
+        // Same as when a file is opened: no tab strip over the file page
+        assertEquals(View.GONE, restoredExplore.binding!!.tabLayout.visibility)
     }
 }
