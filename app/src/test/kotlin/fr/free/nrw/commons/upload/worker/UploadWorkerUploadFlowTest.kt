@@ -34,6 +34,9 @@ import fr.free.nrw.commons.upload.StashUploadState
 import fr.free.nrw.commons.upload.UploadClient
 import fr.free.nrw.commons.upload.UploadResult
 import fr.free.nrw.commons.wikidata.WikidataEditService
+import io.mockk.every
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
 import io.reactivex.Observable
 import io.reactivex.Single
 import kotlinx.coroutines.runBlocking
@@ -86,7 +89,9 @@ class UploadWorkerUploadFlowTest {
         val component = mock<CommonsApplicationComponent>()
         // The database converters read Gson through the application
         whenever(component.gson()).thenReturn(Gson())
-        Whitebox.setInternalState(CommonsApplication::class.java, "instance", application)
+        // Other tests leave CommonsApplication mocked by mockk, so a plain field write is not enough
+        mockkObject(CommonsApplication)
+        every { CommonsApplication.instance } returns application
         doAnswer { call ->
             val worker = call.getArgument<UploadWorker>(0)
             worker.contributionDao = dao
@@ -108,6 +113,7 @@ class UploadWorkerUploadFlowTest {
 
     @After
     fun tearDown() {
+        unmockkObject(CommonsApplication)
         Whitebox.setInternalState(ApplicationlessInjection::class.java, "_instance", null as ApplicationlessInjection?)
         WorkRequestHelper.markUploadWorkerAsStopped()
         database.close()
