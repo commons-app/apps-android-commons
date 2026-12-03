@@ -80,6 +80,10 @@ class MediaDetailPagerFragment :
     // that. The current page is remembered here so the right page is saved instead of 0.
     private var pageBeforeViewDestroyed: Int = 0
 
+    // After the screen is recreated (for example by a dark/light mode switch), the list may not have
+    // its pictures yet, so the pager can't go to the page that was open. It is kept here until then.
+    private var pageToRestore: Int? = null
+
     // Pauses the file that was swiped away, a moment after the swipe ends.
     // It is a field (not a lambda passed to post {}) so onDestroyView() can cancel it with
     // removeCallbacks(). Without that, it could run after binding is set to null and crash.
@@ -148,18 +152,20 @@ class MediaDetailPagerFragment :
         binding!!.mediaDetailsPager.adapter = adapter
 
         if (savedInstanceState != null) {
-            val pageNumber = savedInstanceState.getInt("current-page")
-            binding!!.mediaDetailsPager.setCurrentItem(pageNumber, false)
+            pageToRestore = savedInstanceState.getInt("current-page")
             requireActivity().invalidateOptionsMenu()
         }
-        adapter!!.notifyDataSetChanged()
+        notifyDataSetChanged()
 
         return binding!!.root
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putInt("current-page", binding?.mediaDetailsPager?.currentItem ?: pageBeforeViewDestroyed)
+        outState.putInt(
+            "current-page",
+            pageToRestore ?: binding?.mediaDetailsPager?.currentItem ?: pageBeforeViewDestroyed,
+        )
         outState.putBoolean("editable", editable)
         outState.putBoolean("isFeaturedImage", isFeaturedImage)
     }
@@ -521,8 +527,15 @@ ${m.pageTitle.canonicalUri}""",
      * The method notify the viewpager that number of items have changed.
      */
     fun notifyDataSetChanged() {
-        if (null != adapter) {
-            adapter!!.notifyDataSetChanged()
+        val currentAdapter = adapter ?: return
+        currentAdapter.notifyDataSetChanged()
+        // Go to the page that was open before the screen was recreated, once the list has it again
+        val page = pageToRestore ?: return
+        if (currentAdapter.count > page) {
+            binding?.mediaDetailsPager?.setCurrentItem(page, false)
+            pageToRestore = null
+            // The star, link and other buttons were set up for the page that was shown before
+            activity?.invalidateOptionsMenu()
         }
     }
 
