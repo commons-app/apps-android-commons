@@ -106,6 +106,41 @@ class PendingUploadsPresenterTest {
         verify(exactly = 0) { contributionsRepository.deleteContributionFromDB(any()) }
     }
 
+    /**
+     * Test that restartUploads deletes a failed duplicate contribution and continues with the next item.
+     */
+    @Test
+    fun testRestartUploadsDeletesDuplicateFailedContributionAndContinues() {
+        every { uploadRepository.checkDuplicateImage(any(), any()) } returns Single.just(IMAGE_DUPLICATE)
+        every { contributionsRepository.deleteContributionFromDB(any()) } returns Completable.complete()
+        val duplicate = failedContribution()
+        val nonFailed = failedContribution().apply { state = STATE_QUEUED }
+
+        presenter.restartUploads(listOf(duplicate, nonFailed), 0, context)
+
+        verify(exactly = 1) { contributionsRepository.deleteContributionFromDB(duplicate) }
+        verify(exactly = 1) { contributionsRepository.save(nonFailed) }
+        verify(exactly = 1) { WorkRequestHelper.makeOneTimeWorkRequest(context, any()) }
+    }
+
+    /**
+     * Test that restartUploads continues to the next contribution when duplicate check fails.
+     */
+    @Test
+    fun testRestartUploadsContinuesOnDuplicateCheckError() {
+        every {
+            uploadRepository.checkDuplicateImage(any(), any())
+        } returns Single.error(RuntimeException("check failed"))
+        val failingCheck = failedContribution()
+        val nonFailed = failedContribution().apply { state = STATE_QUEUED }
+
+        presenter.restartUploads(listOf(failingCheck, nonFailed), 0, context)
+
+        verify(exactly = 0) { contributionsRepository.save(failingCheck) }
+        verify(exactly = 1) { contributionsRepository.save(nonFailed) }
+        assertEquals(STATE_QUEUED, nonFailed.state)
+    }
+
     private fun metadataPendingContribution() =
         failedContribution().apply {
             state = STATE_METADATA_PENDING

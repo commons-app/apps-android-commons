@@ -677,4 +677,62 @@ class UploadMediaDetailFragmentUnitTest {
         Mockito.verify(uploadMediaDetailAdapter).items = details
         Mockito.verify(presenter).onUserConfirmedUploadIsOfPlace(place, 1)
     }
+
+    /** Verifies initializeFragment sets button states, location label, and JPEG edit alpha. */
+    @Test
+    fun testInitializeFragmentConfiguresButtonsLocationAndEditAlpha() {
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        `when`(defaultKvStore.getString(Prefs.DESCRIPTION_LANGUAGE, "")).thenReturn("en")
+        fragment.recentLanguagesDao = mock()
+        Whitebox.setInternalState(fragment, "voiceInputResultLauncher", mock<ActivityResultLauncher<Intent>>())
+        val root = fragment.onCreateView(layoutInflater, null, null)
+        fragment.fragmentCallback = callback
+        fragment.presenter = presenter
+        `when`(callback.totalNumberOfSteps).thenReturn(5)
+
+        val jpegFile: fr.free.nrw.commons.filepicker.UploadableFile = mock()
+        `when`(jpegFile.hasLocation()).thenReturn(true)
+        `when`(jpegFile.getFilePath()).thenReturn("/tmp/photo.jpg")
+        fragment.uploadableFile = jpegFile
+        fragment.indexOfFragment = 0
+
+        fragment.initializeFragment()
+
+        Assert.assertFalse(root.findViewById<View>(R.id.btn_previous).isEnabled)
+        Assert.assertEquals(
+            context.getString(R.string.edit_location),
+            root.findViewById<TextView>(R.id.location_text_view).text.toString(),
+        )
+        Assert.assertEquals(1.0f, root.findViewById<View>(R.id.ll_edit_image).alpha, 0.01f)
+        Assert.assertEquals(View.VISIBLE, root.findViewById<View>(R.id.btn_copy_subsequent_media).visibility)
+    }
+
+    /** Verifies initializeFragment dims edit button and hides copy button on the last non-JPEG media. */
+    @Test
+    fun testInitializeFragmentNonJpegLastMediaDisablesEditAlphaAndHidesCopy() {
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        `when`(defaultKvStore.getString(Prefs.DESCRIPTION_LANGUAGE, "")).thenReturn("en")
+        fragment.recentLanguagesDao = mock()
+        Whitebox.setInternalState(fragment, "voiceInputResultLauncher", mock<ActivityResultLauncher<Intent>>())
+        val root = fragment.onCreateView(layoutInflater, null, null)
+        fragment.fragmentCallback = callback
+        fragment.presenter = presenter
+        `when`(callback.totalNumberOfSteps).thenReturn(5)
+
+        val pngFile: fr.free.nrw.commons.filepicker.UploadableFile = mock()
+        `when`(pngFile.hasLocation()).thenReturn(false)
+        `when`(pngFile.getFilePath()).thenReturn("/tmp/photo.png")
+        fragment.uploadableFile = pngFile
+        fragment.indexOfFragment = 1
+
+        fragment.initializeFragment()
+
+        Assert.assertTrue(root.findViewById<View>(R.id.btn_previous).isEnabled)
+        Assert.assertEquals(
+            context.getString(R.string.add_location),
+            root.findViewById<TextView>(R.id.location_text_view).text.toString(),
+        )
+        Assert.assertEquals(0.5f, root.findViewById<View>(R.id.ll_edit_image).alpha, 0.01f)
+        Assert.assertEquals(View.GONE, root.findViewById<View>(R.id.btn_copy_subsequent_media).visibility)
+    }
 }

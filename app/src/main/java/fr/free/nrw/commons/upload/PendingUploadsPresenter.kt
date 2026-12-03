@@ -181,6 +181,16 @@ class PendingUploadsPresenter
                 return
             }
             val contribution = contributionList[index]
+            val queueAndContinue = {
+                contribution.state = STATE_QUEUED
+                compositeDisposable.add(
+                    contributionsRepository
+                        .save(contribution)
+                        .subscribeOn(ioThreadScheduler)
+                        .doOnComplete { restartUploads(contributionList, index + 1, context) }
+                        .subscribe { makeOneTimeWorkRequest(context, ExistingWorkPolicy.KEEP) },
+                )
+            }
             if (contribution.state == STATE_FAILED) {
                 contribution.dateUploadStarted = Calendar.getInstance().time
                 if (contribution.errorInfo == null) {
@@ -189,35 +199,19 @@ class PendingUploadsPresenter
                 }
                 compositeDisposable.add(
                     uploadRepository
-                        .checkDuplicateImage(
-                            originalFilePath = contribution.contentUri!!,
-                            modifiedFilePath = contribution.localUri!!,
-                        ).subscribeOn(ioThreadScheduler)
+                        .checkDuplicateImage(contribution.contentUri!!, contribution.localUri!!)
+                        .subscribeOn(ioThreadScheduler)
                         .subscribe({ imageCheckResult: Int ->
                             if (imageCheckResult == IMAGE_OK) {
-                                contribution.state = STATE_QUEUED
-                                compositeDisposable.add(
-                                    contributionsRepository
-                                        .save(contribution)
-                                        .subscribeOn(ioThreadScheduler)
-                                        .doOnComplete {
-                                            restartUploads(contributionList, index + 1, context)
-                                        }.subscribe {
-                                            makeOneTimeWorkRequest(
-                                                context,
-                                                ExistingWorkPolicy.KEEP,
-                                            )
-                                        },
-                                )
+                                queueAndContinue()
                             } else {
                                 Timber.e("Contribution already exists")
                                 compositeDisposable.add(
                                     contributionsRepository
                                         .deleteContributionFromDB(contribution)
                                         .subscribeOn(ioThreadScheduler)
-                                        .doOnComplete {
-                                            restartUploads(contributionList, index + 1, context)
-                                        }.subscribe(),
+                                        .doOnComplete { restartUploads(contributionList, index + 1, context) }
+                                        .subscribe(),
                                 )
                             }
                         }, { throwable: Throwable? ->
@@ -226,17 +220,7 @@ class PendingUploadsPresenter
                         }),
                 )
             } else {
-                contribution.state = STATE_QUEUED
-                compositeDisposable.add(
-                    contributionsRepository
-                        .save(contribution)
-                        .subscribeOn(ioThreadScheduler)
-                        .doOnComplete {
-                            restartUploads(contributionList, index + 1, context)
-                        }.subscribe {
-                            makeOneTimeWorkRequest(context, ExistingWorkPolicy.KEEP)
-                        },
-                )
+                queueAndContinue()
             }
         }
 
