@@ -100,6 +100,22 @@ class NotificationClientTest {
     }
 
     /**
+     * Echo lists the oldest first, the newest is shown first
+     */
+    @Test
+    fun newestNotificationsComeFirst() {
+        mockNotifications(
+            notificationJson(id = 1, type = "welcome", revisionId = null, timestamp = "2025-12-02T10:12:00Z"),
+            notificationJson(id = 2, type = "welcome", revisionId = null, timestamp = "2026-11-28T10:12:00Z"),
+            notificationJson(id = 3, type = "welcome", revisionId = null, timestamp = "2026-12-02T10:12:00Z"),
+        )
+
+        val notifications = notificationClient.getNotifications(false).blockingGet()
+
+        assertEquals(listOf("3", "2", "1"), notifications.map { it.notificationId })
+    }
+
+    /**
      * A thank for an upload gets the file and its thumbnail, a thank for an edit of a file
      * and other notifications stay as they are
      */
@@ -272,10 +288,11 @@ class NotificationClientTest {
         type: String,
         revisionId: Long?,
         wiki: String = "commonswiki",
+        timestamp: String = "2026-12-02T10:12:00Z",
     ): String {
         val revision = revisionId?.let { "\"revid\":$it," }.orEmpty()
         return """{"wiki":"$wiki","id":$id,"type":"$type",$revision
-            "timestamp":{"utciso8601":"2026-12-02T10:12:00Z"},
+            "timestamp":{"utciso8601":"$timestamp"},
             "*":{"compactHeader":"header","links":{"primary":{"url":"https://diff"}}}}"""
     }
 
