@@ -581,7 +581,7 @@
   <string name="review_copyright_explanation">标志、屏幕截图和电影海报通常侵犯版权。\n提名删除候选请点击“否”。</string>
   <string name="review_thanks_explanation">你的感谢会鼓励%1$s</string>
   <string name="review_no_category">该文件未被分类！</string>
-  <string name="review_category_explanation">此图像属于%1$s个分类。</string>
+  <string name="review_category_list_intro">此图像属于这些分类：</string>
   <string name="review_spam_report_question">该文件不在收录范围内，原因是</string>
   <string name="review_c_violation_report_question">该文件侵犯版权，原因是</string>
   <string name="review_thanks_yes_button_text">下一张图片</string>
@@ -781,9 +781,10 @@
   <string name="remove">移除说明和描述</string>
   <string name="read_help_link">阅读更多</string>
   <string name="media_detail_in_all_languages">在所有语言中</string>
-  <string name="choose_a_location">选择一个地点</string>
+  <string name="choose_a_location">选择一个位置</string>
   <string name="pan_and_zoom_to_adjust">放大和做小来调整</string>
-  <string name="select_location_location_picker">选择地点</string>
+  <string name="select_location_location_picker">选择位置</string>
+  <string name="center_on_current_location">在当前位置中央</string>
   <string name="show_in_map_app">在地图应用中显示</string>
   <string name="modify_location">编辑位置</string>
   <string name="location_picker_image_view">位置拾取器的图像视图</string>
