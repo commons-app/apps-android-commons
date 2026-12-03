@@ -129,7 +129,7 @@ class MwQueryPage : BaseModel() {
     class CategoryInfo {
         @SerializedName("hidden")
         val isHidden: Boolean = false
-        private val size = 0
+        val size = 0
         private val pages = 0
         private val files = 0
         private val subcats = 0

@@ -242,8 +242,12 @@ class ReviewActivity : BaseActivity() {
             reviewHelper
                 .getFirstRevisionOfFile(fileName)
                 .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe { revision ->
+                .zipWith(
+                    reviewHelper.getCategoriesFromLeastUsed(media).subscribeOn(Schedulers.io()),
+                    { revision, categories -> revision to categories },
+                ).observeOn(AndroidSchedulers.mainThread())
+                .subscribe { (revision, categories) ->
+                    media.categoriesHiddenStatus = categories
                     reviewController.firstRevision = revision
                     reviewPagerAdapter.updateFileInformation()
                     val caption =

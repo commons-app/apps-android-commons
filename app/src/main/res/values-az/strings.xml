@@ -507,7 +507,6 @@
   <string name="review_copyright_explanation">Loqolar, skrinşotlar, film afişaları çox vaxt müəllif hüquqları pozuntusudur.\nBu şəklin silinməsinə namizəd göstərmək üçün NO düyməsini basın</string>
   <string name="review_thanks_explanation">%1$s təşəkkürlərinizlə həvəsləndiriləcək</string>
   <string name="review_no_category">Ah, bu heç kateqoriyalaşdırılmayıb!</string>
-  <string name="review_category_explanation">Bu şəkil %1$s kateqoriyasındadır.</string>
   <string name="review_spam_report_question">Əhatə dairəsindən kənardadır, çünki</string>
   <string name="review_c_violation_report_question">Müəllif hüququ pozuntusudur, çünki</string>
   <string name="review_thanks_yes_button_text">Növbəti şəkil</string>

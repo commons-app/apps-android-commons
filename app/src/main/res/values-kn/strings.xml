@@ -140,7 +140,7 @@
   <string name="navigation_item_about">ಕುರಿತು</string>
   <string name="navigation_item_settings">ವ್ಯವಸ್ಥೆಗಳು</string>
   <string name="navigation_item_logout">ಲಾಗ್ ಔಟ್</string>
-  <string name="navigation_item_notification">ಅಧಿಸೂಚನೆಗಳು</string>
+  <string name="navigation_item_notification">ಸೂಚನೆಗಳು</string>
   <string name="no_description_found">ಯಾವುದೇ ವಿವರಣೆ ಸಿಗಲಿಲ್ಲ</string>
   <string name="nearby_info_menu_commons_article">ಕಾಮನ್ಸ್ ಕಡತದ ಪುಟ</string>
   <string name="nearby_info_menu_wikidata_article">ವಿಕಿಡೇಟಾ ವಸ್ತು</string>

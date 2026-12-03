@@ -519,7 +519,6 @@
   <string name="review_copyright_explanation">Logotipai, ekrano kopijos, filmų plakatai dažnai pažeidžia autorines teises. Spustelėkite NE, jei norite pasiūlyti šį vaizdą ištrinti</string>
   <string name="review_thanks_explanation">%1$s bus padrąsintas jūsų dėkingumu</string>
   <string name="review_no_category">Oi, tai net nėra priskirta kategorijai!</string>
-  <string name="review_category_explanation">Šis vaizdas priklauso %1$s kategorijoms.</string>
   <string name="review_spam_report_question">Tai nėra taikytina, nes</string>
   <string name="review_c_violation_report_question">Tai yra autorių teisių pažeidimas, nes</string>
   <string name="review_thanks_yes_button_text">Kitas vaizdas</string>
