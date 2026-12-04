@@ -394,4 +394,53 @@ class MediaDetailPagerFragmentUnitTests {
         fileActions.forEach { Assert.assertFalse(menu.findItem(it).isVisible) }
         Assert.assertFalse(menu.findItem(R.id.menu_set_as_avatar).isVisible)
     }
+
+    @Test
+    fun testOpenFileComesBackOnceTheListHasItAfterARecreate() {
+        // The pager has room for 5 pages, but the list has no files yet, like right after a
+        // dark/light mode switch
+        var filesInList = 0
+        val provider = mock<MediaDetailProvider>()
+        whenever(provider.getTotalMediaCount()).thenAnswer { filesInList }
+        fragment.mediaDetailProvider = provider
+        fragment.adapter = mock<MediaDetailAdapter>().also { whenever(it.count).thenAnswer { filesInList } }
+        val pager = fragment.binding!!.mediaDetailsPager
+        pager.adapter =
+            object : PagerAdapter() {
+                override fun getCount(): Int = 5
+
+                override fun isViewFromObject(
+                    view: View,
+                    item: Any,
+                ): Boolean = view === item
+
+                override fun instantiateItem(
+                    container: ViewGroup,
+                    position: Int,
+                ): Any = View(container.context).also { container.addView(it) }
+
+                override fun destroyItem(
+                    container: ViewGroup,
+                    position: Int,
+                    item: Any,
+                ) = container.removeView(item as View)
+            }
+        // The 4th file was open before the switch
+        Whitebox.setInternalState(fragment, "pageToRestore", 3)
+        fragment.binding!!.itemProgressBar.visibility = View.VISIBLE
+
+        // The list is not back yet: keep waiting, and remember the open file if saved again
+        fragment.notifyDataSetChanged()
+        Assert.assertEquals(0, pager.currentItem)
+        Assert.assertEquals(View.VISIBLE, fragment.binding!!.itemProgressBar.visibility)
+        val savedState = Bundle()
+        fragment.onSaveInstanceState(savedState)
+        Assert.assertEquals(3, savedState.getInt("current-page"))
+
+        // The list has its files again: go to the open file and hide the loading circle
+        filesInList = 5
+        fragment.notifyDataSetChanged()
+        Assert.assertEquals(3, pager.currentItem)
+        Assert.assertEquals(View.GONE, fragment.binding!!.itemProgressBar.visibility)
+    }
 }

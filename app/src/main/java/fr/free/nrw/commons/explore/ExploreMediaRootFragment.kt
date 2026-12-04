@@ -43,20 +43,14 @@ abstract class ExploreMediaRootFragment :
         savedInstanceState: Bundle?,
     ) {
         super.onViewCreated(view, savedInstanceState)
-        // After the screen is recreated (for example by a dark/light mode switch), an open file page
-        // comes back without its pictures, because the list has to load them again. Go back to the
-        // list instead, like pressing back.
+        // After the screen is recreated (for example by a dark/light mode switch), Android puts an
+        // open file page back. Keep it open, like before the switch.
         val restoredDetails =
             childFragmentManager.fragments.filterIsInstance<MediaDetailPagerFragment>().firstOrNull()
         if (savedInstanceState != null && restoredDetails != null) {
-            removeFragment(restoredDetails)
-            mediaDetails = null
-            contentFragment?.let {
-                childFragmentManager.beginTransaction().show(it).commit()
-                childFragmentManager.executePendingTransactions()
-            }
-            setExploreTabsVisibility(View.VISIBLE)
-            (parentFragment as ExploreFragment).setScroll(true)
+            mediaDetails = restoredDetails
+            setExploreTabsVisibility(View.GONE)
+            (parentFragment as ExploreFragment).setScroll(false)
         }
     }
 
