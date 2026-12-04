@@ -384,4 +384,141 @@ class UploadMediaDetailAdapterUnitTest {
 
         verify(launcher).launch(any<Intent>())
     }
+
+    @Test
+    fun testRowKeepsItsOwnLanguageOverTheDefaultLanguage() {
+        Whitebox.setInternalState(adapter, "savedLanguageValue", "de")
+        adapter.items = listOf(UploadMediaDetail(languageCode = "fr"))
+
+        adapter.onBindViewHolder(viewHolder, 0)
+
+        Assert.assertEquals(
+            "fr",
+            viewHolder.binding.descriptionLanguages.text
+                .toString(),
+        )
+        Assert.assertEquals("fr", adapter.items[0].languageCode)
+        Assert.assertEquals("fr", selectedLanguages()[0])
+    }
+
+    @Test
+    fun testRowWithoutLanguageGetsTheDefaultLanguage() {
+        Whitebox.setInternalState(adapter, "savedLanguageValue", "de")
+        adapter.items = listOf(UploadMediaDetail())
+
+        adapter.onBindViewHolder(viewHolder, 0)
+
+        Assert.assertEquals(
+            "de",
+            viewHolder.binding.descriptionLanguages.text
+                .toString(),
+        )
+        Assert.assertEquals("de", adapter.items[0].languageCode)
+        Assert.assertEquals("de", selectedLanguages()[0])
+    }
+
+    @Test
+    fun testFirstRowWithoutAnyLanguageGetsTheDeviceLanguage() {
+        Whitebox.setInternalState(adapter, "savedLanguageValue", "")
+        adapter.items = listOf(UploadMediaDetail())
+        val languages = LanguagesAdapter(context, mutableMapOf())
+        val expected = languages.getLanguageCode(languages.getIndexOfUserDefaultLocale(context))
+
+        adapter.onBindViewHolder(viewHolder, 0)
+
+        Assert.assertEquals(
+            expected,
+            viewHolder.binding.descriptionLanguages.text
+                .toString(),
+        )
+        Assert.assertEquals(expected, adapter.items[0].languageCode)
+        Assert.assertEquals(expected, selectedLanguages()[0])
+    }
+
+    @Test
+    fun testOtherRowWithoutAnyLanguageGetsTheFirstLanguageOfTheList() {
+        Whitebox.setInternalState(adapter, "savedLanguageValue", "")
+        adapter.items = listOf(UploadMediaDetail(languageCode = "en"), UploadMediaDetail())
+        val expected = LanguagesAdapter(context, mutableMapOf()).getLanguageCode(0)
+
+        adapter.onBindViewHolder(viewHolder, 1)
+
+        Assert.assertEquals(
+            expected,
+            viewHolder.binding.descriptionLanguages.text
+                .toString(),
+        )
+        Assert.assertEquals(expected, adapter.items[1].languageCode)
+        Assert.assertEquals(expected, selectedLanguages()[1])
+    }
+
+    @Test
+    fun testEmptyLanguageCopiedFromPreviousUploadIsKept() {
+        Whitebox.setInternalState(adapter, "savedLanguageValue", "")
+        adapter.items = listOf(UploadMediaDetail(languageCode = ""))
+
+        adapter.onBindViewHolder(viewHolder, 0)
+
+        Assert.assertEquals(
+            "",
+            viewHolder.binding.descriptionLanguages.text
+                .toString(),
+        )
+        Assert.assertEquals("", adapter.items[0].languageCode)
+        Assert.assertEquals("", selectedLanguages()[0])
+    }
+
+    @Test
+    fun testPickedLanguageIsShownAgain() {
+        Whitebox.setInternalState(adapter, "savedLanguageValue", "de")
+        adapter.items = listOf(UploadMediaDetail(languageCode = "it").apply { selectedLanguageIndex = 3 })
+
+        adapter.onBindViewHolder(viewHolder, 0)
+
+        Assert.assertEquals(
+            "it",
+            viewHolder.binding.descriptionLanguages.text
+                .toString(),
+        )
+        Assert.assertEquals("it", selectedLanguages()[0])
+    }
+
+    @Test
+    fun testPickingALanguageFromTheListSetsItForThatRow() {
+        val languages = LanguagesAdapter(context, mutableMapOf())
+        val detail = UploadMediaDetail()
+        val dialog = Mockito.mock(Dialog::class.java)
+        val listView = Mockito.mock(AdapterView::class.java)
+        whenever(listView.adapter).thenReturn(languages)
+        val method =
+            UploadMediaDetailAdapter.ViewHolder::class.java.getDeclaredMethod(
+                "onLanguageClicked",
+                Dialog::class.java,
+                AdapterView::class.java,
+                Int::class.java,
+                Int::class.java,
+                UploadMediaDetail::class.java,
+            )
+        method.isAccessible = true
+
+        method.invoke(viewHolder, dialog, listView, 2, 1, detail)
+
+        val code = languages.getLanguageCode(2)
+        Assert.assertEquals(code, detail.languageCode)
+        Assert.assertEquals(2, detail.selectedLanguageIndex)
+        Assert.assertEquals(mapOf(1 to code), selectedLanguages())
+        Assert.assertEquals(
+            code,
+            viewHolder.binding.descriptionLanguages.text
+                .toString(),
+        )
+        verify(recentLanguagesDao).addRecentLanguage(Language(languages.getLanguageName(2), code))
+        verify(dialog).dismiss()
+    }
+
+    private fun selectedLanguages(): Map<Int, String> {
+        val field = UploadMediaDetailAdapter::class.java.getDeclaredField("selectedLanguages")
+        field.isAccessible = true
+        return field.get(adapter) as Map<Int, String>
+    }
 }
