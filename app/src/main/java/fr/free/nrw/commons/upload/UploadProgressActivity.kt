@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentManager
 import androidx.viewpager.widget.ViewPager
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.ViewPagerAdapter
@@ -79,8 +80,10 @@ class UploadProgressActivity : BaseActivity() {
     fun setTabs() {
         // When the screen is recreated, the tabs keep showing the restored fragments,
         // so reuse them instead of creating new ones.
-        pendingUploadsFragment = activeFragment<PendingUploadsFragment>() ?: PendingUploadsFragment()
-        failedUploadsFragment = activeFragment<FailedUploadsFragment>() ?: FailedUploadsFragment()
+        pendingUploadsFragment =
+            supportFragmentManager.activeOrFallback<PendingUploadsFragment>() ?: PendingUploadsFragment()
+        failedUploadsFragment =
+            supportFragmentManager.activeOrFallback<FailedUploadsFragment>() ?: FailedUploadsFragment()
 
         viewPagerAdapter!!.setTabs(
             R.string.pending to pendingUploadsFragment!!,
@@ -110,82 +113,57 @@ class UploadProgressActivity : BaseActivity() {
      * pending uploads, while `1` indicates failed uploads.
      */
     fun updateMenuItems(currentPosition: Int) {
-        if (menu != null) {
-            menu!!.clear()
-            if (currentPosition == 0) {
-                if (isPendingIconsVisible) {
-                    if (!isPaused) {
-                        if (menu!!.findItem(R.id.pause_icon) == null) {
-                            menu!!
-                                .add(
-                                    Menu.NONE,
-                                    R.id.pause_icon,
-                                    Menu.NONE,
-                                    getString(R.string.pause),
-                                ).setIcon(R.drawable.pause_icon)
-                                .setOnMenuItemClickListener {
-                                    activeFragment(pendingUploadsFragment)?.pauseUploads()
-                                    setPausedIcon(true)
-                                    true
-                                }.setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
-                        }
-                        if (menu!!.findItem(R.id.cancel_icon) == null) {
-                            menu!!
-                                .add(
-                                    Menu.NONE,
-                                    R.id.cancel_icon,
-                                    Menu.NONE,
-                                    getString(R.string.cancel),
-                                ).setIcon(R.drawable.ic_cancel_upload)
-                                .setOnMenuItemClickListener {
-                                    activeFragment(pendingUploadsFragment)?.deleteUploads()
-                                    true
-                                }.setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
-                        }
-                    } else {
-                        if (menu!!.findItem(R.id.resume_icon) == null) {
-                            menu!!
-                                .add(
-                                    Menu.NONE,
-                                    R.id.resume_icon,
-                                    Menu.NONE,
-                                    getString(R.string.resume),
-                                ).setIcon(R.drawable.play_icon)
-                                .setOnMenuItemClickListener {
-                                    activeFragment(pendingUploadsFragment)?.restartUploads()
-                                    setPausedIcon(false)
-                                    true
-                                }.setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
-                        }
-                    }
+        val targetMenu = menu ?: return
+        targetMenu.clear()
+        if (currentPosition == 0 && isPendingIconsVisible) {
+            if (!isPaused) {
+                addActionMenuItem(targetMenu, R.id.pause_icon, R.string.pause, R.drawable.pause_icon) {
+                    supportFragmentManager.activeOrFallback(pendingUploadsFragment)?.pauseUploads()
+                    setPausedIcon(true)
                 }
-            } else if (currentPosition == 1) {
-                if (isErrorIconsVisisble) {
-                    if (menu!!.findItem(R.id.retry_icon) == null) {
-                        menu!!
-                            .add(Menu.NONE, R.id.retry_icon, Menu.NONE, getString(R.string.retry))
-                            .setIcon(R.drawable.ic_refresh_24dp)
-                            .setOnMenuItemClickListener {
-                                activeFragment(failedUploadsFragment)?.restartUploads()
-                                true
-                            }.setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
-                    }
-                    if (menu!!.findItem(R.id.cancel_icon) == null) {
-                        menu!!
-                            .add(
-                                Menu.NONE,
-                                R.id.cancel_icon,
-                                Menu.NONE,
-                                getString(R.string.cancel),
-                            ).setIcon(R.drawable.ic_cancel_upload)
-                            .setOnMenuItemClickListener {
-                                activeFragment(failedUploadsFragment)?.deleteUploads()
-                                true
-                            }.setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
-                    }
+                addActionMenuItem(targetMenu, R.id.cancel_icon, R.string.cancel, R.drawable.ic_cancel_upload) {
+                    supportFragmentManager.activeOrFallback(pendingUploadsFragment)?.deleteUploads()
+                }
+            } else {
+                addActionMenuItem(targetMenu, R.id.resume_icon, R.string.resume, R.drawable.play_icon) {
+                    supportFragmentManager.activeOrFallback(pendingUploadsFragment)?.restartUploads()
+                    setPausedIcon(false)
                 }
             }
+        } else if (currentPosition == 1 && isErrorIconsVisisble) {
+            addActionMenuItem(targetMenu, R.id.retry_icon, R.string.retry, R.drawable.ic_refresh_24dp) {
+                supportFragmentManager.activeOrFallback(failedUploadsFragment)?.restartUploads()
+            }
+            addActionMenuItem(targetMenu, R.id.cancel_icon, R.string.cancel, R.drawable.ic_cancel_upload) {
+                supportFragmentManager.activeOrFallback(failedUploadsFragment)?.deleteUploads()
+            }
         }
+    }
+
+    /**
+     * Adds an action item to [targetMenu] if an item with [itemId] is not already present.
+     *
+     * @param targetMenu The menu to add the item to.
+     * @param itemId The menu item resource ID.
+     * @param titleRes The string resource ID for the item title.
+     * @param iconRes The drawable resource ID for the item icon.
+     * @param onClick Callback invoked when the menu item is clicked.
+     */
+    private fun addActionMenuItem(
+        targetMenu: Menu,
+        itemId: Int,
+        titleRes: Int,
+        iconRes: Int,
+        onClick: () -> Unit,
+    ) {
+        if (targetMenu.findItem(itemId) != null) return
+        targetMenu
+            .add(Menu.NONE, itemId, Menu.NONE, getString(titleRes))
+            .setIcon(iconRes)
+            .setOnMenuItemClickListener {
+                onClick()
+                true
+            }.setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
     }
 
     /**
@@ -214,16 +192,16 @@ class UploadProgressActivity : BaseActivity() {
         updateMenuItems(binding.uploadProgressViewPager.currentItem)
     }
 
-    private inline fun <reified T : Fragment> activeFragment(fallback: T? = null): T? =
-        supportFragmentManager.fragments
-            .filterIsInstance<T>()
-            .firstOrNull { it.isAdded }
-            ?: supportFragmentManager.fragments.filterIsInstance<T>().firstOrNull()
-            ?: fallback
-
     companion object {
         const val EXTRA_TARGET_TAB = "upload_target_tab"
         const val TAB_PENDING = 0
         const val TAB_FAILED = 1
     }
 }
+
+private inline fun <reified T : Fragment> FragmentManager.activeOrFallback(fallback: T? = null): T? =
+    fragments
+        .filterIsInstance<T>()
+        .firstOrNull { it.isAdded }
+        ?: fragments.filterIsInstance<T>().firstOrNull()
+        ?: fallback
