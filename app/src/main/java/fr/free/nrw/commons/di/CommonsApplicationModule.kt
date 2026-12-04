@@ -8,6 +8,7 @@ import android.database.CursorIndexOutOfBoundsException
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteException
 import android.view.inputmethod.InputMethodManager
+import androidx.annotation.VisibleForTesting
 import androidx.collection.LruCache
 import androidx.room.Room.databaseBuilder
 import androidx.room.migration.Migration
@@ -288,149 +289,69 @@ open class CommonsApplicationModule(
                         SQLiteDatabase
                             .openDatabase(oldDbPath, null, SQLiteDatabase.OPEN_READONLY)
 
-                    val cursor = oldDb.rawQuery("SELECT * FROM bookmarksLocations", null)
-
-                    while (cursor.moveToNext()) {
-                        val locationName =
-                            cursor.getString(cursor.getColumnIndexOrThrow("location_name"))
-                        val locationLanguage =
-                            cursor.getString(cursor.getColumnIndexOrThrow("location_language"))
-                        val locationDescription =
-                            cursor.getString(cursor.getColumnIndexOrThrow("location_description"))
-                        val locationCategory =
-                            cursor.getString(cursor.getColumnIndexOrThrow("location_category"))
-                        val locationLabelText =
-                            cursor.getString(cursor.getColumnIndexOrThrow("location_label_text"))
-                        val locationLabelIcon =
-                            cursor.getInt(cursor.getColumnIndexOrThrow("location_label_icon"))
-                        val locationLat =
-                            cursor.getDouble(cursor.getColumnIndexOrThrow("location_lat"))
-                        val locationLong =
-                            cursor.getDouble(cursor.getColumnIndexOrThrow("location_long"))
-
-                        // Handle NULL values safely
-                        val locationImageUrl =
-                            cursor.getString(
-                                cursor.getColumnIndexOrThrow("location_image_url"),
-                            ) ?: ""
-                        val locationWikipediaLink =
-                            cursor.getString(
-                                cursor.getColumnIndexOrThrow("location_wikipedia_link"),
-                            ) ?: ""
-                        val locationWikidataLink =
-                            cursor.getString(
-                                cursor.getColumnIndexOrThrow("location_wikidata_link"),
-                            ) ?: ""
-                        val locationCommonsLink =
-                            cursor.getString(
-                                cursor.getColumnIndexOrThrow("location_commons_link"),
-                            ) ?: ""
-                        val locationPic =
-                            cursor.getString(
-                                cursor.getColumnIndexOrThrow("location_pic"),
-                            ) ?: ""
-                        val locationExists =
-                            cursor.getInt(
-                                cursor.getColumnIndexOrThrow("location_exists"),
-                            )
-
-                        db.execSQL(
-                            """
-                    INSERT OR REPLACE INTO bookmarks_locations (
-                        location_name, location_language, location_description, location_category,
-                        location_label_text, location_label_icon, location_lat, location_long,
-                        location_image_url, location_wikipedia_link, location_wikidata_link,
-                        location_commons_link, location_pic, location_exists
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                            arrayOf(
-                                locationName,
-                                locationLanguage,
-                                locationDescription,
-                                locationCategory,
-                                locationLabelText,
-                                locationLabelIcon,
-                                locationLat,
-                                locationLong,
-                                locationImageUrl,
-                                locationWikipediaLink,
-                                locationWikidataLink,
-                                locationCommonsLink,
-                                locationPic,
-                                locationExists,
-                            ),
-                        )
-                    }
-
-                    cursor.close()
+                    copyLegacyBookmarkLocations(oldDb, db)
                     oldDb.close()
                 }
             }
     }
 }
 
+/**
+ * Tables created by [MIGRATION_21_22], in the order they are created.
+ */
+private val ROOM_TABLES_ADDED_IN_22 =
+    listOf(
+        """
+        CREATE TABLE IF NOT EXISTS `categories` (
+            `_id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+            `name` TEXT NOT NULL,
+            `description` TEXT,
+            `thumbnail` TEXT,
+            `last_used` INTEGER,
+            `times_used` INTEGER NOT NULL DEFAULT 0
+        )
+        """.trimIndent(),
+        """
+        CREATE TABLE IF NOT EXISTS `bookmarks` (
+            `media_name` TEXT NOT NULL,
+            `media_creator` TEXT,
+            PRIMARY KEY(`media_name`)
+        )
+        """.trimIndent(),
+        """
+        CREATE TABLE IF NOT EXISTS `bookmarksItems` (
+            `item_name` TEXT NOT NULL,
+            `item_description` TEXT,
+            `item_image_url` TEXT,
+            `item_instance_of` TEXT NOT NULL,
+            `item_name_categories` TEXT NOT NULL,
+            `item_description_categories` TEXT NOT NULL,
+            `item_thumbnail_categories` TEXT NOT NULL,
+            `item_is_selected` INTEGER NOT NULL,
+            `item_id` TEXT NOT NULL,
+            PRIMARY KEY(`item_id`)
+        )
+        """.trimIndent(),
+        """
+        CREATE TABLE IF NOT EXISTS `recent_searches` (
+            `_id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+            `name` TEXT NOT NULL,
+            `last_used` INTEGER NOT NULL
+        )
+        """.trimIndent(),
+        """
+        CREATE TABLE IF NOT EXISTS `recent_languages` (
+            `language_name` TEXT NOT NULL,
+            `language_code` TEXT NOT NULL,
+            PRIMARY KEY(`language_code`)
+        )
+        """.trimIndent(),
+    )
+
 val MIGRATION_21_22 =
     object : Migration(21, 22) {
         override fun migrate(db: SupportSQLiteDatabase) {
-            db.execSQL(
-                """
-                CREATE TABLE IF NOT EXISTS `categories` (
-                    `_id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
-                    `name` TEXT NOT NULL,
-                    `description` TEXT,
-                    `thumbnail` TEXT,
-                    `last_used` INTEGER,
-                    `times_used` INTEGER NOT NULL DEFAULT 0
-                )
-                """.trimIndent(),
-            )
-
-            db.execSQL(
-                """
-                CREATE TABLE IF NOT EXISTS `bookmarks` (
-                    `media_name` TEXT NOT NULL,
-                    `media_creator` TEXT,
-                    PRIMARY KEY(`media_name`)
-                )
-                """.trimIndent(),
-            )
-
-            db.execSQL(
-                """
-                CREATE TABLE IF NOT EXISTS `bookmarksItems` (
-                    `item_name` TEXT NOT NULL,
-                    `item_description` TEXT,
-                    `item_image_url` TEXT,
-                    `item_instance_of` TEXT NOT NULL,
-                    `item_name_categories` TEXT NOT NULL,
-                    `item_description_categories` TEXT NOT NULL,
-                    `item_thumbnail_categories` TEXT NOT NULL,
-                    `item_is_selected` INTEGER NOT NULL,
-                    `item_id` TEXT NOT NULL,
-                    PRIMARY KEY(`item_id`)
-                )
-                """.trimIndent(),
-            )
-
-            db.execSQL(
-                """
-                CREATE TABLE IF NOT EXISTS `recent_searches` (
-                    `_id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
-                    `name` TEXT NOT NULL,
-                    `last_used` INTEGER NOT NULL
-                )
-                """.trimIndent(),
-            )
-
-            db.execSQL(
-                """
-                CREATE TABLE IF NOT EXISTS `recent_languages` (
-                    `language_name` TEXT NOT NULL,
-                    `language_code` TEXT NOT NULL,
-                    PRIMARY KEY(`language_code`)
-                )
-                """.trimIndent(),
-            )
+            ROOM_TABLES_ADDED_IN_22.forEach { db.execSQL(it) }
             // copying data from old "commons.db"  to new "commons_room.db".
             try {
                 val legacyDbFile = appContext.getDatabasePath("commons.db")
@@ -446,88 +367,11 @@ val MIGRATION_21_22 =
                         SQLiteDatabase.OPEN_READONLY,
                     )
 
-                // categories
-                var cursor = oldDb.rawQuery("SELECT * FROM categories", null)
-                while (cursor.moveToNext()) {
-                    db.execSQL(
-                        "INSERT OR IGNORE INTO categories (_id, name, description, " +
-                            "thumbnail, last_used, times_used) VALUES (?, ?, ?, ?, ?, ?)",
-                        arrayOf(
-                            cursor.getLong(cursor.getColumnIndexOrThrow("_id")),
-                            cursor.getString(cursor.getColumnIndexOrThrow("name")) ?: "",
-                            cursor.getString(cursor.getColumnIndexOrThrow("description")),
-                            cursor.getString(cursor.getColumnIndexOrThrow("thumbnail")),
-                            cursor.getLong(cursor.getColumnIndexOrThrow("last_used")),
-                            cursor.getInt(cursor.getColumnIndexOrThrow("times_used")),
-                        ),
-                    )
-                }
-                cursor.close()
-
-                // bookmarks
-                cursor = oldDb.rawQuery("SELECT * FROM bookmarks", null)
-                while (cursor.moveToNext()) {
-                    db.execSQL(
-                        "INSERT OR IGNORE INTO bookmarks (media_name, media_creator) VALUES (?, ?)",
-                        arrayOf(
-                            cursor.getString(cursor.getColumnIndexOrThrow("media_name")) ?: "",
-                            cursor.getString(cursor.getColumnIndexOrThrow("media_creator")),
-                        ),
-                    )
-                }
-                cursor.close()
-
-                // bookmarksItems
-                cursor = oldDb.rawQuery("SELECT * FROM bookmarksItems", null)
-                while (cursor.moveToNext()) {
-                    db.execSQL(
-                        "INSERT OR IGNORE INTO bookmarksItems (item_name, item_description, " +
-                            "item_image_url, item_instance_of, item_name_categories, " +
-                            "item_description_categories, item_thumbnail_categories, " +
-                            "item_is_selected, item_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                        arrayOf(
-                            cursor.getString(cursor.getColumnIndexOrThrow("item_name")) ?: "",
-                            cursor.getString(cursor.getColumnIndexOrThrow("item_description")),
-                            cursor.getString(cursor.getColumnIndexOrThrow("item_image_url")),
-                            cursor.getString(cursor.getColumnIndexOrThrow("item_instance_of")) ?: "",
-                            cursor.getString(cursor.getColumnIndexOrThrow("item_name_categories"))
-                                ?: "",
-                            cursor.getString(cursor.getColumnIndexOrThrow("item_description_categories"))
-                                ?: "",
-                            cursor.getString(cursor.getColumnIndexOrThrow("item_thumbnail_categories"))
-                                ?: "",
-                            cursor.getInt(cursor.getColumnIndexOrThrow("item_is_selected")),
-                            cursor.getString(cursor.getColumnIndexOrThrow("item_id")) ?: "",
-                        ),
-                    )
-                }
-                cursor.close()
-
-                // recent_searches
-                cursor = oldDb.rawQuery("SELECT * FROM recent_searches", null)
-                while (cursor.moveToNext()) {
-                    db.execSQL(
-                        "INSERT OR IGNORE INTO recent_searches (_id, name, last_used) VALUES (?, ?, ?)",
-                        arrayOf(
-                            cursor.getLong(cursor.getColumnIndexOrThrow("_id")),
-                            cursor.getString(cursor.getColumnIndexOrThrow("name")) ?: "",
-                            cursor.getLong(cursor.getColumnIndexOrThrow("last_used")),
-                        ),
-                    )
-                }
-                cursor.close()
-                // recent_languages
-                cursor = oldDb.rawQuery("SELECT * FROM recent_languages", null)
-                while (cursor.moveToNext()) {
-                    db.execSQL(
-                        "INSERT OR IGNORE INTO recent_languages (language_name, language_code) VALUES (?, ?)",
-                        arrayOf(
-                            cursor.getString(cursor.getColumnIndexOrThrow("language_name")) ?: "",
-                            cursor.getString(cursor.getColumnIndexOrThrow("language_code")) ?: "",
-                        ),
-                    )
-                }
-                cursor.close()
+                copyLegacyCategories(oldDb, db)
+                copyLegacyBookmarks(oldDb, db)
+                copyLegacyBookmarkItems(oldDb, db)
+                copyLegacyRecentSearches(oldDb, db)
+                copyLegacyRecentLanguages(oldDb, db)
                 oldDb.close()
             } catch (e: SQLiteException) {
                 Timber.e(e, "Exception during legacy database migration")
@@ -616,4 +460,152 @@ private fun backfillMediaTypes(db: SupportSQLiteDatabase) {
             arrayOf(mediaType, pageId),
         )
     }
+}
+
+/**
+ * Copies the bookmarked locations of the old "commons.db" into `bookmarks_locations`.
+ * Used by the 19 to 20 migration.
+ */
+@VisibleForTesting
+internal fun copyLegacyBookmarkLocations(
+    oldDb: SQLiteDatabase,
+    db: SupportSQLiteDatabase,
+) {
+    val cursor = oldDb.rawQuery("SELECT * FROM bookmarksLocations", null)
+
+    while (cursor.moveToNext()) {
+        db.execSQL(
+            """
+                    INSERT OR REPLACE INTO bookmarks_locations (
+                        location_name, location_language, location_description, location_category,
+                        location_label_text, location_label_icon, location_lat, location_long,
+                        location_image_url, location_wikipedia_link, location_wikidata_link,
+                        location_commons_link, location_pic, location_exists
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+            arrayOf(
+                cursor.getString(cursor.getColumnIndexOrThrow("location_name")),
+                cursor.getString(cursor.getColumnIndexOrThrow("location_language")),
+                cursor.getString(cursor.getColumnIndexOrThrow("location_description")),
+                cursor.getString(cursor.getColumnIndexOrThrow("location_category")),
+                cursor.getString(cursor.getColumnIndexOrThrow("location_label_text")),
+                cursor.getInt(cursor.getColumnIndexOrThrow("location_label_icon")),
+                cursor.getDouble(cursor.getColumnIndexOrThrow("location_lat")),
+                cursor.getDouble(cursor.getColumnIndexOrThrow("location_long")),
+                // Handle NULL values safely
+                cursor.getString(cursor.getColumnIndexOrThrow("location_image_url")) ?: "",
+                cursor.getString(cursor.getColumnIndexOrThrow("location_wikipedia_link")) ?: "",
+                cursor.getString(cursor.getColumnIndexOrThrow("location_wikidata_link")) ?: "",
+                cursor.getString(cursor.getColumnIndexOrThrow("location_commons_link")) ?: "",
+                cursor.getString(cursor.getColumnIndexOrThrow("location_pic")) ?: "",
+                cursor.getInt(cursor.getColumnIndexOrThrow("location_exists")),
+            ),
+        )
+    }
+
+    cursor.close()
+}
+
+private fun copyLegacyCategories(
+    oldDb: SQLiteDatabase,
+    db: SupportSQLiteDatabase,
+) {
+    val cursor = oldDb.rawQuery("SELECT * FROM categories", null)
+    while (cursor.moveToNext()) {
+        db.execSQL(
+            "INSERT OR IGNORE INTO categories (_id, name, description, " +
+                "thumbnail, last_used, times_used) VALUES (?, ?, ?, ?, ?, ?)",
+            arrayOf(
+                cursor.getLong(cursor.getColumnIndexOrThrow("_id")),
+                cursor.getString(cursor.getColumnIndexOrThrow("name")) ?: "",
+                cursor.getString(cursor.getColumnIndexOrThrow("description")),
+                cursor.getString(cursor.getColumnIndexOrThrow("thumbnail")),
+                cursor.getLong(cursor.getColumnIndexOrThrow("last_used")),
+                cursor.getInt(cursor.getColumnIndexOrThrow("times_used")),
+            ),
+        )
+    }
+    cursor.close()
+}
+
+private fun copyLegacyBookmarks(
+    oldDb: SQLiteDatabase,
+    db: SupportSQLiteDatabase,
+) {
+    val cursor = oldDb.rawQuery("SELECT * FROM bookmarks", null)
+    while (cursor.moveToNext()) {
+        db.execSQL(
+            "INSERT OR IGNORE INTO bookmarks (media_name, media_creator) VALUES (?, ?)",
+            arrayOf(
+                cursor.getString(cursor.getColumnIndexOrThrow("media_name")) ?: "",
+                cursor.getString(cursor.getColumnIndexOrThrow("media_creator")),
+            ),
+        )
+    }
+    cursor.close()
+}
+
+private fun copyLegacyBookmarkItems(
+    oldDb: SQLiteDatabase,
+    db: SupportSQLiteDatabase,
+) {
+    val cursor = oldDb.rawQuery("SELECT * FROM bookmarksItems", null)
+    while (cursor.moveToNext()) {
+        db.execSQL(
+            "INSERT OR IGNORE INTO bookmarksItems (item_name, item_description, " +
+                "item_image_url, item_instance_of, item_name_categories, " +
+                "item_description_categories, item_thumbnail_categories, " +
+                "item_is_selected, item_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            arrayOf(
+                cursor.getString(cursor.getColumnIndexOrThrow("item_name")) ?: "",
+                cursor.getString(cursor.getColumnIndexOrThrow("item_description")),
+                cursor.getString(cursor.getColumnIndexOrThrow("item_image_url")),
+                cursor.getString(cursor.getColumnIndexOrThrow("item_instance_of")) ?: "",
+                cursor.getString(cursor.getColumnIndexOrThrow("item_name_categories"))
+                    ?: "",
+                cursor.getString(cursor.getColumnIndexOrThrow("item_description_categories"))
+                    ?: "",
+                cursor.getString(cursor.getColumnIndexOrThrow("item_thumbnail_categories"))
+                    ?: "",
+                cursor.getInt(cursor.getColumnIndexOrThrow("item_is_selected")),
+                cursor.getString(cursor.getColumnIndexOrThrow("item_id")) ?: "",
+            ),
+        )
+    }
+    cursor.close()
+}
+
+private fun copyLegacyRecentSearches(
+    oldDb: SQLiteDatabase,
+    db: SupportSQLiteDatabase,
+) {
+    val cursor = oldDb.rawQuery("SELECT * FROM recent_searches", null)
+    while (cursor.moveToNext()) {
+        db.execSQL(
+            "INSERT OR IGNORE INTO recent_searches (_id, name, last_used) VALUES (?, ?, ?)",
+            arrayOf(
+                cursor.getLong(cursor.getColumnIndexOrThrow("_id")),
+                cursor.getString(cursor.getColumnIndexOrThrow("name")) ?: "",
+                cursor.getLong(cursor.getColumnIndexOrThrow("last_used")),
+            ),
+        )
+    }
+    cursor.close()
+}
+
+private fun copyLegacyRecentLanguages(
+    oldDb: SQLiteDatabase,
+    db: SupportSQLiteDatabase,
+) {
+    val cursor = oldDb.rawQuery("SELECT * FROM recent_languages", null)
+    while (cursor.moveToNext()) {
+        db.execSQL(
+            "INSERT OR IGNORE INTO recent_languages (language_name, language_code) VALUES (?, ?)",
+            arrayOf(
+                cursor.getString(cursor.getColumnIndexOrThrow("language_name")) ?: "",
+                cursor.getString(cursor.getColumnIndexOrThrow("language_code")) ?: "",
+            ),
+        )
+    }
+    cursor.close()
 }
