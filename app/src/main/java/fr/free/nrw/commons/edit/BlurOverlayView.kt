@@ -21,6 +21,46 @@ import kotlin.math.min
 
 private typealias BlurHandle = BlurRegionEditor.Handle
 
+/** Looks of the delete marker drawn at the top right corner of a region. */
+private class DeleteMarker(
+    val radius: Float,
+    val xSize: Float,
+    val circlePaint: Paint,
+    val xPaint: Paint,
+)
+
+private fun newPaint(
+    color: Int,
+    style: Paint.Style,
+    antiAlias: Boolean = true,
+    strokeWidth: Float? = null,
+    strokeCap: Paint.Cap? = null,
+): Paint =
+    Paint().apply {
+        this.color = color
+        this.style = style
+        isAntiAlias = antiAlias
+        strokeWidth?.let { this.strokeWidth = it }
+        strokeCap?.let { this.strokeCap = it }
+    }
+
+/** Draws a red circle with a white X over the top right corner of [rect], mapped by [ivMatrix]. */
+private fun Canvas.drawDeleteMarker(
+    ivMatrix: Matrix,
+    rect: RectF,
+    marker: DeleteMarker,
+) {
+    val cornerPt = floatArrayOf(rect.right, rect.top)
+    ivMatrix.mapPoints(cornerPt)
+    val cx = cornerPt[0]
+    val cy = cornerPt[1]
+    val size = marker.xSize
+
+    drawCircle(cx, cy, marker.radius, marker.circlePaint)
+    drawLine(cx - size, cy - size, cx + size, cy + size, marker.xPaint)
+    drawLine(cx + size, cy - size, cx - size, cy + size, marker.xPaint)
+}
+
 /**
  * Custom overlay view to allow users to draw and select multiple rectangular
  * regions on top of an image. Supports pinch-to-zoom (two fingers) and
@@ -95,57 +135,19 @@ class BlurOverlayView
         private fun initView(context: Context) {
             density = context.resources.displayMetrics.density
 
-            borderPaint =
-                Paint().apply {
-                    color = Color.CYAN
-                    style = Paint.Style.STROKE
-                    strokeWidth = borderStrokeWidth
-                    isAntiAlias = true
-                }
-
-            fillPaint =
-                Paint().apply {
-                    color = Color.argb(80, 0, 255, 255)
-                    style = Paint.Style.FILL
-                }
-
-            deleteCirclePaint =
-                Paint().apply {
-                    color = Color.RED
-                    style = Paint.Style.FILL
-                    isAntiAlias = true
-                }
-
+            borderPaint = newPaint(Color.CYAN, Paint.Style.STROKE, strokeWidth = borderStrokeWidth)
+            fillPaint = newPaint(Color.argb(80, 0, 255, 255), Paint.Style.FILL, antiAlias = false)
+            deleteCirclePaint = newPaint(Color.RED, Paint.Style.FILL)
             deleteXPaint =
-                Paint().apply {
-                    color = Color.WHITE
-                    style = Paint.Style.STROKE
-                    strokeWidth = deleteMarkerStrokeWidthDp * density
-                    strokeCap = Paint.Cap.ROUND
-                    isAntiAlias = true
-                }
-
-            handlePaint =
-                Paint().apply {
-                    color = Color.WHITE
-                    style = Paint.Style.FILL
-                    isAntiAlias = true
-                }
-
-            activeHandlePaint =
-                Paint().apply {
-                    color = Color.CYAN
-                    style = Paint.Style.FILL
-                    isAntiAlias = true
-                }
-
-            handleBorderPaint =
-                Paint().apply {
-                    color = Color.WHITE
-                    style = Paint.Style.STROKE
-                    strokeWidth = 1f * density
-                    isAntiAlias = true
-                }
+                newPaint(
+                    Color.WHITE,
+                    Paint.Style.STROKE,
+                    strokeWidth = deleteMarkerStrokeWidthDp * density,
+                    strokeCap = Paint.Cap.ROUND,
+                )
+            handlePaint = newPaint(Color.WHITE, Paint.Style.FILL)
+            activeHandlePaint = newPaint(Color.CYAN, Paint.Style.FILL)
+            handleBorderPaint = newPaint(Color.WHITE, Paint.Style.STROKE, strokeWidth = 1f * density)
 
             // Pinch-to-zoom.
             scaleDetector =
@@ -205,104 +207,25 @@ class BlurOverlayView
             }
 
             // Resize handles.
-            val cornerRadius = cornerHandleRadiusDp * density
-            val edgeRadius = edgeHandleRadiusDp * density
-
+            val radii = BlurHandleRadii(cornerHandleRadiusDp * density, edgeHandleRadiusDp * density)
             for (i in regions.indices) {
                 val rect = regions[i]
                 if (rect.width() <= 0 || rect.height() <= 0) continue
-
-                val isActiveRect = (i == resizeRegionIndex)
-
-                // Corner handles
-                regionEditor.drawHandleAt(
-                    canvas,
-                    ivMatrix,
-                    rect.left,
-                    rect.top,
-                    BlurHandleMark(cornerRadius, isActiveRect && resizeHandle == BlurHandle.TOP_LEFT),
-                )
-                regionEditor.drawHandleAt(
-                    canvas,
-                    ivMatrix,
-                    rect.right,
-                    rect.top,
-                    BlurHandleMark(cornerRadius, isActiveRect && resizeHandle == BlurHandle.TOP_RIGHT),
-                )
-                regionEditor.drawHandleAt(
-                    canvas,
-                    ivMatrix,
-                    rect.left,
-                    rect.bottom,
-                    BlurHandleMark(cornerRadius, isActiveRect && resizeHandle == BlurHandle.BOTTOM_LEFT),
-                )
-                regionEditor.drawHandleAt(
-                    canvas,
-                    ivMatrix,
-                    rect.right,
-                    rect.bottom,
-                    BlurHandleMark(cornerRadius, isActiveRect && resizeHandle == BlurHandle.BOTTOM_RIGHT),
-                )
-
-                // Edge (midpoint) handles.
-                regionEditor.drawHandleAt(
-                    canvas,
-                    ivMatrix,
-                    rect.centerX(),
-                    rect.top,
-                    BlurHandleMark(edgeRadius, isActiveRect && resizeHandle == BlurHandle.TOP),
-                )
-                regionEditor.drawHandleAt(
-                    canvas,
-                    ivMatrix,
-                    rect.centerX(),
-                    rect.bottom,
-                    BlurHandleMark(edgeRadius, isActiveRect && resizeHandle == BlurHandle.BOTTOM),
-                )
-                regionEditor.drawHandleAt(
-                    canvas,
-                    ivMatrix,
-                    rect.left,
-                    rect.centerY(),
-                    BlurHandleMark(edgeRadius, isActiveRect && resizeHandle == BlurHandle.LEFT),
-                )
-                regionEditor.drawHandleAt(
-                    canvas,
-                    ivMatrix,
-                    rect.right,
-                    rect.centerY(),
-                    BlurHandleMark(edgeRadius, isActiveRect && resizeHandle == BlurHandle.RIGHT),
-                )
+                val activeHandle = if (i == resizeRegionIndex) resizeHandle else null
+                regionEditor.drawHandles(canvas, ivMatrix, rect, radii, activeHandle)
             }
 
             // Delete markers.
-            val markerRadius = deleteMarkerRadiusDp * density
-            val markerXSize = deleteMarkerXSizeDp * density
-            val cornerPt = FloatArray(2)
-
+            val marker =
+                DeleteMarker(
+                    radius = deleteMarkerRadiusDp * density,
+                    xSize = deleteMarkerXSizeDp * density,
+                    circlePaint = deleteCirclePaint,
+                    xPaint = deleteXPaint,
+                )
             for (rect in regions) {
                 if (rect.width() > 0 && rect.height() > 0) {
-                    cornerPt[0] = rect.right
-                    cornerPt[1] = rect.top
-                    ivMatrix.mapPoints(cornerPt)
-                    val cx = cornerPt[0]
-                    val cy = cornerPt[1]
-
-                    canvas.drawCircle(cx, cy, markerRadius, deleteCirclePaint)
-                    canvas.drawLine(
-                        cx - markerXSize,
-                        cy - markerXSize,
-                        cx + markerXSize,
-                        cy + markerXSize,
-                        deleteXPaint,
-                    )
-                    canvas.drawLine(
-                        cx + markerXSize,
-                        cy - markerXSize,
-                        cx - markerXSize,
-                        cy + markerXSize,
-                        deleteXPaint,
-                    )
+                    canvas.drawDeleteMarker(ivMatrix, rect, marker)
                 }
             }
         }
