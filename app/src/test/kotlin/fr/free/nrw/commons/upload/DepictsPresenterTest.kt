@@ -276,4 +276,29 @@ class DepictsPresenterTest {
 
         Assert.assertTrue(item.isSelected)
     }
+
+    @Test
+    fun `updateDepictions deduplicates combined selected and existing depiction ids`() {
+        val depictsHelper = Mockito.mock(fr.free.nrw.commons.upload.depicts.DepictEditHelper::class.java)
+        depictsPresenter.depictsHelper = depictsHelper
+        val context = Mockito.mock(android.content.Context::class.java)
+        whenever(view.getFragmentContext()).thenReturn(context)
+        whenever(view.getExistingDepictions()).thenReturn(listOf("Q1"))
+        whenever(repository.getSelectedDepictions()).thenReturn(
+            listOf(depictedItem(id = "Q1"), depictedItem(id = "Q2"), depictedItem(id = "Q2")),
+        )
+        whenever(repository.getSelectedExistingDepictions()).thenReturn(listOf("Q1", "Q3"))
+        whenever(
+            depictsHelper.makeDepictionEdit(
+                com.nhaarman.mockitokotlin2.eq(context),
+                com.nhaarman.mockitokotlin2.eq(media),
+                com.nhaarman.mockitokotlin2.any(),
+            ),
+        ).thenReturn(io.reactivex.Observable.just(true))
+
+        depictsPresenter.updateDepictions(media)
+        testScheduler.triggerActions()
+
+        verify(depictsHelper).makeDepictionEdit(context, media, listOf("Q1", "Q2", "Q3"))
+    }
 }
