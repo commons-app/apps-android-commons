@@ -31,6 +31,7 @@ import fr.free.nrw.commons.R
 import fr.free.nrw.commons.TestCommonsApplication
 import fr.free.nrw.commons.auth.SessionManager
 import fr.free.nrw.commons.bookmarks.pictures.BookmarkPicturesDao
+import fr.free.nrw.commons.contributions.Contribution
 import fr.free.nrw.commons.createTestClient
 import fr.free.nrw.commons.databinding.FragmentMediaDetailPagerBinding
 import fr.free.nrw.commons.explore.SearchActivity
@@ -146,10 +147,14 @@ class MediaDetailPagerFragmentUnitTests {
         Assert.assertNotNull(fragment)
     }
 
-    private fun createOptionsMenuFor(mediaType: MediaType): Menu {
+    private fun createOptionsMenuFor(
+        mediaType: MediaType,
+        contributionState: Int? = null,
+        withMedia: Boolean = true,
+    ): Menu {
         val provider = mock<MediaDetailProvider>()
-        doReturn(media).whenever(provider).getMediaAtPosition(any())
-        doReturn(null).whenever(provider).getContributionStateAt(any())
+        doReturn(if (withMedia) media else null).whenever(provider).getMediaAtPosition(any())
+        doReturn(contributionState).whenever(provider).getContributionStateAt(any())
         fragment.mediaDetailProvider = provider
 
         whenever(media.mediaType).thenReturn(mediaType)
@@ -354,6 +359,40 @@ class MediaDetailPagerFragmentUnitTests {
         fragment.onSaveInstanceState(savedState)
 
         Assert.assertEquals(3, savedState.getInt("current-page"))
+    }
+
+    private val fileActions =
+        listOf(
+            R.id.menu_browser_current_image,
+            R.id.menu_copy_link,
+            R.id.menu_share_current_image,
+            R.id.menu_download_current_image,
+            R.id.menu_bookmark_current_image,
+            R.id.menu_set_as_wallpaper,
+        )
+
+    @Test
+    fun testFileActionsAreShownForAnUploadedImage() {
+        val menu = createOptionsMenuFor(MediaType.IMAGE, Contribution.STATE_COMPLETED)
+
+        fileActions.forEach { Assert.assertTrue(menu.findItem(it).isVisible) }
+    }
+
+    @Test
+    fun testFileActionsAreHiddenForContributionsNotUploadedYet() {
+        listOf(Contribution.STATE_FAILED, Contribution.STATE_IN_PROGRESS, Contribution.STATE_QUEUED).forEach {
+            val menu = createOptionsMenuFor(MediaType.IMAGE, it)
+
+            fileActions.forEach { id -> Assert.assertFalse(menu.findItem(id).isVisible) }
+        }
+    }
+
+    @Test
+    fun testFileActionsAreHiddenWhenThereIsNoMedia() {
+        val menu = createOptionsMenuFor(MediaType.IMAGE, withMedia = false)
+
+        fileActions.forEach { Assert.assertFalse(menu.findItem(it).isVisible) }
+        Assert.assertFalse(menu.findItem(R.id.menu_set_as_avatar).isVisible)
     }
 
     @Test
