@@ -144,9 +144,9 @@ class DepictsPresenter
                 view.showProgressDialog()
                 val selectedDepictions: MutableList<String> =
                     (
-                        repository.getSelectedDepictions().map { it.id }.toMutableList() +
+                        repository.getSelectedDepictions().map { it.id } +
                             repository.getSelectedExistingDepictions()
-                    ).toMutableList()
+                    ).distinct().toMutableList()
 
                 if (selectedDepictions.isNotEmpty()) {
                     if (::depictsDao.isInitialized) {

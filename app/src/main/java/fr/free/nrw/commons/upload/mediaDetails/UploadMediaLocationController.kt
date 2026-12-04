@@ -30,6 +30,25 @@ internal class UploadMediaLocationController : UploadMediaDetailsContract.Locati
     private var isMissingLocationDialog = false
 
     /**
+     * Configures the location status icon and label based on whether the image has EXIF or
+     * in-app camera location coordinates.
+     */
+    internal fun setupLocationStatus() {
+        val context = fragment.requireContext()
+        if (fragment.inAppPictureLocation != null ||
+            (fragment.uploadableFile != null && fragment.uploadableFile!!.hasLocation())
+        ) {
+            val mapTick = ContextCompat.getDrawable(context, R.drawable.ic_map_available_20dp)
+            binding.locationImageView.setImageDrawable(mapTick)
+            binding.locationTextView.setText(R.string.edit_location)
+        } else {
+            val mapQuestionMark = ContextCompat.getDrawable(context, R.drawable.ic_map_not_available_20dp)
+            binding.locationImageView.setImageDrawable(mapQuestionMark)
+            binding.locationTextView.setText(R.string.add_location)
+        }
+    }
+
+    /**
      * Start Location picker activity. Show the location first then user can modify it by clicking
      * modify location button.
      * @param uploadItem current upload item

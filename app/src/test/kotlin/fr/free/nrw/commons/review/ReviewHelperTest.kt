@@ -93,7 +93,26 @@ class ReviewHelperTest {
 
         val random = reviewHelper.getRandomMedia().test()
 
-        assertEquals("one.jpg is deleted", random.errors().first().message)
+        random.assertError(NoSuchElementException::class.java)
+    }
+
+    @Test
+    fun fileWithADeletionRequestIsSkippedForTheNextOne() {
+        whenever(mediaClient.checkPageExistsUsingTitle(any())).thenReturn(Single.just(false))
+        whenever(
+            mediaClient.checkPageExistsUsingTitle("Commons:Deletion_requests/one.jpg"),
+        ).thenReturn(Single.just(true))
+        val page1 = setupMedia("one.jpg")
+        val page2 = setupMedia("two.jpeg")
+        whenever(mwQueryResult.pages()).thenReturn(listOf(page1, page2))
+
+        // The recent changes are shuffled, so try enough times to get one.jpg first
+        repeat(20) {
+            val random = reviewHelper.getRandomMedia().test()
+
+            random.assertNoErrors()
+            assertEquals("two.jpeg", random.values().first().filename)
+        }
     }
 
     /**
