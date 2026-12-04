@@ -185,6 +185,25 @@ class ReviewActivityTest {
         Assert.assertFalse(pager.isSwipeEnabled)
     }
 
+    /**
+     * The spinner goes away when the next file cannot be loaded
+     */
+    @Test
+    fun testSpinnerStopsWhenNextFileFails() {
+        doReturn(Single.error<Media>(Exception("HTTP 503"))).`when`(reviewHelper)?.getRandomMedia()
+        val spinner = activity.findViewById<View>(R.id.pb_review_image)
+
+        try {
+            RxJavaPlugins.setIoSchedulerHandler { Schedulers.trampoline() }
+            activity.runRandomizer()
+            shadowOf(getMainLooper()).idle()
+        } finally {
+            RxJavaPlugins.reset()
+        }
+
+        Assert.assertEquals(View.GONE, spinner.visibility)
+    }
+
     @Test
     @Throws(Exception::class)
     fun testFindNonHiddenCategories() {
