@@ -9,6 +9,7 @@ import fr.free.nrw.commons.BuildConfig
 import fr.free.nrw.commons.CommonHeaderRequestInterceptor
 import fr.free.nrw.commons.ForceCacheInterceptor
 import fr.free.nrw.commons.OkHttpConnectionFactory
+import fr.free.nrw.commons.actions.HCaptchaSolver
 import fr.free.nrw.commons.actions.PageEditClient
 import fr.free.nrw.commons.actions.PageEditInterface
 import fr.free.nrw.commons.actions.ThanksInterface
@@ -251,7 +252,8 @@ class NetworkingModule {
     fun provideCommonsPageEditClient(
         @Named(NAMED_COMMONS_CSRF) csrfTokenClient: CsrfTokenClient,
         @Named("commons-page-edit-service") pageEditInterface: PageEditInterface,
-    ): PageEditClient = PageEditClient(csrfTokenClient, pageEditInterface)
+        captchaSolver: HCaptchaSolver,
+    ): PageEditClient = PageEditClient(csrfTokenClient, pageEditInterface, captchaSolver)
 
     /**
      * Provides a singleton instance of PageEditClient for Wikidata.
@@ -266,7 +268,8 @@ class NetworkingModule {
     fun provideWikidataPageEditClient(
         @Named(NAMED_WIKI_CSRF) csrfTokenClient: CsrfTokenClient,
         @Named("wikidata-page-edit-service") pageEditInterface: PageEditInterface,
-    ): PageEditClient = PageEditClient(csrfTokenClient, pageEditInterface)
+        captchaSolver: HCaptchaSolver,
+    ): PageEditClient = PageEditClient(csrfTokenClient, pageEditInterface, captchaSolver)
 
     @Provides
     @Singleton

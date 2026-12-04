@@ -38,6 +38,7 @@ interface PageEditInterface {
         @Field("title") title: String,
         @Field("summary") summary: String,
         @Field("text") text: String,
+        @Field("captchaword") captchaWord: String?,
         // NOTE: This csrf shold always be sent as the last field of form data
         @Field("token") token: String,
     ): Observable<Edit>
@@ -65,6 +66,7 @@ interface PageEditInterface {
         @Field("contentmodel") contentmodel: String,
         @Field("minor") minor: Boolean,
         @Field("recreate") recreate: Boolean,
+        @Field("captchaword") captchaWord: String?,
         // NOTE: This csrf shold always be sent as the last field of form data
         @Field("token") token: String,
     ): Observable<Edit>
@@ -85,6 +87,7 @@ interface PageEditInterface {
         @Field("title") title: String,
         @Field("summary") summary: String,
         @Field("appendtext") appendText: String,
+        @Field("captchaword") captchaWord: String?,
         @Field("token") token: String,
     ): Observable<Edit>
 
@@ -104,6 +107,7 @@ interface PageEditInterface {
         @Field("title") title: String,
         @Field("summary") summary: String,
         @Field("prependtext") prependText: String,
+        @Field("captchaword") captchaWord: String?,
         @Field("token") token: String,
     ): Observable<Edit>
 
@@ -115,6 +119,7 @@ interface PageEditInterface {
         @Field("summary") summary: String,
         @Field("sectiontitle") sectionTitle: String,
         @Field("text") sectionText: String,
+        @Field("captchaword") captchaWord: String?,
         @Field("token") token: String,
     ): Observable<Edit>
 
