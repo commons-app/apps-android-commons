@@ -28,9 +28,19 @@ class HCaptchaSolver
     constructor() :
     CaptchaSolver,
         Application.ActivityLifecycleCallbacks {
+        /**
+         * Shows a CAPTCHA on [activity]. Returns a function that hides it again.
+         * Replaced in tests.
+         */
+        internal var opener: CaptchaOpener =
+            CaptchaOpener { activity, siteKey, onSolved, onClosed ->
+                openHCaptcha(activity, siteKey, onSolved, onClosed)
+            }
+
         // Only touched on the main thread
         private var resumedActivity: WeakReference<FragmentActivity>? = null
-        private val waitingForScreen = mutableListOf<(FragmentActivity) -> Unit>()
+        private val waitingForScreen = mutableListOf<PendingCaptcha>()
+        private val unsolved = mutableListOf<PendingCaptcha>()
 
         private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -39,64 +49,68 @@ class HCaptchaSolver
             if (Looper.myLooper() == Looper.getMainLooper()) {
                 return null
             }
-            val token = AtomicReference<String?>()
-            val done = CountDownLatch(1)
-            // Main thread only, like the fields
-            var shown: HCaptcha? = null
-            val show: (FragmentActivity) -> Unit = { activity ->
-                val hCaptcha = HCaptcha.getClient(activity).setup(config(activity, siteKey))
-                hCaptcha
-                    .addOnSuccessListener {
-                        token.set(it.tokenResult)
-                        done.countDown()
-                    }.addOnFailureListener {
-                        Timber.w("hCaptcha closed or failed: %s (%d)", it.message, it.statusCode)
-                        done.countDown()
-                    }
-                hCaptcha.verifyWithHCaptcha()
-                shown = hCaptcha
-            }
+            val pending = PendingCaptcha(siteKey)
             mainHandler.post {
-                // Edit screens often close right after submitting, then it shows on the next one
-                val activity = resumedActivity?.get()?.takeUnless { it.isFinishing || it.isDestroyed }
-                if (activity != null) show(activity) else waitingForScreen.add(show)
+                unsolved.add(pending)
+                showOrQueue(pending)
             }
             try {
-                if (!done.await(TIMEOUT_MINUTES, TimeUnit.MINUTES)) {
+                if (!pending.done.await(TIMEOUT_MINUTES, TimeUnit.MINUTES)) {
                     Timber.e("hCaptcha was not solved in time")
                 }
             } catch (e: InterruptedException) {
                 // The edit was cancelled, e.g. its screen was closed
                 Thread.currentThread().interrupt()
             }
-            if (done.count > 0) {
+            mainHandler.post {
                 // Nobody waits for this CAPTCHA anymore, so don't leave it on screen or queued
-                mainHandler.post {
-                    waitingForScreen.remove(show)
-                    shown?.reset()
-                }
+                unsolved.remove(pending)
+                waitingForScreen.remove(pending)
+                val hide = pending.hide
+                pending.forget()
+                if (pending.done.count > 0) hide?.invoke()
             }
-            return token.get()
+            return pending.token.get()
         }
 
-        private fun config(
-            activity: Activity,
-            siteKey: String,
-        ): HCaptchaConfig {
-            val nightMode = activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-            return HCaptchaConfig
-                .builder()
-                .siteKey(siteKey)
-                .theme(if (nightMode == Configuration.UI_MODE_NIGHT_YES) HCaptchaTheme.DARK else HCaptchaTheme.LIGHT)
-                .host("meta.wikimedia.org")
-                .jsSrc("https://assets-hcaptcha.wikimedia.org/1/api.js")
-                .endpoint("https://hcaptcha.wikimedia.org")
-                .assethost("https://assets-hcaptcha.wikimedia.org")
-                .imghost("https://imgs-hcaptcha.wikimedia.org")
-                .reportapi("https://report-hcaptcha.wikimedia.org")
-                .sentry(false)
-                .loading(false)
-                .build()
+        private fun showOrQueue(pending: PendingCaptcha) {
+            // Edit screens often close right after submitting, then it shows on the next one
+            val activity = resumedActivity?.get()?.takeUnless { it.isFinishing || it.isDestroyed }
+            if (activity != null) {
+                show(pending, activity)
+            } else if (pending !in waitingForScreen) {
+                waitingForScreen.add(pending)
+            }
+        }
+
+        private fun show(
+            pending: PendingCaptcha,
+            activity: FragmentActivity,
+        ) {
+            val generation = pending.startOn(activity)
+            pending.hide =
+                opener.open(
+                    activity,
+                    pending.siteKey,
+                    onSolved = { token ->
+                        if (generation == pending.generation) {
+                            pending.token.set(token)
+                            pending.done.countDown()
+                        }
+                    },
+                    onClosed = {
+                        if (generation == pending.generation) {
+                            if (activity.isFinishing || activity.isDestroyed) {
+                                // The screen closed before the user solved it, so show it on the next screen
+                                pending.forget()
+                                showOrQueue(pending)
+                            } else {
+                                Timber.w("hCaptcha closed without a solution")
+                                pending.done.countDown()
+                            }
+                        }
+                    },
+                )
         }
 
         override fun onActivityResumed(activity: Activity) {
@@ -104,9 +118,9 @@ class HCaptchaSolver
                 return
             }
             resumedActivity = WeakReference(activity)
-            waitingForScreen.toList().forEach { show ->
-                waitingForScreen.remove(show)
-                show(activity)
+            waitingForScreen.toList().forEach { pending ->
+                waitingForScreen.remove(pending)
+                show(pending, activity)
             }
         }
 
@@ -130,9 +144,91 @@ class HCaptchaSolver
             outState: Bundle,
         ) = Unit
 
-        override fun onActivityDestroyed(activity: Activity) = Unit
+        override fun onActivityDestroyed(activity: Activity) {
+            if (!activity.isFinishing || activity.isChangingConfigurations) return
+            // A CAPTCHA still open on a screen that is going away moves to the next screen
+            unsolved
+                .filter { it.host === activity && it.done.count > 0 }
+                .forEach { pending ->
+                    pending.forget()
+                    showOrQueue(pending)
+                }
+        }
+
+        /** One CAPTCHA that an edit is waiting for. Main thread fields are marked as such. */
+        internal class PendingCaptcha(
+            val siteKey: String,
+        ) {
+            val token = AtomicReference<String?>()
+            val done = CountDownLatch(1)
+
+            // Main thread only. Bumped every time the CAPTCHA is shown or dropped, so
+            // callbacks from an earlier showing are ignored.
+            var generation = 0
+            var host: FragmentActivity? = null
+            var hide: (() -> Unit)? = null
+
+            fun startOn(activity: FragmentActivity): Int {
+                generation++
+                host = activity
+                return generation
+            }
+
+            fun forget() {
+                generation++
+                host = null
+                hide = null
+            }
+        }
 
         private companion object {
             const val TIMEOUT_MINUTES = 5L
         }
     }
+
+private fun openHCaptcha(
+    activity: FragmentActivity,
+    siteKey: String,
+    onSolved: (String?) -> Unit,
+    onClosed: () -> Unit,
+): () -> Unit {
+    val hCaptcha = HCaptcha.getClient(activity).setup(config(activity, siteKey))
+    hCaptcha
+        .addOnSuccessListener { onSolved(it.tokenResult) }
+        .addOnFailureListener {
+            Timber.w("hCaptcha closed or failed: %s (%d)", it.message, it.statusCode)
+            onClosed()
+        }
+    hCaptcha.verifyWithHCaptcha()
+    return { hCaptcha.reset() }
+}
+
+private fun config(
+    activity: Activity,
+    siteKey: String,
+): HCaptchaConfig {
+    val nightMode = activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+    return HCaptchaConfig
+        .builder()
+        .siteKey(siteKey)
+        .theme(if (nightMode == Configuration.UI_MODE_NIGHT_YES) HCaptchaTheme.DARK else HCaptchaTheme.LIGHT)
+        .host("meta.wikimedia.org")
+        .jsSrc("https://assets-hcaptcha.wikimedia.org/1/api.js")
+        .endpoint("https://hcaptcha.wikimedia.org")
+        .assethost("https://assets-hcaptcha.wikimedia.org")
+        .imghost("https://imgs-hcaptcha.wikimedia.org")
+        .reportapi("https://report-hcaptcha.wikimedia.org")
+        .sentry(false)
+        .loading(false)
+        .build()
+}
+
+/** Shows one CAPTCHA on an activity and returns the function that hides it. */
+internal fun interface CaptchaOpener {
+    fun open(
+        activity: FragmentActivity,
+        siteKey: String,
+        onSolved: (String?) -> Unit,
+        onClosed: () -> Unit,
+    ): () -> Unit
+}
