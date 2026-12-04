@@ -4,6 +4,7 @@ import com.google.gson.JsonParseException
 import fr.free.nrw.commons.auth.csrf.CsrfTokenClient
 import fr.free.nrw.commons.auth.csrf.InvalidLoginTokenException
 import fr.free.nrw.commons.wikidata.model.edit.Edit
+import fr.free.nrw.commons.wikidata.mwapi.MwException
 import io.reactivex.Observable
 import io.reactivex.Single
 import timber.log.Timber
@@ -157,13 +158,15 @@ class PageEditClient(
         entityId: String?,
     ): Observable<Int> =
         executeEdit("Failed to set the captions", 0) { token ->
-            val response =
+            postSolvingWikibaseCaptcha(captchaSolver) { captchaWord ->
                 if (entityId != null) {
-                    pageEditInterface.postCaptionsByEntityId(summary, entityId, language, value, token)
+                    pageEditInterface.postCaptionsByEntityId(summary, entityId, language, value, captchaWord, token)
                 } else {
-                    pageEditInterface.postCaptions(summary, title, language, value, token)
+                    pageEditInterface.postCaptions(summary, title, language, value, captchaWord, token)
                 }
-            response.map { it.success }
+            }.map { it.successVal }
+                // A refused caption, for example when the CAPTCHA was closed, is a failed edit as before
+                .onErrorReturn { error -> if (error is MwException) 0 else throw error }
         }
 
     /**

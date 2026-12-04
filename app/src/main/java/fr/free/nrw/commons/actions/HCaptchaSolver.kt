@@ -14,6 +14,7 @@ import timber.log.Timber
 import java.lang.ref.WeakReference
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -43,6 +44,15 @@ class HCaptchaSolver
         private val unsolved = mutableListOf<PendingCaptcha>()
 
         private val mainHandler = Handler(Looper.getMainLooper())
+
+        // Screens of the app that are on screen now, read from background threads
+        private val visibleScreens = AtomicInteger()
+
+        /**
+         * Same as [solve], but gives up right away when the app is not open, so work
+         * running in the background does not wait for a screen that may never come.
+         */
+        val whileAppIsOpen = CaptchaSolver { siteKey -> if (visibleScreens.get() > 0) solve(siteKey) else null }
 
         override fun solve(siteKey: String): String? {
             // Waiting on the main thread would freeze the screen the CAPTCHA has to be shown on
@@ -135,9 +145,13 @@ class HCaptchaSolver
             savedInstanceState: Bundle?,
         ) = Unit
 
-        override fun onActivityStarted(activity: Activity) = Unit
+        override fun onActivityStarted(activity: Activity) {
+            visibleScreens.incrementAndGet()
+        }
 
-        override fun onActivityStopped(activity: Activity) = Unit
+        override fun onActivityStopped(activity: Activity) {
+            visibleScreens.decrementAndGet()
+        }
 
         override fun onActivitySaveInstanceState(
             activity: Activity,

@@ -53,6 +53,31 @@ class HCaptchaSolverTest {
     }
 
     @Test
+    fun `background work gets no token right away when the app is not open`() {
+        val result = AtomicReference<String?>("not set")
+        val worker = thread { result.set(solver.whileAppIsOpen.solve("site-key")) }
+        worker.join(5_000)
+
+        assertNull(result.get())
+        assertTrue(shown.isEmpty())
+    }
+
+    @Test
+    fun `background work shows the CAPTCHA while the app is open`() {
+        val screen = newActivity()
+        solver.onActivityStarted(screen)
+        solver.onActivityResumed(screen)
+
+        val result = AtomicReference<String?>("not set")
+        val worker = thread { result.set(solver.whileAppIsOpen.solve("site-key")) }
+        waitForShown(1)
+        shown.single().onSolved("token-1")
+        worker.join(5_000)
+
+        assertEquals("token-1", result.get())
+    }
+
+    @Test
     fun `solved CAPTCHA returns its token`() {
         val screen = newActivity()
         solver.onActivityResumed(screen)
