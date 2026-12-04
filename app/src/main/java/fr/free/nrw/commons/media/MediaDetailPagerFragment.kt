@@ -17,6 +17,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.viewpager.widget.ViewPager
 import com.google.android.material.snackbar.Snackbar
+import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.MediaType
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.auth.SessionManager
@@ -213,142 +214,135 @@ class MediaDetailPagerFragment :
         val pager = binding?.mediaDetailsPager ?: return true
         val m = mediaDetailProvider!!.getMediaAtPosition(pager.currentItem)
         val mediaDetailFragment = adapter!!.currentMediaDetailFragment
-        when (item.itemId) {
-            R.id.menu_bookmark_current_image -> {
-                val bookmarkExists = bookmarkDao!!.updateBookmark(bookmark!!)
-                val snackbar =
-                    if (bookmarkExists) {
-                        Snackbar.make(
-                            requireView(),
-                            R.string.add_bookmark,
-                            Snackbar.LENGTH_LONG,
-                        )
-                    } else {
-                        Snackbar.make(
-                            requireView(),
-                            R.string.remove_bookmark,
-                            Snackbar.LENGTH_LONG,
-                        )
-                    }
-                snackbar.show()
-                mediaDetailMenuHandler?.updateBookmarkState(
-                    item,
-                    bookmark,
-                    binding!!.mediaDetailsPager.currentItem,
-                    removedItems,
-                )
-                return true
-            }
-
-            R.id.menu_copy_link -> {
-                val uri = m!!.pageTitle.canonicalUri
-                copy("shareLink", uri, requireContext())
-                Timber.d("Copied share link to clipboard: %s", uri)
-                Toast
-                    .makeText(
-                        requireContext(),
-                        getString(R.string.menu_link_copied),
-                        Toast.LENGTH_SHORT,
-                    ).show()
-                return true
-            }
-
-            R.id.menu_share_current_image -> {
-                val shareIntent = Intent(Intent.ACTION_SEND)
-                shareIntent.setType("text/plain")
-                shareIntent.putExtra(
-                    Intent.EXTRA_TEXT,
-                    """${m!!.displayTitle}
-${m.pageTitle.canonicalUri}""",
-                )
-                startActivity(Intent.createChooser(shareIntent, "Share image via..."))
-
-                // Add media detail to backstack when the share button is clicked
-                // So that when the share is cancelled or completed the media detail page is on top
-                // of back stack fixing:https://github.com/commons-app/apps-android-commons/issues/2296
-                val supportFragmentManager = requireActivity().supportFragmentManager
-                if (supportFragmentManager.backStackEntryCount < 2) {
-                    supportFragmentManager
-                        .beginTransaction()
-                        .addToBackStack(MediaDetailPagerFragment::class.java.name)
-                        .commit()
-                    supportFragmentManager.executePendingTransactions()
-                }
-                return true
-            }
-
+        return when (item.itemId) {
+            R.id.menu_bookmark_current_image -> toggleBookmark(item)
+            R.id.menu_copy_link -> copyLink(m)
+            R.id.menu_share_current_image -> shareMedia(m)
             R.id.menu_browser_current_image -> {
                 // View in browser
                 handleWebUrl(requireContext(), m!!.pageTitle.mobileUri.toUri())
-                return true
+                true
             }
-
-            R.id.menu_download_current_image -> {
-                // Download
-                if (!isInternetConnectionEstablished(activity)) {
-                    showShortSnackbar(requireView(), R.string.no_internet)
-                    return false
-                }
-                downloadMedia(activity, m!!)
-                return true
-            }
-
+            R.id.menu_download_current_image -> downloadCurrentMedia(m)
             R.id.menu_set_as_wallpaper -> {
                 // Set wallpaper
                 mediaDetailMenuHandler?.setWallpaper(requireActivity(), m!!)
-                return true
+                true
             }
-
             R.id.menu_set_as_avatar -> {
                 // Set avatar
                 mediaDetailMenuHandler?.setAvatar(requireActivity(), m!!)
-                return true
+                true
             }
-
-            R.id.menu_view_user_page -> {
-                if (m?.user != null) {
-                    startYourself(
-                        requireActivity(),
-                        m.user!!,
-                        sessionManager!!.userName != m.user,
-                    )
-                }
-                return true
-            }
-
+            R.id.menu_view_user_page -> openUserPage(m)
             R.id.menu_view_report -> {
                 mediaReportHelper?.showReportDialog(requireActivity(), m)
-                mediaDetailFragment?.onImageBackgroundChanged(
-                    ContextCompat.getColor(
-                        requireContext(),
-                        R.color.white,
-                    ),
-                )
-                return true
+                setImageBackground(mediaDetailFragment, R.color.white)
             }
-
-            R.id.menu_view_set_white_background -> {
-                mediaDetailFragment?.onImageBackgroundChanged(
-                    ContextCompat.getColor(
-                        requireContext(),
-                        R.color.white,
-                    ),
-                )
-                return true
-            }
-
-            R.id.menu_view_set_black_background -> {
-                mediaDetailFragment?.onImageBackgroundChanged(
-                    ContextCompat.getColor(
-                        requireContext(),
-                        R.color.black,
-                    ),
-                )
-                return true
-            }
-
-            else -> return super.onOptionsItemSelected(item)
+            R.id.menu_view_set_white_background, R.id.menu_view_set_black_background ->
+                setImageBackground(mediaDetailFragment, backgroundColorFor(item.itemId))
+            else -> super.onOptionsItemSelected(item)
         }
+    }
+
+    private fun toggleBookmark(item: MenuItem): Boolean {
+        val bookmarkExists = bookmarkDao!!.updateBookmark(bookmark!!)
+        val snackbar =
+            if (bookmarkExists) {
+                Snackbar.make(
+                    requireView(),
+                    R.string.add_bookmark,
+                    Snackbar.LENGTH_LONG,
+                )
+            } else {
+                Snackbar.make(
+                    requireView(),
+                    R.string.remove_bookmark,
+                    Snackbar.LENGTH_LONG,
+                )
+            }
+        snackbar.show()
+        mediaDetailMenuHandler?.updateBookmarkState(
+            item,
+            bookmark,
+            binding!!.mediaDetailsPager.currentItem,
+            removedItems,
+        )
+        return true
+    }
+
+    private fun copyLink(m: Media?): Boolean {
+        val uri = m!!.pageTitle.canonicalUri
+        copy("shareLink", uri, requireContext())
+        Timber.d("Copied share link to clipboard: %s", uri)
+        Toast
+            .makeText(
+                requireContext(),
+                getString(R.string.menu_link_copied),
+                Toast.LENGTH_SHORT,
+            ).show()
+        return true
+    }
+
+    private fun shareMedia(m: Media?): Boolean {
+        val shareIntent = Intent(Intent.ACTION_SEND)
+        shareIntent.setType("text/plain")
+        shareIntent.putExtra(
+            Intent.EXTRA_TEXT,
+            """${m!!.displayTitle}
+${m.pageTitle.canonicalUri}""",
+        )
+        startActivity(Intent.createChooser(shareIntent, "Share image via..."))
+
+        // Add media detail to backstack when the share button is clicked
+        // So that when the share is cancelled or completed the media detail page is on top
+        // of back stack fixing:https://github.com/commons-app/apps-android-commons/issues/2296
+        val supportFragmentManager = requireActivity().supportFragmentManager
+        if (supportFragmentManager.backStackEntryCount < 2) {
+            supportFragmentManager
+                .beginTransaction()
+                .addToBackStack(MediaDetailPagerFragment::class.java.name)
+                .commit()
+            supportFragmentManager.executePendingTransactions()
+        }
+        return true
+    }
+
+    private fun downloadCurrentMedia(m: Media?): Boolean {
+        // Download
+        if (!isInternetConnectionEstablished(activity)) {
+            showShortSnackbar(requireView(), R.string.no_internet)
+            return false
+        }
+        downloadMedia(activity, m!!)
+        return true
+    }
+
+    private fun openUserPage(m: Media?): Boolean {
+        if (m?.user != null) {
+            startYourself(
+                requireActivity(),
+                m.user!!,
+                sessionManager!!.userName != m.user,
+            )
+        }
+        return true
+    }
+
+    private fun backgroundColorFor(itemId: Int): Int =
+        if (itemId == R.id.menu_view_set_black_background) R.color.black else R.color.white
+
+    private fun setImageBackground(
+        mediaDetailFragment: MediaDetailFragment?,
+        colorRes: Int,
+    ): Boolean {
+        mediaDetailFragment?.onImageBackgroundChanged(
+            ContextCompat.getColor(
+                requireContext(),
+                colorRes,
+            ),
+        )
+        return true
     }
 
     override fun onCreateOptionsMenu(
@@ -370,112 +364,9 @@ ${m.pageTitle.canonicalUri}""",
 
                 val m = provider.getMediaAtPosition(position)
                 if (m != null) {
-                    // Enable default set of actions, then re-enable different set of actions only if it is a failed
-                    // contrib
-                    menu.findItem(R.id.menu_browser_current_image).setEnabled(true).setVisible(true)
-                    menu.findItem(R.id.menu_copy_link).setEnabled(true).setVisible(true)
-                    menu.findItem(R.id.menu_share_current_image).setEnabled(true).setVisible(true)
-                    menu
-                        .findItem(R.id.menu_download_current_image)
-                        .setEnabled(true)
-                        .setVisible(true)
-                    menu
-                        .findItem(R.id.menu_bookmark_current_image)
-                        .setEnabled(true)
-                        .setVisible(true)
-                    val isImage = m.mediaType == MediaType.IMAGE
-                    menu
-                        .findItem(R.id.menu_set_as_wallpaper)
-                        .setEnabled(isImage)
-                        .setVisible(isImage)
-                    if (m.user != null) {
-                        menu.findItem(R.id.menu_view_user_page).setEnabled(true).setVisible(true)
-                    }
-
-                    if (isImage) {
-                        try {
-                            val mediaUrl = URL(m.imageUrl)
-                            mediaDetailMenuHandler?.handleBackgroundColorMenuItems({
-                                BitmapFactory.decodeStream(
-                                    mediaUrl.openConnection().getInputStream(),
-                                )
-                            }, menu)
-                        } catch (e: MalformedURLException) {
-                            Timber.e("Cant detect media transparency")
-                        }
-                    }
-
-                    // Initialize bookmark object
-                    bookmark =
-                        Bookmark(
-                            m.filename,
-                            m.getAuthorOrUser(),
-                            BookmarkPicturesContentProvider.uriForName(m.filename!!),
-                        )
-                    mediaDetailMenuHandler?.updateBookmarkState(
-                        menu.findItem(R.id.menu_bookmark_current_image),
-                        bookmark,
-                        binding!!.mediaDetailsPager.currentItem,
-                        removedItems,
-                    )
-                    val contributionState = provider.getContributionStateAt(position)
-                    if (contributionState != null) {
-                        when (contributionState) {
-                            Contribution.STATE_FAILED, Contribution.STATE_IN_PROGRESS, Contribution.STATE_QUEUED -> {
-                                menu
-                                    .findItem(R.id.menu_browser_current_image)
-                                    .setEnabled(false)
-                                    .setVisible(false)
-                                menu
-                                    .findItem(R.id.menu_copy_link)
-                                    .setEnabled(false)
-                                    .setVisible(false)
-                                menu
-                                    .findItem(R.id.menu_share_current_image)
-                                    .setEnabled(false)
-                                    .setVisible(false)
-                                menu
-                                    .findItem(R.id.menu_download_current_image)
-                                    .setEnabled(false)
-                                    .setVisible(false)
-                                menu
-                                    .findItem(R.id.menu_bookmark_current_image)
-                                    .setEnabled(false)
-                                    .setVisible(false)
-                                menu
-                                    .findItem(R.id.menu_set_as_wallpaper)
-                                    .setEnabled(false)
-                                    .setVisible(false)
-                            }
-
-                            Contribution.STATE_COMPLETED -> {}
-                        }
-                    }
+                    prepareMenuForMedia(menu, m, provider, position)
                 } else {
-                    menu
-                        .findItem(R.id.menu_browser_current_image)
-                        .setEnabled(false)
-                        .setVisible(false)
-                    menu
-                        .findItem(R.id.menu_copy_link)
-                        .setEnabled(false)
-                        .setVisible(false)
-                    menu
-                        .findItem(R.id.menu_share_current_image)
-                        .setEnabled(false)
-                        .setVisible(false)
-                    menu
-                        .findItem(R.id.menu_download_current_image)
-                        .setEnabled(false)
-                        .setVisible(false)
-                    menu
-                        .findItem(R.id.menu_bookmark_current_image)
-                        .setEnabled(false)
-                        .setVisible(false)
-                    menu
-                        .findItem(R.id.menu_set_as_wallpaper)
-                        .setEnabled(false)
-                        .setVisible(false)
+                    setMediaActionsVisible(menu, false)
                 }
 
                 if (m?.mediaType != MediaType.IMAGE || !sessionManager!!.isUserLoggedIn) {
@@ -483,6 +374,77 @@ ${m.pageTitle.canonicalUri}""",
                 }
             }
         }
+    }
+
+    /**
+     * Shows the actions for a loaded file, then hides them again if it is a contribution that is
+     * not uploaded yet.
+     */
+    private fun prepareMenuForMedia(
+        menu: Menu,
+        m: Media,
+        provider: MediaDetailProvider,
+        position: Int,
+    ) {
+        // Enable default set of actions, then re-enable different set of actions only if it is a failed
+        // contrib
+        setMediaActionsVisible(menu, true)
+        val isImage = m.mediaType == MediaType.IMAGE
+        menu
+            .findItem(R.id.menu_set_as_wallpaper)
+            .setEnabled(isImage)
+            .setVisible(isImage)
+        if (m.user != null) {
+            menu.findItem(R.id.menu_view_user_page).setEnabled(true).setVisible(true)
+        }
+
+        if (isImage) {
+            try {
+                val mediaUrl = URL(m.imageUrl)
+                mediaDetailMenuHandler?.handleBackgroundColorMenuItems({
+                    BitmapFactory.decodeStream(
+                        mediaUrl.openConnection().getInputStream(),
+                    )
+                }, menu)
+            } catch (e: MalformedURLException) {
+                Timber.e("Cant detect media transparency")
+            }
+        }
+
+        // Initialize bookmark object
+        bookmark =
+            Bookmark(
+                m.filename,
+                m.getAuthorOrUser(),
+                BookmarkPicturesContentProvider.uriForName(m.filename!!),
+            )
+        mediaDetailMenuHandler?.updateBookmarkState(
+            menu.findItem(R.id.menu_bookmark_current_image),
+            bookmark,
+            binding!!.mediaDetailsPager.currentItem,
+            removedItems,
+        )
+        when (provider.getContributionStateAt(position)) {
+            Contribution.STATE_FAILED, Contribution.STATE_IN_PROGRESS, Contribution.STATE_QUEUED ->
+                setMediaActionsVisible(menu, false)
+        }
+    }
+
+    /**
+     * Shows or hides the browser, copy link, share, download, bookmark and wallpaper actions.
+     */
+    private fun setMediaActionsVisible(
+        menu: Menu,
+        visible: Boolean,
+    ) {
+        listOf(
+            R.id.menu_browser_current_image,
+            R.id.menu_copy_link,
+            R.id.menu_share_current_image,
+            R.id.menu_download_current_image,
+            R.id.menu_bookmark_current_image,
+            R.id.menu_set_as_wallpaper,
+        ).forEach { menu.findItem(it).setEnabled(visible).setVisible(visible) }
     }
 
     @JvmOverloads

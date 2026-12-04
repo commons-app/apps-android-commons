@@ -11,7 +11,6 @@ import android.widget.ImageView.ScaleType
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.github.chrisbanes.photoview.PhotoView
 import fr.free.nrw.commons.R
@@ -29,7 +28,6 @@ import fr.free.nrw.commons.upload.UploadMediaDetail
 import fr.free.nrw.commons.upload.UploadMediaDetailAdapter
 import fr.free.nrw.commons.upload.mediaDetails.UploadMediaPresenter.Companion.presenterCallback
 import fr.free.nrw.commons.utils.ActivityUtils.startActivityWithFlags
-import fr.free.nrw.commons.utils.DialogUtil.showAlertDialog
 import fr.free.nrw.commons.utils.handleKeyboardInsets
 import timber.log.Timber
 import java.io.File
@@ -212,9 +210,7 @@ class UploadMediaDetailFragment private constructor(
     }
 
     internal fun initializeFragment() {
-        if (_binding == null) {
-            return
-        }
+        if (_binding == null) return
         binding.tvTitle.text =
             getString(
                 R.string.step_count,
@@ -223,10 +219,7 @@ class UploadMediaDetailFragment private constructor(
                 getString(R.string.media_detail_step_title),
             )
         binding.tooltip.setOnClickListener {
-            mediaView.dialogs.showInfoAlert(
-                R.string.media_detail_step_title,
-                R.string.media_details_tooltip,
-            )
+            mediaView.dialogs.showInfoAlert(R.string.media_detail_step_title, R.string.media_details_tooltip)
         }
         presenter.onAttachView(mediaView)
         presenter.setupBasicKvStoreFactory { BasicKvStore(requireActivity(), it) }
@@ -239,44 +232,18 @@ class UploadMediaDetailFragment private constructor(
         }
 
         with(binding) {
-            if (indexOfFragment == 0) {
-                btnPrevious.isEnabled = false
-                btnPrevious.alpha = 0.5f
-            } else {
-                btnPrevious.isEnabled = true
-                btnPrevious.alpha = 1.0f
-            }
+            btnPrevious.isEnabled = indexOfFragment != 0
+            btnPrevious.alpha = if (indexOfFragment == 0) 0.5f else 1.0f
 
-            // If the image EXIF data contains the location, show the map icon with a green tick
-            if (inAppPictureLocation != null || (uploadableFile != null && uploadableFile!!.hasLocation())) {
-                val mapTick =
-                    ContextCompat.getDrawable(requireContext(), R.drawable.ic_map_available_20dp)
-                locationImageView.setImageDrawable(mapTick)
-                locationTextView.setText(R.string.edit_location)
-            } else {
-                // Otherwise, show the map icon with a red question mark
-                val mapQuestionMark =
-                    ContextCompat.getDrawable(
-                        requireContext(),
-                        R.drawable.ic_map_not_available_20dp,
-                    )
-                locationImageView.setImageDrawable(mapQuestionMark)
-                locationTextView.setText(R.string.add_location)
-            }
+            mediaView.locationController.setupLocationStatus()
 
             // If this is the last media, we have nothing to copy, lets not show the button
             btnCopySubsequentMedia.visibility =
-                if (indexOfFragment == fragmentCallback!!.totalNumberOfSteps - 4) {
-                    View.GONE
-                } else {
-                    View.VISIBLE
-                }
+                if (indexOfFragment == fragmentCallback!!.totalNumberOfSteps - 4) View.GONE else View.VISIBLE
 
             // Jpegtran only supports lossless JPEG rotation, so we disable editing for other formats
             val filePath = uploadableFile?.getFilePath()?.toString() ?: ""
-            val isJpeg =
-                filePath.endsWith(".jpeg", ignoreCase = true) ||
-                    filePath.endsWith(".jpg", ignoreCase = true)
+            val isJpeg = listOf(".jpeg", ".jpg").any { filePath.endsWith(it, ignoreCase = true) }
             llEditImage.visibility = View.VISIBLE
             llEditImage.alpha = if (isJpeg) 1.0f else 0.5f
             // update the click listener to handle the both cases
@@ -285,13 +252,7 @@ class UploadMediaDetailFragment private constructor(
                     presenter.onEditButtonClicked(indexOfFragment)
                 } else {
                     // dialog for non jpg formats
-                    showAlertDialog(
-                        requireActivity(),
-                        getString(R.string.edit_image),
-                        getString(R.string.edit_unsupported_format_explanation),
-                        getString(R.string.ok),
-                        null,
-                    )
+                    mediaView.dialogs.showInfoAlert(R.string.edit_image, R.string.edit_unsupported_format_explanation)
                 }
             }
 

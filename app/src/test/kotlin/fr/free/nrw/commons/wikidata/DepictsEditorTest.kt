@@ -152,4 +152,35 @@ class DepictsEditorTest {
             .assertNoErrors()
         verify(wikiBaseClient, never()).postEditEntity(any(), any())
     }
+
+    @Test
+    fun `adding depictions deduplicates identical item ids`() {
+        val uniqueItems = if (isBetaFlavour) listOf("Q10") else listOf("Q12", "Q234")
+        val json = gson.toJson(EditClaim.from(uniqueItems, WikidataProperties.DEPICTS.propertyName))
+        whenever(wikiBaseClient.postEditEntity("M123", json)).thenReturn(Observable.just(true))
+
+        editor
+            .addDepictsProperty("123", listOf("Q12", "Q12", "Q234", "Q12"))
+            .test()
+            .await()
+            .assertValue(true)
+            .assertComplete()
+        verify(wikiBaseClient).postEditEntity("M123", json)
+    }
+
+    @Test
+    fun `retrying depictions deduplicates missing item ids`() {
+        whenever(wikiBaseClient.getClaimItemIdsByProperty("M123", WikidataProperties.DEPICTS.propertyName))
+            .thenReturn(Observable.just(listOf("Q12")))
+        val missingItems = if (isBetaFlavour) listOf("Q10") else listOf("Q234")
+        val json = gson.toJson(EditClaim.from(missingItems, WikidataProperties.DEPICTS.propertyName))
+        whenever(wikiBaseClient.postEditEntity("M123", json)).thenReturn(Observable.just(true))
+
+        editor
+            .addMissingDepicts("123", listOf("Q12", "Q234", "Q234"))
+            .test()
+            .await()
+            .assertValue(true)
+        verify(wikiBaseClient).postEditEntity("M123", json)
+    }
 }

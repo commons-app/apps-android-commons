@@ -49,9 +49,17 @@ class ReviewHelper
          */
         fun getRandomMedia(): Single<Media> =
             getRecentChanges()
-                .flatMapSingle(::getRandomMediaFromRecentChange)
+                .flatMap(::getRandomMediaOrSkip)
                 .filter { !it.filename.isNullOrBlank() && !getReviewStatus(it.pageId) }
                 .firstOrError()
+
+        /**
+         * Skips a file that fails to load, so one bad file does not stop the whole lookup
+         */
+        private fun getRandomMediaOrSkip(recentChange: MwQueryPage): Observable<Media> =
+            getRandomMediaFromRecentChange(recentChange)
+                .toObservable()
+                .onErrorResumeNext(Observable.empty<Media>())
 
         /**
          * Returns a proper Media object if the file is not already nominated for deletion
