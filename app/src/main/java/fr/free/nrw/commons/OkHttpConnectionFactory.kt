@@ -1,6 +1,7 @@
 package fr.free.nrw.commons
 
 import androidx.annotation.VisibleForTesting
+import fr.free.nrw.commons.auth.OAuthTokenInterceptor
 import fr.free.nrw.commons.utils.NetworkUtils
 import fr.free.nrw.commons.wikidata.GsonUtil
 import fr.free.nrw.commons.wikidata.cookies.CommonsCookieJar
@@ -57,7 +58,8 @@ object OkHttpConnectionFactory {
                 HttpLoggingInterceptor()
                     .apply { level = HttpLoggingInterceptor.Level.BASIC }
                     .redactSensitiveHeaders(),
-            ).addInterceptor(ForceCacheInterceptor())
+            ).addInterceptor(OAuthTokenInterceptor())
+            .addInterceptor(ForceCacheInterceptor())
             .addInterceptor(UnsuccessfulResponseInterceptor())
             .addInterceptor(CommonHeaderRequestInterceptor())
             .build()
