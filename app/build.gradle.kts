@@ -354,6 +354,8 @@ android {
     lint {
         abortOnError = false
         disable += listOf("MissingTranslation", "ExtraTranslation")
+        // Fail CI when a translation has a placeholder Formatter cannot parse (#7003).
+        fatal += "StringFormatInvalid"
     }
 }
 
