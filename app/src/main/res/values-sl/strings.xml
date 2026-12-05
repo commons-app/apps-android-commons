@@ -527,7 +527,7 @@
   <string name="review_copyright_explanation">Logotipi, zaslonski posnetki, filmski plakati so pogosto kršitev avtorskih pravic.\nDa predlagate to sliko za izbris, kliknite NE.</string>
   <string name="review_thanks_explanation">Uporabnika/co %1$s boste z izkazom hvaležnosti spodbudili k nadaljnjemu prispevanju</string>
   <string name="review_no_category">Oh, to ni niti kategorizirano!</string>
-  <string name="review_category_explanation">Ta slika je vključena v %1$s kategorij.</string>
+  <string name="review_category_list_intro">Ta slika je vključena v naslednje kategorije:</string>
   <string name="review_spam_report_question">Zunaj okvira projekta je, ker je</string>
   <string name="review_c_violation_report_question">Kršitev avtorskih pravic je, ker je</string>
   <string name="review_thanks_yes_button_text">Naslednja slika</string>

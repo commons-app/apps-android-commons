@@ -246,4 +246,28 @@ class SettingsFragmentUnitTests {
         assertEquals("BR", locale.country)
         assertEquals("variant", locale.variant)
     }
+
+    @Test
+    fun `logged out preferences are disabled when login is skipped`() {
+        fragment.defaultKvStore.putBoolean("login_skipped", true)
+
+        fragment.onCreatePreferences(null, null)
+
+        Assert.assertFalse(fragment.findPreference<androidx.preference.Preference>("vanishAccount")!!.isEnabled)
+        Assert.assertFalse(fragment.findPreference<androidx.preference.Preference>("backupSettings")!!.isEnabled)
+        Assert.assertFalse(fragment.findPreference<androidx.preference.Preference>("restoreSettings")!!.isEnabled)
+        Assert.assertFalse(fragment.findPreference<androidx.preference.Preference>("useExternalStorage")!!.isEnabled)
+    }
+
+    @Test
+    fun `displayDeletionButton listener updates defaultKvStore`() {
+        val pref = fragment.findPreference<androidx.preference.Preference>("displayDeletionButton")!!
+        val listener = pref.onPreferenceChangeListener!!
+
+        listener.onPreferenceChange(pref, true)
+        Assert.assertTrue(fragment.defaultKvStore.getBoolean("displayDeletionButton", false))
+
+        listener.onPreferenceChange(pref, false)
+        Assert.assertFalse(fragment.defaultKvStore.getBoolean("displayDeletionButton", true))
+    }
 }

@@ -473,7 +473,6 @@
   <string name="review_copyright_explanation">Logotipi*, skreno-kopiuri, afishi pri cinematografuri ofte esas kopiuro-violaci.\nKliktez NO por indikar ca pagino por efaco</string>
   <string name="review_thanks_explanation">Vua opiniono stimulos %1$s</string>
   <string name="review_no_category">Ho, to ne mem havas kategorio!</string>
-  <string name="review_category_explanation">Ca imajo havas %1$s kategorii.</string>
   <string name="review_spam_report_question">Ol esas kontre la skopo, nam ol esas</string>
   <string name="review_c_violation_report_question">To esas violaco di autoroyuro, nam ol esas</string>
   <string name="review_thanks_yes_button_text">Sequanta imajo</string>

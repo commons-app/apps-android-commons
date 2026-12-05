@@ -6,6 +6,14 @@
   <string name="preference_category_sync">Còpia e sincronisassion an sla nìvola</string>
   <string name="backup_settings">Paràmeter ëd còpia ansima a Commons</string>
   <string name="backup_settings_summary">Argistré j\'ampostassion e ij marcapàgine ëd l\'aplicassion ansima a soa pàgina d\'utent su Wikimedia Commons</string>
+  <string name="restore_settings">Ripristiné j\'ampostassion da Commons</string>
+  <string name="restore_settings_summary">Ripristiné j\'ampostassion e ij marcapàgine ëd l\'aplicassion da soa pàgina utent su Wikimedia Commons</string>
+  <string name="sync_backup_confirm_title">Ampostassion ëd còpia a la pàgina utent?</string>
+  <string name="sync_backup_confirm_message">Sòn a argistrà ij sò ampostassion e marcapàgine ëd l\'aplicassion (comprèise le coordinà) a User:%1$s/commons-android-app.json. Ch\'a nòta che le pàgine utent ëd Wikimedia a son acessìbij da tuti.</string>
+  <string name="sync_backup_success">Ampostassion argistrà për da bin su soa pàgina utent!</string>
+  <string name="sync_backup_failed">Falì a argistré j\'ampostassion: %1$s</string>
+  <string name="sync_restore_confirm_title">Ripristiné j\'ampostassion da la pàgina utent?</string>
+  <string name="sync_restore_success">Ampostassion e marcapàgine ripristinà për da bin!</string>
   <string name="commons_facebook">Pàgina su Facebook ëd Comun</string>
   <string name="commons_github">Còdes sorgiss GitHub ëd Comun</string>
   <string name="commons_logo">Marca ëd Comun</string>
@@ -504,7 +512,6 @@
   <string name="review_copyright_explanation">Le marche, le schërmà, ij tilèt dij film a son soens dle violassion dij drit d\'autor.\nCh\'a sgnaca su NÒ për propon-e la dëscancelassion ëd costa plancia</string>
   <string name="review_thanks_explanation">%1$s a sarà ancoragià da sò sostegn</string>
   <string name="review_no_category">Contacc, sòn a l\'ha gnanca na categorìa!</string>
-  <string name="review_category_explanation">Costa plancia a l\'é ant le categorìe %1$s .</string>
   <string name="review_spam_report_question">A l\'é fòra argoment përché a l\'é</string>
   <string name="review_c_violation_report_question">A l\'é na violassion dij drit d\'autor përché a l\'é</string>
   <string name="review_thanks_yes_button_text">Plancia apress</string>

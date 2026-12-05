@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
+import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.multidex.BuildConfig
 import androidx.work.CoroutineWorker
@@ -144,99 +145,17 @@ class UploadWorker(
     @SuppressLint("MissingPermission")
     override suspend fun doWork(): Result {
         try {
-            var totalUploadsStarted = 0
             withContext(Dispatchers.IO) {
                 resumeInterruptedUploads()
             }
-            // Start a foreground service
-            try {
-                setForeground(createForegroundInfo())
-            } catch (e: IllegalStateException) {
-                // Android 12+ does not let a background app start a foreground service,
-                // for example when the worker is retried after the app was killed.
-                // Keep uploading as normal background work instead of failing.
-                if (!isForegroundStartNotAllowed(e)) {
-                    throw e
-                }
-                Timber.w(e, "Could not start the foreground service, uploading in the background")
-            }
+            startForegroundService()
             notificationManager = NotificationManagerCompat.from(appContext)
             val processingUploads =
                 notificationHelper.getNotificationBuilder(
                     CommonsApplication.NOTIFICATION_CHANNEL_ID_UPLOADS,
                 )
             withContext(Dispatchers.IO) {
-                // Stop taking new uploads once this worker is stopped. A blocking upload
-                // keeps running after the coroutine is cancelled, so without this check
-                // a stopped worker could keep looping next to the one replacing it.
-                while (!isStopped &&
-                    contributionDao
-                        .getContribution(statesToProcess)
-                        .blockingGet()
-                        .size > 0 &&
-                    contributionDao
-                        .getContribution(
-                            arrayListOf(
-                                Contribution.STATE_IN_PROGRESS,
-                            ),
-                        ).blockingGet()
-                        .size == 0
-                ) {
-                    /*
-                    queuedContributions receives the results from a one-shot query.
-                    This means that once the list has been fetched from the database,
-                    it does not get updated even if some changes (insertions, deletions, etc.)
-                    are made to the contribution table afterwards.
-
-                    Related issues (fixed):
-                    https://github.com/commons-app/apps-android-commons/issues/5136
-                    https://github.com/commons-app/apps-android-commons/issues/5346
-                     */
-                    val queuedContributions =
-                        contributionDao
-                            .getContribution(statesToProcess)
-                            .blockingGet()
-                    // Showing initial notification for the number of uploads being processed
-
-                    processingUploads.setContentTitle(appContext.getString(R.string.starting_uploads))
-                    processingUploads.setContentText(
-                        appContext.resources.getQuantityString(
-                            R.plurals.starting_multiple_uploads,
-                            queuedContributions.size,
-                            queuedContributions.size,
-                        ),
-                    )
-                    notificationManager?.notify(
-                        processingUploadsNotificationTag,
-                        processingUploadsNotificationId,
-                        processingUploads.build(),
-                    )
-
-                    val sortedQueuedContributionsList: List<Contribution> =
-                        queuedContributions.sortedBy { it.dateUploadStartedInMillis() }
-
-                    // The queue can change between the loop check and this query
-                    var contribution = sortedQueuedContributionsList.firstOrNull() ?: break
-
-                    if (contributionDao.getContribution(contribution.pageId) != null) {
-                        contribution.transferred = 0
-                        contribution.state = Contribution.STATE_IN_PROGRESS
-                        contributionDao.saveSynchronous(contribution)
-                        setProgressAsync(Data.Builder().putInt("progress", totalUploadsStarted).build())
-                        totalUploadsStarted++
-                        uploadsInThisProcess.add(contribution.pageId)
-                        try {
-                            uploadContribution(contribution = contribution)
-                        } finally {
-                            uploadsInThisProcess.remove(contribution.pageId)
-                        }
-                    }
-                }
-                // Dismiss the global notification
-                notificationManager?.cancel(
-                    processingUploadsNotificationTag,
-                    processingUploadsNotificationId,
-                )
+                uploadQueuedContributions(processingUploads)
             }
             // Trigger WorkManager to process any new contributions that may have been added to the queue
             val updatedContributionQueue =
@@ -259,6 +178,99 @@ class UploadWorker(
         } finally {
             WorkRequestHelper.markUploadWorkerAsStopped()
         }
+    }
+
+    private suspend fun startForegroundService() {
+        try {
+            setForeground(createForegroundInfo())
+        } catch (e: IllegalStateException) {
+            // Android 12+ does not let a background app start a foreground service,
+            // for example when the worker is retried after the app was killed.
+            // Keep uploading as normal background work instead of failing.
+            if (!isForegroundStartNotAllowed(e)) {
+                throw e
+            }
+            Timber.w(e, "Could not start the foreground service, uploading in the background")
+        }
+    }
+
+    /**
+     * Uploads the queued contributions one by one, oldest first, until the queue is empty
+     */
+    @SuppressLint("MissingPermission")
+    private suspend fun uploadQueuedContributions(processingUploads: NotificationCompat.Builder) {
+        var totalUploadsStarted = 0
+        // Stop taking new uploads once this worker is stopped. A blocking upload
+        // keeps running after the coroutine is cancelled, so without this check
+        // a stopped worker could keep looping next to the one replacing it.
+        while (!isStopped &&
+            contributionDao
+                .getContribution(statesToProcess)
+                .blockingGet()
+                .size > 0 &&
+            contributionDao
+                .getContribution(
+                    arrayListOf(
+                        Contribution.STATE_IN_PROGRESS,
+                    ),
+                ).blockingGet()
+                .size == 0
+        ) {
+            /*
+            queuedContributions receives the results from a one-shot query.
+            This means that once the list has been fetched from the database,
+            it does not get updated even if some changes (insertions, deletions, etc.)
+            are made to the contribution table afterwards.
+
+            Related issues (fixed):
+            https://github.com/commons-app/apps-android-commons/issues/5136
+            https://github.com/commons-app/apps-android-commons/issues/5346
+             */
+            val queuedContributions =
+                contributionDao
+                    .getContribution(statesToProcess)
+                    .blockingGet()
+            // Showing initial notification for the number of uploads being processed
+
+            processingUploads.setContentTitle(appContext.getString(R.string.starting_uploads))
+            processingUploads.setContentText(
+                appContext.resources.getQuantityString(
+                    R.plurals.starting_multiple_uploads,
+                    queuedContributions.size,
+                    queuedContributions.size,
+                ),
+            )
+            notificationManager?.notify(
+                processingUploadsNotificationTag,
+                processingUploadsNotificationId,
+                processingUploads.build(),
+            )
+
+            val sortedQueuedContributionsList: List<Contribution> =
+                queuedContributions.sortedBy { it.dateUploadStartedInMillis() }
+
+            // The queue can change between the loop check and this query
+            var contribution = sortedQueuedContributionsList.firstOrNull() ?: break
+
+            if (contributionDao.getContribution(contribution.pageId) != null) {
+                contribution.transferred = 0
+                contribution.state = Contribution.STATE_IN_PROGRESS
+                contributionDao.saveSynchronous(contribution)
+                setProgressAsync(Data.Builder().putInt("progress", totalUploadsStarted).build())
+                totalUploadsStarted++
+                uploadsInThisProcess.add(contribution.pageId)
+                try {
+                    uploadContribution(contribution = contribution)
+                } finally {
+                    uploadsInThisProcess.remove(contribution.pageId)
+                }
+            }
+        }
+        // Dismiss the global notification
+        notificationManager?.cancel(
+            processingUploadsNotificationTag,
+            processingUploadsNotificationId,
+        )
     }
 
     /**
@@ -295,23 +307,7 @@ class UploadWorker(
     private suspend fun uploadContribution(contribution: Contribution) {
         val uploadedFilename = contribution.uploadedFilename
         if (uploadedFilename != null) {
-            notificationHelper.showUploadStarted(contribution)
-            try {
-                // MediaWiki returns the name with underscores, P18 needs it with spaces
-                val uniqueFileName = uploadedFilename.replace('_', ' ')
-                finishPublishedUpload(contribution, uploadedFilename, uniqueFileName, retrying = true)
-            } catch (exception: Exception) {
-                Timber.e(exception, "Saving captions and depicts failed for %s", uploadedFilename)
-                contribution.state = Contribution.STATE_METADATA_PENDING
-                contribution.errorInfo = exception.uploadErrorCode()
-                // Wikidata errors keep their code apart from the readable message saved above
-                contribution.setRetryWait(
-                    exception.retryAfterMillis(),
-                    (exception as? MwException)?.errorCode ?: contribution.errorInfo,
-                )
-                notificationHelper.showFailedNotification(contribution)
-                contributionDao.saveSynchronous(contribution)
-            }
+            retryPublishedUpload(contribution, uploadedFilename)
             return
         }
 
@@ -338,78 +334,10 @@ class UploadWorker(
         val resumedFromChunks = contribution.chunkInfo != null
         try {
             // Upload the file to stash
-            val stashUploadResult =
-                uploadClient
-                    .uploadFileToStash(
-                        filename!!,
-                        contribution,
-                        notificationProgressUpdater,
-                    ).onErrorReturn {
-                        return@onErrorReturn StashUploadResult(
-                            StashUploadState.FAILED,
-                            fileKey = null,
-                            errorMessage = it.message,
-                            retryAfterMillis = it.retryAfterMillis(),
-                        )
-                    }.blockingSingle()
+            val stashUploadResult = uploadToStash(filename!!, contribution, notificationProgressUpdater)
             when (stashUploadResult.state) {
                 StashUploadState.SUCCESS -> {
-                    // If the stash upload succeeds
-                    Timber.d("Upload to stash success for fileName: $filename")
-                    Timber.d("Ensure uniqueness of filename")
-                    val uniqueFileName = findUniqueFileName(filename)
-
-                    try {
-                        // Save the file under the categories that redirect categories point to
-                        media.categories?.let { categories ->
-                            media.categories = categoryRedirectResolver.resolve(categories).blockingGet()
-                        }
-
-                        // Upload the file from stash
-                        val uploadResult =
-                            uploadClient
-                                .uploadFileFromStash(
-                                    contribution,
-                                    uniqueFileName,
-                                    stashUploadResult.fileKey,
-                                ).blockingSingle()
-
-                        if (null != uploadResult && uploadResult.isSuccessful()) {
-                            Timber.d(
-                                "Stash Upload success..proceeding to make wikidata edit",
-                            )
-
-                            // Kept until captions and depicts are saved, so a retry does not upload again
-                            contribution.uploadedFilename = uploadResult.filename
-                            contributionDao.saveSynchronous(contribution)
-                            finishPublishedUpload(contribution, uploadResult.filename, uniqueFileName, retrying = false)
-                        } else {
-                            Timber.e("Stash Upload failed")
-                            notificationHelper.showFailedNotification(contribution)
-                            contribution.state = Contribution.STATE_FAILED
-                            contribution.chunkInfo = null
-                            contribution.retryNotBefore = null
-                            contributionDao.save(contribution).blockingAwait()
-                        }
-                    } catch (exception: Exception) {
-                        Timber.e(exception)
-                        Timber.e("Upload from stash failed for contribution : $filename")
-                        val errorCode = exception.uploadErrorCode()
-                        // Once the file is on Commons, only captions and depicts are left to retry
-                        contribution.state =
-                            if (contribution.uploadedFilename != null) {
-                                Contribution.STATE_METADATA_PENDING
-                            } else {
-                                Contribution.STATE_FAILED
-                            }
-                        contribution.errorInfo = errorCode
-                        contribution.setRetryWait(exception.retryAfterMillis())
-                        notificationHelper.showFailedNotification(contribution)
-                        contributionDao.saveSynchronous(contribution)
-                        if (stashErrorCodes.contains(errorCode)) {
-                            clearChunks(contribution)
-                        }
-                    }
+                    publishFromStash(contribution, filename, stashUploadResult.fileKey)
                 }
                 StashUploadState.PAUSED -> {
                     notificationHelper.showPausedNotification(contribution)
@@ -420,40 +348,7 @@ class UploadWorker(
                     notificationHelper.showCancelledNotification(contribution)
                 }
                 else -> {
-                    Timber.e("""upload file to stash failed with status: ${stashUploadResult.state}""")
-
-                    contribution.chunkInfo = null
-                    if (restartsFromFirstChunk(resumedFromChunks, stashUploadResult.errorMessage)) {
-                        // Put it back in the queue without its chunks, so the loop sends it again
-                        // from the start. It has no chunks now, so this happens only once.
-                        Timber.w("Resumed upload failed with %s, sending it again", stashUploadResult.errorMessage)
-                        contribution.state = Contribution.STATE_QUEUED
-                        contribution.transferred = 0
-                        contributionDao.saveSynchronous(contribution)
-                        return
-                    }
-                    contribution.state = Contribution.STATE_FAILED
-                    contribution.errorInfo = stashUploadResult.errorMessage
-                    contribution.setRetryWait(stashUploadResult.retryAfterMillis)
-                    notificationHelper.showErrorNotification(contribution)
-                    contributionDao.saveSynchronous(contribution)
-                    if (stashUploadResult.errorMessage.equals(
-                            CsrfTokenClient.INVALID_TOKEN_ERROR_MESSAGE,
-                        )
-                    ) {
-                        Timber.e("Invalid Login, logging out")
-                        notificationHelper.showInvalidLoginNotification(contribution)
-                        val username = sessionManager.userName
-                        var logoutListener =
-                            CommonsApplication.BaseLogoutListener(
-                                appContext,
-                                appContext.getString(R.string.invalid_login_message),
-                                username,
-                            )
-                        CommonsApplication
-                            .instance
-                            .clearApplicationData(appContext, logoutListener)
-                    }
+                    handleFailedStashUpload(contribution, stashUploadResult, resumedFromChunks)
                 }
             }
         } catch (exception: Exception) {
@@ -464,6 +359,166 @@ class UploadWorker(
             contribution.setRetryWait(exception.retryAfterMillis())
             contribution.state = Contribution.STATE_FAILED
             clearChunks(contribution)
+        }
+    }
+
+    /**
+     * Uploads the file to stash, turning an error into a failed result
+     */
+    private fun uploadToStash(
+        filename: String,
+        contribution: Contribution,
+        notificationProgressUpdater: NotificationUpdateProgressListener,
+    ): StashUploadResult =
+        uploadClient
+            .uploadFileToStash(
+                filename,
+                contribution,
+                notificationProgressUpdater,
+            ).onErrorReturn {
+                return@onErrorReturn StashUploadResult(
+                    StashUploadState.FAILED,
+                    fileKey = null,
+                    errorMessage = it.message,
+                    retryAfterMillis = it.retryAfterMillis(),
+                )
+            }.blockingSingle()
+
+    /**
+     * Saves captions, depicts and P18 again for a file that an earlier try already put on Commons
+     */
+    private suspend fun retryPublishedUpload(
+        contribution: Contribution,
+        uploadedFilename: String,
+    ) {
+        notificationHelper.showUploadStarted(contribution)
+        try {
+            // MediaWiki returns the name with underscores, P18 needs it with spaces
+            val uniqueFileName = uploadedFilename.replace('_', ' ')
+            finishPublishedUpload(contribution, uploadedFilename, uniqueFileName, retrying = true)
+        } catch (exception: Exception) {
+            Timber.e(exception, "Saving captions and depicts failed for %s", uploadedFilename)
+            contribution.state = Contribution.STATE_METADATA_PENDING
+            contribution.errorInfo = exception.uploadErrorCode()
+            // Wikidata errors keep their code apart from the readable message saved above
+            contribution.setRetryWait(
+                exception.retryAfterMillis(),
+                (exception as? MwException)?.errorCode ?: contribution.errorInfo,
+            )
+            notificationHelper.showFailedNotification(contribution)
+            contributionDao.saveSynchronous(contribution)
+        }
+    }
+
+    /**
+     * Publishes a file that is in the stash, then saves its captions, depicts and P18
+     */
+    private suspend fun publishFromStash(
+        contribution: Contribution,
+        filename: String,
+        fileKey: String?,
+    ) {
+        val media = contribution.media
+        // If the stash upload succeeds
+        Timber.d("Upload to stash success for fileName: $filename")
+        Timber.d("Ensure uniqueness of filename")
+        val uniqueFileName = findUniqueFileName(filename)
+
+        try {
+            // Save the file under the categories that redirect categories point to
+            media.categories?.let { categories ->
+                media.categories = categoryRedirectResolver.resolve(categories).blockingGet()
+            }
+
+            // Upload the file from stash
+            val uploadResult =
+                uploadClient
+                    .uploadFileFromStash(
+                        contribution,
+                        uniqueFileName,
+                        fileKey,
+                    ).blockingSingle()
+
+            if (null != uploadResult && uploadResult.isSuccessful()) {
+                Timber.d(
+                    "Stash Upload success..proceeding to make wikidata edit",
+                )
+
+                // Kept until captions and depicts are saved, so a retry does not upload again
+                contribution.uploadedFilename = uploadResult.filename
+                contributionDao.saveSynchronous(contribution)
+                finishPublishedUpload(contribution, uploadResult.filename, uniqueFileName, retrying = false)
+            } else {
+                Timber.e("Stash Upload failed")
+                notificationHelper.showFailedNotification(contribution)
+                contribution.state = Contribution.STATE_FAILED
+                contribution.chunkInfo = null
+                contribution.retryNotBefore = null
+                contributionDao.save(contribution).blockingAwait()
+            }
+        } catch (exception: Exception) {
+            Timber.e(exception)
+            Timber.e("Upload from stash failed for contribution : $filename")
+            val errorCode = exception.uploadErrorCode()
+            // Once the file is on Commons, only captions and depicts are left to retry
+            contribution.state =
+                if (contribution.uploadedFilename != null) {
+                    Contribution.STATE_METADATA_PENDING
+                } else {
+                    Contribution.STATE_FAILED
+                }
+            contribution.errorInfo = errorCode
+            contribution.setRetryWait(exception.retryAfterMillis())
+            notificationHelper.showFailedNotification(contribution)
+            contributionDao.saveSynchronous(contribution)
+            if (stashErrorCodes.contains(errorCode)) {
+                clearChunks(contribution)
+            }
+        }
+    }
+
+    /**
+     * Sends a resumed upload again from the first chunk when its chunks can not be used any more,
+     * otherwise marks it failed, and logs the user out if the login is no longer valid
+     */
+    private fun handleFailedStashUpload(
+        contribution: Contribution,
+        stashUploadResult: StashUploadResult,
+        resumedFromChunks: Boolean,
+    ) {
+        Timber.e("""upload file to stash failed with status: ${stashUploadResult.state}""")
+
+        contribution.chunkInfo = null
+        if (restartsFromFirstChunk(resumedFromChunks, stashUploadResult.errorMessage)) {
+            // Put it back in the queue without its chunks, so the loop sends it again
+            // from the start. It has no chunks now, so this happens only once.
+            Timber.w("Resumed upload failed with %s, sending it again", stashUploadResult.errorMessage)
+            contribution.state = Contribution.STATE_QUEUED
+            contribution.transferred = 0
+            contributionDao.saveSynchronous(contribution)
+            return
+        }
+        contribution.state = Contribution.STATE_FAILED
+        contribution.errorInfo = stashUploadResult.errorMessage
+        contribution.setRetryWait(stashUploadResult.retryAfterMillis)
+        notificationHelper.showErrorNotification(contribution)
+        contributionDao.saveSynchronous(contribution)
+        if (stashUploadResult.errorMessage.equals(
+                CsrfTokenClient.INVALID_TOKEN_ERROR_MESSAGE,
+            )
+        ) {
+            Timber.e("Invalid Login, logging out")
+            notificationHelper.showInvalidLoginNotification(contribution)
+            val username = sessionManager.userName
+            var logoutListener =
+                CommonsApplication.BaseLogoutListener(
+                    appContext,
+                    appContext.getString(R.string.invalid_login_message),
+                    username,
+                )
+            CommonsApplication
+                .instance
+                .clearApplicationData(appContext, logoutListener)
         }
     }
 

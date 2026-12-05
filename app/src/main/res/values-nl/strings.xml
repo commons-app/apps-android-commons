@@ -503,7 +503,6 @@
   <string name="review_copyright_explanation">Logo\'s, screenshots en filmposters zijn vaak auteursrechtschendingen.\nKlik NEE om deze afbeelding te nomineren voor verwijdering</string>
   <string name="review_thanks_explanation">%1$s zal worden aangemoedigd door uw waardering</string>
   <string name="review_no_category">Oh, dit is niet eens gecategoriseerd!</string>
-  <string name="review_category_explanation">Deze afbeelding valt onder %1$s categorieën.</string>
   <string name="review_spam_report_question">Het past niet bij de doelstelling van het project, want het is</string>
   <string name="review_c_violation_report_question">Het is een schending van het auteursrecht, want het is</string>
   <string name="review_thanks_yes_button_text">Volgende afbeelding</string>
