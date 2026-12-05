@@ -6,6 +6,7 @@ import android.view.View
 import fr.free.nrw.commons.R
 import timber.log.Timber
 
+@Suppress("LongParameterList")
 data class DialogOptions(
     val title: String? = null,
     val message: String? = null,
@@ -15,6 +16,8 @@ data class DialogOptions(
     val onNegativeBtnClick: Runnable? = null,
     val customView: View? = null,
     val cancelable: Boolean = true,
+    val onCancel: Runnable? = onNegativeBtnClick,
+    val canceledOnTouchOutside: Boolean = false,
 )
 
 object DialogUtil {
@@ -163,6 +166,7 @@ object DialogUtil {
                     message = message,
                     positiveButtonText = positiveButtonText,
                     onPositiveBtnClick = onPositiveBtnClick,
+                    onCancel = onPositiveBtnClick,
                 ),
         )
 
@@ -187,7 +191,7 @@ object DialogUtil {
                     setView(options.customView)
                     setCancelable(options.cancelable)
                     if (options.cancelable) {
-                        setOnCancelListener { options.onNegativeBtnClick?.run() }
+                        setOnCancelListener { options.onCancel?.run() }
                     }
                     options.positiveButtonText?.let {
                         setPositiveButton(it) { _, _ -> options.onPositiveBtnClick?.run() }
@@ -197,7 +201,7 @@ object DialogUtil {
                     }
                 }.create()
                 .apply {
-                    setCanceledOnTouchOutside(false)
+                    setCanceledOnTouchOutside(options.canceledOnTouchOutside)
                 },
         )
     }
