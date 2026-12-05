@@ -165,6 +165,10 @@ class MediaDetailFragment :
 
     private var initialListTop: Int = 0
 
+    // True right after the screen is recreated until
+    // the details are shown once. Only then are the details loaded before the switch shown again.
+    internal var showSavedDetailsOnce: Boolean = false
+
     @Suppress("ktlint:standard:backing-property-naming")
     private var _binding: FragmentMediaDetailBinding? = null
     internal val binding get() = _binding!!
@@ -249,6 +253,7 @@ class MediaDetailFragment :
             fileWasDeletedFromCommons = savedInstanceState.getBoolean("fileWasDeletedFromCommons")
             index = savedInstanceState.getInt("index")
             initialListTop = savedInstanceState.getInt("listTop")
+            showSavedDetailsOnce = true
         } else {
             editable = requireArguments().getBoolean("editable")
             isCategoryImage = requireArguments().getBoolean("isCategoryImage")
