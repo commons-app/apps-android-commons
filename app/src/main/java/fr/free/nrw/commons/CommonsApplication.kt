@@ -16,6 +16,7 @@ import androidx.multidex.MultiDexApplication
 import androidx.work.WorkManager
 import com.facebook.drawee.backends.pipeline.Fresco
 import com.facebook.imagepipeline.core.ImagePipelineConfig
+import fr.free.nrw.commons.actions.HCaptchaSolver
 import fr.free.nrw.commons.auth.LoginActivity
 import fr.free.nrw.commons.auth.SessionManager
 import fr.free.nrw.commons.bookmarks.items.BookmarkItemsTable
@@ -104,6 +105,9 @@ class CommonsApplication : MultiDexApplication() {
     @Inject
     lateinit var appDatabase: AppDatabase
 
+    @Inject
+    lateinit var captchaSolver: HCaptchaSolver
+
     // Fresco's third-party initializer can fail in unit tests after the image pipeline is configured.
 
     /**
@@ -120,6 +124,8 @@ class CommonsApplication : MultiDexApplication() {
             .getInstance(this)
             .commonsApplicationComponent
             .inject(this)
+
+        registerActivityLifecycleCallbacks(captchaSolver)
 
         initTimber()
 

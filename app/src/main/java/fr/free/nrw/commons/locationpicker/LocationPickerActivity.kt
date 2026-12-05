@@ -312,6 +312,8 @@ class LocationPickerActivity : BaseActivity() {
      */
     private fun removeLocationFromImage() {
         media?.let {
+            // Not on the activity disposable: this screen closes right away, and onDestroy
+            // would cancel the edit, e.g. while a CAPTCHA for it is still open
             coordinateEditHelper
                 .makeCoordinatesEdit(
                     applicationContext,
@@ -321,13 +323,10 @@ class LocationPickerActivity : BaseActivity() {
                     "0.0f",
                 )?.subscribeOn(Schedulers.io())
                 ?.observeOn(AndroidSchedulers.mainThread())
-                ?.subscribe { _ ->
-                    Timber.d("Coordinates removed from the image")
-                }?.let { it1 ->
-                    compositeDisposable.add(
-                        it1,
-                    )
-                }
+                ?.subscribe(
+                    { Timber.d("Coordinates removed from the image") },
+                    { error -> Timber.e(error, "Removing coordinates failed") },
+                )
         }
         setResult(RESULT_OK, Intent())
         finish()
@@ -379,6 +378,7 @@ class LocationPickerActivity : BaseActivity() {
     ) {
         media?.let {
             try {
+                // Not on the activity disposable, see removeLocationFromImage
                 coordinateEditHelper
                     .makeCoordinatesEdit(
                         applicationContext,
@@ -388,13 +388,10 @@ class LocationPickerActivity : BaseActivity() {
                         accuracy,
                     )?.subscribeOn(Schedulers.io())
                     ?.observeOn(AndroidSchedulers.mainThread())
-                    ?.subscribe { _ ->
-                        Timber.d("Coordinates updated")
-                    }?.let { it1 ->
-                        compositeDisposable.add(
-                            it1,
-                        )
-                    }
+                    ?.subscribe(
+                        { Timber.d("Coordinates updated") },
+                        { error -> Timber.e(error, "Coordinates edit failed") },
+                    )
             } catch (e: InvalidLoginTokenException) {
                 Timber.e(e, "Invalid login token while updating image coordinates")
                 val username = sessionManager.userName
