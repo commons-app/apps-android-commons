@@ -53,7 +53,7 @@ internal fun MediaDetailFragment.onDeletionPageExists(deletionPageExists: Boolea
         binding.nominateDeletion.visibility = View.GONE
 
         binding.nominatedDeletionBanner.visibility = View.VISIBLE
-    } else if (!isCategoryImage) {
+    } else if (!isCategoryImage && !isNominatedForDeletion) {
         binding.nominateDeletion.visibility = View.VISIBLE
         binding.nominatedDeletionBanner.visibility = View.GONE
     }
@@ -201,18 +201,25 @@ internal fun MediaDetailFragment.disableProgressBar() {
 /** Updates the controls after the nomination completes. */
 internal fun MediaDetailFragment.handleDeletionResult(success: Boolean) {
     if (success) {
+        isNominatedForDeletion = true
         binding.nominateDeletion.text = getString(R.string.nominated_for_deletion_btn)
+        binding.nominateDeletion.visibility = View.GONE
+        binding.nominatedDeletionBanner.visibility = View.VISIBLE
         ViewUtil.showLongSnackbar(requireView(), getString(R.string.nominated_for_deletion))
         disableProgressBar()
         checkAndClearDeletionFlag()
     } else {
+        isDeleted = false
         disableProgressBar()
+        checkAndClearDeletionFlag()
     }
 }
 
 /** Restores the controls and reports a nomination failure. */
 internal fun MediaDetailFragment.handleDeletionError(throwable: Throwable) {
     throwable.printStackTrace()
+    // The nomination dialog is blocked while isDeleted is set, so let the user try again
+    isDeleted = false
     disableProgressBar()
     checkAndClearDeletionFlag()
 }
@@ -223,7 +230,7 @@ internal fun MediaDetailFragment.checkAndClearDeletionFlag() {
             .getBoolean(format(NOMINATING_FOR_DELETION_MEDIA, media!!.imageUrl), false)
     ) {
         applicationKvStore.remove(format(NOMINATING_FOR_DELETION_MEDIA, media!!.imageUrl))
-        callback!!.nominatingForDeletion(index)
+        callback?.nominatingForDeletion(index)
     }
 }
 

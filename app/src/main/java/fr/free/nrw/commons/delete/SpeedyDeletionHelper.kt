@@ -48,6 +48,9 @@ class SpeedyDeletionHelper
                             "{{G7|reason=${templateSafe(reason)}}}\n",
                             "Requesting speedy deletion of [[$filename]]: author or uploader request (G7)",
                         ).firstOrError()
+                }.flatMap { edited ->
+                    // prependEdit reports a failed edit as false, so turn it into an error
+                    if (edited) Single.just(true) else Single.error(SpeedyDeletionFailedException())
                 }
         }
 
@@ -68,6 +71,16 @@ class SpeedyDeletionHelper
         private fun templateSafe(reason: String): String = reason.replace("|", " ").replace("{{", "").replace("}}", "")
 
         companion object {
+            /** Matches the G7 template, and the generic speedy deletion template it transcludes */
+            private val SPEEDY_TAG =
+                Regex("""\{\{\s*(?:G7|SD|Speedy|Speedydelete)\s*[|}]""", RegexOption.IGNORE_CASE)
+
+            /**
+             * Whether the wikitext of a file page already asks for its speedy deletion, so the file
+             * must not be tagged again.
+             */
+            fun hasSpeedyDeletionTag(wikitext: String): Boolean = SPEEDY_TAG.containsMatchIn(wikitext)
+
             /** G7 applies to content that is less than 7 days old */
             val MAX_AGE_MILLIS: Long = TimeUnit.DAYS.toMillis(7)
 
@@ -99,3 +112,8 @@ class FileInUseException : Exception("The file is in use")
  * Commons did not tell whether the file is used, so G7 cannot be requested safely
  */
 class FileUsageUnknownException : Exception("Could not check where the file is used")
+
+/**
+ * Adding the speedy deletion template to the file page failed
+ */
+class SpeedyDeletionFailedException : Exception("Could not add the speedy deletion template")

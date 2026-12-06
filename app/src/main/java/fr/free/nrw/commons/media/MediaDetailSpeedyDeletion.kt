@@ -8,6 +8,7 @@ import android.widget.Spinner
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.delete.FileInUseException
 import fr.free.nrw.commons.delete.FileUsageUnknownException
+import fr.free.nrw.commons.delete.SpeedyDeletionHelper
 import fr.free.nrw.commons.media.MediaDetailFragment.Companion.NOMINATING_FOR_DELETION_MEDIA
 import fr.free.nrw.commons.utils.LangCodeUtils.getLocalizedResources
 import fr.free.nrw.commons.utils.ViewUtil
@@ -70,10 +71,24 @@ internal fun MediaDetailFragment.handleSpeedyDeletionError(throwable: Throwable)
         when (throwable) {
             is FileInUseException -> R.string.speedy_deletion_file_in_use
             is FileUsageUnknownException -> R.string.speedy_deletion_usage_unknown
-            else -> null
+            // Any other failure, such as a network or login problem or a rejected edit
+            else -> R.string.speedy_deletion_failed
         }
-    if (message != null && context != null) {
+    if (context != null) {
         ViewUtil.showLongToast(requireContext(), getString(message))
     }
     handleDeletionError(throwable)
+}
+
+/**
+ * Hides the nomination button when the file page already carries a speedy deletion template. A G7
+ * request creates no deletion request page, so the page text is the only sign of it.
+ *
+ * @param wikitext the current wikitext of the file page
+ */
+internal fun MediaDetailFragment.onSpeedyDeletionTagChecked(wikitext: String) {
+    if (SpeedyDeletionHelper.hasSpeedyDeletionTag(wikitext)) {
+        isNominatedForDeletion = true
+        onDeletionPageExists(true)
+    }
 }

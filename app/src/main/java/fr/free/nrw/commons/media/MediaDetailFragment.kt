@@ -90,6 +90,7 @@ class MediaDetailFragment :
     private var detailProvider: MediaDetailProvider? = null
     internal var index: Int = 0
     internal var isDeleted: Boolean = false
+    internal var isNominatedForDeletion: Boolean = false
     internal var fileWasDeletedFromCommons: Boolean = false
     private var isWikipediaButtonDisplayed: Boolean = false
     internal val callback: Callback? = null

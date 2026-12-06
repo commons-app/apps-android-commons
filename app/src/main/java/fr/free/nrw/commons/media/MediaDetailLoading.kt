@@ -68,7 +68,10 @@ internal fun MediaDetailFragment.displayMediaDetails() {
             ).subscribeOn(Schedulers.io())
             .observeOn(AndroidSchedulers.mainThread())
             .subscribe(
-                { s: String? -> updateCategoryList(s!!) },
+                { s: String? ->
+                    updateCategoryList(s!!)
+                    onSpeedyDeletionTagChecked(s)
+                },
                 { t: Throwable? -> Timber.e(t) },
             ),
         mediaDataExtractor

@@ -167,6 +167,29 @@ class SpeedyDeletionHelperTest {
     }
 
     @Test
+    fun `edit reported as false is an error`() {
+        enqueue(fixture("unused_file.json"))
+        whenever(pageEditClient.prependEdit(any(), any(), any())).thenReturn(Observable.just(false))
+
+        helper.requestDeletion(media, "reason").test().assertError(SpeedyDeletionFailedException::class.java)
+    }
+
+    @Test
+    fun `page tagged with G7 or SD is detected`() {
+        assertTrue(SpeedyDeletionHelper.hasSpeedyDeletionTag("{{G7|reason=test}}\n== {{int:filedesc}} =="))
+        assertTrue(SpeedyDeletionHelper.hasSpeedyDeletionTag("{{g7}}"))
+        assertTrue(SpeedyDeletionHelper.hasSpeedyDeletionTag("{{ SD | G7 | test }}"))
+    }
+
+    @Test
+    fun `page without a speedy deletion template is not detected`() {
+        val ordinaryPage = "== {{int:filedesc}} ==\n{{Information}}\n[[Category:Test]]"
+        assertFalse(SpeedyDeletionHelper.hasSpeedyDeletionTag(ordinaryPage))
+        assertFalse(SpeedyDeletionHelper.hasSpeedyDeletionTag("{{delete|reason=test}}"))
+        assertFalse(SpeedyDeletionHelper.hasSpeedyDeletionTag("{{G70}}"))
+    }
+
+    @Test
     fun `reason cannot break the template`() {
         enqueue(fixture("unused_file.json"))
 
