@@ -10,6 +10,7 @@ import fr.free.nrw.commons.R
 import fr.free.nrw.commons.locationpicker.LocationPicker
 import fr.free.nrw.commons.locationpicker.LocationPicker.getCameraPosition
 import fr.free.nrw.commons.upload.UploadItem
+import fr.free.nrw.commons.utils.DialogOptions
 import fr.free.nrw.commons.utils.DialogUtil.showAlertDialog
 import fr.free.nrw.commons.utils.RandomAccessFileExifWriter
 import timber.log.Timber
@@ -227,14 +228,17 @@ internal class UploadMediaLocationController : UploadMediaDetailsContract.Locati
         isMissingLocationDialog = true
         showAlertDialog(
             fragment.requireActivity(),
-            fragment.getString(R.string.no_location_found_title),
-            fragment.getString(R.string.no_location_found_message),
-            fragment.getString(R.string.add_location),
-            fragment.getString(R.string.skip_login),
-            {
-                fragment.presenter.onMapIconClicked(fragment.indexOfFragment)
-            },
-            runnable,
+            DialogOptions(
+                title = fragment.getString(R.string.no_location_found_title),
+                message = fragment.getString(R.string.no_location_found_message),
+                positiveButtonText = fragment.getString(R.string.add_location),
+                negativeButtonText = fragment.getString(R.string.skip_login),
+                onPositiveBtnClick = {
+                    fragment.presenter.onMapIconClicked(fragment.indexOfFragment)
+                },
+                onNegativeBtnClick = runnable,
+                onCancel = null,
+            ),
         )
     }
 
