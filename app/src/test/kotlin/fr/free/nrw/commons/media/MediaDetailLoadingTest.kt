@@ -1,0 +1,121 @@
+package fr.free.nrw.commons.media
+
+import android.view.LayoutInflater
+import androidx.test.core.app.ApplicationProvider
+import com.facebook.drawee.backends.pipeline.Fresco
+import com.facebook.soloader.SoLoader
+import com.nhaarman.mockitokotlin2.mock
+import com.nhaarman.mockitokotlin2.times
+import com.nhaarman.mockitokotlin2.verify
+import com.nhaarman.mockitokotlin2.whenever
+import fr.free.nrw.commons.Media
+import fr.free.nrw.commons.MediaDataExtractor
+import fr.free.nrw.commons.MediaType
+import fr.free.nrw.commons.OkHttpConnectionFactory
+import fr.free.nrw.commons.TestCommonsApplication
+import fr.free.nrw.commons.createTestClient
+import fr.free.nrw.commons.databinding.FragmentMediaDetailBinding
+import fr.free.nrw.commons.explore.SearchActivity
+import io.reactivex.Single
+import io.reactivex.android.plugins.RxAndroidPlugins
+import io.reactivex.plugins.RxJavaPlugins
+import io.reactivex.schedulers.Schedulers
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.powermock.reflect.Whitebox
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.LooperMode
+import java.util.Locale
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [21], application = TestCommonsApplication::class)
+@LooperMode(LooperMode.Mode.PAUSED)
+class MediaDetailLoadingTest {
+    private lateinit var fragment: MediaDetailFragment
+    private lateinit var mediaDataExtractor: MediaDataExtractor
+    private val media: Media = mock()
+
+    // Errors thrown while showing a loaded detail would otherwise be swallowed by RxJava
+    private val rxErrors = mutableListOf<Throwable>()
+
+    @Before
+    fun setUp() {
+        OkHttpConnectionFactory.CLIENT = createTestClient()
+        SoLoader.setInTestMode()
+        Fresco.initialize(ApplicationProvider.getApplicationContext())
+        RxJavaPlugins.setIoSchedulerHandler { Schedulers.trampoline() }
+        RxAndroidPlugins.setMainThreadSchedulerHandler { Schedulers.trampoline() }
+        RxJavaPlugins.setErrorHandler { rxErrors.add(it) }
+
+        val activity = Robolectric.buildActivity(SearchActivity::class.java).create().get()
+        fragment = MediaDetailFragment()
+        activity.supportFragmentManager
+            .beginTransaction()
+            .add(fragment, null)
+            .commitNowAllowingStateLoss()
+        // The real layout, so loaded details can really be shown
+        val binding = FragmentMediaDetailBinding.inflate(LayoutInflater.from(activity))
+        Whitebox.setInternalState(fragment, "_binding", binding)
+        Whitebox.setInternalState(fragment, "media", media)
+
+        whenever(media.filename).thenReturn("File:Example.jpg")
+        whenever(media.mediaType).thenReturn(MediaType.IMAGE)
+        whenever(media.descriptions).thenReturn(mapOf(Locale.getDefault().language to ""))
+        mediaDataExtractor = mock()
+        whenever(mediaDataExtractor.refresh(media)).thenReturn(Single.just(media))
+        whenever(mediaDataExtractor.getCurrentWikiText("File:Example.jpg"))
+            .thenReturn(Single.just("[[Category:Example]]"))
+        whenever(mediaDataExtractor.checkDeletionRequestExists(media)).thenReturn(Single.just(false))
+        whenever(mediaDataExtractor.fetchDiscussion(media)).thenReturn(Single.just("A discussion"))
+        whenever(mediaDataExtractor.fetchDepictionIdsAndLabels(media)).thenReturn(Single.just(emptyList()))
+        fragment.mediaDataExtractor = mediaDataExtractor
+    }
+
+    @After
+    fun tearDown() {
+        RxJavaPlugins.reset()
+        RxAndroidPlugins.reset()
+    }
+
+    @Test
+    fun detailsAreNotLoadedAgainRightAfterARecreate() {
+        // Opening the file loads its details
+        fragment.displayMediaDetails()
+        // Right after a dark/light mode switch, the details loaded before are shown again
+        fragment.showSavedDetailsOnce = true
+        fragment.displayMediaDetails()
+        verifyDetailsLoaded(times = 1)
+
+        // Any later time the page shows its details, they are loaded fresh, like before
+        fragment.displayMediaDetails()
+        verifyDetailsLoaded(times = 2)
+        assertEquals(emptyList<Throwable>(), rxErrors)
+    }
+
+    @Test
+    fun detailsAreLoadedAgainAfterARecreateWhenAnEditWasStarted() {
+        fragment.displayMediaDetails()
+
+        // The user starts changing the depictions, then switches dark/light mode
+        fragment.onDepictionsEditButtonClicked()
+        fragment.showSavedDetailsOnce = true
+        fragment.displayMediaDetails()
+
+        // The details shown before the edit may be out of date, so they are loaded again
+        verifyDetailsLoaded(times = 2)
+        assertEquals(emptyList<Throwable>(), rxErrors)
+    }
+
+    private fun verifyDetailsLoaded(times: Int) {
+        verify(mediaDataExtractor, times(times)).refresh(media)
+        verify(mediaDataExtractor, times(times)).getCurrentWikiText("File:Example.jpg")
+        verify(mediaDataExtractor, times(times)).checkDeletionRequestExists(media)
+        verify(mediaDataExtractor, times(times)).fetchDiscussion(media)
+        verify(mediaDataExtractor, times(times)).fetchDepictionIdsAndLabels(media)
+    }
+}
