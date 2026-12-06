@@ -195,7 +195,10 @@ class NetworkingModule {
 
     @Provides
     @Singleton
-    fun provideLoginClient(loginInterface: LoginInterface): LoginClient = LoginClient(loginInterface)
+    fun provideLoginClient(
+        loginInterface: LoginInterface,
+        captchaSolver: HCaptchaSolver,
+    ): LoginClient = LoginClient(loginInterface, captchaSolver)
 
     @Provides
     @Named("tools_forge")
