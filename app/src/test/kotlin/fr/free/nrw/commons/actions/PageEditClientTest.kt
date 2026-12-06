@@ -11,8 +11,10 @@ import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import fr.free.nrw.commons.auth.csrf.CsrfTokenClient
 import fr.free.nrw.commons.auth.csrf.InvalidLoginTokenException
-import fr.free.nrw.commons.wikidata.model.Entities
+import fr.free.nrw.commons.wikidata.GsonUtil
 import fr.free.nrw.commons.wikidata.model.edit.Edit
+import fr.free.nrw.commons.wikidata.mwapi.MwException
+import fr.free.nrw.commons.wikidata.mwapi.MwPostResponse
 import fr.free.nrw.commons.wikidata.mwapi.MwQueryPage
 import fr.free.nrw.commons.wikidata.mwapi.MwQueryResponse
 import fr.free.nrw.commons.wikidata.mwapi.MwQueryResult
@@ -46,7 +48,7 @@ class PageEditClientTest {
     lateinit var editResult: Edit.Result
 
     @Mock
-    lateinit var entities: Entities
+    lateinit var captionResponse: MwPostResponse
 
     @Mock
     lateinit var mwQueryResponse: MwQueryResponse
@@ -155,15 +157,17 @@ class PageEditClientTest {
                     ArgumentMatchers.anyString(),
                     ArgumentMatchers.anyString(),
                     ArgumentMatchers.anyString(),
+                    isNull(),
                     ArgumentMatchers.anyString(),
                 ),
-            ).thenReturn(Observable.just(entities))
+            ).thenReturn(Observable.just(captionResponse))
         pageEditClient.setCaptions("test", "test", "en", "test")
         verify(pageEditInterface).postCaptions(
             eq("test"),
             eq("test"),
             eq("en"),
             eq("test"),
+            isNull(),
             eq("test"),
         )
     }
@@ -297,7 +301,52 @@ class PageEditClientTest {
         assert(editResponse(SAVED).getEditResult()!!.hCaptchaSiteKey() == null)
     }
 
+    /**
+     * Test that a caption refused until an hCaptcha is solved is sent again with the token
+     */
+    @Test
+    fun testSetCaptionsSolvesCaptchaAndSendsItAgain() {
+        solvedCaptcha = "solved-token"
+        Mockito.`when`(csrfTokenClient.getTokenBlocking()).thenReturn("test")
+        whenever(pageEditInterface.postCaptionsByEntityId("summary", "M1", "en", "caption", null, "test"))
+            .thenReturn(Observable.error(wikibaseCaptchaRefusal()))
+        whenever(pageEditInterface.postCaptionsByEntityId("summary", "M1", "en", "caption", "solved-token", "test"))
+            .thenReturn(Observable.just(captionResponse(WIKIBASE_SAVED)))
+
+        pageEditClient.setCaptions("summary", "title", "en", "caption", "M1").test().assertValue(1)
+
+        assertEquals("test-site-key", askedSiteKey)
+    }
+
+    /**
+     * Test that a caption whose hCaptcha was closed fails like before, without a second request
+     */
+    @Test
+    fun testSetCaptionsFailsWhenCaptchaIsNotSolved() {
+        Mockito.`when`(csrfTokenClient.getTokenBlocking()).thenReturn("test")
+        whenever(pageEditInterface.postCaptions("summary", "title", "en", "caption", null, "test"))
+            .thenReturn(Observable.error(wikibaseCaptchaRefusal()))
+
+        pageEditClient.setCaptions("summary", "title", "en", "caption").test().assertValue(0)
+
+        verify(pageEditInterface, never()).postCaptions(any(), any(), any(), any(), isNotNull(), any())
+    }
+
+    /**
+     * Test that the site key is read from a Wikibase error, the way Retrofit reads the reply
+     */
+    @Test
+    fun testWikibaseRefusalGivesTheSiteKey() {
+        assertEquals("test-site-key", wikibaseCaptchaRefusal().hCaptchaSiteKey())
+    }
+
     private fun editResponse(json: String): Edit = Gson().fromJson(json, Edit::class.java)
+
+    private fun captionResponse(json: String): MwPostResponse =
+        GsonUtil.defaultGson.fromJson(json, MwPostResponse::class.java)
+
+    private fun wikibaseCaptchaRefusal(): MwException =
+        org.junit.Assert.assertThrows(MwException::class.java) { captionResponse(WIKIBASE_CAPTCHA_REFUSED) }
 
     private companion object {
         // Shape of the reply to action=edit when a new account has to solve hCaptcha first
@@ -307,5 +356,13 @@ class PageEditClientTest {
         const val FANCY_CAPTCHA_REFUSED =
             """{"edit":{"captcha":{"type":"image","mime":"image/png","id":"123"},"result":"Failure"}}"""
         const val SAVED = """{"edit":{"result":"Success","pageid":1,"title":"title"}}"""
+
+        // Shape of a Wikibase reply (errorformat=plaintext) when a new account has to solve hCaptcha first
+        const val WIKIBASE_CAPTCHA_REFUSED =
+            """{"errors":[{"code":"failed-save","text":"The save has failed.","data":{"messages":[""" +
+                """{"name":"captcha-edit-fail","parameters":[]}],"captcha":{"type":"hcaptcha",""" +
+                """"mime":"application/javascript","key":"test-site-key","error":"missing-token"}},""" +
+                """"module":"main"}]}"""
+        const val WIKIBASE_SAVED = """{"entity":{"id":"M1"},"success":1}"""
     }
 }
