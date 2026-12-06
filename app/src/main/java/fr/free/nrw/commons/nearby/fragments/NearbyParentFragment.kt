@@ -958,7 +958,6 @@ class NearbyParentFragment :
         presenter?.attachView(this)
         registerNetworkReceiver()
 
-        binding?.coordinatorLayout?.visibility = View.VISIBLE
         binding?.map?.setMultiTouchControls(true)
         binding?.map?.isClickable = true
 
