@@ -161,103 +161,15 @@ class CategoriesModelTest {
     @Test
     fun `searchAll with empty search terms creates results from gps, title search & recents`() {
         val gpsCategoryModel: GpsCategoryModel = mock()
-        val depictedItem =
-            depictedItem(
-                commonsCategories =
-                    listOf(
-                        CategoryItem(
-                            "depictionCategory",
-                            "",
-                            "",
-                            false,
-                        ),
-                    ),
-            )
-        val depictedItemWithoutCategories =
-            depictedItem(
-                imageUrl = "testUrl",
-            )
+        val depictedItem = depictedItem(commonsCategories = listOf(plainCategory("depictionCategory")))
+        val depictedItemWithoutCategories = depictedItem(imageUrl = "testUrl")
+        stubSuggestionSources(gpsCategoryModel)
 
-        whenever(gpsCategoryModel.categoriesFromLocation)
-            .thenReturn(
-                BehaviorSubject.createDefault(
-                    listOf(
-                        CategoryItem(
-                            "gpsCategory",
-                            "",
-                            "",
-                            false,
-                        ),
-                    ),
-                ),
-            )
-        whenever(
-            categoryClient.searchCategories(
-                ArgumentMatchers.anyString(),
-                ArgumentMatchers.anyInt(),
-                ArgumentMatchers.anyInt(),
-            ),
-        ).thenReturn(
-            Single.just(
-                listOf(
-                    CategoryItem(
-                        "titleSearch",
-                        "",
-                        "",
-                        false,
-                    ),
-                ),
-            ),
-        )
-        whenever(categoryDao.recentCategories(25)).thenReturn(
-            listOf(
-                CategoryItem(
-                    "recentCategories",
-                    "",
-                    "",
-                    false,
-                ),
-            ),
-        )
-        whenever(
-            categoryClient.getCategoriesByName(
-                "depictionCategory",
-                "depictionCategory",
-                25,
-            ),
-        ).thenReturn(
-            Single.just(
-                listOf(
-                    CategoryItem(
-                        "commonsCategories",
-                        "",
-                        "",
-                        false,
-                    ),
-                ),
-            ),
-        )
-        whenever(
-            categoryClient.getCategoriesOfImage(
-                "testUrl",
-                25,
-            ),
-        ).thenReturn(
-            Single.just(
-                listOf(
-                    CategoryItem(
-                        "categoriesOfP18",
-                        "",
-                        "",
-                        false,
-                    ),
-                ),
-            ),
-        )
         val imageTitleList = listOf("Test")
         CategoriesModel(categoryClient, categoryDao, gpsCategoryModel)
             .searchAll("", imageTitleList, listOf(depictedItem))
             .test()
+            .awaitCount(1)
             .assertValue(
                 listOf(
                     categoryItem("commonsCategories"),
@@ -269,6 +181,7 @@ class CategoriesModelTest {
         CategoriesModel(categoryClient, categoryDao, gpsCategoryModel)
             .searchAll("", imageTitleList, listOf(depictedItemWithoutCategories))
             .test()
+            .awaitCount(1)
             .assertValue(
                 listOf(
                     categoryItem("categoriesOfP18"),
@@ -282,6 +195,26 @@ class CategoriesModelTest {
             verify(categoryClient).getCategoriesByName(any(), any(), any(), any())
             verify(categoryClient).getCategoriesOfImage(any(), any())
         }
+    }
+
+    private fun plainCategory(name: String) = categoryItem(name, "", "")
+
+    // One category from each source that searchAll uses when no term is typed
+    private fun stubSuggestionSources(gpsCategoryModel: GpsCategoryModel) {
+        whenever(gpsCategoryModel.categoriesFromLocation)
+            .thenReturn(BehaviorSubject.createDefault(listOf(plainCategory("gpsCategory"))))
+        whenever(
+            categoryClient.searchCategories(
+                ArgumentMatchers.anyString(),
+                ArgumentMatchers.anyInt(),
+                ArgumentMatchers.anyInt(),
+            ),
+        ).thenReturn(Single.just(listOf(plainCategory("titleSearch"))))
+        whenever(categoryDao.recentCategories(25)).thenReturn(listOf(plainCategory("recentCategories")))
+        whenever(categoryClient.getCategoriesByName("depictionCategory", "depictionCategory", 25))
+            .thenReturn(Single.just(listOf(plainCategory("commonsCategories"))))
+        whenever(categoryClient.getCategoriesOfImage("testUrl", 25))
+            .thenReturn(Single.just(listOf(plainCategory("categoriesOfP18"))))
     }
 
     @Test
@@ -298,6 +231,7 @@ class CategoriesModelTest {
         categoriesModel
             .searchAll("", listOf("Olive tree", "Villa Borghese"), emptyList())
             .test()
+            .awaitCount(1)
             .assertNoErrors()
             .assertValue(
                 listOf(
@@ -463,5 +397,13 @@ class CategoriesModelTest {
     fun `test invalid category when have years not in 20XX range`() {
         val input = categoriesModel.isSpammyCategory("Japan in the 1400s")
         Assert.assertTrue(input)
+    }
+
+    @Test
+    fun `only needing and taken on categories are unwanted`() {
+        Assert.assertTrue(CategoriesModel.isUnwantedCategory("Media needing categories as of 30 March 2017"))
+        Assert.assertTrue(CategoriesModel.isUnwantedCategory("Photographs taken on 2015-11-08"))
+        Assert.assertFalse(CategoriesModel.isUnwantedCategory("Olea (ship, 1981)"))
+        Assert.assertFalse(CategoriesModel.isUnwantedCategory("Paris in the 1990s"))
     }
 }

@@ -127,7 +127,7 @@
   <string name="add_caption_toast">A notice during the upload process.</string>
   <string name="file_name_blacklisted_toast">A notice during the upload process, shown when the caption, which is used as the file name, is on the title blacklist of Commons (for example \"Photo\").</string>
   <string name="file_name_too_long_toast">A notice during the upload process, shown when the caption, which is used as the file name, is longer than Commons allows.</string>
-  <string name="file_name_invalid_toast">A notice during the upload process, shown when the caption, which is used as the file name, is not a valid page title on Commons (for example when it contains \"[[User:FuzzyBot|FuzzyBot]] ([[User talk:FuzzyBot|talk]])\").</string>
+  <string name="file_name_invalid_toast">A notice during the upload process, shown when the caption, which is used as the file name, is not a valid page title on Commons (for example when it contains \"&lt;nowiki&gt;~~~&lt;/nowiki&gt;\").</string>
   <string name="file_name_banned_extension_toast">A notice during the upload process, shown when the caption, which is used as the file name, contains a file type that Commons does not accept, for example \"Visit konga.com\". \".com\" is a file extension and should not be translated.</string>
   <string name="share_description_hint">{{Identical|Description}}</string>
   <string name="share_caption_hint">Label of the caption of the image.</string>
@@ -532,7 +532,7 @@
   <string name="review_copyright_explanation">An explanation in the review screen.</string>
   <string name="review_thanks_explanation">An explanation in the review screen. %1$s is a username.</string>
   <string name="review_no_category">A notice in the review screen.</string>
-  <string name="review_category_explanation">\'%1$s\' is replaced by a formatted number (of categories).</string>
+  <string name="review_category_list_intro">Sentence on the review screen, shown below the question {{msg-wm|Commons-android-strings-review category}}. It introduces a list of the categories the image is in, with one category per line below it.</string>
   <string name="review_spam_report_question">A prompt in the review screen.</string>
   <string name="review_c_violation_report_question">A prompt in the review screen.</string>
   <string name="review_thanks_yes_button_text">Button in the review screen.</string>
@@ -730,6 +730,7 @@
   <string name="choose_a_location">Shown above the map after tapping the pencil to edit Coordinates on the Image description screen.</string>
   <string name="pan_and_zoom_to_adjust">Shown above the map and under {{msg-wm|Commons-android-strings-choose a location}} after tapping the pencil to edit Coordinates on the Image description screen.\n\nPanning means moving the map left/right/up/down, typically by touching the screen with one finger and moving it.\n\nZooming means making the map\'s scale bigger or smaller, typically by pinching with two fingers.\n\nExample in other app:\nhttps://igss.schneider-electric.com/features/pan-and-zoom-in-definition/</string>
   <string name="select_location_location_picker">Alternative text for the button at the bottom of the map for choosing a location.</string>
+  <string name="center_on_current_location">Accessibility content description for the floating action button on the location picker map that centers the map on the user\'s current GPS location. Appears above the button described by {{msg-wm|Commons-android-strings-select location location picker}}.</string>
   <string name="show_in_map_app">A button at the bottom of the map view in some cases.</string>
   <string name="modify_location">A button at the map view in some cases.</string>
   <string name="location_picker_image_view">Alternative text.</string>
@@ -838,6 +839,7 @@
   <string name="error_sending_thanks">Error message.</string>
   <string name="invalid_login_message">Appears when an action requires being logged in.</string>
   <string name="no_application_available_to_open_gpx_files">Error message.</string>
+  <string name="no_application_available_to_open_kml_files">Toast error message shown on the Nearby screen when the user tries to open an exported KML file and no installed app can handle it. Related to {{msg-wm|Commons-android-strings-do you want to open kml file}} and {{msg-wm|Commons-android-strings-no application available to open gpx files}}.</string>
   <string name="file_saved_successfully">Appears after saving a GPX file.</string>
   <string name="do_you_want_to_open_gpx_file">Appears after saving a GPX file.</string>
   <string name="do_you_want_to_open_kml_file">Appears after saving a KML file.</string>
@@ -845,6 +847,7 @@
   <string name="failed_to_save_gpx_file">Error message.</string>
   <string name="saving_kml_file">Progress message.</string>
   <string name="saving_gpx_file">Progress message.</string>
+  <string name="saving_in_progress">Progress dialog message shown on the Nearby screen while exporting nearby places to a GPX or KML file. Appears below the dialog title {{msg-wm|Commons-android-strings-saving gpx file}} or {{msg-wm|Commons-android-strings-saving kml file}}.</string>
   <string name="custom_picker_images_selected_title_appendix">Custom selector indicator.</string>
   <string name="multiple_files_depiction">{{Doc-commons-app-depicts}}</string>
   <string name="multiple_files_depiction_header">Notice when uploading several files.</string>
@@ -923,4 +926,5 @@
   <string name="unsupported_format_desc">Text of the dialog {{msg-wm|Commons-android-strings-unsupported format title}}.\n\n%s is the list of supported formats, one per line, each line starting with a bullet. For example:\n• JPEG\n• PNG\nThe format names come from {{msg-wm|Commons-android-strings-format jpeg}} and the messages after it.</string>
   <string name="unsupported_files_skipped_title">Title of the dialog shown when some of the files the user wants to upload are not in a supported format. Those files are skipped. After the user taps OK, the upload continues with the other files.</string>
   <string name="unsupported_files_skipped_desc">Text of the dialog {{msg-wm|Commons-android-strings-unsupported files skipped title}}.\n\n%s is the list of supported formats, one per line, each line starting with a bullet. For example:\n• JPEG\n• PNG\nThe format names come from {{msg-wm|Commons-android-strings-format jpeg}} and the messages after it.</string>
+  <string name="custom_selector_folder_handled">Description, read by screen readers, of the Commons logo shown on a folder of the custom picture picker when every picture in that folder has already been uploaded to Commons or marked as not for upload. The folder is also greyed out.</string>
 </resources>

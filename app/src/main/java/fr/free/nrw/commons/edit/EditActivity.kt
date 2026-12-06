@@ -1,35 +1,25 @@
 package fr.free.nrw.commons.edit
 
-import android.animation.Animator
-import android.animation.Animator.AnimatorListener
-import android.animation.ValueAnimator
 import android.content.Intent
 import android.graphics.Matrix
 import android.graphics.RectF
 import android.os.Bundle
-import android.view.LayoutInflater
 import android.view.View
-import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.ImageView
-import android.widget.ProgressBar
-import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
-import androidx.core.graphics.rotationMatrix
 import androidx.core.net.toUri
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.databinding.ActivityEditBinding
+import fr.free.nrw.commons.filepicker.PickedFiles
 import fr.free.nrw.commons.theme.BaseActivity
 import fr.free.nrw.commons.utils.applyEdgeToEdgeBottomInsets
 import fr.free.nrw.commons.utils.applyEdgeToEdgeTopPaddingInsets
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import kotlin.math.min
-import kotlin.time.Duration.Companion.milliseconds
 
 // Native JPEG editing and preview refresh can fail in ways that are specific to the native library.
 
@@ -109,63 +99,15 @@ class EditActivity : BaseActivity() {
         }
         binding.autoblurBtn.setOnClickListener {
             lifecycleScope.launch {
-                // Build and show the progress dialog
-                val dialogView =
-                    LayoutInflater
-                        .from(this@EditActivity)
-                        .inflate(R.layout.dialog_autodetect_progress, null)
-                val progressBar = dialogView.findViewById<ProgressBar>(R.id.autodetect_progress)
-                val percentView = dialogView.findViewById<TextView>(R.id.autodetect_percent)
-                val progressDialog =
-                    AlertDialog
-                        .Builder(this@EditActivity)
-                        .setView(dialogView)
-                        .setCancelable(false)
-                        .create()
-                progressDialog.show()
-                val detections =
-                    AutoBlurDetector(applicationContext).detect(vm.imagePath) { percent ->
-                        runOnUiThread {
-                            progressBar?.progress = percent
-                            percentView?.text = "$percent%"
-                        }
+                EditAutoBlurHelper.runAutoBlur(
+                    activity = this@EditActivity,
+                    binding = binding,
+                    imagePath = vm.imagePath,
+                ) {
+                    if (editMode != EditMode.BLUR) {
+                        setEditMode(EditMode.BLUR)
                     }
-                if (detections == null) {
-                    progressDialog.dismiss()
-                    Toast
-                        .makeText(
-                            this@EditActivity,
-                            getString(R.string.autoblur_failed_to_load),
-                            Toast.LENGTH_SHORT,
-                        ).show()
-                    Timber.e("AutoBlur: decodedBitmap is null for ${vm.imagePath}")
-                    return@launch
                 }
-                delay(700.milliseconds)
-                progressDialog.dismiss()
-
-                if (editMode != EditMode.BLUR) {
-                    setEditMode(EditMode.BLUR)
-                }
-
-                val drawable = binding.iv.drawable
-                if (detections.bounds.isEmpty()) {
-                    Toast
-                        .makeText(
-                            this@EditActivity,
-                            getString(R.string.autoblur_no_region_detected),
-                            Toast.LENGTH_SHORT,
-                        ).show()
-                } else if (drawable != null) {
-                    binding.blurOverlay.addRegions(
-                        detections.scaledTo(drawable.intrinsicWidth, drawable.intrinsicHeight),
-                    )
-                }
-
-                // Dismiss dialog after a short delay for visual feedback.
-                progressBar.postDelayed({
-                    progressDialog.dismiss()
-                }, 300)
             }
         }
     }
@@ -315,9 +257,9 @@ class EditActivity : BaseActivity() {
         setEditMode(EditMode.NONE)
 
         try {
-            vm.blurImage(regions, applicationContext.cacheDir)
+            vm.blurImage(regions, PickedFiles.tempImageDirectory(applicationContext))
             // Apply pending rotation.
-            vm.applyPendingRotation(applicationContext.cacheDir)
+            vm.applyPendingRotation(PickedFiles.tempImageDirectory(applicationContext))
             // Reload the image displaying the applied blur.
             updateImagePreview()
         } catch (e: Exception) {
@@ -338,7 +280,7 @@ class EditActivity : BaseActivity() {
     private fun applyCrop() {
         try {
             // Apply pending rotation if any.
-            vm.applyPendingRotation(applicationContext.cacheDir)
+            vm.applyPendingRotation(PickedFiles.tempImageDirectory(applicationContext))
 
             val actualWidth = vm.properties!!.width
             val actualHeight = vm.properties!!.height
@@ -354,7 +296,7 @@ class EditActivity : BaseActivity() {
                     cropCoords.top,
                     cropCoords.width,
                     cropCoords.height,
-                    applicationContext.cacheDir,
+                    PickedFiles.tempImageDirectory(applicationContext),
                 )
                 // Update the image preview.
                 updateImagePreview()
@@ -435,7 +377,7 @@ class EditActivity : BaseActivity() {
      */
     private fun saveEditedImage() {
         try {
-            vm.applyPendingRotation(applicationContext.cacheDir)
+            vm.applyPendingRotation(PickedFiles.tempImageDirectory(applicationContext))
             val finalPath = vm.imagePath.toUri().path
             val resultIntent =
                 Intent().apply {
@@ -467,109 +409,13 @@ class EditActivity : BaseActivity() {
      * further rotation actions.
      */
     private fun animateImageHeight() {
-        val drawableWidth: Float =
-            binding.iv
-                .getDrawable()
-                .intrinsicWidth
-                .toFloat()
-        val drawableHeight: Float =
-            binding.iv
-                .getDrawable()
-                .intrinsicHeight
-                .toFloat()
-        val viewWidth: Float = binding.iv.measuredWidth.toFloat()
-        val viewHeight: Float = binding.iv.measuredHeight.toFloat()
-        val rotation = vm.imageRotation % 360
-        val newRotation = rotation + 90
-        // if the the user taps "save" before the animation finishes, it will save the new rotation.
-        vm.imageRotation = newRotation % 360
-
-        val newViewHeight: Int
-        val imageScale: Float
-        val newImageScale: Float
-
-        Timber.d("Rotation $rotation")
-        Timber.d("new Rotation $newRotation")
-
-        when (rotation) {
-            0, 180 -> {
-                imageScale = min(viewWidth / drawableWidth, maxAvailableHeight / drawableHeight)
-                val fitW = viewWidth / drawableHeight
-                val fitH = maxAvailableHeight / drawableWidth
-                newImageScale = min(fitW, fitH)
-                newViewHeight = min((drawableWidth * newImageScale).toInt(), maxAvailableHeight.toInt())
-            }
-            90, 270 -> {
-                imageScale = min(viewWidth / drawableHeight, maxAvailableHeight / drawableWidth)
-                val fitW = viewWidth / drawableWidth
-                val fitH = maxAvailableHeight / drawableHeight
-                newImageScale = min(fitW, fitH)
-                newViewHeight = min((drawableHeight * newImageScale).toInt(), maxAvailableHeight.toInt())
-            }
-            else -> {
-                throw
-                UnsupportedOperationException(
-                    "rotation can 0, 90, 180 or 270. \${rotation} is unsupported",
-                )
-            }
-        }
-
-        val animator = ValueAnimator.ofFloat(0f, 1f).setDuration(500L)
-
-        animator.interpolator = AccelerateDecelerateInterpolator()
-
-        animator.addListener(
-            object : AnimatorListener {
-                override fun onAnimationStart(animation: Animator) {
-                    binding.rotateBtn.isEnabled = false
-                }
-
-                override fun onAnimationEnd(animation: Animator) {
-                    vm.imageRotation = newRotation % 360
-                    binding.rotateBtn.isEnabled = true
-
-                    // If crop mode is active, update the overlay bounds for new rotation
-                    // Use post{} to wait for the layout pass triggered by requestLayout()
-                    if (editMode == EditMode.CROP) {
-                        binding.iv.post { updateCropOverlayBounds() }
-                    }
-                }
-
-                override fun onAnimationCancel(animation: Animator) = Unit
-
-                override fun onAnimationRepeat(animation: Animator) = Unit
-            },
+        EditImageAnimator.animateImageHeight(
+            binding = binding,
+            vm = vm,
+            maxAvailableHeight = maxAvailableHeight,
+            isCropMode = { editMode == EditMode.CROP },
+            onCropBoundsUpdate = { updateCropOverlayBounds() },
         )
-
-        animator.addUpdateListener { animation ->
-            val animVal = animation.animatedValue as Float
-            val complementaryAnimVal = 1 - animVal
-            val animatedHeight =
-                (complementaryAnimVal * viewHeight + animVal * newViewHeight).toInt()
-            val animatedScale = complementaryAnimVal * imageScale + animVal * newImageScale
-            val animatedRotation = complementaryAnimVal * rotation + animVal * newRotation
-            binding.iv.layoutParams.height = animatedHeight
-            val matrix: Matrix =
-                rotationMatrix(
-                    animatedRotation,
-                    drawableWidth / 2,
-                    drawableHeight / 2,
-                )
-            matrix.postScale(
-                animatedScale,
-                animatedScale,
-                drawableWidth / 2,
-                drawableHeight / 2,
-            )
-            matrix.postTranslate(
-                -(drawableWidth - binding.iv.measuredWidth) / 2,
-                -(drawableHeight - binding.iv.measuredHeight) / 2,
-            )
-            binding.iv.setImageMatrix(matrix)
-            binding.iv.requestLayout()
-        }
-
-        animator.start()
     }
 }
 

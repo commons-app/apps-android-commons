@@ -112,10 +112,26 @@ class UploadClient
                     }
                 },
             )
+            // The chunks were sent one after the other above, so they are not needed any more.
+            // A retry splits the file again.
+            fileChunks.forEach { fileUtilsWrapper.deleteUploadFile(it) }
 
-            return when {
+            return stashResult(contribution, failures, error, chunkInfo)
+        }
+
+        /**
+         * Result of the stash upload once the chunks were sent or the upload stopped:
+         * cancelled, paused, failed or done.
+         */
+        private fun stashResult(
+            contribution: Contribution,
+            failures: AtomicBoolean,
+            error: AtomicReference<Throwable?>,
+            chunkInfo: AtomicReference<ChunkInfo?>,
+        ): Observable<StashUploadResult> =
+            when {
                 contributionDao.getContribution(contribution.pageId) == null -> {
-                    return Observable.just(StashUploadResult(StashUploadState.CANCELLED, null, "Upload cancelled"))
+                    Observable.just(StashUploadResult(StashUploadState.CANCELLED, null, "Upload cancelled"))
                 }
                 contributionDao.getContribution(contribution.pageId).state == Contribution.STATE_PAUSED ||
                     CommonsApplication.isPaused -> {
@@ -148,7 +164,6 @@ class UploadClient
                     Observable.just(StashUploadResult(StashUploadState.FAILED, null, null))
                 }
             }
-        }
 
         private fun processChunk(
             filename: String,
@@ -339,7 +354,7 @@ enum class FileNameCheck {
 }
 
 // Characters that MediaWiki's wfStripIllegalFilenameChars() replaces with "-" in uploaded file names
-private val ILLEGAL_FILE_NAME_CHARACTERS = Regex("[#<>\\[\\]|{}:/\\\\]")
+internal val ILLEGAL_FILE_NAME_CHARACTERS = Regex("[#<>\\[\\]|{}:/\\\\]")
 
 private fun canProcess(
     contributionDao: ContributionDao,

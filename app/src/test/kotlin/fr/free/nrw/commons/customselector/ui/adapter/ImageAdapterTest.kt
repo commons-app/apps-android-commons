@@ -106,6 +106,30 @@ class ImageAdapterTest {
     }
 
     /**
+     * Test that the duplicate view is hidden while the image shows another status.
+     */
+    @Test
+    fun `duplicate view gives way to uploaded and not for upload views`() {
+        val duplicateGroup = holder.itemView.findViewById<View>(R.id.duplicate_group)
+
+        holder.isDuplicate = true
+        Assertions.assertEquals(View.VISIBLE, duplicateGroup.visibility)
+
+        holder.itemUploaded()
+        Assertions.assertEquals(View.GONE, duplicateGroup.visibility)
+        holder.itemNotUploaded()
+        Assertions.assertEquals(View.VISIBLE, duplicateGroup.visibility)
+
+        holder.itemNotForUpload()
+        Assertions.assertEquals(View.GONE, duplicateGroup.visibility)
+        holder.itemForUpload()
+        Assertions.assertEquals(View.VISIBLE, duplicateGroup.visibility)
+
+        holder.isDuplicate = false
+        Assertions.assertEquals(View.GONE, duplicateGroup.visibility)
+    }
+
+    /**
      * Test that list mode inflates the row with the extra detail views.
      */
     @Test

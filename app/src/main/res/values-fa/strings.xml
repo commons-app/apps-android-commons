@@ -540,7 +540,6 @@
   <string name="review_copyright_explanation">نشان‌واره‌ها، نماگرفت‌ها و پوسترهای فیلم اغلب حق تکثیر را نقض می‌کنند.\nبرای نامزد کردن این تصویر برای حذف، «نه» را بزنید</string>
   <string name="review_thanks_explanation">قدردانی شما به %1$s دلگرمی می‌دهد</string>
   <string name="review_no_category">عجب، این حتی رده‌بندی هم نشده!</string>
-  <string name="review_category_explanation">این تصویر در %1$s رده قرار دارد.</string>
   <string name="review_spam_report_question">این از محدوده خارج است زیرا که</string>
   <string name="review_c_violation_report_question">این فایل ناقض حق تکثیر است به خاطر اینکه</string>
   <string name="review_thanks_yes_button_text">تصویر بعدی</string>

@@ -10,6 +10,7 @@
 * Koala0090
 * LNDDYL
 * Liuxinyu970226
+* LowensteinYang
 * Madhurgupta10
 * McDutchie
 * Reke
@@ -509,7 +510,6 @@
   <string name="review_copyright_explanation">商標、螢幕截圖、電影海報通常都會違反版權。\n點擊「否」來提名刪除此圖片。</string>
   <string name="review_thanks_explanation">%1$s會被您的肯定給鼓舞</string>
   <string name="review_no_category">喔，這甚至沒有分類！</string>
-  <string name="review_category_explanation">此圖片屬於%1$s分類。</string>
   <string name="review_spam_report_question">這不在收錄範圍的原因是</string>
   <string name="review_c_violation_report_question">該文件侵犯版權，原因是</string>
   <string name="review_thanks_yes_button_text">下一張圖片</string>
@@ -819,6 +819,7 @@
   <string name="failed_to_save_gpx_file">儲存 GPX 檔案失敗。</string>
   <string name="saving_kml_file">正在儲存成 KML 檔案…</string>
   <string name="saving_gpx_file">正在儲存成 GPX 檔案…</string>
+  <string name="saving_in_progress">正在儲存中...</string>
   <plurals name="custom_picker_images_selected_title_appendix">
     <item quantity="one">已選 %1$d 張圖片</item>
     <item quantity="other">已選 %1$d 張圖片</item>
@@ -888,4 +889,5 @@
   <string name="format_svg">SVG</string>
   <string name="format_ogg_audio">OGG（音訊）</string>
   <string name="unsupported_format_title">不支援的格式</string>
+  <string name="custom_selector_folder_handled">此資料夾中的所有圖片均已上傳，或已標記為不需上傳</string>
 </resources>

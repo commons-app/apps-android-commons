@@ -68,7 +68,6 @@ class PublishedUploadWorkerTest {
         database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
         worker = mock<UploadWorker>(defaultAnswer = CALLS_REAL_METHODS)
         ReflectionHelpers.setField(worker, "appContext", context)
-        ReflectionHelpers.setField(worker, "stashErrorCodes", emptyList<String>())
         worker.uploadClient = uploadClient
         worker.wikidataEditService = wikidataEditService
         worker.contributionDao = database.contributionDao()

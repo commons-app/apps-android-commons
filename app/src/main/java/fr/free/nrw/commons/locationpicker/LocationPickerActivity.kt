@@ -1,13 +1,10 @@
 package fr.free.nrw.commons.locationpicker
 
-import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Bundle
 import android.text.method.LinkMovementMethod
-import android.view.MotionEvent
 import android.view.View
 import android.view.Window
-import android.view.animation.OvershootInterpolator
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.TextView
@@ -18,7 +15,6 @@ import androidx.core.content.IntentCompat
 import androidx.core.os.BundleCompat
 import androidx.core.text.HtmlCompat
 import androidx.core.view.WindowCompat
-import androidx.preference.PreferenceManager
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import fr.free.nrw.commons.CameraPosition
 import fr.free.nrw.commons.CommonsApplication
@@ -34,15 +30,12 @@ import fr.free.nrw.commons.theme.BaseActivity
 import fr.free.nrw.commons.upload.mediaDetails.UploadMediaDetailFragment.Companion.LAST_LOCATION
 import fr.free.nrw.commons.upload.mediaDetails.UploadMediaDetailFragment.Companion.LAST_ZOOM
 import fr.free.nrw.commons.utils.DialogUtil
-import fr.free.nrw.commons.utils.MapUtils.ZOOM_LEVEL
 import fr.free.nrw.commons.utils.applyEdgeToEdgeBottomInsets
 import fr.free.nrw.commons.utils.applyEdgeToEdgeBottomPaddingInsets
 import fr.free.nrw.commons.utils.applyEdgeToEdgeTopPaddingInsets
 import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.schedulers.Schedulers
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
-import org.osmdroid.views.CustomZoomButtonsController
 import timber.log.Timber
 import java.io.IOException
 import java.util.Locale
@@ -79,7 +72,16 @@ class LocationPickerActivity : BaseActivity() {
      */
     private var mapView: org.osmdroid.views.MapView? = null
     private lateinit var mapManager: LocationPickerMapManager
-    private lateinit var permissionManager: LocationPickerPermissionManager
+    private val permissionManager by lazy {
+        LocationPickerPermissionManager(
+            this,
+            locationManager,
+            store,
+            mapManager,
+            { moveToCurrentLocation },
+            { activity },
+        )
+    }
 
     /**
      * tvAttribution : credit
@@ -159,7 +161,6 @@ class LocationPickerActivity : BaseActivity() {
         private const val ACTIVITY = "activity"
     }
 
-    @SuppressLint("ClickableViewAccessibility")
     override fun onCreate(savedInstanceState: Bundle?) {
         requestWindowFeature(Window.FEATURE_ACTION_BAR)
         super.onCreate(savedInstanceState)
@@ -199,46 +200,7 @@ class LocationPickerActivity : BaseActivity() {
 
         bindViewsAndListeners()
 
-        org.osmdroid.config.Configuration
-            .getInstance()
-            .load(
-                applicationContext,
-                PreferenceManager.getDefaultSharedPreferences(
-                    applicationContext,
-                ),
-            )
-
-        mapView?.setTileSource(TileSourceFactory.WIKIMEDIA)
-        mapView?.setTilesScaledToDpi(true)
-        mapView?.setMultiTouchControls(true)
-
-        org.osmdroid.config.Configuration
-            .getInstance()
-            .additionalHttpRequestProperties["Referer"] =
-            "http://maps.wikimedia.org/"
-        mapView?.zoomController?.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
-        mapView?.controller?.setZoom(ZOOM_LEVEL.toDouble())
-        mapView?.setOnTouchListener { _, event ->
-            when (event.action) {
-                MotionEvent.ACTION_MOVE -> {
-                    if (markerImage.translationY == 0f) {
-                        markerImage
-                            .animate()
-                            .translationY(-75f)
-                            .setInterpolator(OvershootInterpolator())
-                            .duration = 250
-                    }
-                }
-                MotionEvent.ACTION_UP -> {
-                    markerImage
-                        .animate()
-                        .translationY(0f)
-                        .setInterpolator(OvershootInterpolator())
-                        .duration = 250
-                }
-            }
-            false
-        }
+        mapView?.setUpForLocationPicker(markerImage)
 
         mapManager =
             LocationPickerMapManager(
@@ -246,15 +208,6 @@ class LocationPickerActivity : BaseActivity() {
                 requireNotNull(mapView),
                 markerImage,
                 locationManager,
-            )
-        permissionManager =
-            LocationPickerPermissionManager(
-                this,
-                locationManager,
-                store,
-                mapManager,
-                { moveToCurrentLocation },
-                { activity },
             )
 
         if (activity == "UploadActivity") {
@@ -359,6 +312,8 @@ class LocationPickerActivity : BaseActivity() {
      */
     private fun removeLocationFromImage() {
         media?.let {
+            // Not on the activity disposable: this screen closes right away, and onDestroy
+            // would cancel the edit, e.g. while a CAPTCHA for it is still open
             coordinateEditHelper
                 .makeCoordinatesEdit(
                     applicationContext,
@@ -368,13 +323,10 @@ class LocationPickerActivity : BaseActivity() {
                     "0.0f",
                 )?.subscribeOn(Schedulers.io())
                 ?.observeOn(AndroidSchedulers.mainThread())
-                ?.subscribe { _ ->
-                    Timber.d("Coordinates removed from the image")
-                }?.let { it1 ->
-                    compositeDisposable.add(
-                        it1,
-                    )
-                }
+                ?.subscribe(
+                    { Timber.d("Coordinates removed from the image") },
+                    { error -> Timber.e(error, "Removing coordinates failed") },
+                )
         }
         setResult(RESULT_OK, Intent())
         finish()
@@ -426,6 +378,7 @@ class LocationPickerActivity : BaseActivity() {
     ) {
         media?.let {
             try {
+                // Not on the activity disposable, see removeLocationFromImage
                 coordinateEditHelper
                     .makeCoordinatesEdit(
                         applicationContext,
@@ -435,13 +388,10 @@ class LocationPickerActivity : BaseActivity() {
                         accuracy,
                     )?.subscribeOn(Schedulers.io())
                     ?.observeOn(AndroidSchedulers.mainThread())
-                    ?.subscribe { _ ->
-                        Timber.d("Coordinates updated")
-                    }?.let { it1 ->
-                        compositeDisposable.add(
-                            it1,
-                        )
-                    }
+                    ?.subscribe(
+                        { Timber.d("Coordinates updated") },
+                        { error -> Timber.e(error, "Coordinates edit failed") },
+                    )
             } catch (e: InvalidLoginTokenException) {
                 Timber.e(e, "Invalid login token while updating image coordinates")
                 val username = sessionManager.userName

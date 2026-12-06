@@ -426,7 +426,6 @@
   <string name="send_thank_failure_title">Gửi lời cảm ơn: Thất bại</string>
   <string name="send_thank_toast">Đang gửi lời cảm ơn tới %1$s</string>
   <string name="review_thanks">Bạn có muốn gửi lời cảm ơn đến người đóng góp không?</string>
-  <string name="review_category_explanation">Hình ảnh này thuộc thể loại %1$s.</string>
   <string name="review_thanks_yes_button_text">Hình ảnh sau</string>
   <string name="review_thanks_no_button_text">Vâng, tại sao không?</string>
   <string name="no_image">Không có hình ảnh nào được sử dụng</string>
