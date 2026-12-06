@@ -172,6 +172,7 @@ internal fun MediaDetailFragment.displayThanksToast(
 
 /** Starts editing the media coordinates. */
 internal fun MediaDetailFragment.onUpdateCoordinatesClicked() {
+    forgetLoadedDetails()
     goToLocationPickerActivity()
 }
 

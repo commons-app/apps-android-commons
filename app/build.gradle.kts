@@ -385,6 +385,7 @@ dependencies {
     implementation(libs.photoview)
     implementation(libs.android.sdk)
     implementation(libs.android.plugin.scalebar)
+    implementation(libs.hcaptcha)
 
     implementation(libs.timber)
     implementation(libs.android.material)

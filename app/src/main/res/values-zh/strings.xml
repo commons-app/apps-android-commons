@@ -581,7 +581,7 @@
   <string name="review_copyright_explanation">标志、屏幕截图和电影海报通常侵犯版权。\n提名删除候选请点击“否”。</string>
   <string name="review_thanks_explanation">你的感谢会鼓励%1$s</string>
   <string name="review_no_category">该文件未被分类！</string>
-  <string name="review_category_explanation">此图像属于%1$s个分类。</string>
+  <string name="review_category_list_intro">此图像属于这些分类：</string>
   <string name="review_spam_report_question">该文件不在收录范围内，原因是</string>
   <string name="review_c_violation_report_question">该文件侵犯版权，原因是</string>
   <string name="review_thanks_yes_button_text">下一张图片</string>
@@ -781,9 +781,10 @@
   <string name="remove">移除说明和描述</string>
   <string name="read_help_link">阅读更多</string>
   <string name="media_detail_in_all_languages">在所有语言中</string>
-  <string name="choose_a_location">选择一个地点</string>
+  <string name="choose_a_location">选择一个位置</string>
   <string name="pan_and_zoom_to_adjust">放大和做小来调整</string>
-  <string name="select_location_location_picker">选择地点</string>
+  <string name="select_location_location_picker">选择位置</string>
+  <string name="center_on_current_location">在当前位置中央</string>
   <string name="show_in_map_app">在地图应用中显示</string>
   <string name="modify_location">编辑位置</string>
   <string name="location_picker_image_view">位置拾取器的图像视图</string>
@@ -891,6 +892,7 @@
   <string name="error_sending_thanks">向作者发送感谢时出错。</string>
   <string name="invalid_login_message">您的登录已过期。请重新登录。</string>
   <string name="no_application_available_to_open_gpx_files">没有可用于开启GPX文件的应用程序</string>
+  <string name="no_application_available_to_open_kml_files">没有可用于开启KML文件的应用程序</string>
   <string name="file_saved_successfully">文件保存成功</string>
   <string name="do_you_want_to_open_gpx_file">您想打开GPX文件吗？</string>
   <string name="do_you_want_to_open_kml_file">您想打开KML文件吗？</string>
@@ -898,6 +900,7 @@
   <string name="failed_to_save_gpx_file">无法保存GPX文件。</string>
   <string name="saving_kml_file">保存为KML文件...</string>
   <string name="saving_gpx_file">保存为GPX文件...</string>
+  <string name="saving_in_progress">正在保存中…</string>
   <plurals name="custom_picker_images_selected_title_appendix">
     <item quantity="one">已选择%1$d个图像</item>
     <item quantity="other">已选择%1$d个图像</item>
@@ -978,4 +981,5 @@
   <string name="unsupported_format_desc">所选文件无法打开。维基共享资源严格要求以下格式：\n\n%s</string>
   <string name="unsupported_files_skipped_title">已跳过不支持的文件</string>
   <string name="unsupported_files_skipped_desc">由于格式不支持，已跳过部分文件。应用将继续上传符合以下受支持格式的剩余文件：\n\n%s</string>
+  <string name="custom_selector_folder_handled">此文件夹中的所有图片均已上传，或已标记为不需上传</string>
 </resources>

@@ -373,7 +373,6 @@
   <string name="review_spam">Ieu dina wengkuan?</string>
   <string name="review_thanks">Daék teu anjeun nganuhunkeun kontributor?</string>
   <string name="review_no_category">Ah, ieu gé can dikategorikeun!</string>
-  <string name="review_category_explanation">Ieu gambar téh dina kategori %1$s.</string>
   <string name="review_spam_report_question">Ieu di luar wengkuan lantaran kieu</string>
   <string name="review_c_violation_report_question">Ieu ngalanggar hak cipta lantaran kieu</string>
   <string name="review_thanks_yes_button_text" fuzzy="true">Nya, hayu</string>

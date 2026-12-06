@@ -1,5 +1,9 @@
 package fr.free.nrw.commons.wikidata
 
+import com.nhaarman.mockitokotlin2.any
+import com.nhaarman.mockitokotlin2.isNotNull
+import com.nhaarman.mockitokotlin2.never
+import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import fr.free.nrw.commons.auth.csrf.CsrfTokenClient
 import fr.free.nrw.commons.upload.WikiBaseInterface
@@ -11,6 +15,7 @@ import fr.free.nrw.commons.wikidata.mwapi.MwQueryResponse
 import fr.free.nrw.commons.wikidata.mwapi.MwQueryResult
 import io.reactivex.Observable
 import junit.framework.TestCase.assertEquals
+import junit.framework.TestCase.assertNull
 import junit.framework.TestCase.assertSame
 import junit.framework.TestCase.assertTrue
 import org.junit.Assert.assertThrows
@@ -21,7 +26,13 @@ import org.mockito.Mockito.mock
 class WikiBaseClientUnitTest {
     private val csrfTokenClient: CsrfTokenClient = mock()
     private val wikiBaseInterface: WikiBaseInterface = mock()
-    private val wikiBaseClient = WikiBaseClient(wikiBaseInterface, csrfTokenClient)
+    private var solvedCaptcha: String? = null
+    private var askedSiteKey: String? = null
+    private val wikiBaseClient =
+        WikiBaseClient(wikiBaseInterface, csrfTokenClient) { siteKey ->
+            askedSiteKey = siteKey
+            solvedCaptcha
+        }
 
     @Before
     @Throws(Exception::class)
@@ -33,12 +44,72 @@ class WikiBaseClientUnitTest {
     fun testPostEditEntity() {
         val response = mock<MwPostResponse>()
         whenever(response.successVal).thenReturn(1)
-        whenever(wikiBaseInterface.postEditEntity("the-id", "test", "the-data"))
+        whenever(wikiBaseInterface.postEditEntity("the-id", "test", "the-data", null))
             .thenReturn(Observable.just(response))
 
         val result = wikiBaseClient.postEditEntity("the-id", "the-data").blockingFirst()
 
         assertTrue(result)
+    }
+
+    @Test
+    fun postEditEntity_solvesCaptchaAndSendsItAgain() {
+        solvedCaptcha = "solved-token"
+        whenever(wikiBaseInterface.postEditEntity("M123", "test", "the-data", null))
+            .thenReturn(Observable.error(mwException(CAPTCHA_REFUSED)))
+        whenever(wikiBaseInterface.postEditEntity("M123", "test", "the-data", "solved-token"))
+            .thenReturn(Observable.just(saved()))
+
+        val result = wikiBaseClient.postEditEntity("M123", "the-data").blockingFirst()
+
+        assertTrue(result)
+        assertEquals("test-site-key", askedSiteKey)
+    }
+
+    @Test
+    fun postEditEntity_unsolvedCaptchaPassesTheErrorOnWithoutSendingAgain() {
+        val refusal = mwException(CAPTCHA_REFUSED)
+        whenever(wikiBaseInterface.postEditEntity("M123", "test", "the-data", null))
+            .thenReturn(Observable.error(refusal))
+
+        wikiBaseClient.postEditEntity("M123", "the-data").test().assertError(refusal)
+
+        verify(wikiBaseInterface).postEditEntity("M123", "test", "the-data", null)
+        verify(wikiBaseInterface, never()).postEditEntity(any(), any(), any(), isNotNull())
+    }
+
+    @Test
+    fun postEditEntity_otherErrorsAskForNoCaptcha() {
+        val error = mwException(PARAM_INVALID)
+        whenever(wikiBaseInterface.postEditEntity("M123", "test", "the-data", null))
+            .thenReturn(Observable.error(error))
+
+        wikiBaseClient.postEditEntity("M123", "the-data").test().assertError(error)
+
+        assertNull(askedSiteKey)
+    }
+
+    @Test
+    fun postDeleteClaims_solvesCaptchaAndSendsItAgain() {
+        solvedCaptcha = "solved-token"
+        whenever(wikiBaseInterface.postDeleteClaims("test", "M123", "the-data", null))
+            .thenReturn(Observable.error(mwException(CAPTCHA_REFUSED)))
+        whenever(wikiBaseInterface.postDeleteClaims("test", "M123", "the-data", "solved-token"))
+            .thenReturn(Observable.just(saved()))
+
+        assertTrue(wikiBaseClient.postDeleteClaims("M123", "the-data").blockingFirst())
+    }
+
+    @Test
+    fun addLabelsToWikidata_solvesCaptchaAndSendsItAgain() {
+        solvedCaptcha = "solved-token"
+        val response = saved()
+        whenever(wikiBaseInterface.addLabelstoWikidata("M123", "test", "en", "caption", null))
+            .thenReturn(Observable.error(mwException(CAPTCHA_REFUSED)))
+        whenever(wikiBaseInterface.addLabelstoWikidata("M123", "test", "en", "caption", "solved-token"))
+            .thenReturn(Observable.just(response))
+
+        assertSame(response, wikiBaseClient.addLabelsToWikidata(123L, "en", "caption").blockingFirst())
     }
 
     @Test
@@ -110,6 +181,7 @@ class WikiBaseClientUnitTest {
                 "test",
                 "en",
                 "caption",
+                null,
             ),
         ).thenReturn(Observable.just(mwPostResponse))
 
@@ -121,6 +193,8 @@ class WikiBaseClientUnitTest {
     /**
      * Reads an "errors" answer from Commons, the same way Retrofit does, and returns the exception
      */
+    private fun saved(): MwPostResponse = GsonUtil.defaultGson.fromJson(SAVED, MwPostResponse::class.java)
+
     private fun mwException(json: String): MwException =
         assertThrows(MwException::class.java) {
             GsonUtil.defaultGson.fromJson(json, Claims::class.java)
@@ -142,5 +216,13 @@ class WikiBaseClientUnitTest {
         const val PARAM_INVALID =
             """{"errors":[{"code":"param-invalid","text":"The serialization \"M0\" is not recognized""" +
                 """ by the configured id builders","module":"wbgetclaims"}]}"""
+
+        // Wikibase answer (errorformat=plaintext) when a new account has to solve hCaptcha first
+        const val CAPTCHA_REFUSED =
+            """{"errors":[{"code":"failed-save","text":"The save has failed.","data":{"messages":[""" +
+                """{"name":"captcha-edit-fail","parameters":[]}],"captcha":{"type":"hcaptcha",""" +
+                """"mime":"application/javascript","key":"test-site-key","error":"missing-token"}},""" +
+                """"module":"main"}]}"""
+        const val SAVED = """{"entity":{"id":"M123"},"success":1}"""
     }
 }

@@ -460,7 +460,6 @@
   <string name="review_copyright_explanation">Логола, скриншотла, фильм афишала асламысы бла автор хакъланы бузадыла. Бу суратны кетерирге теджеу джиберир ючюн ОГЪАЙ-ны басыгъыз.</string>
   <string name="review_thanks_explanation">%1$s бюсюреуюгюзню аллыкъды</string>
   <string name="review_no_category">Оу, бу таб энтда категориялашдырылмагъанды</string>
-  <string name="review_category_explanation">Бу сурат %1$s категорияладанды.</string>
   <string name="review_spam_report_question">Бу себебден келишмейди:</string>
   <string name="review_c_violation_report_question">Бу себебден автор хакълары бузулубдула:</string>
   <string name="review_thanks_yes_button_text">Эндиги сурат</string>

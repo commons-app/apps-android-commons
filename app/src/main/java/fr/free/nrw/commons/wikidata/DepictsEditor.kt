@@ -28,9 +28,10 @@ class DepictsEditor
             fileEntityId: String,
             depictedItems: List<String>,
         ): Observable<Boolean> {
+            val uniqueItems = depictedItems.distinct()
             val data =
                 EditClaim.from(
-                    if (isBetaFlavour) listOf("Q10") else depictedItems,
+                    if (isBetaFlavour) listOf("Q10") else uniqueItems,
                     DEPICTS.propertyName,
                 )
 
@@ -111,7 +112,7 @@ class DepictsEditor
                 .getClaimItemIdsByProperty(PAGE_ID_PREFIX + fileEntityId, DEPICTS.propertyName)
                 .switchMap { existingItems ->
                     val missingItems =
-                        (if (isBetaFlavour) listOf("Q10") else depictedItems) - existingItems.toSet()
+                        (if (isBetaFlavour) listOf("Q10") else depictedItems.distinct()) - existingItems.toSet()
                     if (missingItems.isEmpty()) {
                         Observable.just(true)
                     } else {

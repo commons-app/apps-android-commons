@@ -15,6 +15,9 @@ import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Named
 
+// Start of a category link, written [[Category:...]] or [[category:...]].
+private val CATEGORY_LINK_START = Regex("""\[\[\s*[Cc]ategory\s*:""")
+
 class CategoryEditHelper
     @Inject
     constructor(
@@ -65,10 +68,11 @@ class CategoryEditHelper
 
             // If the picture was uploaded without a category, the wikitext will contain
             // "Uncategorized" instead of "[[Category"
+            val firstCategoryLink = CATEGORY_LINK_START.find(wikiText)
             val wikiTextWithoutCategory: String =
                 when {
                     wikiText.contains("Uncategorized") -> wikiText.substring(0, wikiText.indexOf("Uncategorized"))
-                    wikiText.contains("[[Category") -> wikiText.substring(0, wikiText.indexOf("[[Category"))
+                    firstCategoryLink != null -> wikiText.substring(0, firstCategoryLink.range.first)
                     else -> ""
                 }
 

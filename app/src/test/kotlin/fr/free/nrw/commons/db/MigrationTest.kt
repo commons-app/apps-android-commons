@@ -2,6 +2,7 @@ package fr.free.nrw.commons.db
 
 import android.content.Context
 import android.database.Cursor
+import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.room.testing.MigrationTestHelper
 import androidx.test.core.app.ApplicationProvider
@@ -14,6 +15,7 @@ import fr.free.nrw.commons.di.MIGRATION_23_24
 import fr.free.nrw.commons.di.MIGRATION_24_25
 import fr.free.nrw.commons.di.MIGRATION_25_26
 import fr.free.nrw.commons.di.MIGRATION_26_27
+import fr.free.nrw.commons.di.copyLegacyBookmarkLocations
 import org.junit.Assert
 import org.junit.Rule
 import org.junit.Test
@@ -325,5 +327,51 @@ class MigrationTest {
                 }
         }
         context.deleteDatabase(ROOM_DB)
+    }
+
+    @Test
+    fun testLegacyBookmarkLocationsAreCopiedWithEmptyStringsForNulls() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val oldDb = SQLiteDatabase.create(null)
+        oldDb.execSQL(
+            "CREATE TABLE bookmarksLocations (location_name TEXT, location_language TEXT, " +
+                "location_description TEXT, location_lat REAL, location_long REAL, " +
+                "location_category TEXT, location_label_text TEXT, location_label_icon INTEGER, " +
+                "location_image_url TEXT, location_wikipedia_link TEXT, location_wikidata_link TEXT, " +
+                "location_commons_link TEXT, location_pic TEXT, location_exists INTEGER)",
+        )
+        oldDb.execSQL(
+            "INSERT INTO bookmarksLocations VALUES ('Colosseum', 'en', 'amphitheatre', 41.89, 12.49, " +
+                "'monument', 'Monument', 7, NULL, NULL, 'https://www.wikidata.org/wiki/Q10285', " +
+                "NULL, NULL, 1)",
+        )
+        val roomDb = helper.createDatabase(ROOM_DB, 21)
+
+        try {
+            copyLegacyBookmarkLocations(oldDb, roomDb)
+
+            val cursor = roomDb.query("SELECT * FROM bookmarks_locations")
+            Assert.assertTrue("bookmark location copied", cursor.moveToFirst())
+            Assert.assertEquals("Colosseum", cursor.getString(cursor.getColumnIndex("location_name")))
+            Assert.assertEquals("monument", cursor.getString(cursor.getColumnIndex("location_category")))
+            Assert.assertEquals(7, cursor.getInt(cursor.getColumnIndex("location_label_icon")))
+            Assert.assertEquals(41.89, cursor.getDouble(cursor.getColumnIndex("location_lat")), 0.0)
+            Assert.assertEquals(12.49, cursor.getDouble(cursor.getColumnIndex("location_long")), 0.0)
+            Assert.assertEquals("", cursor.getString(cursor.getColumnIndex("location_image_url")))
+            Assert.assertEquals("", cursor.getString(cursor.getColumnIndex("location_wikipedia_link")))
+            Assert.assertEquals(
+                "https://www.wikidata.org/wiki/Q10285",
+                cursor.getString(cursor.getColumnIndex("location_wikidata_link")),
+            )
+            Assert.assertEquals("", cursor.getString(cursor.getColumnIndex("location_commons_link")))
+            Assert.assertEquals("", cursor.getString(cursor.getColumnIndex("location_pic")))
+            Assert.assertEquals(1, cursor.getInt(cursor.getColumnIndex("location_exists")))
+            Assert.assertFalse("only one row", cursor.moveToNext())
+            cursor.close()
+        } finally {
+            roomDb.close()
+            oldDb.close()
+            context.deleteDatabase(ROOM_DB)
+        }
     }
 }
