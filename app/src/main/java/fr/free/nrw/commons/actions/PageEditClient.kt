@@ -3,6 +3,7 @@ package fr.free.nrw.commons.actions
 import com.google.gson.JsonParseException
 import fr.free.nrw.commons.auth.csrf.CsrfTokenClient
 import fr.free.nrw.commons.auth.csrf.InvalidLoginTokenException
+import fr.free.nrw.commons.wikidata.model.edit.Edit
 import io.reactivex.Observable
 import io.reactivex.Single
 import timber.log.Timber
@@ -19,6 +20,7 @@ import java.util.concurrent.ExecutionException
 class PageEditClient(
     private val csrfTokenClient: CsrfTokenClient,
     private val pageEditInterface: PageEditInterface,
+    private val captchaSolver: CaptchaSolver,
 ) {
     /**
      * Replace the content of a wiki page
@@ -33,11 +35,11 @@ class PageEditClient(
         summary: String,
     ): Observable<Boolean> =
         executeEdit("Failed to edit the page", false) { token ->
-            pageEditInterface
-                .postEdit(pageTitle, summary, text, token)
-                .map { editResponse ->
-                    editResponse.getEditResult()!!.editSucceeded()
-                }
+            postSolvingCaptcha { captchaWord ->
+                pageEditInterface.postEdit(pageTitle, summary, text, captchaWord, token)
+            }.map { editResponse ->
+                editResponse.getEditResult()!!.editSucceeded()
+            }
         }
 
     /**
@@ -55,8 +57,8 @@ class PageEditClient(
         summary: String,
     ): Observable<Boolean> =
         executeEdit("Failed to create the page", false) { token ->
-            pageEditInterface
-                .postCreate(
+            postSolvingCaptcha { captchaWord ->
+                pageEditInterface.postCreate(
                     pageTitle,
                     summary,
                     text,
@@ -64,10 +66,12 @@ class PageEditClient(
                     "wikitext",
                     true,
                     true,
+                    captchaWord,
                     token,
-                ).map { editResponse ->
-                    editResponse.getEditResult()!!.editSucceeded()
-                }
+                )
+            }.map { editResponse ->
+                editResponse.getEditResult()!!.editSucceeded()
+            }
         }
 
     /**
@@ -83,9 +87,9 @@ class PageEditClient(
         summary: String,
     ): Observable<Boolean> =
         executeEdit("Failed to append the page", false) { token ->
-            pageEditInterface
-                .postAppendEdit(pageTitle, summary, appendText, token)
-                .map { editResponse -> editResponse.getEditResult()!!.editSucceeded() }
+            postSolvingCaptcha { captchaWord ->
+                pageEditInterface.postAppendEdit(pageTitle, summary, appendText, captchaWord, token)
+            }.map { editResponse -> editResponse.getEditResult()!!.editSucceeded() }
         }
 
     /**
@@ -101,9 +105,9 @@ class PageEditClient(
         summary: String,
     ): Observable<Boolean> =
         executeEdit("Failed to prepend the page", false) { token ->
-            pageEditInterface
-                .postPrependEdit(pageTitle, summary, prependText, token)
-                .map { editResponse -> editResponse.getEditResult()?.editSucceeded() ?: false }
+            postSolvingCaptcha { captchaWord ->
+                pageEditInterface.postPrependEdit(pageTitle, summary, prependText, captchaWord, token)
+            }.map { editResponse -> editResponse.getEditResult()?.editSucceeded() ?: false }
         }
 
     /**
@@ -121,9 +125,9 @@ class PageEditClient(
         summary: String,
     ): Observable<Boolean> =
         executeEdit("Failed to create the new section", false) { token ->
-            pageEditInterface
-                .postNewSection(pageTitle, summary, sectionTitle, sectionText, token)
-                .map { editResponse -> editResponse.getEditResult()!!.editSucceeded() }
+            postSolvingCaptcha { captchaWord ->
+                pageEditInterface.postNewSection(pageTitle, summary, sectionTitle, sectionText, captchaWord, token)
+            }.map { editResponse -> editResponse.getEditResult()!!.editSucceeded() }
         }
 
     /**
@@ -176,6 +180,17 @@ class PageEditClient(
                 ?.revisions()
                 ?.getOrNull(0)
                 ?.content() ?: ""
+        }
+
+    /**
+     * Sends the edit, and if the wiki asks for an hCaptcha first (new accounts since
+     * December 2026), shows it and sends the same edit once more with the solved token.
+     */
+    private fun postSolvingCaptcha(post: (captchaWord: String?) -> Observable<Edit>): Observable<Edit> =
+        post(null).flatMap { edit ->
+            val siteKey = edit.getEditResult()?.hCaptchaSiteKey()
+            val captchaWord = siteKey?.let { captchaSolver.solve(it) }
+            if (captchaWord == null) Observable.just(edit) else post(captchaWord)
         }
 
     private fun <T> executeEdit(
