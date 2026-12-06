@@ -60,6 +60,7 @@ internal fun MediaDetailFragment.refreshCategoryList(categories: List<String>) {
 
 /** Loads wikitext for the category editor. */
 internal fun MediaDetailFragment.onCategoryEditButtonClicked() {
+    forgetLoadedDetails()
     binding.progressBarEditCategory.visibility = View.VISIBLE
     binding.categoryEditButton.visibility = View.GONE
     wikiText
