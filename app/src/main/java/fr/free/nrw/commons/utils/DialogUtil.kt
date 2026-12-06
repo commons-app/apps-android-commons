@@ -6,7 +6,6 @@ import android.view.View
 import fr.free.nrw.commons.R
 import timber.log.Timber
 
-@Suppress("LongParameterList")
 data class DialogOptions(
     val title: String? = null,
     val message: String? = null,
