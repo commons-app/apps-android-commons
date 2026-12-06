@@ -1,8 +1,8 @@
 package fr.free.nrw.commons.actions
 
 import fr.free.nrw.commons.wikidata.WikidataConstants.MW_API_PREFIX
-import fr.free.nrw.commons.wikidata.model.Entities
 import fr.free.nrw.commons.wikidata.model.edit.Edit
+import fr.free.nrw.commons.wikidata.mwapi.MwPostResponse
 import fr.free.nrw.commons.wikidata.mwapi.MwQueryResponse
 import io.reactivex.Observable
 import io.reactivex.Single
@@ -131,8 +131,9 @@ interface PageEditInterface {
         @Field("title") title: String,
         @Field("language") language: String,
         @Field("value") value: String,
+        @Field("captchaword") captchaWord: String?,
         @Field("token") token: String,
-    ): Observable<Entities>
+    ): Observable<MwPostResponse>
 
     /**
      * Sets a caption on the file's MediaInfo entity. Upload uses this id form;
@@ -146,8 +147,9 @@ interface PageEditInterface {
         @Field("id") entityId: String,
         @Field("language") language: String,
         @Field("value") value: String,
+        @Field("captchaword") captchaWord: String?,
         @Field("token") token: String,
-    ): Observable<Entities>
+    ): Observable<MwPostResponse>
 
     /**
      * Gets the wiki text for the provided file name.
