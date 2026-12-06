@@ -179,6 +179,21 @@ class PublishedUploadWorkerTest {
             assertEquals(1, worker.uploadedStatusDao.findByModifiedImageSHA1(uploadedSha1, true))
         }
 
+    /** Two originals that publish to the same hash must both stay handled in the picker. */
+    @Test
+    fun sourcesSharingPublishedHashKeepTheirOwnConfirmedRows() =
+        runTest {
+            val first = "first-source-sha1"
+            val second = "second-source-sha1"
+            val shared = "shared-published-sha1"
+
+            worker.uploadedStatusDao.insertUploaded(UploadedStatus(first, shared, false, true))
+            worker.uploadedStatusDao.insertUploaded(UploadedStatus(second, shared, false, true))
+
+            assertEquals(1, worker.uploadedStatusDao.countUploadedBySourceSHA1(first))
+            assertEquals(1, worker.uploadedStatusDao.countUploadedBySourceSHA1(second))
+        }
+
     /** Confirms that a rejected publication never becomes actioned in the picker. */
     @Test
     fun rejectedPublicationRemainsActionable() =

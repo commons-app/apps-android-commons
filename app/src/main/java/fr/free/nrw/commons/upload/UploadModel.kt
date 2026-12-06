@@ -173,7 +173,7 @@ class UploadModel
             return Observable.fromIterable(items.withIndex()).map { (index, item) ->
                 val imageSHA1 =
                     getSHA1(
-                        context.contentResolver.openInputStream(item.contentUri!!)!!,
+                        context.contentResolver.openInputStream(item.originalContentUri ?: item.contentUri!!)!!,
                     )
                 val contribution =
                     Contribution(

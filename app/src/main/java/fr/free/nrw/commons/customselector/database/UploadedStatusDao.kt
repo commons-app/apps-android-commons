@@ -61,7 +61,28 @@ abstract class UploadedStatusDao {
             return
         }
         uploadedStatus.lastUpdated = Calendar.getInstance().time
-        insert(uploadedStatus)
+        insert(withoutConfirmedConflict(uploadedStatus) ?: return)
+    }
+
+    /**
+     * modifiedImageSHA1 is unique and inserts use REPLACE, so saving a source that shares its
+     * published hash with another confirmed source would delete that source's row and make the
+     * original actionable again. In that case the new source is stored under its own hash instead.
+     * Returns null when no safe row exists, because the other source already covers the hash.
+     */
+    private suspend fun withoutConfirmedConflict(uploadedStatus: UploadedStatus): UploadedStatus? {
+        val existing = getFromModifiedImageSHA1(uploadedStatus.modifiedImageSHA1)
+        val takenByOtherSource =
+            existing != null &&
+                existing.imageSHA1 != uploadedStatus.imageSHA1 &&
+                (existing.imageResult || existing.modifiedImageResult)
+        if (!takenByOtherSource) return uploadedStatus
+        val ownHash = uploadedStatus.imageSHA1
+        return if (getFromModifiedImageSHA1(ownHash) == null) {
+            uploadedStatus.copy(modifiedImageSHA1 = ownHash)
+        } else {
+            null
+        }
     }
 
     /**
