@@ -2,12 +2,16 @@ package fr.free.nrw.commons.delete
 
 import android.app.AlertDialog
 import android.content.Context
+import android.os.Looper
 import android.widget.CheckBox
 import android.widget.LinearLayout
 import com.google.android.material.textfield.TextInputEditText
+import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.argumentCaptor
+import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.mock
+import com.nhaarman.mockitokotlin2.spy
 import com.nhaarman.mockitokotlin2.times
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
@@ -16,7 +20,11 @@ import fr.free.nrw.commons.R
 import fr.free.nrw.commons.TestCommonsApplication
 import fr.free.nrw.commons.actions.PageEditClient
 import fr.free.nrw.commons.review.ReviewController
+import fr.free.nrw.commons.utils.LangCodeUtils.getLocalizedResources
 import io.reactivex.Observable
+import io.reactivex.Single
+import io.reactivex.plugins.RxJavaPlugins
+import io.reactivex.schedulers.Schedulers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -29,6 +37,7 @@ import org.mockito.MockitoAnnotations
 import org.powermock.api.mockito.PowerMockito.`when`
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
 import java.util.Locale
@@ -121,9 +130,19 @@ class DeleteHelperTest {
                 )?.blockingGet()
         assertNotNull(makeDeletion)
         assertTrue(makeDeletion!!)
-        verify(
-            pageEditClient,
-        ).appendEdit(eq("User_Talk:$creatorName"), ArgumentMatchers.anyString(), ArgumentMatchers.anyString())
+        verify(pageEditClient).appendEdit(eq("User_Talk:$creatorName"), any(), any())
+        verifyFileTag()
+    }
+
+    private fun verifyFileTag() {
+        val tag = argumentCaptor<String>()
+        verify(pageEditClient).prependEdit(
+            eq("Test file.jpg"),
+            tag.capture(),
+            eq("Nominating Test file.jpg for deletion."),
+        )
+        assertTrue(tag.firstValue.startsWith("{{delete|reason=Test reason|subpage=Test file.jpg|day="))
+        assertTrue(tag.firstValue.endsWith("}}\n"))
     }
 
     /**
@@ -327,6 +346,43 @@ class DeleteHelperTest {
         editText?.setText("some justification")
 
         assertEquals(true, dialog?.getButton(AlertDialog.BUTTON_POSITIVE)?.isEnabled)
+    }
+
+    @Test
+    fun selectedReasonsAreSubmittedInDialogOrderWithTrimmedNotes() {
+        val localeContext = getLocalizedResources(RuntimeEnvironment.getApplication(), Locale.ENGLISH)
+        val helper = spy(deleteHelper)
+        doReturn(Single.just(true)).whenever(helper).makeDeletion(any(), eq(media), any())
+        val previousIoHandler = RxJavaPlugins.getIoSchedulerHandler()
+        RxJavaPlugins.setIoSchedulerHandler { Schedulers.trampoline() }
+        try {
+            val dialogContext = RuntimeEnvironment.getApplication().applicationContext
+            helper.askReasonAndExecute(
+                media,
+                dialogContext,
+                "My Question",
+                ReviewController.DeleteReason.SPAM,
+                callback,
+            )
+            val dialog = requireNotNull(helper.getDialog())
+            val options = requireNotNull(dialog.findViewById<LinearLayout>(R.id.checkboxContainer))
+            val second = options.getChildAt(1) as CheckBox
+            val first = options.getChildAt(0) as CheckBox
+            second.isChecked = true
+            first.isChecked = true
+            val notes = requireNotNull(dialog.findViewById<TextInputEditText>(R.id.otherNotesEditText))
+            notes.setText("  More details  ")
+
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+            shadowOf(Looper.getMainLooper()).idle()
+
+            val prefix = localeContext.getString(R.string.delete_helper_ask_alert_set_positive_button_reason)
+            val selfie = localeContext.getString(R.string.delete_helper_ask_spam_selfie)
+            val blurry = localeContext.getString(R.string.delete_helper_ask_spam_blurry)
+            verify(helper).makeDeletion(eq(dialogContext), eq(media), eq("$prefix $selfie, $blurry. More details"))
+        } finally {
+            RxJavaPlugins.setIoSchedulerHandler(previousIoHandler)
+        }
     }
 
     @Test(expected = RuntimeException::class)

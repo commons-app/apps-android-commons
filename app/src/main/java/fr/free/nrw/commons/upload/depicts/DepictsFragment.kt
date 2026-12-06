@@ -25,6 +25,7 @@ import fr.free.nrw.commons.auth.SessionManager
 import fr.free.nrw.commons.contributions.ContributionsFragment
 import fr.free.nrw.commons.databinding.UploadDepictsFragmentBinding
 import fr.free.nrw.commons.kvstore.JsonKvStore
+import fr.free.nrw.commons.kvstore.firstEditDepict
 import fr.free.nrw.commons.location.LatLng
 import fr.free.nrw.commons.location.LocationServiceManager
 import fr.free.nrw.commons.media.MediaDetailFragment
@@ -574,9 +575,9 @@ class DepictsDataViewHandler(
      */
     override fun setDepictsList(depictedItemList: List<DepictedItem>) {
         val fragment = ref.fragment
-        if (fragment.applicationKvStore.getBoolean("first_edit_depict")) {
+        if (fragment.applicationKvStore.firstEditDepict) {
             fragment.count = 1
-            fragment.applicationKvStore.putBoolean("first_edit_depict", false)
+            fragment.applicationKvStore.firstEditDepict = false
             fragment.adapter!!.items = depictedItemList
         } else {
             if ((fragment.count == 0) && (!depictedItemList.isEmpty())) {

@@ -38,6 +38,22 @@ abstract class ExploreMediaRootFragment :
         return binding!!.root
     }
 
+    override fun onViewCreated(
+        view: View,
+        savedInstanceState: Bundle?,
+    ) {
+        super.onViewCreated(view, savedInstanceState)
+        // After the screen is recreated (for example by a dark/light mode switch), Android puts an
+        // open file page back. Keep it open, like before the switch.
+        val restoredDetails =
+            childFragmentManager.fragments.filterIsInstance<MediaDetailPagerFragment>().firstOrNull()
+        if (savedInstanceState != null && restoredDetails != null) {
+            mediaDetails = restoredDetails
+            setExploreTabsVisibility(View.GONE)
+            (parentFragment as ExploreFragment).setScroll(false)
+        }
+    }
+
     /**
      * Preserves the existing hide/show back-stack transitions so returning from media details does
      * not replace a content fragment that is already added.

@@ -265,6 +265,8 @@ internal fun MediaDetailFragment.onDeleteClickedDialogText(reason: String) {
  * Enable Progress Bar and Update delete button text.
  */
 internal fun MediaDetailFragment.enableProgressBar() {
+    // A nomination is on it way, so the deletion state loaded before is out of date
+    forgetLoadedDetails()
     binding.progressBarDeletion.visibility = View.VISIBLE
     binding.nominateDeletion.text = requireContext().getString(R.string.nominate_deletion)
     isDeleted = true
