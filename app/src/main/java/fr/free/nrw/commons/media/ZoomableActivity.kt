@@ -337,7 +337,7 @@ class ZoomableActivity : BaseActivity() {
                     fileUtilsWrapper,
                     contentResolver,
                 )
-            var isUploaded = uploadedStatusDao.findByImageSHA1(imageSHA1, true)
+            var isUploaded = uploadedStatusDao.countUploadedBySourceSHA1(imageSHA1)
             if (isUploaded > 0) {
                 showShortToast(R.string.this_image_is_already_uploaded)
             } else {
@@ -392,7 +392,7 @@ class ZoomableActivity : BaseActivity() {
                 showShortToast(R.string.can_not_select_this_image_for_upload)
             } else {
                 isNonActionable =
-                    uploadedStatusDao.findByImageSHA1(imageSHA1, true)
+                    uploadedStatusDao.countUploadedBySourceSHA1(imageSHA1)
                 if (isNonActionable > 0) {
                     showShortToast(R.string.this_image_is_already_uploaded)
                 } else {
@@ -534,7 +534,7 @@ class ZoomableActivity : BaseActivity() {
                 contentResolver,
             )
         return notForUploadStatusDao.find(imageSHA1) <= 0 &&
-            uploadedStatusDao.findByImageSHA1(imageSHA1, true) <= 0 &&
+            uploadedStatusDao.countUploadedBySourceSHA1(imageSHA1) <= 0 &&
             !isModifiedImageUploaded(image)
     }
 

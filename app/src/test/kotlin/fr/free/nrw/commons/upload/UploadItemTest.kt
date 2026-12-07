@@ -29,4 +29,17 @@ class UploadItemTest {
         assertEquals("a-b-c-d-e-f-g-h-i-j-k.jpg", itemWithCaption("a#b<c>d[e]f|g{h}i:j/k").filename)
         assertEquals("a-b.jpg", itemWithCaption("a\\b").filename)
     }
+
+    /** An in-app edit replaces the content Uri but the picked original must stay known. */
+    @Test
+    fun originalContentUriSurvivesEditing() {
+        val original = Uri.parse("content://media/external/images/media/1")
+        val edited = Uri.parse("file:///cache/edited.jpg")
+        val item = UploadItem(original, "image/jpeg", null, null, -1L, "", original, "")
+
+        item.setContentAndMediaUri(edited)
+
+        assertEquals(edited, item.contentUri)
+        assertEquals(original, item.originalContentUri)
+    }
 }
