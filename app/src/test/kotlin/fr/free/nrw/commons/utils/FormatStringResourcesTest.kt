@@ -2,8 +2,6 @@ package fr.free.nrw.commons.utils
 
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 import java.io.File
 import java.util.DuplicateFormatFlagsException
 import java.util.FormatFlagsConversionMismatchException
@@ -15,20 +13,30 @@ import java.util.UnknownFormatFlagsException
 /**
  * Build-time guard for #7003: a broken translatewiki placeholder must fail tests
  * instead of crashing users at runtime.
+ *
+ * Only translations of English keys that are real format strings are checked, so a
+ * literal "%" in a plain string does not fail CI. Translator docs in values-qq are skipped.
  */
-@RunWith(RobolectricTestRunner::class)
 class FormatStringResourcesTest {
     @Test
     fun `translated format strings are parseable by Formatter`() {
         val resDir = File("src/main/res")
         assertTrue("Missing ${resDir.absolutePath}", resDir.isDirectory)
 
+        val englishFile = File(resDir, "values/strings.xml")
+        assertTrue("Missing ${englishFile.absolutePath}", englishFile.isFile)
+        val formatKeys = readFormatKeys(englishFile.readText())
+        assertTrue("Expected format keys in values/strings.xml", formatKeys.isNotEmpty())
+
         val failures =
             resDir
-                .listFiles { file -> file.isDirectory && file.name.startsWith("values") }
-                .orEmpty()
+                .listFiles { file ->
+                    file.isDirectory &&
+                        file.name.startsWith("values") &&
+                        file.name != "values-qq"
+                }.orEmpty()
                 .sortedBy { it.name }
-                .flatMap { valuesDir -> checkValuesDirectory(valuesDir) }
+                .flatMap { valuesDir -> checkValuesDirectory(valuesDir, formatKeys) }
 
         assertTrue(
             "Unparseable format placeholders:\n${failures.joinToString("\n")}",
@@ -36,34 +44,53 @@ class FormatStringResourcesTest {
         )
     }
 
-    private fun checkValuesDirectory(valuesDir: File): List<String> {
+    private fun checkValuesDirectory(
+        valuesDir: File,
+        formatKeys: Set<String>,
+    ): List<String> {
         val stringsFile = File(valuesDir, "strings.xml")
         if (!stringsFile.isFile) {
             return emptyList()
         }
-        return readEntriesWithPercent(stringsFile.readText()).mapNotNull { entry ->
-            try {
-                String.format(entry.text, *SAMPLE_ARGS)
-                null
-            } catch (error: Exception) {
-                if (error.isUnparseablePlaceholder()) {
-                    "${valuesDir.name}/${entry.name}: " +
-                        "${error.javaClass.simpleName}: ${error.message}"
-                } else {
-                    null
-                }
-            }
-        }
+        return readResourceEntries(stringsFile.readText())
+            .filter { entry -> formatKeys.contains(entry.baseName) }
+            .mapNotNull { entry -> failureFor(valuesDir.name, entry) }
     }
 
-    private data class Entry(
+    private fun failureFor(
+        valuesDirName: String,
+        entry: ResourceEntry,
+    ): String? =
+        try {
+            String.format(entry.text, *SAMPLE_ARGS)
+            null
+        } catch (error: Exception) {
+            if (error.isUnparseablePlaceholder()) {
+                "$valuesDirName/${entry.name}: " +
+                    "${error.javaClass.simpleName}: ${error.message}"
+            } else {
+                null
+            }
+        }
+
+    private fun readFormatKeys(xml: String): Set<String> =
+        readResourceEntries(xml)
+            .filterNot { it.isFormattedFalse }
+            .filter { looksLikeFormatString(it.text) }
+            .map { it.baseName }
+            .toSet()
+
+    private data class ResourceEntry(
         val name: String,
         val text: String,
-    )
+        val isFormattedFalse: Boolean,
+    ) {
+        val baseName: String get() = name.substringBefore('/')
+    }
 
-    private fun readEntriesWithPercent(xml: String): List<Entry> = readPluralEntries(xml) + readStringEntries(xml)
+    private fun readResourceEntries(xml: String): List<ResourceEntry> = readPluralEntries(xml) + readStringEntries(xml)
 
-    private fun readPluralEntries(xml: String): List<Entry> {
+    private fun readPluralEntries(xml: String): List<ResourceEntry> {
         val plurals =
             Regex(
                 """<plurals\b([^>]*)>(.*?)</plurals>""",
@@ -76,21 +103,25 @@ class FormatStringResourcesTest {
             )
         val nameAttr = Regex("""name="([^"]+)"""")
         val quantityAttr = Regex("""quantity="([^"]+)"""")
-        val entries = mutableListOf<Entry>()
+        val entries = mutableListOf<ResourceEntry>()
         for (match in plurals.findAll(xml)) {
-            val pluralName = nameAttr.find(match.groupValues[1])?.groupValues?.get(1) ?: "?"
+            val attrs = match.groupValues[1]
+            val pluralName = nameAttr.find(attrs)?.groupValues?.get(1) ?: "?"
+            val formattedFalse = attrs.contains("""formatted="false"""")
             for (itemMatch in item.findAll(match.groupValues[2])) {
                 val quantity = quantityAttr.find(itemMatch.groupValues[1])?.groupValues?.get(1) ?: "?"
-                val text = decodeXmlEntities(itemMatch.groupValues[2])
-                if (text.contains('%')) {
-                    entries += Entry("$pluralName/$quantity", text)
-                }
+                entries +=
+                    ResourceEntry(
+                        name = "$pluralName/$quantity",
+                        text = decodeXmlEntities(itemMatch.groupValues[2]),
+                        isFormattedFalse = formattedFalse,
+                    )
             }
         }
         return entries
     }
 
-    private fun readStringEntries(xml: String): List<Entry> {
+    private fun readStringEntries(xml: String): List<ResourceEntry> {
         val strings =
             Regex(
                 """<string\b([^>]*)>(.*?)</string>""",
@@ -99,10 +130,13 @@ class FormatStringResourcesTest {
         val nameAttr = Regex("""name="([^"]+)"""")
         return strings
             .findAll(xml)
-            .mapNotNull { match ->
-                val name = nameAttr.find(match.groupValues[1])?.groupValues?.get(1) ?: "?"
-                val text = decodeXmlEntities(match.groupValues[2])
-                if (text.contains('%')) Entry(name, text) else null
+            .map { match ->
+                val attrs = match.groupValues[1]
+                ResourceEntry(
+                    name = nameAttr.find(attrs)?.groupValues?.get(1) ?: "?",
+                    text = decodeXmlEntities(match.groupValues[2]),
+                    isFormattedFalse = attrs.contains("""formatted="false""""),
+                )
             }.toList()
     }
 
@@ -115,6 +149,11 @@ class FormatStringResourcesTest {
             .replace("\\\"", "\"")
             .replace("\\n", "\n")
 
+    private fun looksLikeFormatString(text: String): Boolean {
+        val withoutEscapedPercents = text.replace("%%", "")
+        return FORMAT_SPECIFIER.containsMatchIn(withoutEscapedPercents)
+    }
+
     private fun Exception.isUnparseablePlaceholder(): Boolean =
         this is UnknownFormatConversionException ||
             this is IllegalFormatFlagsException ||
@@ -125,5 +164,7 @@ class FormatStringResourcesTest {
 
     companion object {
         private val SAMPLE_ARGS: Array<Any> = arrayOf("a", "b", "c", 1, 2, 3, 4, 5)
+        private val FORMAT_SPECIFIER =
+            Regex("""%(?:\d+\$)?(?:[-#+ 0,(]*\d*(?:\.\d+)?)?[a-zA-Z]""")
     }
 }
