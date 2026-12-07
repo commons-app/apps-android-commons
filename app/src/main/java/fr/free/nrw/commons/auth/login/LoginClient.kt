@@ -429,51 +429,50 @@ class LoginClient(
     }
 }
 
-    private fun verifyBotPermissionsAndContinue(
-        loginInterface: LoginInterface,
-        userName: String,
-        loginResult: LoginResult,
-        cb: LoginCallback,
-        onVerified: (String, LoginResult, LoginCallback) -> Unit,
-    ) {
-        loginInterface.getBotPermissions().enqueue(
-            object : Callback<BotPermissionsResponse> {
-                override fun onResponse(
-                    call: Call<BotPermissionsResponse>,
-                    response: Response<BotPermissionsResponse>,
-                ) {
-                    val rights =
-                        response
-                            .body()
-                            ?.query
-                            ?.userInfo
-                            ?.rights
-                            ?: emptyList()
+private fun verifyBotPermissionsAndContinue(
+    loginInterface: LoginInterface,
+    userName: String,
+    loginResult: LoginResult,
+    cb: LoginCallback,
+    onVerified: (String, LoginResult, LoginCallback) -> Unit,
+) {
+    loginInterface.getBotPermissions().enqueue(
+        object : Callback<BotPermissionsResponse> {
+            override fun onResponse(
+                call: Call<BotPermissionsResponse>,
+                response: Response<BotPermissionsResponse>,
+            ) {
+                val rights =
+                    response
+                        .body()
+                        ?.query
+                        ?.userInfo
+                        ?.rights
+                        ?: emptyList()
 
-                    // the bot passwrd must have edit, createpage, and upload rights to fully use the app
-                    val hasRequiredRights =
-                        rights.contains("edit") &&
-                            rights.contains("upload") &&
-                            rights.contains("createpage")
+                // the bot passwrd must have edit, createpage, and upload rights to fully use the app
+                val hasRequiredRights =
+                    rights.contains("edit") &&
+                        rights.contains("upload") &&
+                        rights.contains("createpage")
 
-                    if (hasRequiredRights) {
-                        onVerified(userName, loginResult, cb)
-                    } else {
-                        val msg =
-                            "Insufficient permissions! Please recreate your bot password and ensure " +
-                                "the following are checked: 'Basic rights', 'Edit existing pages', " +
-                                "'Create, edit, and move pages', and 'Upload new files'."
-                        cb.error(LoginFailedException(msg))
-                    }
+                if (hasRequiredRights) {
+                    onVerified(userName, loginResult, cb)
+                } else {
+                    val msg =
+                        "Insufficient permissions! Please recreate your bot password and ensure " +
+                            "the following are checked: 'Basic rights', 'Edit existing pages', " +
+                            "'Create, edit, and move pages', and 'Upload new files'."
+                    cb.error(LoginFailedException(msg))
                 }
+            }
 
-                override fun onFailure(
-                    call: Call<BotPermissionsResponse>,
-                    t: Throwable,
-                ) {
-                    cb.error(t)
-                }
-            },
-        )
-    }
-
+            override fun onFailure(
+                call: Call<BotPermissionsResponse>,
+                t: Throwable,
+            ) {
+                cb.error(t)
+            }
+        },
+    )
+}
