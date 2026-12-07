@@ -15,7 +15,11 @@ import fr.free.nrw.commons.R
 import fr.free.nrw.commons.TestCommonsApplication
 import fr.free.nrw.commons.createTestClient
 import fr.free.nrw.commons.databinding.ActivityReviewBinding
+import fr.free.nrw.commons.wikidata.mwapi.MwQueryPage
+import io.reactivex.Observable
 import io.reactivex.Single
+import io.reactivex.plugins.RxJavaPlugins
+import io.reactivex.schedulers.Schedulers
 import org.junit.Assert
 import org.junit.Before
 import org.junit.Test
@@ -181,6 +185,25 @@ class ReviewActivityTest {
         Assert.assertFalse(pager.isSwipeEnabled)
     }
 
+    /**
+     * The spinner goes away when the next file cannot be loaded
+     */
+    @Test
+    fun testSpinnerStopsWhenNextFileFails() {
+        doReturn(Single.error<Media>(Exception("HTTP 503"))).`when`(reviewHelper)?.getRandomMedia()
+        val spinner = activity.findViewById<View>(R.id.pb_review_image)
+
+        try {
+            RxJavaPlugins.setIoSchedulerHandler { Schedulers.trampoline() }
+            activity.runRandomizer()
+            shadowOf(getMainLooper()).idle()
+        } finally {
+            RxJavaPlugins.reset()
+        }
+
+        Assert.assertEquals(View.GONE, spinner.visibility)
+    }
+
     @Test
     @Throws(Exception::class)
     fun testFindNonHiddenCategories() {
@@ -197,6 +220,36 @@ class ReviewActivityTest {
             ReviewActivity::class.java.getDeclaredMethod("findNonHiddenCategories", Media::class.java)
         findNonHiddenCategory.isAccessible = true
         findNonHiddenCategory.invoke(activity, media)
+    }
+
+    /**
+     * The image which is shown has the sorted categories
+     */
+    @Test
+    fun testCategoriesAreSortedWhenImageIsShown() {
+        val media = Media(filename = "File:Test.jpg", user = "Uploader")
+        media.categoriesHiddenStatus = linkedMapOf("Category:Common" to false, "Category:Rare" to false)
+        val sorted = linkedMapOf("Category:Rare" to false, "Category:Common" to false)
+        doReturn(Observable.just(mock(MwQueryPage.Revision::class.java)))
+            .`when`(reviewHelper)
+            ?.getFirstRevisionOfFile("File:Test.jpg")
+        doReturn(Observable.just(sorted)).`when`(reviewHelper)?.getCategoriesFromLeastUsed(media)
+
+        val updateImage = ReviewActivity::class.java.getDeclaredMethod("updateImage", Media::class.java)
+        updateImage.isAccessible = true
+        try {
+            RxJavaPlugins.setIoSchedulerHandler { Schedulers.trampoline() }
+            updateImage.invoke(activity, media)
+            shadowOf(getMainLooper()).idle()
+        } finally {
+            RxJavaPlugins.reset()
+        }
+
+        Assert.assertEquals(
+            listOf("Category:Rare", "Category:Common"),
+            media.categoriesHiddenStatus.keys.toList(),
+        )
+        Assert.assertTrue(activity.questionsEnabled)
     }
 
     @Test

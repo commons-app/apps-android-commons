@@ -2,6 +2,7 @@ package fr.free.nrw.commons.auth.login
 
 import com.google.gson.JsonObject
 import com.google.gson.annotations.SerializedName
+import fr.free.nrw.commons.auth.login.LoginResult.CaptchaResult
 import fr.free.nrw.commons.auth.login.LoginResult.EmailAuthResult
 import fr.free.nrw.commons.auth.login.LoginResult.OAuthResult
 import fr.free.nrw.commons.auth.login.LoginResult.ResetPasswordResult
@@ -38,10 +39,16 @@ internal class ClientLogin {
     private val requests: List<Request>? = null
     private val message: String? = null
 
+    @SerializedName("messagecode")
+    private val messageCode: String? = null
+
     @SerializedName("username")
     private val userName: String? = null
 
     fun toLoginResult(password: String): LoginResult {
+        if ("FAIL" == status && CAPTCHA_REQUIRED == messageCode) {
+            return CaptchaResult(status, userName, password, message)
+        }
         var userMessage = message
         if (userMessage == "?userlogin-cannot-login?" || userMessage?.contains("cannot-login") == true) {
             userMessage = "Two-Factor Authentication is enabled. You must use a Bot Password to log in."
@@ -60,6 +67,10 @@ internal class ClientLogin {
             }
         }
         return Result(status ?: "", userName, password, userMessage)
+    }
+
+    private companion object {
+        const val CAPTCHA_REQUIRED = "captcha-login-required"
     }
 }
 

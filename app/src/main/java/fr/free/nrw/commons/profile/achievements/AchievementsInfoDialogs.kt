@@ -3,6 +3,7 @@ package fr.free.nrw.commons.profile.achievements
 import android.net.Uri
 import androidx.fragment.app.Fragment
 import fr.free.nrw.commons.R
+import fr.free.nrw.commons.utils.DialogOptions
 import fr.free.nrw.commons.utils.DialogUtil.showAlertDialog
 import fr.free.nrw.commons.utils.handleWebUrl
 
@@ -129,13 +130,15 @@ class AchievementsInfoDialogs(
     ) {
         showAlertDialog(
             fragment.requireActivity(),
-            title,
-            message,
-            fragment.getString(R.string.ok),
-            fragment.getString(R.string.read_help_link),
-            {},
-            { handleWebUrl(fragment.requireContext(), Uri.parse(helpLinkUrl)) },
-            null,
+            DialogOptions(
+                title = title,
+                message = message,
+                positiveButtonText = fragment.getString(R.string.ok),
+                negativeButtonText = fragment.getString(R.string.read_help_link),
+                onPositiveBtnClick = {},
+                onNegativeBtnClick = { handleWebUrl(fragment.requireContext(), Uri.parse(helpLinkUrl)) },
+                onCancel = null,
+            ),
         )
     }
 

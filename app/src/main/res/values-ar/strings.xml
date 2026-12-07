@@ -569,7 +569,6 @@
   <string name="review_copyright_explanation">الشعارات، لقطات الشاشة، ملصقات الأفلام غالبا ما تكون انتهاكات لحقوق الطبع والنشر.\nانقر فوق لا لترشيح هذه الصورة للحذف</string>
   <string name="review_thanks_explanation">سيتم تشجيع %1$s بتقديرك</string>
   <string name="review_no_category">أوه، هذا ليس حتى تصنيفها!</string>
-  <string name="review_category_explanation">هذه الصورة تحت %1$s تصنيفات.</string>
   <string name="review_spam_report_question">إنه خارج النطاق لأنه</string>
   <string name="review_c_violation_report_question">إنه انتهاك لحقوق الطبع والنشر لأنه</string>
   <string name="review_thanks_yes_button_text">الصورة التالية</string>

@@ -511,7 +511,6 @@
   <string name="review_copyright_explanation">Logoer, skærmbilleder, filmplakater er ofte ophavsretskrænkelser.\nKlik NEJ for at nominere dette billede til sletning</string>
   <string name="review_thanks_explanation">%1$s vil blive opmuntret af din påskønnelse</string>
   <string name="review_no_category">Så for pokker da, dette er ikke engang kategoriseret!</string>
-  <string name="review_category_explanation">Dette billede findes i %1$s kategorier.</string>
   <string name="review_spam_report_question">Det er ikke relevant fordi det er</string>
   <string name="review_c_violation_report_question">Det er en krænkelse af ophavsretten, fordi det er det</string>
   <string name="review_thanks_yes_button_text">Næste billede</string>

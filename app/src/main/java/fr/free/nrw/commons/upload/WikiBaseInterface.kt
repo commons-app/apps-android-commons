@@ -23,6 +23,7 @@ interface WikiBaseInterface {
         @Field("id") fileEntityId: String,
         @Field("token") editToken: String,
         @Field("data") data: String,
+        @Field("captchaword") captchaWord: String?,
     ): Observable<MwPostResponse>
 
     /**
@@ -61,6 +62,7 @@ interface WikiBaseInterface {
         @Field("token") editToken: String?,
         @Field("language") language: String?,
         @Field("value") captionValue: String?,
+        @Field("captchaword") captchaWord: String?,
     ): Observable<MwPostResponse>
 
     @GET(WikidataConstants.MW_API_PREFIX + "action=wbgetclaims")
@@ -76,5 +78,6 @@ interface WikiBaseInterface {
         @Field("token") editToken: String,
         @Field("id") entityId: String,
         @Field("data") data: String,
+        @Field("captchaword") captchaWord: String?,
     ): Observable<MwPostResponse>
 }

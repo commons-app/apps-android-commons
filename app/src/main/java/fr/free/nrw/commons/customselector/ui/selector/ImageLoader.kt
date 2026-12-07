@@ -100,16 +100,13 @@ class ImageLoader
                 }
 
                 val imageSHA1: String =
-                    when (mapImageSHA1[image.uri] != null) {
-                        true -> mapImageSHA1[image.uri]!!
-                        else ->
-                            CustomSelectorUtils.getImageSHA1(
-                                image.uri,
-                                ioDispatcher,
-                                fileUtilsWrapper,
-                                context.contentResolver,
-                            )
-                    }
+                    mapImageSHA1[image.uri]
+                        ?: CustomSelectorUtils.getImageSHA1(
+                            image.uri,
+                            ioDispatcher,
+                            fileUtilsWrapper,
+                            context.contentResolver,
+                        )
                 mapImageSHA1[image.uri] = imageSHA1
 
                 if (imageSHA1.isEmpty()) {
@@ -136,113 +133,61 @@ class ImageLoader
                 val existsInNotForUploadTable = notForUploadStatusDao.find(imageSHA1)
 
                 if (result in arrayOf(Result.NOTFOUND, Result.INVALID) && sha1.isNotEmpty()) {
-                    when {
-                        mapResult[imageSHA1] == null -> {
-                            // Query original image.
-                            result =
-                                checkWhetherFileExistsOnCommonsUsingSHA1(
-                                    imageSHA1,
-                                    ioDispatcher,
-                                    mediaClient,
-                                )
-                            when (result) {
-                                is Result.TRUE -> {
-                                    mapResult[imageSHA1] = Result.TRUE
-                                }
-                                is Result.ERROR -> {
-                                    mapResult[imageSHA1] = Result.ERROR
-                                }
-                                is Result.FALSE -> {
-                                    mapResult[imageSHA1] = Result.FALSE
-                                }
-                                is Result.INVALID -> {
-                                    mapResult[imageSHA1] = Result.INVALID
-                                }
-                                is Result.NOTFOUND -> {
-                                    mapResult[imageSHA1] = Result.NOTFOUND
-                                }
-                            }
-                        }
-                        else -> {
-                            result = mapResult[imageSHA1]!!
-                        }
-                    }
-                    if (result is Result.TRUE) {
-                        // Original image found.
-                        insertIntoUploaded(imageSHA1, sha1, result is Result.TRUE, false)
-                    } else {
-                        when {
-                            mapResult[sha1] == null -> {
-                                // Original image not found, query modified image.
-                                result =
-                                    checkWhetherFileExistsOnCommonsUsingSHA1(
-                                        sha1,
-                                        ioDispatcher,
-                                        mediaClient,
-                                    )
-                                when (result) {
-                                    is Result.TRUE -> {
-                                        mapResult[sha1] = Result.TRUE
-                                    }
-                                    is Result.ERROR -> {
-                                        mapResult[sha1] = Result.ERROR
-                                    }
-                                    is Result.FALSE -> {
-                                        mapResult[sha1] = Result.FALSE
-                                    }
-                                    is Result.INVALID -> {
-                                        mapResult[sha1] = Result.INVALID
-                                    }
-                                    is Result.NOTFOUND -> {
-                                        mapResult[sha1] = Result.NOTFOUND
-                                    }
-                                }
-                            }
-                            else -> {
-                                result = mapResult[sha1]!!
-                            }
-                        }
-                        if (result != Result.ERROR) {
-                            insertIntoUploaded(imageSHA1, sha1, false, result is Result.TRUE)
-                        }
-                    }
+                    result = queryCommons(imageSHA1, sha1, ioDispatcher)
                 }
 
-                val sharedPreferences: SharedPreferences =
-                    context
-                        .getSharedPreferences(ImageHelper.CUSTOM_SELECTOR_PREFERENCE_KEY, 0)
-                val showAlreadyActionedImages =
-                    sharedPreferences.getBoolean(
-                        ImageHelper.SHOW_ALREADY_ACTIONED_IMAGES_PREFERENCE_KEY,
-                        true,
-                    )
+                val showAlreadyActionedImages = context.showAlreadyActionedImages()
 
                 if (mapHolderImage[holder] == image) {
-                    if ((result is Result.TRUE) && showAlreadyActionedImages) {
-                        holder.itemUploaded()
-                    } else {
-                        holder.itemNotUploaded()
-                    }
-
-                    if ((existsInNotForUploadTable > 0) && showAlreadyActionedImages) {
-                        holder.itemNotForUpload()
-                    } else {
-                        holder.itemForUpload()
-                    }
+                    holder.showActionedState(
+                        uploaded = result is Result.TRUE,
+                        notForUpload = existsInNotForUploadTable > 0,
+                        showAlreadyActionedImages = showAlreadyActionedImages,
+                    )
                 }
 
-                if (uploadedContributionsList.isNotEmpty()) {
-                    for (contribution in uploadedContributionsList) {
-                        if (contribution.contentUri == image.uri && showAlreadyActionedImages) {
-                            holder.itemUploading()
-                            break
-                        } else {
-                            holder.itemNotUploading()
-                        }
-                    }
-                }
+                holder.showUploadingState(image, uploadedContributionsList, showAlreadyActionedImages)
             }
         }
+
+        /**
+         * Checks whether the original image is on Commons, and if not, the modified image, then
+         * saves the answer in the uploaded status table unless the query failed.
+         *
+         * @return the result for the original image if it was found, otherwise the one for the
+         * modified image
+         */
+        private suspend fun queryCommons(
+            imageSHA1: String,
+            sha1: String,
+            ioDispatcher: CoroutineDispatcher,
+        ): Result {
+            // Query original image.
+            val result = cachedCommonsResult(imageSHA1, ioDispatcher)
+            if (result is Result.TRUE) {
+                // Original image found.
+                insertIntoUploaded(imageSHA1, sha1, true, false)
+                return result
+            }
+            // Original image not found, query modified image.
+            val modifiedResult = cachedCommonsResult(sha1, ioDispatcher)
+            if (modifiedResult != Result.ERROR) {
+                insertIntoUploaded(imageSHA1, sha1, false, modifiedResult is Result.TRUE)
+            }
+            return modifiedResult
+        }
+
+        /**
+         * Returns the result already found for this SHA1, or asks Commons and keeps the answer.
+         */
+        private suspend fun cachedCommonsResult(
+            sha1: String,
+            ioDispatcher: CoroutineDispatcher,
+        ): Result =
+            mapResult[sha1]
+                ?: checkWhetherFileExistsOnCommonsUsingSHA1(sha1, ioDispatcher, mediaClient).also {
+                    mapResult[sha1] = it
+                }
 
         /**
          * Shows the image as a duplicate if it is a near copy of a picture taken just before or after it.
@@ -311,7 +256,7 @@ class ImageLoader
                         context.contentResolver,
                     )
             return notForUploadStatusDao.find(imageSHA1) <= 0 &&
-                uploadedStatusDao.findByImageSHA1(imageSHA1, true) <= 0 &&
+                uploadedStatusDao.countUploadedBySourceSHA1(imageSHA1) <= 0 &&
                 uploadedStatusDao.findByModifiedImageSHA1(
                     getSHA1(image, defaultDispatcher),
                     true,
@@ -411,3 +356,56 @@ class ImageLoader
             const val INVALIDATE_DAY_COUNT: Long = 7
         }
     }
+
+/**
+ * Whether pictures that were already uploaded or marked not for upload are shown as such.
+ */
+private fun Context.showAlreadyActionedImages(): Boolean {
+    val sharedPreferences: SharedPreferences =
+        getSharedPreferences(ImageHelper.CUSTOM_SELECTOR_PREFERENCE_KEY, 0)
+    return sharedPreferences.getBoolean(
+        ImageHelper.SHOW_ALREADY_ACTIONED_IMAGES_PREFERENCE_KEY,
+        true,
+    )
+}
+
+/**
+ * Shows the picture as uploaded and as not for upload, if it is and handled pictures are shown.
+ */
+private fun ImageViewHolder.showActionedState(
+    uploaded: Boolean,
+    notForUpload: Boolean,
+    showAlreadyActionedImages: Boolean,
+) {
+    if (uploaded && showAlreadyActionedImages) {
+        itemUploaded()
+    } else {
+        itemNotUploaded()
+    }
+
+    if (notForUpload && showAlreadyActionedImages) {
+        itemNotForUpload()
+    } else {
+        itemForUpload()
+    }
+}
+
+/**
+ * Shows the picture as uploading if it is in the upload queue and handled pictures are shown.
+ */
+private fun ImageViewHolder.showUploadingState(
+    image: Image,
+    uploadedContributionsList: List<Contribution>,
+    showAlreadyActionedImages: Boolean,
+) {
+    if (uploadedContributionsList.isNotEmpty()) {
+        for (contribution in uploadedContributionsList) {
+            if (contribution.contentUri == image.uri && showAlreadyActionedImages) {
+                itemUploading()
+                break
+            } else {
+                itemNotUploading()
+            }
+        }
+    }
+}

@@ -510,7 +510,6 @@
   <string name="review_copyright_explanation">商標、螢幕截圖、電影海報通常都會違反版權。\n點擊「否」來提名刪除此圖片。</string>
   <string name="review_thanks_explanation">%1$s會被您的肯定給鼓舞</string>
   <string name="review_no_category">喔，這甚至沒有分類！</string>
-  <string name="review_category_explanation">此圖片屬於%1$s分類。</string>
   <string name="review_spam_report_question">這不在收錄範圍的原因是</string>
   <string name="review_c_violation_report_question">該文件侵犯版權，原因是</string>
   <string name="review_thanks_yes_button_text">下一張圖片</string>

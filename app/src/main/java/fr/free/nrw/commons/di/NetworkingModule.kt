@@ -9,6 +9,8 @@ import fr.free.nrw.commons.BuildConfig
 import fr.free.nrw.commons.CommonHeaderRequestInterceptor
 import fr.free.nrw.commons.ForceCacheInterceptor
 import fr.free.nrw.commons.OkHttpConnectionFactory
+import fr.free.nrw.commons.actions.CaptchaSolver
+import fr.free.nrw.commons.actions.HCaptchaSolver
 import fr.free.nrw.commons.actions.PageEditClient
 import fr.free.nrw.commons.actions.PageEditInterface
 import fr.free.nrw.commons.actions.ThanksInterface
@@ -193,7 +195,10 @@ class NetworkingModule {
 
     @Provides
     @Singleton
-    fun provideLoginClient(loginInterface: LoginInterface): LoginClient = LoginClient(loginInterface)
+    fun provideLoginClient(
+        loginInterface: LoginInterface,
+        captchaSolver: HCaptchaSolver,
+    ): LoginClient = LoginClient(loginInterface, captchaSolver)
 
     @Provides
     @Named("tools_forge")
@@ -251,7 +256,8 @@ class NetworkingModule {
     fun provideCommonsPageEditClient(
         @Named(NAMED_COMMONS_CSRF) csrfTokenClient: CsrfTokenClient,
         @Named("commons-page-edit-service") pageEditInterface: PageEditInterface,
-    ): PageEditClient = PageEditClient(csrfTokenClient, pageEditInterface)
+        captchaSolver: HCaptchaSolver,
+    ): PageEditClient = PageEditClient(csrfTokenClient, pageEditInterface, captchaSolver)
 
     /**
      * Provides a singleton instance of PageEditClient for Wikidata.
@@ -266,7 +272,13 @@ class NetworkingModule {
     fun provideWikidataPageEditClient(
         @Named(NAMED_WIKI_CSRF) csrfTokenClient: CsrfTokenClient,
         @Named("wikidata-page-edit-service") pageEditInterface: PageEditInterface,
-    ): PageEditClient = PageEditClient(csrfTokenClient, pageEditInterface)
+        captchaSolver: HCaptchaSolver,
+    ): PageEditClient = PageEditClient(csrfTokenClient, pageEditInterface, captchaSolver)
+
+    @Named(NAMED_CAPTCHA_WHILE_APP_OPEN)
+    @Provides
+    @Singleton
+    fun provideCaptchaSolverWhileAppIsOpen(captchaSolver: HCaptchaSolver): CaptchaSolver = captchaSolver.whileAppIsOpen
 
     @Provides
     @Singleton
@@ -342,5 +354,6 @@ class NetworkingModule {
 
         const val NAMED_COMMONS_CSRF: String = "commons-csrf"
         const val NAMED_WIKI_CSRF: String = "wiki-csrf"
+        const val NAMED_CAPTCHA_WHILE_APP_OPEN: String = "captcha-while-app-open"
     }
 }

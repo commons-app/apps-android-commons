@@ -713,6 +713,12 @@
   <string name="limited_connection_explanation">Seems to be unused.</string>
   <string name="limited_connection_is_on">Seems to be unused.</string>
   <string name="media_details_tooltip">Explanation about writing a caption while uploading.</string>
+  <string name="depicts_location_tooltip">Additional help in the Depicts step for a single-photo upload. Explains how to select the place where the photo was taken by pressing and holding an item.</string>
+  <string name="location_of_creation_dialog_title">Title of the dialog asking whether to use a selected item as the place where the photo was taken.</string>
+  <string name="location_of_creation_dialog_message">Message asking whether to use the selected place as the photo location. %1$s is the name of the selected place.</string>
+  <string name="location_of_creation_dialog_positive">Button that confirms the selected place as the photo location.</string>
+  <string name="location_of_creation_selected">Label showing where the photo was taken. %1$s is the name of the selected place.</string>
+  <string name="location_of_creation_clear">Accessibility label for the button that clears the selected photo location.</string>
   <string name="depicts_tooltip">Explanation about the \"depicts\" selection.</string>
   <string name="categories_tooltip">{{Doc-commons-app-depicts}}</string>
   <string name="license_tooltip">License explanation.</string>
@@ -730,6 +736,7 @@
   <string name="choose_a_location">Shown above the map after tapping the pencil to edit Coordinates on the Image description screen.</string>
   <string name="pan_and_zoom_to_adjust">Shown above the map and under {{msg-wm|Commons-android-strings-choose a location}} after tapping the pencil to edit Coordinates on the Image description screen.\n\nPanning means moving the map left/right/up/down, typically by touching the screen with one finger and moving it.\n\nZooming means making the map\'s scale bigger or smaller, typically by pinching with two fingers.\n\nExample in other app:\nhttps://igss.schneider-electric.com/features/pan-and-zoom-in-definition/</string>
   <string name="select_location_location_picker">Alternative text for the button at the bottom of the map for choosing a location.</string>
+  <string name="center_on_current_location">Accessibility content description for the floating action button on the location picker map that centers the map on the user\'s current GPS location. Appears above the button described by {{msg-wm|Commons-android-strings-select location location picker}}.</string>
   <string name="show_in_map_app">A button at the bottom of the map view in some cases.</string>
   <string name="modify_location">A button at the map view in some cases.</string>
   <string name="location_picker_image_view">Alternative text.</string>

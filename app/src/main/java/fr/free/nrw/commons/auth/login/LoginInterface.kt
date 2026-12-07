@@ -27,6 +27,7 @@ interface LoginInterface {
         @Field("logintoken") token: String?,
         @Field("uselang") userLanguage: String?,
         @Field("loginreturnurl") url: String?,
+        @Field("captchaWord") captchaWord: String?,
     ): Call<LoginResponse?>
 
     @Headers("Cache-Control: no-cache")
@@ -55,6 +56,11 @@ interface LoginInterface {
     @Headers("Cache-Control: no-cache")
     @GET(MW_API_PREFIX + "action=query&meta=userinfo&uiprop=rights&format=json")
     fun getBotPermissions(): Call<BotPermissionsResponse>
+
+    /** Lists what the next login needs, e.g. a CAPTCHA after failed attempts. */
+    @Headers("Cache-Control: no-cache")
+    @GET(MW_API_PREFIX + "action=query&meta=authmanagerinfo&amirequestsfor=login")
+    fun getAuthManagerInfoForLogin(): Call<MwQueryResponse?>
 
     @GET(MW_API_PREFIX + "action=query&meta=userinfo&list=users&usprop=groups|cancreate")
     fun getUserInfo(

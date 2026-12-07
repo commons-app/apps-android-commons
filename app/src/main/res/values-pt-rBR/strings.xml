@@ -488,7 +488,6 @@
   <string name="review_copyright_explanation">Logotipos, capturas de tela, pôsteres de filmes geralmente são violações de direitos autorais.\n  Clique em NÃO para indicar esta imagem para exclusão</string>
   <string name="review_thanks_explanation">%1$s será encorajado por sua apreciação</string>
   <string name="review_no_category">Ah, isso nem é categorizado!</string>
-  <string name="review_category_explanation">Esta imagem está abaixo das %1$s categorias</string>
   <string name="review_spam_report_question">Está fora do escopo porque é</string>
   <string name="review_c_violation_report_question">É violação de direitos autorais porque é</string>
   <string name="review_thanks_yes_button_text">Próxima imagem</string>
