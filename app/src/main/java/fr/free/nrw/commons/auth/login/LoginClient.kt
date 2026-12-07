@@ -427,6 +427,7 @@ class LoginClient(
             loginCall = null
         }
     }
+}
 
     private fun verifyBotPermissionsAndContinue(
         loginInterface: LoginInterface,
@@ -475,4 +476,4 @@ class LoginClient(
             },
         )
     }
-}
+
