@@ -138,7 +138,13 @@ class LoginClient(
                         if (loginResult.pass && !loginResult.userName.isNullOrEmpty()) {
                             if (request.username.contains("@")) {
                                 // if it is a bot then verify it has the right permissions first
-                                verifyBotPermissionsAndContinue(loginResult.userName, loginResult, cb)
+                                verifyBotPermissionsAndContinue(
+                                    loginInterface,
+                                    loginResult.userName,
+                                    loginResult,
+                                    cb,
+                                    ::getExtendedInfo,
+                                )
                             } else {
                                 // if it's a normal account then proceed normally
                                 getExtendedInfo(loginResult.userName, loginResult, cb)
@@ -423,9 +429,11 @@ class LoginClient(
     }
 
     private fun verifyBotPermissionsAndContinue(
+        loginInterface: LoginInterface,
         userName: String,
         loginResult: LoginResult,
         cb: LoginCallback,
+        onVerified: (String, LoginResult, LoginCallback) -> Unit,
     ) {
         loginInterface.getBotPermissions().enqueue(
             object : Callback<BotPermissionsResponse> {
@@ -441,14 +449,14 @@ class LoginClient(
                             ?.rights
                             ?: emptyList()
 
-                    // the bot must have edit, createpage, and upload rights to fully use the app
+                    // the bot passwrd must have edit, createpage, and upload rights to fully use the app
                     val hasRequiredRights =
                         rights.contains("edit") &&
                             rights.contains("upload") &&
                             rights.contains("createpage")
 
                     if (hasRequiredRights) {
-                        getExtendedInfo(userName, loginResult, cb)
+                        onVerified(userName, loginResult, cb)
                     } else {
                         val msg =
                             "Insufficient permissions! Please recreate your bot password and ensure " +
