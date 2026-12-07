@@ -67,6 +67,7 @@ import fr.free.nrw.commons.coordinates.CoordinateEditHelper
 import fr.free.nrw.commons.databinding.FragmentMediaDetailBinding
 import fr.free.nrw.commons.delete.DeleteHelper
 import fr.free.nrw.commons.delete.ReasonBuilder
+import fr.free.nrw.commons.delete.SpeedyDeletionHelper
 import fr.free.nrw.commons.description.DescriptionEditHelper
 import fr.free.nrw.commons.di.CommonsDaggerSupportFragment
 import fr.free.nrw.commons.fileusages.FileUsagesUiModel
@@ -92,6 +93,7 @@ class MediaDetailFragment :
     private var detailProvider: MediaDetailProvider? = null
     internal var index: Int = 0
     internal var isDeleted: Boolean = false
+    internal var isNominatedForDeletion: Boolean = false
     internal var fileWasDeletedFromCommons: Boolean = false
     private var isWikipediaButtonDisplayed: Boolean = false
     internal val callback: Callback? = null
@@ -123,6 +125,9 @@ class MediaDetailFragment :
 
     @Inject
     lateinit var deleteHelper: DeleteHelper
+
+    @Inject
+    lateinit var speedyDeletionHelper: SpeedyDeletionHelper
 
     @Inject
     lateinit var reviewHelper: ReviewHelper

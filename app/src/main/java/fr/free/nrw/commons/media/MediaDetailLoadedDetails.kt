@@ -40,6 +40,7 @@ internal fun MediaDetailFragment.showCategories(details: MediaDetailViewModel.Lo
     val loaded = details.wikiText
     if (loaded != null) {
         updateCategoryList(loaded)
+        onSpeedyDeletionTagChecked(loaded)
         return
     }
     viewDisposables.add(
@@ -51,6 +52,7 @@ internal fun MediaDetailFragment.showCategories(details: MediaDetailViewModel.Lo
                 { s: String? ->
                     details.wikiText = s
                     updateCategoryList(s!!)
+                    onSpeedyDeletionTagChecked(s)
                 },
                 { t: Throwable? -> Timber.e(t) },
             ),
