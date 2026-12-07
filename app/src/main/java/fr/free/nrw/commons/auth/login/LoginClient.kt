@@ -441,7 +441,7 @@ class LoginClient(
                             ?.rights
                             ?: emptyList()
 
-                    // The bot must have edit, createpage, and upload rights to fully use the Commons app
+                    // the bot must have edit, createpage, and upload rights to fully use the app
                     val hasRequiredRights =
                         rights.contains("edit") &&
                             rights.contains("upload") &&

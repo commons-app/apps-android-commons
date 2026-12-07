@@ -70,6 +70,7 @@ internal class ClientLogin {
     }
 
     private companion object {
+        // ConfirmEdit's reply when a login needs a CAPTCHA and none was sent
         const val CAPTCHA_REQUIRED = "captcha-login-required"
     }
 }
