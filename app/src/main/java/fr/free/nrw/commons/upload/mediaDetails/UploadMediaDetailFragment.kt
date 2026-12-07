@@ -244,7 +244,9 @@ class UploadMediaDetailFragment private constructor(
             // Jpegtran only supports lossless JPEG rotation, so we disable editing for other formats
             val filePath = uploadableFile?.getFilePath()?.toString() ?: ""
             val isJpeg = listOf(".jpeg", ".jpg").any { filePath.endsWith(it, ignoreCase = true) }
-            llEditImage.visibility = View.VISIBLE
+            // "Edit Image" and "Add Location" are only for pictures, not for audio or video
+            val isImage = uploadableFile?.getMimeType(requireContext())?.startsWith("image/") ?: true
+            llContainerActions.visibility = if (isImage) View.VISIBLE else View.GONE
             llEditImage.alpha = if (isJpeg) 1.0f else 0.5f
             // update the click listener to handle the both cases
             llEditImage.setOnClickListener {
