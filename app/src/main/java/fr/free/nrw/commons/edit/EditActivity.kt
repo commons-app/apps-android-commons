@@ -292,7 +292,6 @@ class EditActivity : BaseActivity() {
                 regions,
                 PickedFiles.tempImageDirectory(applicationContext),
                 strength,
-                applicationContext,
             )
             // Apply pending rotation.
             vm.applyPendingRotation(PickedFiles.tempImageDirectory(applicationContext))

@@ -88,10 +88,10 @@ class EditBlurPixelSizeActivityTest {
                 true,
             )
 
-        val maxFile = vm.blurImage(listOf(region), savePath, strength = 100, context = context)
+        val maxFile = vm.blurImage(listOf(region), savePath, strength = 100)
         vm.cleanup()
         vm.initJpegtran(context, imageFile.absolutePath)
-        val midFile = vm.blurImage(listOf(region), savePath, strength = 50, context = context)
+        val midFile = vm.blurImage(listOf(region), savePath, strength = 50)
         vm.cleanup()
 
         val maxColors = uniqueColorsInRegion(maxFile, cornerX, cornerY, regionW, regionH)

@@ -556,15 +556,15 @@ class BlurOverlayView
                 val h = min(originalHeight - cornerY, fullHeight.toInt())
 
                 if (w > 0 && h > 0) {
-                    // Geometry only; strength is applied in EditViewModel.blurImage.
+                    // Geometry only; block size is applied in EditViewModel.blurImage.
                     mappedRegions.add(
                         BlurRegion(
                             w,
                             h,
                             cornerX,
                             cornerY,
-                            -1,
-                            -1,
+                            BlurStrength.SOLID_BLOCK,
+                            BlurStrength.SOLID_BLOCK,
                             true,
                         ),
                     )
