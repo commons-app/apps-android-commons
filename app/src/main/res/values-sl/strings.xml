@@ -733,6 +733,7 @@
   <string name="choose_a_location">Izberite lokacijo</string>
   <string name="pan_and_zoom_to_adjust">Nastavite s premikanjem in približevanjem</string>
   <string name="select_location_location_picker">Izberite lokacijo</string>
+  <string name="center_on_current_location">Osredini na trenutni lokaciji</string>
   <string name="show_in_map_app">Prikaži v apu</string>
   <string name="modify_location">Uredi lokacijo</string>
   <string name="location_picker_image_view">Slikovni prikaz izbirnika lokacije</string>
