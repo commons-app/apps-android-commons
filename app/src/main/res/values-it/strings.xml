@@ -513,7 +513,6 @@
   <string name="review_copyright_explanation">I loghi, gli screenshot e le locandine di film sono solitamente violazioni del copyright.\nClicca NO per proporre l\'eliminazione di questa immagine</string>
   <string name="review_thanks_explanation">%1$s troverà gratificazione dal tuo apprezzamento</string>
   <string name="review_no_category">Oh, questo non è nemmeno categorizzato!</string>
-  <string name="review_category_explanation">Questa immagine appartiene a %1$s categorie.</string>
   <string name="review_spam_report_question">Questo non è compatibile con gli obiettivi di progetto perché è</string>
   <string name="review_c_violation_report_question">È una violazione di copyright perché è</string>
   <string name="review_thanks_yes_button_text">Immagine successiva</string>

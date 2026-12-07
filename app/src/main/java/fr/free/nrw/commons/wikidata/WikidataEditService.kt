@@ -7,6 +7,7 @@ import androidx.annotation.RequiresApi
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.contributions.Contribution
 import fr.free.nrw.commons.kvstore.JsonKvStore
+import fr.free.nrw.commons.kvstore.pictureHasCorrectLocation
 import fr.free.nrw.commons.upload.WikidataItem
 import fr.free.nrw.commons.upload.WikidataPlace
 import fr.free.nrw.commons.utils.ViewUtil.showLongToast
@@ -101,7 +102,7 @@ class WikidataEditService
             fileName: String,
             captions: Map<String, String>,
         ): ImageClaimResult {
-            if (!(directKvStore.getBoolean("Picture_Has_Correct_Location", true))) {
+            if (!directKvStore.pictureHasCorrectLocation) {
                 Timber.d(
                     "Image location and nearby place location mismatched, so Wikidata item won't be edited",
                 )
@@ -203,6 +204,22 @@ class WikidataEditService
                         return@switchMap Observable.concat<Boolean>(
                             depictionEdits(contribution, fileEntityId, retrying),
                             captionEdits(contribution, fileEntityId),
+                            // The optional place where the picture was taken goes last. A
+                            // failure is logged and ignored so that it cannot undo the
+                            // depictions and captions that were already saved.
+                            contribution.locationOfCreation
+                                ?.let {
+                                    val edit =
+                                        if (retrying) {
+                                            depictsEditor.addMissingLocationOfCreationProperty(
+                                                fileEntityId.toString(),
+                                                it.id,
+                                            )
+                                        } else {
+                                            depictsEditor.addLocationOfCreationProperty(fileEntityId.toString(), it.id)
+                                        }
+                                    edit.onErrorReturnItem(false)
+                                } ?: Observable.empty(),
                         )
                     } else {
                         Timber.d("Error acquiring EntityId for image: %s", filename)
@@ -224,12 +241,7 @@ class WikidataEditService
             fileEntityId: Long,
             retrying: Boolean,
         ): Observable<Boolean> {
-            val depictedItems =
-                buildList {
-                    for ((_, _, _, _, _, _, id) in contribution.depictedItems) {
-                        add(id)
-                    }
-                }
+            val depictedItems = contribution.depictedItems.map { it.id }
             return if (retrying) {
                 depictsEditor.addMissingDepicts(fileEntityId.toString(), depictedItems)
             } else {

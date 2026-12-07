@@ -485,7 +485,6 @@
   <string name="review_copyright_explanation">لوگو، اسکرین شاٹس، فلمی پوسٹر اکثر کاپی رائٹ دی خلاف ورزی ہوندے ہن۔ اینداݨ تصویر کوں مٹاوݨ دی تجویز ݙیوݨ سانگے \'نئیں\' تے ٹیپ کرو۔</string>
   <string name="review_thanks_explanation">%1$s تہاݙی قدر دانی نال حوصلہ افزائی پائیسی</string>
   <string name="review_no_category">اوہ، اینداݨ تاں زمرے وچ لڳی ہوئی ہی نئیں!</string>
-  <string name="review_category_explanation">اینداݨ تصویر %1$s زمریاں وچ اے۔</string>
   <string name="review_spam_report_question">اینداݨ دائرہ کار توں باہر اے کیوں جو اینداݨ</string>
   <string name="review_c_violation_report_question">اینداݨ کاپی رائٹ دی خلاف ورزی اے کیوں جو اینداݨ</string>
   <string name="review_thanks_yes_button_text">اڳلی تصویر</string>
@@ -708,6 +707,7 @@
   <string name="custom_selector_duplicates_warning">کجھ چݨیاں تصویراں نقل شدہ ہن تے اپ لوڈ توں پہلے ہٹا ݙتیاں ویسن۔</string>
   <string name="custom_selector_button_limit_text">ودھ توں ودھ: %1$d</string>
   <string name="custom_selector_limit_error_desc">غلطی: اپ لوڈ دی حد تجاوز تھی ڳئی</string>
+  <string name="custom_selector_image_dimensions">%1$d × %2$d%2$d</string>
   <string name="wlm_upload_info">اینداݨ تصویر وکی لوز مونومنٹس مقابلے وچ شامل تھیسی۔</string>
   <string name="display_monuments">یادگاراں ݙیکھاؤ</string>
   <string name="wlm_month_message">اینداݨ مہینہ وکی لوز مونومنٹس دا مہینہ اے!</string>
@@ -786,6 +786,7 @@
   <string name="error_sending_thanks">مصنف کوں شکریہ بھیڄݨ وچ خرابی۔</string>
   <string name="invalid_login_message">تہاݙا لاگ اِن دی میعاد مُک ڳئی اے۔ براہ کرم بیا لاگ اِن کرو۔</string>
   <string name="no_application_available_to_open_gpx_files">GPX فائل کھولݨ سانگے کوئی ایپ دستیاب نیں اے۔</string>
+  <string name="no_application_available_to_open_kml_files">KML فائل کھولݨ سانگے کوئی ایپ دستیاب کائنی۔</string>
   <string name="file_saved_successfully">فائل کامیابی نال محفوظ تھی ڳئی</string>
   <string name="do_you_want_to_open_gpx_file">کیا تساں GPX فائل کھولݨ چاہندے ہو؟</string>
   <string name="do_you_want_to_open_kml_file">کیا تساں KML فائل کھولݨ چاہندے ہو؟</string>

@@ -8,10 +8,14 @@ import androidx.activity.result.ActivityResultLauncher
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.filepicker.FilePicker.openCameraForImage
 import fr.free.nrw.commons.kvstore.JsonKvStore
+import fr.free.nrw.commons.kvstore.inAppCameraFirstRun
+import fr.free.nrw.commons.kvstore.inAppCameraLocationPref
+import fr.free.nrw.commons.kvstore.useExternalStorage
 import fr.free.nrw.commons.location.LatLng
 import fr.free.nrw.commons.location.LocationPermissionsHelper
 import fr.free.nrw.commons.location.LocationPermissionsHelper.LocationPermissionCallback
 import fr.free.nrw.commons.location.LocationServiceManager
+import fr.free.nrw.commons.utils.DialogOptions
 import fr.free.nrw.commons.utils.DialogUtil.showAlertDialog
 import fr.free.nrw.commons.utils.PermissionUtils.PERMISSIONS_STORAGE
 import fr.free.nrw.commons.utils.PermissionUtils.checkPermissionsAndPerformActionWithPermissions
@@ -50,7 +54,7 @@ class ContributionCameraCoordinator
             inAppCameraLocationPermissionLauncher: ActivityResultLauncher<Array<String>>,
             resultLauncher: ActivityResultLauncher<Intent>,
         ) {
-            val useExtStorage = defaultKvStore.getBoolean("useExternalStorage", true)
+            val useExtStorage = defaultKvStore.useExternalStorage
             if (!useExtStorage) {
                 initiateCameraUpload(activity, resultLauncher)
                 return
@@ -59,14 +63,14 @@ class ContributionCameraCoordinator
             checkPermissionsAndPerformActionWithPermissions(
                 activity,
                 {
-                    if (defaultKvStore.getBoolean("inAppCameraFirstRun")) {
-                        defaultKvStore.putBoolean("inAppCameraFirstRun", false)
+                    if (defaultKvStore.inAppCameraFirstRun) {
+                        defaultKvStore.inAppCameraFirstRun = false
                         askUserToAllowLocationAccess(
                             activity,
                             inAppCameraLocationPermissionLauncher,
                             resultLauncher,
                         )
-                    } else if (defaultKvStore.getBoolean("inAppCameraLocationPref")) {
+                    } else if (defaultKvStore.inAppCameraLocationPref) {
                         createDialogsAndHandleLocationPermissions(
                             activity,
                             inAppCameraLocationPermissionLauncher,
@@ -227,24 +231,26 @@ class ContributionCameraCoordinator
         ) {
             showAlertDialog(
                 activity,
-                activity.getString(R.string.in_app_camera_location_permission_title),
-                activity.getString(R.string.in_app_camera_location_access_explanation),
-                activity.getString(R.string.option_allow),
-                activity.getString(R.string.option_dismiss),
-                {
-                    defaultKvStore.putBoolean("inAppCameraLocationPref", true)
-                    createDialogsAndHandleLocationPermissions(
-                        activity,
-                        inAppCameraLocationPermissionLauncher,
-                        resultLauncher,
-                    )
-                },
-                {
-                    showLongToast(activity, R.string.in_app_camera_location_permission_denied)
-                    defaultKvStore.putBoolean("inAppCameraLocationPref", false)
-                    initiateCameraUpload(activity, resultLauncher)
-                },
-                null,
+                DialogOptions(
+                    title = activity.getString(R.string.in_app_camera_location_permission_title),
+                    message = activity.getString(R.string.in_app_camera_location_access_explanation),
+                    positiveButtonText = activity.getString(R.string.option_allow),
+                    negativeButtonText = activity.getString(R.string.option_dismiss),
+                    onPositiveBtnClick = {
+                        defaultKvStore.inAppCameraLocationPref = true
+                        createDialogsAndHandleLocationPermissions(
+                            activity,
+                            inAppCameraLocationPermissionLauncher,
+                            resultLauncher,
+                        )
+                    },
+                    onNegativeBtnClick = {
+                        showLongToast(activity, R.string.in_app_camera_location_permission_denied)
+                        defaultKvStore.inAppCameraLocationPref = false
+                        initiateCameraUpload(activity, resultLauncher)
+                    },
+                    onCancel = null,
+                ),
             )
         }
 
@@ -259,7 +265,7 @@ class ContributionCameraCoordinator
             resultLauncher: ActivityResultLauncher<Intent>,
         ) {
             configureContributionFilePicker(activity, defaultKvStore, false)
-            if (defaultKvStore.getBoolean("inAppCameraLocationPref", false)) {
+            if (defaultKvStore.inAppCameraLocationPref) {
                 locationBeforeImageCapture = locationManager!!.getLastLocation()
             }
             isInAppCameraUpload = true

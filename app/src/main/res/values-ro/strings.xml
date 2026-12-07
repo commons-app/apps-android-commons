@@ -446,7 +446,6 @@
   <string name="review_copyright_explanation">Logo-uri, capturi de ecran, afișe de filme sunt adesea încălcări ale drepturilor de autor.\nFaceți clic pe NU pentru a nominaliza această imagine pentru ștergere</string>
   <string name="review_thanks_explanation">%1$s va fi încurajat de apreciere ta</string>
   <string name="review_no_category">Oh, asta nici măcar nu este categorizat!</string>
-  <string name="review_category_explanation">Această imagine este sub %1$s categorii.</string>
   <string name="review_spam_report_question">Este în afara scopului, deoarece este</string>
   <string name="review_c_violation_report_question">Este încălcare a dreptului de autor, deoarece este</string>
   <string name="review_thanks_yes_button_text">Imaginea următoare</string>

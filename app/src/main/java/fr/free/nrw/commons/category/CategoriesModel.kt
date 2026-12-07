@@ -42,10 +42,7 @@ class CategoriesModel
          * @return
          */
         fun isSpammyCategory(item: String): Boolean {
-            // always skip irrelevant categories such as Media_needing_categories_as_of_16_June_2017(Issue #750)
-            val spammyCategory =
-                item.matches("(.*)needing(.*)".toRegex()) ||
-                    item.matches("(.*)taken on(.*)".toRegex())
+            val spammyCategory = isUnwantedCategory(item)
 
             // checks for
             // dd/mm/yyyy or yy
@@ -415,6 +412,14 @@ class CategoriesModel
             const val SEARCH_CATS_LIMIT = 25
             private const val MIN_PLURAL_PREFIX_LENGTH = 3
             private const val MAX_PARALLEL_TITLE_SEARCHES = 3
+
+            /**
+             * Categories that are never useful for an upload, even when searched for, such as
+             * Media_needing_categories_as_of_16_June_2017 (#750) or Photographs taken on 2015-11-08 (#4901)
+             */
+            fun isUnwantedCategory(item: String): Boolean =
+                item.matches("(.*)needing(.*)".toRegex()) ||
+                    item.matches("(.*)taken on(.*)".toRegex())
         }
 
         /**

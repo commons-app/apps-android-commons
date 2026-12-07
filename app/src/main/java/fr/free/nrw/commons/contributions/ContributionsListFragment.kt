@@ -270,6 +270,19 @@ class ContributionsListFragment :
             }
         }
         rvContributionsList!!.adapter = adapter
+        rvContributionsList!!.addOnScrollListener(
+            object : RecyclerView.OnScrollListener() {
+                override fun onScrollStateChanged(
+                    recyclerView: RecyclerView,
+                    newState: Int,
+                ) {
+                    // at the end of the list, try again if loading older ones failed
+                    if (!recyclerView.canScrollVertically(1)) {
+                        contributionsListPresenter?.retryLoadingOlder()
+                    }
+                }
+            },
+        )
         adapter!!.registerAdapterDataObserver(
             object : AdapterDataObserver() {
                 override fun onItemRangeInserted(

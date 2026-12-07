@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.view.View
+import android.widget.Toast
 import androidx.test.core.app.ApplicationProvider
 import com.facebook.drawee.backends.pipeline.Fresco
 import com.facebook.drawee.controller.ControllerListener
@@ -128,6 +129,16 @@ class ZoomableActivityUnitTests {
         val func = activity.javaClass.getDeclaredMethod("onDownSwiped")
         func.isAccessible = true
         func.invoke(activity)
+    }
+
+    @Test
+    fun testShowShortToastShowsTheGivenMessage() {
+        val func = activity.javaClass.getDeclaredMethod("showShortToast", Int::class.java)
+        func.isAccessible = true
+        func.invoke(activity, R.string.image_selected)
+
+        Assert.assertEquals(activity.getString(R.string.image_selected), ShadowToast.getTextOfLatestToast())
+        Assert.assertEquals(Toast.LENGTH_SHORT, ShadowToast.getLatestToast().duration)
     }
 
     /**
