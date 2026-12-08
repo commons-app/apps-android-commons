@@ -480,6 +480,11 @@
   <string name="no_depictions_selected">{{Doc-commons-app-depicts}}</string>
   <string name="no_depictions_selected_warning_desc">{{Doc-commons-app-depicts}}</string>
   <string name="depictions_choose_from_map">Button on the depictions step of the upload. Opens a map where the user can pick a nearby place as the depicted item.</string>
+  <string name="location_of_creation_dialog_title">Title of the dialog asking whether to use a selected item as the place where the photo was taken.</string>
+  <string name="location_of_creation_dialog_message">Message asking whether to use the selected place as the photo location. %1$s is the name of the selected place.</string>
+  <string name="location_of_creation_dialog_positive">Button that confirms the selected place as the photo location.</string>
+  <string name="location_of_creation_selected">Label showing where the photo was taken. %1$s is the name of the selected place.</string>
+  <string name="location_of_creation_clear">Accessibility label for the button that clears the selected photo location.</string>
   <string name="depictions_map_confirm">Button on the map opened by {{msg-wm|Commons-android-strings-depictions choose from map}}. Confirms the selected place as a depicted item.</string>
   <string name="depictions_map_no_photo_location">Short pop-up message when the user taps {{msg-wm|Commons-android-strings-depictions choose from map}} and none of the photos being uploaded has a location. The map then opens near the user\'s location, or the last known one.</string>
   <string name="back_button_warning">Button for canceling an upload</string>
@@ -717,13 +722,8 @@
   <string name="limited_connection_explanation">Seems to be unused.</string>
   <string name="limited_connection_is_on">Seems to be unused.</string>
   <string name="media_details_tooltip">Explanation about writing a caption while uploading.</string>
-  <string name="depicts_location_tooltip">Additional help in the Depicts step for a single-photo upload. Explains how to select the place where the photo was taken by pressing and holding an item.</string>
-  <string name="location_of_creation_dialog_title">Title of the dialog asking whether to use a selected item as the place where the photo was taken.</string>
-  <string name="location_of_creation_dialog_message">Message asking whether to use the selected place as the photo location. %1$s is the name of the selected place.</string>
-  <string name="location_of_creation_dialog_positive">Button that confirms the selected place as the photo location.</string>
-  <string name="location_of_creation_selected">Label showing where the photo was taken. %1$s is the name of the selected place.</string>
-  <string name="location_of_creation_clear">Accessibility label for the button that clears the selected photo location.</string>
   <string name="depicts_tooltip">Explanation about the \"depicts\" selection.</string>
+  <string name="depicts_location_tooltip">Additional help in the Depicts step for a single-photo upload. Explains how to select the place where the photo was taken by pressing and holding an item.</string>
   <string name="categories_tooltip">{{Doc-commons-app-depicts}}</string>
   <string name="license_tooltip">License explanation.</string>
   <string name="depicts_step_title">{{Doc-commons-app-depicts}}</string>
