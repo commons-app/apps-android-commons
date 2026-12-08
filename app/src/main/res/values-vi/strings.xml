@@ -150,10 +150,10 @@
   <string name="preference_license">Giấy phép mặc định</string>
   <string name="use_previous">Sử dụng tiêu đề và miêu tả trước</string>
   <string name="preference_theme">Giao diện</string>
-  <string name="license_name_cc_by_sa_four">Đánh giá–Chia sẻ tương tự 4.0</string>
-  <string name="license_name_cc_by_four">đánh giá 4.0</string>
-  <string name="license_name_cc_by_sa">Giấy phép Attribution-ShareAlike 3.0</string>
-  <string name="license_name_cc_by" fuzzy="true">Ghi công 3.0</string>
+  <string name="license_name_cc_by_sa_four">Ghi công–Chia sẻ tương tự 4.0</string>
+  <string name="license_name_cc_by_four">Ghi công 4.0</string>
+  <string name="license_name_cc_by_sa">Ghi công–Chia sẻ tương tự 3.0</string>
+  <string name="license_name_cc_by">Ghi công 3.0</string>
   <string name="license_name_cc0">CC0</string>
   <string name="license_name_cc_by_sa_3_0">CC BY-SA 3.0</string>
   <string name="license_name_cc_by_3_0">CC BY 3.0</string>
@@ -426,7 +426,6 @@
   <string name="send_thank_failure_title">Gửi lời cảm ơn: Thất bại</string>
   <string name="send_thank_toast">Đang gửi lời cảm ơn tới %1$s</string>
   <string name="review_thanks">Bạn có muốn gửi lời cảm ơn đến người đóng góp không?</string>
-  <string name="review_category_explanation">Hình ảnh này thuộc thể loại %1$s.</string>
   <string name="review_thanks_yes_button_text">Hình ảnh sau</string>
   <string name="review_thanks_no_button_text">Vâng, tại sao không?</string>
   <string name="no_image">Không có hình ảnh nào được sử dụng</string>

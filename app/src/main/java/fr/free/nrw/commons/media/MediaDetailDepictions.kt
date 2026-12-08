@@ -17,6 +17,7 @@ import java.util.Locale
  * By clicking on the edit depictions button, it will send user to depict fragment
  */
 internal fun MediaDetailFragment.onDepictionsEditButtonClicked() {
+    forgetLoadedDetails()
     binding.mediaDetailDepictionContainer.removeAllViews()
     binding.depictionsEditButton.visibility = View.GONE
     val depictsFragment: Fragment = DepictsFragment()

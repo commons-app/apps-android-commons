@@ -3,7 +3,6 @@ package fr.free.nrw.commons.wikidata.model.page
 import android.location.Location
 import android.os.Parcel
 import android.os.Parcelable
-import android.text.TextUtils
 import org.json.JSONException
 import org.json.JSONObject
 import timber.log.Timber
@@ -73,22 +72,27 @@ class PageProperties private constructor(
 
         val that = o as PageProperties
 
-        return pageId == that.pageId &&
-            namespace === that.namespace &&
-            revisionId == that.revisionId &&
-            lastModified == that.lastModified &&
-            displayTitleText == that.displayTitleText &&
-            TextUtils.equals(titlePronunciationUrl, that.titlePronunciationUrl) &&
-            (geo === that.geo || geo != null && geo == that.geo) &&
-            languageCount == that.languageCount &&
-            canEdit == that.canEdit &&
-            isMainPage == that.isMainPage &&
-            isDisambiguationPage == that.isDisambiguationPage &&
-            TextUtils.equals(editProtectionStatus, that.editProtectionStatus) &&
-            TextUtils.equals(leadImageUrl, that.leadImageUrl) &&
-            TextUtils.equals(leadImageName, that.leadImageName) &&
-            TextUtils.equals(wikiBaseItem, that.wikiBaseItem)
+        return namespace === that.namespace && comparedValues() == that.comparedValues()
     }
+
+    /** The values [equals] compares, other than [namespace]. */
+    private fun comparedValues(): List<Any?> =
+        listOf(
+            pageId,
+            revisionId,
+            lastModified,
+            displayTitleText,
+            titlePronunciationUrl,
+            geo,
+            languageCount,
+            canEdit,
+            isMainPage,
+            isDisambiguationPage,
+            editProtectionStatus,
+            leadImageUrl,
+            leadImageName,
+            wikiBaseItem,
+        )
 
     override fun hashCode(): Int {
         var result = lastModified.hashCode()

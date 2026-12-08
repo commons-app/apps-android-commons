@@ -492,7 +492,6 @@
   <string name="review_copyright_explanation">Logo, cuplikan, poster film biasanya adalah pelanggaran hak cipta.\nTekan TIDAK untuk menominasikan gambar ini untuk dihapus</string>
   <string name="review_thanks_explanation">%1$s akan merasa didorong oleh apresiasi Anda</string>
   <string name="review_no_category">Oh, gambar ini belum pun diberi kategori!</string>
-  <string name="review_category_explanation">Gambar ini ada dalam kategori %1$s.</string>
   <string name="review_spam_report_question">Di luar lingkup karena</string>
   <string name="review_c_violation_report_question">Pelanggaran hak cipta karena</string>
   <string name="review_thanks_yes_button_text">Gambar selanjutnya</string>

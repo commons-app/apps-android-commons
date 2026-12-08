@@ -504,7 +504,6 @@
   <string name="review_copyright_explanation">Λογότυπα, στιγμιότυπα οθόνης, αφίσες ταινιών αποτελούν συχνά παραβιάσεις πνευματικών δικαιωμάτων. Πατήστε ΟΧΙ για να προτείνετε αυτήν την εικόνα για διαγραφή</string>
   <string name="review_thanks_explanation">%1$s θα ενθαρρυνθεί από την εκτίμησή σας</string>
   <string name="review_no_category">Α, αυτό δεν είναι καν κατηγοριοποιημένο!</string>
-  <string name="review_category_explanation">Αυτή η εικόνα ανήκει σε %1$s κατηγορίες.</string>
   <string name="review_spam_report_question">Είναι εκτός πεδίου, επειδή είναι</string>
   <string name="review_c_violation_report_question">Είναι παραβίαση πνευματικών δικαιωμάτων επειδή είναι</string>
   <string name="review_thanks_yes_button_text">Επόμενη εικόνα</string>

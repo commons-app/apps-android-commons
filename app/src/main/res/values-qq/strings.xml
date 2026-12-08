@@ -127,7 +127,7 @@
   <string name="add_caption_toast">A notice during the upload process.</string>
   <string name="file_name_blacklisted_toast">A notice during the upload process, shown when the caption, which is used as the file name, is on the title blacklist of Commons (for example \"Photo\").</string>
   <string name="file_name_too_long_toast">A notice during the upload process, shown when the caption, which is used as the file name, is longer than Commons allows.</string>
-  <string name="file_name_invalid_toast">A notice during the upload process, shown when the caption, which is used as the file name, is not a valid page title on Commons (for example when it contains \"[[User:FuzzyBot|FuzzyBot]] ([[User talk:FuzzyBot|talk]])\").</string>
+  <string name="file_name_invalid_toast">A notice during the upload process, shown when the caption, which is used as the file name, is not a valid page title on Commons (for example when it contains \"&lt;nowiki&gt;~~~&lt;/nowiki&gt;\").</string>
   <string name="file_name_banned_extension_toast">A notice during the upload process, shown when the caption, which is used as the file name, contains a file type that Commons does not accept, for example \"Visit konga.com\". \".com\" is a file extension and should not be translated.</string>
   <string name="share_description_hint">{{Identical|Description}}</string>
   <string name="share_caption_hint">Label of the caption of the image.</string>
@@ -469,6 +469,10 @@
   <string name="deletion_reason_bad_for_my_privacy">Answer to a question.</string>
   <string name="deletion_reason_no_longer_want_public">Answer to a question.</string>
   <string name="deletion_reason_not_interesting">Answer to a question.</string>
+  <string name="deletion_reason_speedy_g7">Answer to a question. Shown first in the list of deletion reasons when the user uploaded the file less than 7 days ago. Choosing it asks for a speedy deletion under criterion G7 of Wikimedia Commons, instead of a regular deletion request.</string>
+  <string name="speedy_deletion_file_in_use">Message shown after the user chose {{msg-wm|Commons-android-strings-deletion reason speedy g7}}, when the file turns out to be used on a wiki. Speedy deletion is only allowed for unused files.</string>
+  <string name="speedy_deletion_failed">Message shown after the user chose {{msg-wm|Commons-android-strings-deletion reason speedy g7}}, when adding the speedy deletion template to the file page failed, for example because of a network or login problem.</string>
+  <string name="speedy_deletion_usage_unknown">Message shown after the user chose {{msg-wm|Commons-android-strings-deletion reason speedy g7}}, when the app could not check whether the file is used on a wiki.</string>
   <string name="uploaded_by_myself">* %1$s is a date.\n* %2$d is the number of articles in which the image is used.</string>
   <string name="no_uploads">Shown in the contributions view when the user has no contributions.</string>
   <string name="no_categories_selected">Warning.</string>
@@ -476,6 +480,11 @@
   <string name="no_depictions_selected">{{Doc-commons-app-depicts}}</string>
   <string name="no_depictions_selected_warning_desc">{{Doc-commons-app-depicts}}</string>
   <string name="depictions_choose_from_map">Button on the depictions step of the upload. Opens a map where the user can pick a nearby place as the depicted item.</string>
+  <string name="location_of_creation_dialog_title">Title of the dialog asking whether to use a selected item as the place where the photo was taken.</string>
+  <string name="location_of_creation_dialog_message">Message asking whether to use the selected place as the photo location. %1$s is the name of the selected place.</string>
+  <string name="location_of_creation_dialog_positive">Button that confirms the selected place as the photo location.</string>
+  <string name="location_of_creation_selected">Label showing where the photo was taken. %1$s is the name of the selected place.</string>
+  <string name="location_of_creation_clear">Accessibility label for the button that clears the selected photo location.</string>
   <string name="depictions_map_confirm">Button on the map opened by {{msg-wm|Commons-android-strings-depictions choose from map}}. Confirms the selected place as a depicted item.</string>
   <string name="depictions_map_no_photo_location">Short pop-up message when the user taps {{msg-wm|Commons-android-strings-depictions choose from map}} and none of the photos being uploaded has a location. The map then opens near the user\'s location, or the last known one.</string>
   <string name="back_button_warning">Button for canceling an upload</string>
@@ -532,7 +541,7 @@
   <string name="review_copyright_explanation">An explanation in the review screen.</string>
   <string name="review_thanks_explanation">An explanation in the review screen. %1$s is a username.</string>
   <string name="review_no_category">A notice in the review screen.</string>
-  <string name="review_category_explanation">\'%1$s\' is replaced by a formatted number (of categories).</string>
+  <string name="review_category_list_intro">Sentence on the review screen, shown below the question {{msg-wm|Commons-android-strings-review category}}. It introduces a list of the categories the image is in, with one category per line below it.</string>
   <string name="review_spam_report_question">A prompt in the review screen.</string>
   <string name="review_c_violation_report_question">A prompt in the review screen.</string>
   <string name="review_thanks_yes_button_text">Button in the review screen.</string>
@@ -714,6 +723,7 @@
   <string name="limited_connection_is_on">Seems to be unused.</string>
   <string name="media_details_tooltip">Explanation about writing a caption while uploading.</string>
   <string name="depicts_tooltip">Explanation about the \"depicts\" selection.</string>
+  <string name="depicts_location_tooltip">Additional help in the Depicts step for a single-photo upload. Explains how to select the place where the photo was taken by pressing and holding an item.</string>
   <string name="categories_tooltip">{{Doc-commons-app-depicts}}</string>
   <string name="license_tooltip">License explanation.</string>
   <string name="depicts_step_title">{{Doc-commons-app-depicts}}</string>
@@ -730,6 +740,7 @@
   <string name="choose_a_location">Shown above the map after tapping the pencil to edit Coordinates on the Image description screen.</string>
   <string name="pan_and_zoom_to_adjust">Shown above the map and under {{msg-wm|Commons-android-strings-choose a location}} after tapping the pencil to edit Coordinates on the Image description screen.\n\nPanning means moving the map left/right/up/down, typically by touching the screen with one finger and moving it.\n\nZooming means making the map\'s scale bigger or smaller, typically by pinching with two fingers.\n\nExample in other app:\nhttps://igss.schneider-electric.com/features/pan-and-zoom-in-definition/</string>
   <string name="select_location_location_picker">Alternative text for the button at the bottom of the map for choosing a location.</string>
+  <string name="center_on_current_location">Accessibility content description for the floating action button on the location picker map that centers the map on the user\'s current GPS location. Appears above the button described by {{msg-wm|Commons-android-strings-select location location picker}}.</string>
   <string name="show_in_map_app">A button at the bottom of the map view in some cases.</string>
   <string name="modify_location">A button at the map view in some cases.</string>
   <string name="location_picker_image_view">Alternative text.</string>

@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
@@ -66,8 +67,10 @@ import fr.free.nrw.commons.coordinates.CoordinateEditHelper
 import fr.free.nrw.commons.databinding.FragmentMediaDetailBinding
 import fr.free.nrw.commons.delete.DeleteHelper
 import fr.free.nrw.commons.delete.ReasonBuilder
+import fr.free.nrw.commons.delete.SpeedyDeletionHelper
 import fr.free.nrw.commons.description.DescriptionEditHelper
 import fr.free.nrw.commons.di.CommonsDaggerSupportFragment
+import fr.free.nrw.commons.fileusages.FileUsagesUiModel
 import fr.free.nrw.commons.kvstore.JsonKvStore
 import fr.free.nrw.commons.kvstore.loginSkipped
 import fr.free.nrw.commons.location.LocationServiceManager
@@ -90,6 +93,7 @@ class MediaDetailFragment :
     private var detailProvider: MediaDetailProvider? = null
     internal var index: Int = 0
     internal var isDeleted: Boolean = false
+    internal var isNominatedForDeletion: Boolean = false
     internal var fileWasDeletedFromCommons: Boolean = false
     private var isWikipediaButtonDisplayed: Boolean = false
     internal val callback: Callback? = null
@@ -121,6 +125,9 @@ class MediaDetailFragment :
 
     @Inject
     lateinit var deleteHelper: DeleteHelper
+
+    @Inject
+    lateinit var speedyDeletionHelper: SpeedyDeletionHelper
 
     @Inject
     lateinit var reviewHelper: ReviewHelper
@@ -162,6 +169,10 @@ class MediaDetailFragment :
         }
 
     private var initialListTop: Int = 0
+
+    // True right after the screen is recreated until
+    // the details are shown once. Only then are the details loaded before the switch shown again.
+    internal var showSavedDetailsOnce: Boolean = false
 
     @Suppress("ktlint:standard:backing-property-naming")
     private var _binding: FragmentMediaDetailBinding? = null
@@ -247,6 +258,7 @@ class MediaDetailFragment :
             fileWasDeletedFromCommons = savedInstanceState.getBoolean("fileWasDeletedFromCommons")
             index = savedInstanceState.getInt("index")
             initialListTop = savedInstanceState.getInt("listTop")
+            showSavedDetailsOnce = true
         } else {
             editable = requireArguments().getBoolean("editable")
             isCategoryImage = requireArguments().getBoolean("isCategoryImage")
@@ -255,64 +267,13 @@ class MediaDetailFragment :
             initialListTop = 0
         }
 
-        reasonList = ArrayList()
-        reasonList.add(getString(R.string.deletion_reason_uploaded_by_mistake))
-        reasonList.add(getString(R.string.deletion_reason_publicly_visible))
-        reasonList.add(getString(R.string.deletion_reason_not_interesting))
-        reasonList.add(getString(R.string.deletion_reason_no_longer_want_public))
-        reasonList.add(getString(R.string.deletion_reason_bad_for_my_privacy))
-
-        // Add corresponding mappings in english locale so that we can upload it in deletion request
-        reasonListEnglishMappings = ArrayList()
-        reasonListEnglishMappings.add(
-            getLocalizedResources(
-                requireContext(),
-                Locale.ENGLISH,
-            ).getString(R.string.deletion_reason_uploaded_by_mistake),
-        )
-        reasonListEnglishMappings.add(
-            getLocalizedResources(
-                requireContext(),
-                Locale.ENGLISH,
-            ).getString(R.string.deletion_reason_publicly_visible),
-        )
-        reasonListEnglishMappings.add(
-            getLocalizedResources(
-                requireContext(),
-                Locale.ENGLISH,
-            ).getString(R.string.deletion_reason_not_interesting),
-        )
-        reasonListEnglishMappings.add(
-            getLocalizedResources(
-                requireContext(),
-                Locale.ENGLISH,
-            ).getString(R.string.deletion_reason_no_longer_want_public),
-        )
-        reasonListEnglishMappings.add(
-            getLocalizedResources(
-                requireContext(),
-                Locale.ENGLISH,
-            ).getString(R.string.deletion_reason_bad_for_my_privacy),
-        )
+        initDeletionReasons()
 
         _binding = FragmentMediaDetailBinding.inflate(inflater, container, false)
 
         binding.seeMore.setUnderlinedText(R.string.nominated_see_more)
 
-        if (!sessionManager.isUserLoggedIn) {
-            binding.categoryEditButton.visibility = View.GONE
-            binding.descriptionEdit.visibility = View.GONE
-            binding.depictionsEditButton.visibility = View.GONE
-        } else {
-            binding.categoryEditButton.visibility = View.VISIBLE
-            binding.descriptionEdit.visibility = View.VISIBLE
-            binding.depictionsEditButton.visibility = View.VISIBLE
-        }
-
-        if (applicationKvStore.loginSkipped) {
-            binding.nominateDeletion.visibility = View.GONE
-            binding.coordinateEdit.visibility = View.GONE
-        }
+        updateEditButtonsVisibility()
 
         // set onCLick listeners
         binding.mediaDetailLicense.setOnClickListener { onMediaDetailLicenceClicked() }
@@ -330,50 +291,7 @@ class MediaDetailFragment :
         binding.coordinateEdit.setOnClickListener { onUpdateCoordinatesClicked() }
         binding.copyWikicode.setOnClickListener { onCopyWikicodeClicked() }
 
-        binding.fileUsagesComposeView.apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent {
-                MaterialTheme(
-                    colorScheme =
-                        if (isSystemInDarkTheme()) {
-                            darkColorScheme(
-                                primary = colorResource(R.color.primaryDarkColor),
-                                surface = colorResource(R.color.main_background_dark),
-                                background = colorResource(R.color.main_background_dark),
-                            )
-                        } else {
-                            lightColorScheme(
-                                primary = colorResource(R.color.primaryColor),
-                                surface = colorResource(R.color.main_background_light),
-                                background = colorResource(R.color.main_background_light),
-                            )
-                        },
-                ) {
-                    val commonsContainerState by viewModel.commonsContainerState.collectAsState()
-                    val globalContainerState by viewModel.globalContainerState.collectAsState()
-
-                    Surface {
-                        Column {
-                            Text(
-                                text = stringResource(R.string.file_usages_container_heading),
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .padding(top = 6.dp),
-                                textAlign = TextAlign.Center,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 16.sp,
-                            )
-                            FileUsagesContainer(
-                                modifier = Modifier.padding(start = 16.dp, end = 16.dp),
-                                commonsContainerState = commonsContainerState,
-                                globalContainerState = globalContainerState,
-                            )
-                        }
-                    }
-                }
-            }
-        }
+        setUpFileUsagesView()
 
         /**
          * Gets the height of the frame layout as soon as the view is ready and updates aspect ratio
@@ -614,158 +532,211 @@ fun FileUsagesContainer(
     val uriHandle = LocalUriHandler.current
 
     Column(modifier = modifier) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                text = stringResource(R.string.usages_on_commons_heading),
-                textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.titleSmall,
-            )
-            IconButton(onClick = { isCommonsListExpanded = !isCommonsListExpanded }) {
-                Icon(
-                    imageVector =
-                        if (isCommonsListExpanded) {
-                            Icons.Default.KeyboardArrowUp
-                        } else {
-                            Icons.Default.KeyboardArrowDown
-                        },
-                    contentDescription = null,
-                )
-            }
+        FileUsagesHeader(R.string.usages_on_commons_heading, isCommonsListExpanded) {
+            isCommonsListExpanded = !isCommonsListExpanded
         }
-
         if (isCommonsListExpanded) {
-            when (commonsContainerState) {
-                MediaDetailViewModel.FileUsagesContainerState.Loading -> {
-                    LinearProgressIndicator()
-                }
-                is MediaDetailViewModel.FileUsagesContainerState.Success -> {
-                    val data = commonsContainerState.data
-                    if (data.isNullOrEmpty()) {
-                        ListItem(headlineContent = {
-                            Text(
-                                text = stringResource(R.string.no_usages_found),
-                                style = MaterialTheme.typography.titleSmall,
-                            )
-                        })
-                    } else {
-                        data.forEach { usage ->
-                            ListItem(
-                                leadingContent = {
-                                    Text(
-                                        text = stringResource(R.string.bullet_point),
-                                        fontWeight = FontWeight.Bold,
-                                    )
-                                },
-                                headlineContent = {
-                                    Text(
-                                        modifier =
-                                            Modifier.clickable {
-                                                usage.link?.let { uriHandle.openUri(it) }
-                                            },
-                                        text = usage.title,
-                                        style =
-                                            MaterialTheme.typography.titleSmall.copy(
-                                                color = Color(0xFF5A6AEC),
-                                                textDecoration = TextDecoration.Underline,
-                                            ),
-                                    )
-                                },
-                            )
-                        }
-                    }
-                }
-                is MediaDetailViewModel.FileUsagesContainerState.Error -> {
-                    ListItem(headlineContent = {
-                        Text(
-                            text = commonsContainerState.errorMessage,
-                            color = Color.Red,
-                            style = MaterialTheme.typography.titleSmall,
-                        )
-                    })
-                }
-                MediaDetailViewModel.FileUsagesContainerState.Initial -> Unit
-            }
+            FileUsagesList(commonsContainerState, uriHandle)
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                text = stringResource(R.string.usages_on_other_wikis_heading),
-                textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.titleSmall,
-            )
-            IconButton(onClick = { isOtherWikisListExpanded = !isOtherWikisListExpanded }) {
-                Icon(
-                    imageVector =
-                        if (isOtherWikisListExpanded) {
-                            Icons.Default.KeyboardArrowUp
-                        } else {
-                            Icons.Default.KeyboardArrowDown
-                        },
-                    contentDescription = null,
-                )
-            }
+        FileUsagesHeader(R.string.usages_on_other_wikis_heading, isOtherWikisListExpanded) {
+            isOtherWikisListExpanded = !isOtherWikisListExpanded
         }
-
         if (isOtherWikisListExpanded) {
-            when (globalContainerState) {
-                MediaDetailViewModel.FileUsagesContainerState.Loading -> {
-                    LinearProgressIndicator()
-                }
-                is MediaDetailViewModel.FileUsagesContainerState.Success -> {
-                    val data = globalContainerState.data
-                    if (data.isNullOrEmpty()) {
-                        ListItem(headlineContent = {
-                            Text(
-                                text = stringResource(R.string.no_usages_found),
-                                style = MaterialTheme.typography.titleSmall,
-                            )
-                        })
+            FileUsagesList(globalContainerState, uriHandle)
+        }
+    }
+}
+
+/**
+ * Heading of a file usages list, with the button that expands or collapses it.
+ */
+@Composable
+private fun FileUsagesHeader(
+    headingRes: Int,
+    isExpanded: Boolean,
+    onToggle: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(
+            text = stringResource(headingRes),
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.titleSmall,
+        )
+        IconButton(onClick = onToggle) {
+            Icon(
+                imageVector =
+                    if (isExpanded) {
+                        Icons.Default.KeyboardArrowUp
                     } else {
-                        data.forEach { usage ->
-                            ListItem(
-                                leadingContent = {
-                                    Text(
-                                        text = stringResource(R.string.bullet_point),
-                                        fontWeight = FontWeight.Bold,
-                                    )
-                                },
-                                headlineContent = {
-                                    Text(
-                                        modifier =
-                                            Modifier.clickable {
-                                                usage.link?.let { uriHandle.openUri(it) }
-                                            },
-                                        text = usage.title,
-                                        style =
-                                            MaterialTheme.typography.titleSmall.copy(
-                                                color = Color(0xFF5A6AEC),
-                                                textDecoration = TextDecoration.Underline,
-                                            ),
-                                    )
-                                },
-                            )
-                        }
+                        Icons.Default.KeyboardArrowDown
+                    },
+                contentDescription = null,
+            )
+        }
+    }
+}
+
+/**
+ * The usages, a loading bar, "no usages found" or the error, depending on the state.
+ */
+@Composable
+private fun FileUsagesList(
+    state: MediaDetailViewModel.FileUsagesContainerState,
+    uriHandle: UriHandler,
+) {
+    when (state) {
+        MediaDetailViewModel.FileUsagesContainerState.Loading -> {
+            LinearProgressIndicator()
+        }
+        is MediaDetailViewModel.FileUsagesContainerState.Success -> {
+            val data = state.data
+            if (data.isNullOrEmpty()) {
+                ListItem(headlineContent = {
+                    Text(
+                        text = stringResource(R.string.no_usages_found),
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                })
+            } else {
+                Column {
+                    data.forEach { usage -> FileUsageItem(usage, uriHandle) }
+                }
+            }
+        }
+        is MediaDetailViewModel.FileUsagesContainerState.Error -> {
+            ListItem(headlineContent = {
+                Text(
+                    text = state.errorMessage,
+                    color = Color.Red,
+                    style = MaterialTheme.typography.titleSmall,
+                )
+            })
+        }
+        MediaDetailViewModel.FileUsagesContainerState.Initial -> Unit
+    }
+}
+
+@Composable
+private fun FileUsageItem(
+    usage: FileUsagesUiModel,
+    uriHandle: UriHandler,
+) {
+    ListItem(
+        leadingContent = {
+            Text(
+                text = stringResource(R.string.bullet_point),
+                fontWeight = FontWeight.Bold,
+            )
+        },
+        headlineContent = {
+            Text(
+                modifier =
+                    Modifier.clickable {
+                        usage.link?.let { uriHandle.openUri(it) }
+                    },
+                text = usage.title,
+                style =
+                    MaterialTheme.typography.titleSmall.copy(
+                        color = Color(0xFF5A6AEC),
+                        textDecoration = TextDecoration.Underline,
+                    ),
+            )
+        },
+    )
+}
+
+/**
+ * Shows the file usages (on Commons and on other wikis) below the file details.
+ */
+internal fun MediaDetailFragment.setUpFileUsagesView() {
+    binding.fileUsagesComposeView.apply {
+        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+        setContent {
+            MaterialTheme(
+                colorScheme =
+                    if (isSystemInDarkTheme()) {
+                        darkColorScheme(
+                            primary = colorResource(R.color.primaryDarkColor),
+                            surface = colorResource(R.color.main_background_dark),
+                            background = colorResource(R.color.main_background_dark),
+                        )
+                    } else {
+                        lightColorScheme(
+                            primary = colorResource(R.color.primaryColor),
+                            surface = colorResource(R.color.main_background_light),
+                            background = colorResource(R.color.main_background_light),
+                        )
+                    },
+            ) {
+                val commonsContainerState by viewModel.commonsContainerState.collectAsState()
+                val globalContainerState by viewModel.globalContainerState.collectAsState()
+
+                Surface {
+                    Column {
+                        Text(
+                            text = stringResource(R.string.file_usages_container_heading),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 6.dp),
+                            textAlign = TextAlign.Center,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 16.sp,
+                        )
+                        FileUsagesContainer(
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp),
+                            commonsContainerState = commonsContainerState,
+                            globalContainerState = globalContainerState,
+                        )
                     }
                 }
-                is MediaDetailViewModel.FileUsagesContainerState.Error -> {
-                    ListItem(headlineContent = {
-                        Text(
-                            text = globalContainerState.errorMessage,
-                            color = Color.Red,
-                            style = MaterialTheme.typography.titleSmall,
-                        )
-                    })
-                }
-                MediaDetailViewModel.FileUsagesContainerState.Initial -> Unit
             }
         }
     }
+}
+
+/**
+ * Shows the edit buttons only to logged in users, and hides deletion and coordinate editing
+ * when login was skipped.
+ */
+internal fun MediaDetailFragment.updateEditButtonsVisibility() {
+    if (!sessionManager.isUserLoggedIn) {
+        binding.categoryEditButton.visibility = View.GONE
+        binding.descriptionEdit.visibility = View.GONE
+        binding.depictionsEditButton.visibility = View.GONE
+    } else {
+        binding.categoryEditButton.visibility = View.VISIBLE
+        binding.descriptionEdit.visibility = View.VISIBLE
+        binding.depictionsEditButton.visibility = View.VISIBLE
+    }
+
+    if (applicationKvStore.loginSkipped) {
+        binding.nominateDeletion.visibility = View.GONE
+        binding.coordinateEdit.visibility = View.GONE
+    }
+}
+
+private val deletionReasonIds =
+    listOf(
+        R.string.deletion_reason_uploaded_by_mistake,
+        R.string.deletion_reason_publicly_visible,
+        R.string.deletion_reason_not_interesting,
+        R.string.deletion_reason_no_longer_want_public,
+        R.string.deletion_reason_bad_for_my_privacy,
+    )
+
+/**
+ * Fills the deletion reasons shown to the user, and the same reasons in English for the
+ * deletion request.
+ */
+internal fun MediaDetailFragment.initDeletionReasons() {
+    reasonList = ArrayList(deletionReasonIds.map { getString(it) })
+    // Add corresponding mappings in english locale so that we can upload it in deletion request
+    val englishResources = getLocalizedResources(requireContext(), Locale.ENGLISH)
+    reasonListEnglishMappings = ArrayList(deletionReasonIds.map { englishResources.getString(it) })
 }
