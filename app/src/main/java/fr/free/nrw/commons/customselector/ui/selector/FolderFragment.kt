@@ -1,5 +1,6 @@
 package fr.free.nrw.commons.customselector.ui.selector
 
+import android.content.res.Configuration
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -101,8 +102,8 @@ class FolderFragment : CommonsDaggerSupportFragment() {
      * Companion newInstance.
      */
     companion object {
-        // todo change column count depending on the orientation of the device.
-        private const val COLUMN_COUNT = 2
+        private const val COLUMN_COUNT_PORTRAIT = 2
+        private const val COLUMN_COUNT_LANDSCAPE = 4
 
         fun newInstance(): FolderFragment = FolderFragment()
     }
@@ -131,7 +132,7 @@ class FolderFragment : CommonsDaggerSupportFragment() {
     ): View? {
         _binding = FragmentCustomSelectorBinding.inflate(inflater, container, false)
         folderAdapter = FolderAdapter(requireActivity(), activity as FolderClickListener)
-        gridLayoutManager = GridLayoutManager(context, COLUMN_COUNT)
+        gridLayoutManager = GridLayoutManager(context, getColumnCount(resources.configuration.orientation))
         selectorRV = binding?.selectorRv
         loader = binding?.loader
         with(binding?.selectorRv) {
@@ -203,6 +204,20 @@ class FolderFragment : CommonsDaggerSupportFragment() {
             viewLifecycleOwner.lifecycleScope.launch {
                 folderAdapter.setHandledFolders(checker.findHandledFolders(currentFolders))
             }
+    }
+
+    private fun getColumnCount(orientation: Int): Int =
+        if (orientation == Configuration.ORIENTATION_LANDSCAPE) {
+            COLUMN_COUNT_LANDSCAPE
+        } else {
+            COLUMN_COUNT_PORTRAIT
+        }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (::gridLayoutManager.isInitialized) {
+            gridLayoutManager.spanCount = getColumnCount(newConfig.orientation)
+        }
     }
 
     /**
