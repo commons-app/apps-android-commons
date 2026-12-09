@@ -171,6 +171,20 @@ class UploadActivityUnitTests {
     }
 
     @Test
+    fun testHasNonImageFiles() {
+        val picture = mock(UploadableFile::class.java)
+        val audio = mock(UploadableFile::class.java)
+        `when`(picture.getMimeType(activity)).thenReturn("image/jpeg")
+        `when`(audio.getMimeType(activity)).thenReturn("audio/ogg")
+
+        uploadView.uploadableFiles = mutableListOf(picture)
+        Assert.assertFalse(activity.hasNonImageFiles)
+
+        uploadView.uploadableFiles = mutableListOf(picture, audio)
+        Assert.assertTrue(activity.hasNonImageFiles)
+    }
+
+    @Test
     @Throws(Exception::class)
     fun testUpdateTopCardTitle() {
         activity.updateTopCardTitle()

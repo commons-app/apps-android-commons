@@ -143,6 +143,24 @@ class ImageUtilsTest {
     }
 
     @Test
+    fun testGetErrorMessageForDuplicatePicture() {
+        Assert.assertEquals(
+            "Potential problems with this image:\n - Image is already on Commons.\n\n" +
+                "Do you still want to upload this picture?",
+            ImageUtils.getErrorMessageForResult(context, ImageUtils.IMAGE_DUPLICATE),
+        )
+    }
+
+    @Test
+    fun testGetErrorMessageForDuplicateAudioSaysFile() {
+        Assert.assertEquals(
+            "Potential problems with this file:\n - File is already on Commons.\n\n" +
+                "Do you still want to upload this file?",
+            ImageUtils.getErrorMessageForResult(context, ImageUtils.IMAGE_DUPLICATE, isImage = false),
+        )
+    }
+
+    @Test
     fun testGetErrorMessageForResultCaseIMAGE_GEOLOCATION_DIFFERENT() {
         ImageUtils.getErrorMessageForResult(context, 8)
     }
