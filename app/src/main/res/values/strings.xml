@@ -1002,4 +1002,15 @@ Upload your first media by tapping on the add button.</string>
   <string name="unsupported_files_skipped_title">Unsupported Files Skipped</string>
   <string name="unsupported_files_skipped_desc">Some files were skipped due to an unsupported format. The app will continue uploading remaining files that match the following supported formats:\n\n%s</string>
   <string name="custom_selector_folder_handled">All pictures in this folder have been uploaded or marked as not for upload</string>
+  <string name="no_depictions_selected_warning_desc_file">Files with depictions are more easily found and more likely to be used. Are you sure you want to continue without selecting depictions?</string>
+  <string name="no_categories_selected_warning_desc_file">Files without categories are rarely usable. Are you sure you want to continue without selecting categories?</string>
+  <string name="media_upload_policy_file">By submitting this file, I declare that this is my own work, that it does not contain copyrighted material or selfies, and otherwise adheres to &lt;a href=\"https://commons.wikimedia.org/wiki/Commons:Policies_and_guidelines\"&gt;Wikimedia Commons policies&lt;/a&gt;.</string>
+  <string name="upload_problem_file">Problems found in file</string>
+  <string name="upload_problem_exist_file">Potential problems with this file:</string>
+  <string name="upload_problem_file_duplicate">File is already on Commons.</string>
+  <string name="upload_problem_do_you_continue_file">Do you still want to upload this file?</string>
+  <string name="media_details_tooltip_file">Please write a short caption that says what your file is about. In the description, say what makes the file interesting or typical or rare, and explain the context, visible or not. Use exact terminology as much as you can.</string>
+  <string name="caption_info_file">Please write a brief description of the file. The first caption would be used as the Title for the file. Limit 255 characters.</string>
+  <string name="depicts_tooltip_file">Please find and select all concepts that this file portrays. Be as specific as you can. If the file portrays multiple items, choose them all within reason. Do not choose generic tags if more specific tags are available.</string>
+  <string name="license_tooltip_file">Commons makes your files reusable and adapted by everyone. Do you want to waive all rights? Do you want to be attributed? Do you want adaptations to use the same license?</string>
 </resources>

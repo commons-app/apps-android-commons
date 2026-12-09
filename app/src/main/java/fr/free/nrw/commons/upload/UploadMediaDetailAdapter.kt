@@ -54,6 +54,9 @@ class UploadMediaDetailAdapter : RecyclerView.Adapter<UploadMediaDetailAdapter.V
     var recentLanguagesDao: RecentLanguagesDao
     var callback: Callback? = null
     var eventListener: EventListener? = null
+
+    /** Help text shown for the caption, it says "file" instead of "image" for audio and video */
+    var captionInfo = R.string.caption_info
     var items: List<UploadMediaDetail>
         get() = uploadMediaDetails
         set(value) {
@@ -297,7 +300,7 @@ class UploadMediaDetailAdapter : RecyclerView.Adapter<UploadMediaDetailAdapter.V
                 betterCaptionLinearLayout!!.setOnClickListener { v: View? ->
                     callback!!.showAlert(
                         R.string.media_detail_caption,
-                        R.string.caption_info,
+                        captionInfo,
                     )
                 }
                 betterDescriptionLinearLayout!!.visibility = View.VISIBLE

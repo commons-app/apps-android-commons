@@ -355,7 +355,14 @@ class DepictsFragment(
 
             setDepictsSubTitle()
             binding.tooltip.setOnClickListener {
-                val instructions = getString(R.string.depicts_tooltip)
+                val instructions =
+                    getString(
+                        if (callback?.hasNonImageFiles == true) {
+                            R.string.depicts_tooltip_file
+                        } else {
+                            R.string.depicts_tooltip
+                        },
+                    )
                 val message =
                     if (isSinglePictureUpload()) {
                         "$instructions\n\n${getString(R.string.depicts_location_tooltip)}"
@@ -557,7 +564,13 @@ class DepictsNavigationViewHandler(
             showAlertDialog(
                 fragment.requireActivity(),
                 fragment.getString(R.string.no_depictions_selected),
-                fragment.getString(R.string.no_depictions_selected_warning_desc),
+                fragment.getString(
+                    if (fragment.callback?.hasNonImageFiles == true) {
+                        R.string.no_depictions_selected_warning_desc_file
+                    } else {
+                        R.string.no_depictions_selected_warning_desc
+                    },
+                ),
                 fragment.getString(R.string.continue_message),
                 fragment.getString(R.string.cancel),
                 { goToNextScreen() },
