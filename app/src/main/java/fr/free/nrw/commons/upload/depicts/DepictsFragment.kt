@@ -404,6 +404,8 @@ class DepictsFragment(
                 val isMultipleFileSelected = activity.isMultipleFilesSelected
                 if (!isMultipleFileSelected) {
                     binding.depictsSubtitle.visibility = View.GONE
+                } else if (activity.hasNonImageFiles) {
+                    binding.depictsSubtitle.setText(R.string.upload_flow_all_files_in_set)
                 }
             }
         }

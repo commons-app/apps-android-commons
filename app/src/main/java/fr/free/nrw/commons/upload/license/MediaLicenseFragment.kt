@@ -97,6 +97,8 @@ class MediaLicenseFragment :
         if (activity is UploadActivity) {
             if (!activity.isMultipleFilesSelected) {
                 binding.tvSubtitle.visibility = View.GONE
+            } else if (activity.hasNonImageFiles) {
+                binding.tvSubtitle.setText(R.string.upload_flow_all_files_in_set)
             }
         }
     }

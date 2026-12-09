@@ -947,7 +947,11 @@
   <string name="media_details_tooltip_file">Same as {{msg-wm|Commons-android-strings-media details tooltip}}, but shown when the file is audio or video instead of a picture.</string>
   <string name="caption_info_file">Same as {{msg-wm|Commons-android-strings-caption info}}, but shown when the file is audio or video instead of a picture.</string>
   <string name="depicts_tooltip_file">Same as {{msg-wm|Commons-android-strings-depicts tooltip}}, but shown when the user uploads audio or video files instead of pictures.</string>
+  <string name="upload_flow_all_files_in_set">Same as {{msg-wm|Commons-android-strings-upload flow all images in set}}, but shown when the user uploads several files and at least one of them is audio or video instead of a picture.</string>
+  <string name="multiple_files_depiction_file">Same as {{msg-wm|Commons-android-strings-multiple files depiction}}, but shown when the user uploads several files and at least one of them is audio or video instead of a picture.</string>
   <string name="license_tooltip_file">Same as {{msg-wm|Commons-android-strings-license tooltip}}, but shown when the user uploads audio or video files instead of pictures.</string>
+  <string name="suggest_unrestricted_mode_file">Same as {{msg-wm|Commons-android-strings-suggest unrestricted mode}}, but shown when the user uploads several files and at least one of them is audio or video instead of a picture.</string>
+  <string name="upload_limit_exceeded_file">Same as {{msg-wm|Commons-android-strings-upload limit exceeded}}, but shown when at least one of the shared files is audio or video instead of a picture.\n\n%1$d is the maximum number of files, for example 20.</string>
 
   <string name="achievements_info_content_description">Accessibility content description for the info icon next to the user achievements header on the Achievements screen. Tapping opens an explanation dialog about how achievements work.</string>
   <string name="images_uploaded_info_content_description">Accessibility content description for the info icon next to the {{msg-wm|Commons-android-strings-images uploaded}} progress bar on the Achievements screen. Tapping opens an explanation dialog for this metric.</string>
