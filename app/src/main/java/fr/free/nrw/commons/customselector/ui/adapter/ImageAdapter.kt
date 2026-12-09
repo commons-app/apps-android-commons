@@ -195,6 +195,7 @@ class ImageAdapter(
             position: Int,
             image: Image,
         ) {
+            var boundImage = image
             val showActioned = showAlreadyActionedImages
             val isSelected =
                 selectionManager.isSelected(
@@ -219,7 +220,7 @@ class ImageAdapter(
                 imageLoader.queryAndSetDuplicate(holder, image, allImages, ioDispatcher)
             }
             scope.launch {
-                loadThumbnailAndDetails(holder, position, image)
+                boundImage = loadThumbnailAndDetails(holder, position, image)
             }
 
             holder.itemView.setOnClickListener {
@@ -236,7 +237,7 @@ class ImageAdapter(
             // launch media preview on long click.
             holder.itemView.setOnLongClickListener {
                 imageSelectListener.onLongPress(
-                    images.indexOf(image),
+                    images.indexOf(boundImage),
                     images,
                     selectionManager.selectedImages,
                 )
@@ -248,7 +249,7 @@ class ImageAdapter(
             holder: ImageViewHolder,
             position: Int,
             initialImage: Image,
-        ) {
+        ): Image {
             var boundImage = initialImage
             if (!showAlreadyActionedImages) {
                 // If the position is not already visited, find the next actionable image position
@@ -272,6 +273,7 @@ class ImageAdapter(
                 loadThumbnail(holder, boundImage.uri)
             }
             listItemDetailsBinder.bind(holder, position, boundImage, viewMode)
+            return boundImage
         }
 
         fun loadThumbnail(

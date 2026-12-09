@@ -469,6 +469,10 @@
   <string name="deletion_reason_bad_for_my_privacy">Answer to a question.</string>
   <string name="deletion_reason_no_longer_want_public">Answer to a question.</string>
   <string name="deletion_reason_not_interesting">Answer to a question.</string>
+  <string name="deletion_reason_speedy_g7">Answer to a question. Shown first in the list of deletion reasons when the user uploaded the file less than 7 days ago. Choosing it asks for a speedy deletion under criterion G7 of Wikimedia Commons, instead of a regular deletion request.</string>
+  <string name="speedy_deletion_file_in_use">Message shown after the user chose {{msg-wm|Commons-android-strings-deletion reason speedy g7}}, when the file turns out to be used on a wiki. Speedy deletion is only allowed for unused files.</string>
+  <string name="speedy_deletion_failed">Message shown after the user chose {{msg-wm|Commons-android-strings-deletion reason speedy g7}}, when adding the speedy deletion template to the file page failed, for example because of a network or login problem.</string>
+  <string name="speedy_deletion_usage_unknown">Message shown after the user chose {{msg-wm|Commons-android-strings-deletion reason speedy g7}}, when the app could not check whether the file is used on a wiki.</string>
   <string name="uploaded_by_myself">* %1$s is a date.\n* %2$d is the number of articles in which the image is used.</string>
   <string name="no_uploads">Shown in the contributions view when the user has no contributions.</string>
   <string name="no_categories_selected">Warning.</string>
@@ -476,6 +480,11 @@
   <string name="no_depictions_selected">{{Doc-commons-app-depicts}}</string>
   <string name="no_depictions_selected_warning_desc">{{Doc-commons-app-depicts}}</string>
   <string name="depictions_choose_from_map">Button on the depictions step of the upload. Opens a map where the user can pick a nearby place as the depicted item.</string>
+  <string name="location_of_creation_dialog_title">Title of the dialog asking whether to use a selected item as the place where the photo was taken.</string>
+  <string name="location_of_creation_dialog_message">Message asking whether to use the selected place as the photo location. %1$s is the name of the selected place.</string>
+  <string name="location_of_creation_dialog_positive">Button that confirms the selected place as the photo location.</string>
+  <string name="location_of_creation_selected">Label showing where the photo was taken. %1$s is the name of the selected place.</string>
+  <string name="location_of_creation_clear">Accessibility label for the button that clears the selected photo location.</string>
   <string name="depictions_map_confirm">Button on the map opened by {{msg-wm|Commons-android-strings-depictions choose from map}}. Confirms the selected place as a depicted item.</string>
   <string name="depictions_map_no_photo_location">Short pop-up message when the user taps {{msg-wm|Commons-android-strings-depictions choose from map}} and none of the photos being uploaded has a location. The map then opens near the user\'s location, or the last known one.</string>
   <string name="back_button_warning">Button for canceling an upload</string>
@@ -714,6 +723,7 @@
   <string name="limited_connection_is_on">Seems to be unused.</string>
   <string name="media_details_tooltip">Explanation about writing a caption while uploading.</string>
   <string name="depicts_tooltip">Explanation about the \"depicts\" selection.</string>
+  <string name="depicts_location_tooltip">Additional help in the Depicts step for a single-photo upload. Explains how to select the place where the photo was taken by pressing and holding an item.</string>
   <string name="categories_tooltip">{{Doc-commons-app-depicts}}</string>
   <string name="license_tooltip">License explanation.</string>
   <string name="depicts_step_title">{{Doc-commons-app-depicts}}</string>
@@ -927,4 +937,14 @@
   <string name="unsupported_files_skipped_title">Title of the dialog shown when some of the files the user wants to upload are not in a supported format. Those files are skipped. After the user taps OK, the upload continues with the other files.</string>
   <string name="unsupported_files_skipped_desc">Text of the dialog {{msg-wm|Commons-android-strings-unsupported files skipped title}}.\n\n%s is the list of supported formats, one per line, each line starting with a bullet. For example:\n• JPEG\n• PNG\nThe format names come from {{msg-wm|Commons-android-strings-format jpeg}} and the messages after it.</string>
   <string name="custom_selector_folder_handled">Description, read by screen readers, of the Commons logo shown on a folder of the custom picture picker when every picture in that folder has already been uploaded to Commons or marked as not for upload. The folder is also greyed out.</string>
+
+  <string name="achievements_info_content_description">Accessibility content description for the info icon next to the user achievements header on the Achievements screen. Tapping opens an explanation dialog about how achievements work.</string>
+  <string name="images_uploaded_info_content_description">Accessibility content description for the info icon next to the {{msg-wm|Commons-android-strings-images uploaded}} progress bar on the Achievements screen. Tapping opens an explanation dialog for this metric.</string>
+  <string name="image_reverts_info_content_description">Accessibility content description for the info icon next to the {{msg-wm|Commons-android-strings-image reverts}} progress bar on the Achievements screen. Tapping opens an explanation dialog for this metric.</string>
+  <string name="images_used_info_content_description">Accessibility content description for the info icon next to the {{msg-wm|Commons-android-strings-images used by wiki}} progress bar on the Achievements screen. Tapping opens an explanation dialog for this metric.</string>
+
+  <string name="wikidata_edits_badge_content_description">Accessibility content description for the Wikidata edits badge icon shown under the {{msg-wm|Commons-android-strings-badges}} heading on the Achievements screen. "Edits" is a plural noun referring to edits made on Wikidata.</string>
+  <string name="featured_images_badge_content_description">Accessibility content description for the Featured images badge icon shown under the {{msg-wm|Commons-android-strings-badges}} heading on the Achievements screen. "Featured" is an adjective describing images selected for the Commons Featured Pictures program.</string>
+  <string name="quality_images_badge_content_description">Accessibility content description for the Quality images badge icon shown under the {{msg-wm|Commons-android-strings-badges}} heading on the Achievements screen. "Quality" describes images promoted to the Commons Quality Images program.</string>
+  <string name="thanks_badge_content_description">Accessibility content description for the Thanks badge icon shown under the {{msg-wm|Commons-android-strings-badges}} heading on the Achievements screen. "Thanks" is a plural noun referring to thank notifications received from other Wikimedia users.</string>
 </resources>

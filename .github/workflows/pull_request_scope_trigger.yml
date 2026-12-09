@@ -1,0 +1,15 @@
+name: Pull Request Scope Trigger
+# Starts "Check Pull Request Scope" when a pull request changes. That workflow
+# holds the API secret and the token that can comment, so this one needs neither.
+on:
+  pull_request:
+    types: [opened, synchronize]
+
+permissions: {}
+
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Request a scope check
+        run: echo "The scope check runs in the Check Pull Request Scope workflow."

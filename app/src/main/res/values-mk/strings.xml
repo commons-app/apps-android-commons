@@ -456,6 +456,10 @@
   <string name="deletion_reason_bad_for_my_privacy">Сфатив дека ќе ми ја наруши приватноста</string>
   <string name="deletion_reason_no_longer_want_public">Се премислив. Не сакам повеќе да биде видлива</string>
   <string name="deletion_reason_not_interesting">За жал, сликава не е соодветна за енциклопедија</string>
+  <string name="deletion_reason_speedy_g7">Ја подигнав пред помалку од 7 дена и не се користи никаде (брзо бришење)</string>
+  <string name="speedy_deletion_file_in_use">Оваа податотека се користи на вики, и затоа не може да се избрише бргу. Изберете друга причина за да побарате нејзино бришење.</string>
+  <string name="speedy_deletion_failed">Не можеше да се  побара брзо бришење. Обидете се пак или изберете друга причина.</string>
+  <string name="speedy_deletion_usage_unknown">Не можев да проверам дали оваа податотека е во употреба. Обидете се пак или изберете друга причина.</string>
   <string name="uploaded_by_myself">Подигнато од мене на %1$s, и се користи во барем {{PLURAL:%2$d|one=една статија|%2$d статии}}.</string>
   <string name="no_uploads">Добре дојдовте на Ризницата!\n\nПодигнете ја вашата прва слика или снимка допирајќи го копчето за додавање.</string>
   <string name="no_categories_selected">Не се избрани категории</string>
@@ -463,6 +467,11 @@
   <string name="no_depictions_selected">Немате избрано прикажувања</string>
   <string name="no_depictions_selected_warning_desc">Сликите со прикажувања се полезни за наоѓање, со што е поголема веројатноста дека ќе бидат искористени. Дали сигурно сакате да продолжите без да изберете прикажувања?</string>
   <string name="depictions_choose_from_map">Одберете од картата</string>
+  <string name="location_of_creation_dialog_title">Фотографијата е направена овде?</string>
+  <string name="location_of_creation_dialog_message">Да се зачува „%1$s“ како место кајшто е направена фотографијата? Ова е одделно од она што го прикажува фотографијата, па затоа избраните прикази остануваат какви што се.</string>
+  <string name="location_of_creation_dialog_positive">Користи како место</string>
+  <string name="location_of_creation_selected">Сликано во: %1$s</string>
+  <string name="location_of_creation_clear">Отстрани го местото кајшто е направена фотографијата</string>
   <string name="depictions_map_confirm">Потврди</string>
   <string name="depictions_map_no_photo_location">Фотографијата нема местоположба; ја прикажувам вашата тековна</string>
   <string name="back_button_warning">Откажи подигање</string>
@@ -519,6 +528,7 @@
   <string name="review_copyright_explanation">Логоата, екранските снимки и филмските плакати најчесто ги нарушуваат авторските права.\n Стиснете на НЕ за да ја предложите сликава за бришење</string>
   <string name="review_thanks_explanation">%1$s ќе го цени добиеното признание</string>
   <string name="review_no_category">А, па ова не е ни категоризирано!</string>
+  <string name="review_category_list_intro">Оваа слика се води под следниве категории:</string>
   <string name="review_spam_report_question">Не е во делокругот бидејќи е</string>
   <string name="review_c_violation_report_question">Нарушува авторски права бидејќи е</string>
   <string name="review_thanks_yes_button_text">Следна слика</string>
@@ -705,6 +715,7 @@
   <string name="limited_connection_is_on">Работи режимот на ограничена врска.</string>
   <string name="media_details_tooltip">Напишете кратко толкување кое кажува што е прикажано на сликата. Во него образложете зошто сликата е интересна, типична или ретка, и објаснете го контекстот, било да е видлив или не. Користете што поточни поими, секогаш кога можете.</string>
   <string name="depicts_tooltip">Најдете ги и изберете ги сите концепти претставени на сликава. Настојувајте да биде што поуточнето. Ако сликата прикажува повеќе предмети, изберете ги сите, во рамките на разумноста. Не избирајте општи ознаки ако имате на располагање поуточнети.</string>
+  <string name="depicts_location_tooltip">Подолго притиснете на ставка за да ја користите како место кајшто е направена фотографијата.</string>
   <string name="categories_tooltip">Изберете ги прикладните категории. За разлика од приказите, категориите се исклучиво на англиски.</string>
   <string name="license_tooltip">Ризницата ги става вашите дела на располагање за употреба и преработка за секого. Дали сакате да се одречете од сите права? Дали сакате делото да ви се припишува? Дали сакате преработените дела да ја имаат истата лиценца?</string>
   <string name="depicts_step_title">Прикажува</string>
@@ -721,6 +732,7 @@
   <string name="choose_a_location">Изберете местоположба</string>
   <string name="pan_and_zoom_to_adjust">Доведете го местото на картата и приближете го за да прилагодите</string>
   <string name="select_location_location_picker">Изберете местоположба</string>
+  <string name="center_on_current_location">Сосредоточи на тековно место</string>
   <string name="show_in_map_app">Прикажи во прилог за карти</string>
   <string name="modify_location">Уреди местоположба</string>
   <string name="location_picker_image_view">Сликовен поглед на избирачот на местоположба</string>
