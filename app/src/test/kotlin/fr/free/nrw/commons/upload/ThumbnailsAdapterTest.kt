@@ -2,17 +2,21 @@ package fr.free.nrw.commons.upload
 
 import android.app.Activity
 import android.view.View
+import android.webkit.MimeTypeMap
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.facebook.drawee.backends.pipeline.Fresco
 import fr.free.nrw.commons.TestCommonsApplication
 import fr.free.nrw.commons.filepicker.UploadableFile
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.io.File
 
@@ -62,6 +66,21 @@ class ThumbnailsAdapterTest {
         viewHolder.binding.icCross.performClick()
 
         assertEquals(1, deletedPosition)
+    }
+
+    @Test
+    fun testAudioThumbnailShowsIconAndPictureDoesNot() {
+        shadowOf(MimeTypeMap.getSingleton()).addExtensionMimeTypeMapping("ogg", "audio/ogg")
+        uploadableFiles.add(UploadableFile(File("recording.ogg")))
+        adapter.notifyItemInserted(3)
+        layoutRecyclerView()
+
+        val picture = recyclerView.findViewHolderForAdapterPosition(0) as ThumbnailsAdapter.ViewHolder
+        val audio = recyclerView.findViewHolderForAdapterPosition(3) as ThumbnailsAdapter.ViewHolder
+        val pictureThumbnail = picture.binding.ivThumbnail
+        val audioThumbnail = audio.binding.ivThumbnail
+        assertFalse(pictureThumbnail.hierarchy.hasPlaceholderImage())
+        assertTrue(audioThumbnail.hierarchy.hasPlaceholderImage())
     }
 
     private fun layoutRecyclerView() {

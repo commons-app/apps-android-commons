@@ -13,6 +13,46 @@
     android:layout_height="match_parent"
     app:actualImageScaleType="fitXY" />
 
+  <!-- Shown instead of the picture preview for audio and video -->
+  <LinearLayout
+    android:id="@+id/ll_file_card"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_alignParentTop="true"
+    android:layout_above="@id/media_detail_card_view"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="@dimen/standard_gap"
+    android:visibility="gone">
+
+    <ImageView
+      android:id="@+id/iv_file_type"
+      android:layout_width="@dimen/big_height"
+      android:layout_height="@dimen/big_height"
+      android:importantForAccessibility="no"
+      app:tint="?android:attr/textColorSecondary"
+      tools:src="@drawable/ic_audio_file" />
+
+    <TextView
+      android:id="@+id/tv_file_name"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/standard_gap"
+      android:ellipsize="middle"
+      android:gravity="center"
+      android:maxLines="2"
+      android:textAppearance="?android:attr/textAppearanceMedium"
+      tools:text="recording.ogg" />
+
+    <TextView
+      android:id="@+id/tv_file_details"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:gravity="center"
+      android:textColor="?android:attr/textColorSecondary"
+      tools:text="03:12 · 4.2 MB" />
+  </LinearLayout>
+
   <androidx.cardview.widget.CardView
     android:id="@+id/media_detail_card_view"
     android:layout_width="match_parent"

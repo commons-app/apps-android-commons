@@ -2,6 +2,7 @@ package fr.free.nrw.commons.upload.mediaDetails
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Looper
 import android.view.LayoutInflater
 import android.view.View
@@ -16,6 +17,7 @@ import fr.free.nrw.commons.filepicker.UploadableFile
 import fr.free.nrw.commons.kvstore.JsonKvStore
 import fr.free.nrw.commons.settings.Prefs
 import fr.free.nrw.commons.upload.UploadActivity
+import fr.free.nrw.commons.upload.UploadItem
 import fr.free.nrw.commons.upload.UploadMediaDetailAdapter
 import org.junit.Assert
 import org.junit.Before
@@ -140,6 +142,32 @@ class UploadMediaDetailFragmentInitializeUnitTest {
         val root = initializeWithMimeType("image/jpeg")
 
         Assert.assertEquals(View.VISIBLE, root.findViewById<View>(R.id.ll_container_actions).visibility)
+    }
+
+    @Test
+    fun testOnImageProcessedShowsFileCardForAudio() {
+        val root = initializeWithMimeType("audio/ogg")
+        val uploadItem: UploadItem = mock()
+        `when`(uploadItem.mimeType).thenReturn("audio/ogg")
+        `when`(uploadItem.mediaUri).thenReturn(Uri.parse("/tmp/recording.ogg"))
+
+        fragment.onImageProcessed(uploadItem)
+
+        Assert.assertEquals(View.GONE, root.findViewById<View>(R.id.backgroundImage).visibility)
+        Assert.assertEquals(View.VISIBLE, root.findViewById<View>(R.id.ll_file_card).visibility)
+    }
+
+    @Test
+    fun testOnImageProcessedKeepsPreviewForPictures() {
+        val root = initializeWithMimeType("image/jpeg")
+        val uploadItem: UploadItem = mock()
+        `when`(uploadItem.mimeType).thenReturn("image/jpeg")
+        `when`(uploadItem.mediaUri).thenReturn(Uri.parse("/tmp/photo.jpg"))
+
+        fragment.onImageProcessed(uploadItem)
+
+        Assert.assertEquals(View.VISIBLE, root.findViewById<View>(R.id.backgroundImage).visibility)
+        Assert.assertEquals(View.GONE, root.findViewById<View>(R.id.ll_file_card).visibility)
     }
 
     private fun initializeWithMimeType(mimeType: String): View {
