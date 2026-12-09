@@ -1,11 +1,13 @@
 package fr.free.nrw.commons.upload
 
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.RelativeLayout
+import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.facebook.drawee.view.SimpleDraweeView
@@ -59,7 +61,15 @@ internal class ThumbnailsAdapter(
         fun bind(position: Int) {
             val uploadableFile = uploadableFiles[position]
             val uri = uploadableFile.getMediaUri()
-            background.setImageURI(Uri.fromFile(File(uri.toString())))
+            val mimeType = uploadableFile.getMimeType(itemView.context)
+            if (mimeType != null && !mimeType.startsWith("image/")) {
+                // Audio and video have no picture to show, so show an icon instead
+                background.setImageURI(null as Uri?)
+                background.hierarchy.setPlaceholderImage(fileTypeIcon(mimeType))
+            } else {
+                background.hierarchy.setPlaceholderImage(null)
+                background.setImageURI(Uri.fromFile(File(uri.toString())))
+            }
             if (position == callback.getCurrentSelectedFilePosition()) {
                 val border = GradientDrawable()
                 border.shape = GradientDrawable.RECTANGLE
@@ -82,6 +92,13 @@ internal class ThumbnailsAdapter(
                 if (currentPosition != RecyclerView.NO_POSITION) {
                     onThumbnailDeletedListener?.onThumbnailDeleted(currentPosition)
                 }
+            }
+        }
+
+        private fun fileTypeIcon(mimeType: String): Drawable? {
+            val icon = if (mimeType.startsWith("video/")) R.drawable.ic_video_file else R.drawable.ic_audio_file
+            return AppCompatResources.getDrawable(itemView.context, icon)?.mutate()?.apply {
+                setTint(ContextCompat.getColor(itemView.context, R.color.primaryColor))
             }
         }
     }
