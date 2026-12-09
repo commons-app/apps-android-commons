@@ -33,5 +33,38 @@ sealed class NearbyQueryParams(
 
     companion object {
         const val PICTURE_FILTER = "\${PICTURE_FILTER}"
+
+        /**
+         * Resolves the effective search bounds for [populatePlaces].
+         *
+         * Preserves the historical swap between [screenBottomLeft] and [screenTopRight]. When both
+         * screen corner coordinates are `(0.0, 0.0)` (which occurs immediately upon app launch),
+         * falls back to a square of `±delta` degrees around [currentLatLng].
+         */
+        fun resolveSearchBounds(
+            currentLatLng: LatLng,
+            screenBottomLeft: LatLng?,
+            screenTopRight: LatLng?,
+            delta: Double,
+        ): Pair<LatLng?, LatLng?> {
+            if (screenBottomLeft.isOrigin() && screenTopRight.isOrigin()) {
+                val westCorner =
+                    LatLng(
+                        currentLatLng.latitude - delta,
+                        currentLatLng.longitude - delta,
+                        0f,
+                    )
+                val eastCorner =
+                    LatLng(
+                        currentLatLng.latitude + delta,
+                        currentLatLng.longitude + delta,
+                        0f,
+                    )
+                return westCorner to eastCorner
+            }
+            return screenBottomLeft to screenTopRight
+        }
+
+        private fun LatLng?.isOrigin(): Boolean = this != null && latitude == 0.0 && longitude == 0.0
     }
 }
