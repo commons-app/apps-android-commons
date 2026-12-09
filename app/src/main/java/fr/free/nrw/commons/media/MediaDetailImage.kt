@@ -66,8 +66,12 @@ internal fun MediaDetailFragment.launchZoomActivity(view: View) {
  * @param scrollWidth the current width of the scrollView
  */
 internal fun MediaDetailFragment.updateAspectRatio(scrollWidth: Int) {
-    val width = mediaDetailPlayer.selected?.width() ?: imageInfoCache?.width ?: 0
-    val height = mediaDetailPlayer.selected?.height() ?: imageInfoCache?.height ?: 0
+    val width =
+        mediaDetailPlayer.selected?.width() ?: imageInfoCache?.width
+            ?: restoredPictureSize?.width ?: 0
+    val height =
+        mediaDetailPlayer.selected?.height() ?: imageInfoCache?.height
+            ?: restoredPictureSize?.height ?: 0
     if (width > 0 && height > 0) {
         var finalHeight: Int = (scrollWidth * height) / width
         val params: ViewGroup.LayoutParams = binding.mediaDetailMediaContainer.layoutParams

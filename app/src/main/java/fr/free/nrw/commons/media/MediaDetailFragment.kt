@@ -5,6 +5,7 @@ import android.graphics.drawable.Animatable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.util.Size
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -192,6 +193,11 @@ class MediaDetailFragment :
      * Ex: key: en value: monument
      */
     internal var imageInfoCache: ImageInfo? = null
+
+    // Size and file name of the picture shown before the screen was recreated, so its space can be
+    // kept while it loads again
+    internal var restoredPictureSize: Size? = null
+    internal var restoredPictureFilename: String? = null
     private var oldWidthOfImageView: Int = 0
     private var newWidthOfImageView: Int = 0
     private var heightVerifyingBoolean: Boolean = true // helps in maintaining aspect ratio
@@ -233,6 +239,7 @@ class MediaDetailFragment :
 
         scrollPosition
         outState.putInt("listTop", initialListTop)
+        savePictureSize(outState)
     }
 
     private val scrollPosition: Unit
@@ -259,6 +266,7 @@ class MediaDetailFragment :
             index = savedInstanceState.getInt("index")
             initialListTop = savedInstanceState.getInt("listTop")
             showSavedDetailsOnce = true
+            restorePictureSize(savedInstanceState)
         } else {
             editable = requireArguments().getBoolean("editable")
             isCategoryImage = requireArguments().getBoolean("isCategoryImage")
@@ -353,6 +361,7 @@ class MediaDetailFragment :
             if (_binding == null) return@doOnNextLayout
             oldWidthOfImageView = view.width
             if (media != null) {
+                keepPictureSpace(view.width)
                 displayMediaDetails()
                 fetchFileUsages(media?.filename!!)
             }
