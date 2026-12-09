@@ -1,8 +1,12 @@
 package fr.free.nrw.commons.media
 
+import android.os.Bundle
+import android.util.Size
 import android.view.LayoutInflater
+import android.view.View
 import androidx.test.core.app.ApplicationProvider
 import com.facebook.drawee.backends.pipeline.Fresco
+import com.facebook.imagepipeline.image.ImageInfo
 import com.facebook.soloader.SoLoader
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.times
@@ -22,6 +26,7 @@ import io.reactivex.plugins.RxJavaPlugins
 import io.reactivex.schedulers.Schedulers
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -109,6 +114,49 @@ class MediaDetailLoadingTest {
         // The details shown before the edit may be out of date, so they are loaded again
         verifyDetailsLoaded(times = 2)
         assertEquals(emptyList<Throwable>(), rxErrors)
+    }
+
+    @Test
+    fun pictureSpaceIsKeptAfterARecreate() {
+        // A 4:3 picture was shown before the dark/light mode switch
+        val savedState = Bundle()
+        fragment.imageInfoCache = mock<ImageInfo>()
+        whenever(fragment.imageInfoCache!!.width).thenReturn(400)
+        whenever(fragment.imageInfoCache!!.height).thenReturn(300)
+        fragment.savePictureSize(savedState)
+
+        // After the switch the picture hasn't loaded yet
+        fragment.imageInfoCache = null
+        fragment.restorePictureSize(savedState)
+        layOutPage()
+        fragment.keepPictureSpace(scrollWidth = 800)
+
+        assertEquals(600, fragment.binding.mediaDetailImageViewSpacer.layoutParams.height)
+        assertEquals(600, fragment.binding.mediaDetailMediaContainer.layoutParams.height)
+    }
+
+    @Test
+    fun pictureSizeOfAnotherFileIsNotUsed() {
+        fragment.restoredPictureSize = Size(400, 300)
+        fragment.restoredPictureFilename = "File:Other.jpg"
+
+        val heightBefore = fragment.binding.mediaDetailImageViewSpacer.layoutParams.height
+        layOutPage()
+        fragment.keepPictureSpace(scrollWidth = 800)
+
+        assertEquals(heightBefore, fragment.binding.mediaDetailImageViewSpacer.layoutParams.height)
+        assertNull(fragment.restoredPictureSize)
+    }
+
+    private fun layOutPage() {
+        // Compose views can only be measured when attached to a window
+        fragment.binding.fileUsagesComposeView.visibility = View.GONE
+        val root = fragment.binding.root
+        root.measure(
+            View.MeasureSpec.makeMeasureSpec(800, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(2000, View.MeasureSpec.EXACTLY),
+        )
+        root.layout(0, 0, 800, 2000)
     }
 
     private fun verifyDetailsLoaded(times: Int) {

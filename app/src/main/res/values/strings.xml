@@ -437,6 +437,16 @@
   <string name="achievements_revert_limit_message">minimum required:</string>
   <string name="images_uploaded_explanation">The number of images you have uploaded to Commons, via any upload software</string>
 
+  <string name="achievements_info_content_description">Achievements information</string>
+  <string name="images_uploaded_info_content_description">Images uploaded information</string>
+  <string name="image_reverts_info_content_description">Image reverts information</string>
+  <string name="images_used_info_content_description">Images used by wiki information</string>
+
+  <string name="wikidata_edits_badge_content_description">Wikidata edits badge</string>
+  <string name="featured_images_badge_content_description">Featured images badge</string>
+  <string name="quality_images_badge_content_description">Quality images badge</string>
+  <string name="thanks_badge_content_description">Thanks received badge</string>
+
   <string name="images_reverted_explanation">The percentage of images you have uploaded to Commons that were not deleted</string>
   <string name="images_used_explanation">The number of images you have uploaded to Commons that were used in Wikimedia articles</string>
 
