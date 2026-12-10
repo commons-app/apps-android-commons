@@ -7,6 +7,7 @@ import android.view.View
 import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.FragmentTransaction
 import androidx.test.core.app.ApplicationProvider
+import com.nhaarman.mockitokotlin2.whenever
 import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.OkHttpConnectionFactory
 import fr.free.nrw.commons.R
@@ -28,6 +29,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
+import org.robolectric.shadows.ShadowAlertDialog
 import java.lang.reflect.Method
 
 @RunWith(RobolectricTestRunner::class)
@@ -197,6 +199,28 @@ class UploadCategoriesFragmentUnitTests {
     fun testShowNoCategorySelected() {
         Shadows.shadowOf(Looper.getMainLooper()).idle()
         fragment.showNoCategorySelected()
+    }
+
+    @Test
+    fun testShowNoCategorySelectedSaysImagesForPictures() {
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        whenever(callback.hasNonImageFiles).thenReturn(false)
+        fragment.showNoCategorySelected()
+        Assert.assertEquals(
+            context.getString(R.string.no_categories_selected_warning_desc),
+            Shadows.shadowOf(ShadowAlertDialog.getLatestAlertDialog()).message,
+        )
+    }
+
+    @Test
+    fun testShowNoCategorySelectedSaysFilesForAudio() {
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        whenever(callback.hasNonImageFiles).thenReturn(true)
+        fragment.showNoCategorySelected()
+        Assert.assertEquals(
+            context.getString(R.string.no_categories_selected_warning_desc_file),
+            Shadows.shadowOf(ShadowAlertDialog.getLatestAlertDialog()).message,
+        )
     }
 
     @Test
