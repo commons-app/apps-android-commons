@@ -959,7 +959,13 @@
   <string name="upload_problem_exist_file">Same as {{msg-wm|Commons-android-strings-upload problem exist}}, but shown when the file is audio or video instead of a picture.</string>
   <string name="upload_problem_file_duplicate">Same as {{msg-wm|Commons-android-strings-upload problem image duplicate}}, but shown when the file is audio or video instead of a picture.</string>
   <string name="upload_problem_do_you_continue_file">Same as {{msg-wm|Commons-android-strings-upload problem do you continue}}, but shown when the file is audio or video instead of a picture.</string>
-  <string name="media_details_tooltip_file">Same as {{msg-wm|Commons-android-strings-media details tooltip}}, but shown when the file is audio or video instead of a picture.</string>
+  <string name="media_details_tooltip_file">Same as {{msg-wm|Commons-android-strings-media details tooltip}}, but shown when the file is a video instead of a picture. For audio, {{msg-wm|Commons-android-strings-media details tooltip audio}} is shown.</string>
+  <string name="media_details_tooltip_audio">Same as {{msg-wm|Commons-android-strings-media details tooltip file}}, but shown when the file is audio. \"Audible or not\" means the context can be heard in the recording or not.</string>
+  <string name="depicts_location_tooltip_file">Same as {{msg-wm|Commons-android-strings-depicts location tooltip}}, but shown when the single uploaded file is audio or video instead of a picture.</string>
+  <string name="location_of_creation_dialog_title_file">Same as {{msg-wm|Commons-android-strings-location of creation dialog title}}, but shown when the file is audio or video instead of a picture.</string>
+  <string name="location_of_creation_dialog_message_file">Same as {{msg-wm|Commons-android-strings-location of creation dialog message}}, but shown when the file is audio or video instead of a picture. %1$s is the name of the selected place.</string>
+  <string name="location_of_creation_selected_file">Same as {{msg-wm|Commons-android-strings-location of creation selected}}, but shown when the file is audio or video instead of a picture. %1$s is the name of the selected place.</string>
+  <string name="location_of_creation_clear_file">Same as {{msg-wm|Commons-android-strings-location of creation clear}}, but shown when the file is audio or video instead of a picture.</string>
   <string name="caption_info_file">Same as {{msg-wm|Commons-android-strings-caption info}}, but shown when the file is audio or video instead of a picture.</string>
   <string name="depicts_tooltip_file">Same as {{msg-wm|Commons-android-strings-depicts tooltip}}, but shown when the user uploads audio or video files instead of pictures.</string>
   <string name="upload_flow_all_files_in_set">Same as {{msg-wm|Commons-android-strings-upload flow all images in set}}, but shown when the user uploads several files and at least one of them is audio or video instead of a picture.</string>

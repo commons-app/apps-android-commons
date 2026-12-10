@@ -227,7 +227,7 @@ class UploadMediaDetailFragment private constructor(
         binding.tooltip.setOnClickListener {
             mediaView.dialogs.showInfoAlert(
                 R.string.media_detail_step_title,
-                if (isImage) R.string.media_details_tooltip else R.string.media_details_tooltip_file,
+                mediaDetailsTooltip(uploadableFile?.getMimeType(requireContext())),
             )
         }
         presenter.onAttachView(mediaView)

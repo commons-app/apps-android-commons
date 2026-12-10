@@ -1024,4 +1024,10 @@ Upload your first media by tapping on the add button.</string>
   <string name="license_tooltip_file">Commons makes your files reusable and adapted by everyone. Do you want to waive all rights? Do you want to be attributed? Do you want adaptations to use the same license?</string>
   <string name="suggest_unrestricted_mode_file">Uploading more than 3 files works more reliably when the battery optimization is turned off. Please turn battery optimization off for the Commons app from the settings for a smooth upload experience. \n\nPossible steps to turn battery optimization off:\n\nStep 1: Tap on the \'Settings\' button below.\n\nStep 2: Switch from \'Not optimized\' to \'All apps\'.\n\nStep 3: Search for \"Commons\" or \"fr.free.nrw.commons\".\n\nStep 4: Tap it and select \'Don\'t optimize\'.\n\nStep 5: Press \'Done\'.</string>
   <string name="upload_limit_exceeded_file">Only the first %1$d files will be uploaded.</string>
+  <string name="media_details_tooltip_audio">Please write a short caption that says what your file is about. In the description, say what makes the file interesting or typical or rare, and explain the context, audible or not. Use exact terminology as much as you can.</string>
+  <string name="depicts_location_tooltip_file">Long-press an item to use it as the place where the file was recorded.</string>
+  <string name="location_of_creation_dialog_title_file">Recorded here?</string>
+  <string name="location_of_creation_dialog_message_file">Save \"%1$s\" as the place where this file was recorded? This is separate from what the file is about, so your selected depictions stay as they are.</string>
+  <string name="location_of_creation_selected_file">Recorded at: %1$s</string>
+  <string name="location_of_creation_clear_file">Remove the place where the file was recorded</string>
 </resources>
