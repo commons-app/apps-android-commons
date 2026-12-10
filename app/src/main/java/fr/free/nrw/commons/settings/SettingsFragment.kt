@@ -41,6 +41,7 @@ import fr.free.nrw.commons.logging.CommonsLogSender
 import fr.free.nrw.commons.recentlanguages.RecentLanguagesDao
 import fr.free.nrw.commons.settings.sync.SettingsSyncUIHandler
 import fr.free.nrw.commons.settings.sync.SyncUIContext
+import fr.free.nrw.commons.utils.DialogOptions
 import fr.free.nrw.commons.utils.DialogUtil
 import fr.free.nrw.commons.utils.PermissionUtils
 import fr.free.nrw.commons.utils.StringUtil
@@ -120,101 +121,23 @@ class SettingsFragment : PreferenceFragmentCompat() {
         themeListPreference = findPreference(Prefs.KEY_THEME_VALUE)
         prepareTheme()
 
-        vanishAccountPreference = findPreference(Prefs.VANISHED_ACCOUNT)
-        vanishAccountPreference?.setOnPreferenceClickListener {
-            AlertDialog.Builder(requireContext())
-                .setTitle(R.string.account_vanish_request_confirm_title)
-                .setMessage(StringUtil.fromHtml(getString(R.string.account_vanish_request_confirm)))
-                .setNegativeButton(R.string.cancel){ dialog,_ ->
-                    dialog.dismiss()
-                }
-                .setPositiveButton(R.string.vanish_account) { dialog, _ ->
-                    SingleWebViewActivity.showWebView(
-                        context = requireActivity(),
-                        url = VANISH_ACCOUNT_URL,
-                        successUrl = VANISH_ACCOUNT_SUCCESS_URL
+        inAppCameraLocationPermissionLauncher =
+            registerForActivityResult(
+                RequestMultiplePermissions(),
+            ) { result ->
+                if (!result.values.all { it } &&
+                    shouldShowRequestPermissionRationale(permission.ACCESS_FINE_LOCATION)
+                ) {
+                    cameraCoordinator.handleShowRationaleFlowCameraLocation(
+                        requireActivity(),
+                        inAppCameraLocationPermissionLauncher,
+                        cameraPickLauncherForResult,
                     )
-                    dialog.dismiss()
                 }
-                .show()
-            true
-        }
-
-        val multiSelectListPref: MultiSelectListPreference? = findPreference(
-            Prefs.MANAGED_EXIF_TAGS
-        )
-        multiSelectListPref?.setOnPreferenceChangeListener { _, newValue ->
-            if (newValue is HashSet<*> && !newValue.contains(getString(R.string.exif_tag_location)))
-            {
-                defaultKvStore.hasUserManuallyRemovedLocation = true
             }
-            true
-        }
-
-        val inAppCameraLocationPref: Preference? = findPreference("inAppCameraLocationPref")
-        inAppCameraLocationPref?.setOnPreferenceChangeListener { _, newValue ->
-            val isInAppCameraLocationTurnedOn = newValue as Boolean
-            if (isInAppCameraLocationTurnedOn) {
-                createDialogsAndHandleLocationPermissions()
-            }
-            true
-        }
-
-        inAppCameraLocationPermissionLauncher = registerForActivityResult(
-            RequestMultiplePermissions()
-        ) { result ->
-            var areAllGranted = true
-            for (b in result.values) {
-                areAllGranted = areAllGranted && b
-            }
-            if (
-                !areAllGranted
-                    &&
-                shouldShowRequestPermissionRationale(permission.ACCESS_FINE_LOCATION)
-            ) {
-                cameraCoordinator.handleShowRationaleFlowCameraLocation(
-                    requireActivity(),
-                    inAppCameraLocationPermissionLauncher,
-                    cameraPickLauncherForResult
-                )
-            }
-        }
 
         languageController.setupLanguagePreferences()
-
-        showDeletionButtonPreference = findPreference("displayDeletionButton")
-        showDeletionButtonPreference?.setOnPreferenceChangeListener { _, newValue ->
-            val isEnabled = newValue as Boolean
-            // Save preference when user toggles the button
-            defaultKvStore.displayDeletionButton = isEnabled
-            true
-        }
-
-        val betaTesterPreference: Preference? = findPreference("becomeBetaTester")
-        betaTesterPreference?.setOnPreferenceClickListener {
-            handleWebUrl(
-                requireActivity(),
-                Uri.parse(getString(R.string.beta_opt_in_link))
-            )
-            true
-        }
-
-        val sendLogsPreference: Preference? = findPreference("sendLogFile")
-        sendLogsPreference?.setOnPreferenceClickListener {
-            checkPermissionsAndSendLogs()
-            true
-        }
-
-        val documentBasedPickerPreference: Preference? = findPreference(
-            "openDocumentPhotoPickerPref"
-        )
-        documentBasedPickerPreference?.setOnPreferenceChangeListener { _, newValue ->
-            val isGetContentPickerTurnedOn = newValue as Boolean
-            if (!isGetContentPickerTurnedOn) {
-                showLocationLossWarning()
-            }
-            true
-        }
+        setupPreferenceListeners()
 
         settingsSyncUIHandler.setupSyncPreferences(
             backupPref = findPreference("backupSettings"),
@@ -231,19 +154,73 @@ class SettingsFragment : PreferenceFragmentCompat() {
 
         // Disable some settings when not logged in.
         if (defaultKvStore.loginSkipped) {
-            findPreference<Preference>("useExternalStorage")?.isEnabled = false
-            findPreference<Preference>("useAuthorName")?.isEnabled = false
-            findPreference<Preference>("displayNearbyCardView")?.isEnabled = false
-            findPreference<Preference>("descriptionDefaultLanguagePref")?.isEnabled = false
-            findPreference<Preference>("displayLocationPermissionForCardView")?.isEnabled = false
-            findPreference<Preference>(CampaignView.CAMPAIGNS_DEFAULT_PREFERENCE)?.isEnabled = false
-            findPreference<Preference>("managed_exif_tags")?.isEnabled = false
-            findPreference<Preference>("openDocumentPhotoPickerPref")?.isEnabled = false
-            findPreference<Preference>("inAppCameraLocationPref")?.isEnabled = false
-            findPreference<Preference>("vanishAccount")?.isEnabled = false
-            findPreference<Preference>("backupSettings")?.isEnabled = false
-            findPreference<Preference>("restoreSettings")?.isEnabled = false
+            LOGGED_OUT_DISABLED_KEYS.forEach { key ->
+                findPreference<Preference>(key)?.isEnabled = false
+            }
         }
+    }
+
+    private fun setupPreferenceListeners() {
+        vanishAccountPreference = findPreference(Prefs.VANISHED_ACCOUNT)
+        vanishAccountPreference?.setOnPreferenceClickListener {
+            AlertDialog
+                .Builder(requireContext())
+                .setTitle(R.string.account_vanish_request_confirm_title)
+                .setMessage(StringUtil.fromHtml(getString(R.string.account_vanish_request_confirm)))
+                .setNegativeButton(R.string.cancel) { dialog, _ -> dialog.dismiss() }
+                .setPositiveButton(R.string.vanish_account) { dialog, _ ->
+                    SingleWebViewActivity.showWebView(
+                        context = requireActivity(),
+                        url = VANISH_ACCOUNT_URL,
+                        successUrl = VANISH_ACCOUNT_SUCCESS_URL,
+                    )
+                    dialog.dismiss()
+                }.show()
+            true
+        }
+
+        findPreference<MultiSelectListPreference>(Prefs.MANAGED_EXIF_TAGS)
+            ?.setOnPreferenceChangeListener { _, newValue ->
+                if (newValue is HashSet<*> && !newValue.contains(getString(R.string.exif_tag_location))) {
+                    defaultKvStore.hasUserManuallyRemovedLocation = true
+                }
+                true
+            }
+
+        findPreference<Preference>("inAppCameraLocationPref")
+            ?.setOnPreferenceChangeListener { _, newValue ->
+                if (newValue as Boolean) {
+                    createDialogsAndHandleLocationPermissions()
+                }
+                true
+            }
+
+        showDeletionButtonPreference = findPreference("displayDeletionButton")
+        showDeletionButtonPreference?.setOnPreferenceChangeListener { _, newValue ->
+            // Save preference when user toggles the button
+            defaultKvStore.displayDeletionButton = newValue as Boolean
+            true
+        }
+
+        findPreference<Preference>("becomeBetaTester")
+            ?.setOnPreferenceClickListener {
+                handleWebUrl(requireActivity(), Uri.parse(getString(R.string.beta_opt_in_link)))
+                true
+            }
+
+        findPreference<Preference>("sendLogFile")
+            ?.setOnPreferenceClickListener {
+                checkPermissionsAndSendLogs()
+                true
+            }
+
+        findPreference<Preference>("openDocumentPhotoPickerPref")
+            ?.setOnPreferenceChangeListener { _, newValue ->
+                if (!(newValue as Boolean)) {
+                    showLocationLossWarning()
+                }
+                true
+            }
     }
 
     override fun onDestroyView() {
@@ -268,13 +245,16 @@ class SettingsFragment : PreferenceFragmentCompat() {
     private fun showLocationLossWarning() {
         DialogUtil.showAlertDialog(
             requireActivity(),
-            null,
-            getString(R.string.location_loss_warning),
-            getString(R.string.ok),
-            getString(R.string.read_help_link),
-            { },
-            { handleWebUrl(requireContext(), Uri.parse(GET_CONTENT_PICKER_HELP_URL)) },
-            null
+            DialogOptions(
+                message = getString(R.string.location_loss_warning),
+                positiveButtonText = getString(R.string.ok),
+                negativeButtonText = getString(R.string.read_help_link),
+                onPositiveBtnClick = { },
+                onNegativeBtnClick = {
+                    handleWebUrl(requireContext(), Uri.parse(GET_CONTENT_PICKER_HELP_URL))
+                },
+                onCancel = null,
+            ),
         )
     }
 
@@ -318,6 +298,21 @@ class SettingsFragment : PreferenceFragmentCompat() {
         private const val VANISH_ACCOUNT_SUCCESS_URL =
             "https://meta.m.wikimedia.org/wiki/" +
                 "Special:GlobalVanishRequest/vanished"
+        private val LOGGED_OUT_DISABLED_KEYS =
+            listOf(
+                "useExternalStorage",
+                "useAuthorName",
+                "displayNearbyCardView",
+                "descriptionDefaultLanguagePref",
+                "displayLocationPermissionForCardView",
+                CampaignView.CAMPAIGNS_DEFAULT_PREFERENCE,
+                "managed_exif_tags",
+                "openDocumentPhotoPickerPref",
+                "inAppCameraLocationPref",
+                "vanishAccount",
+                "backupSettings",
+                "restoreSettings",
+            )
 
         /**
          * Create Locale based on different types of language codes

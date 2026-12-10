@@ -487,7 +487,6 @@
   <string name="review_copyright_explanation">Logótipos, capturas de ecrã e \'\'posters\'\' de filmes constituem normalmente uma infringência de direitos de autor. Clique NÃO para nomear esta imagem para eliminação.</string>
   <string name="review_thanks_explanation">%1$s será encorajado pela sua demonstração de apreço</string>
   <string name="review_no_category">Mas isto nem está categorizado!</string>
-  <string name="review_category_explanation">Esta imagem está em %1$s categorias.</string>
   <string name="review_spam_report_question">Está fora do âmbito porque é</string>
   <string name="review_c_violation_report_question">Constitui uma infringência de direitos de autor porque é</string>
   <string name="review_thanks_yes_button_text">Imagem seguinte</string>

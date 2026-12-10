@@ -51,6 +51,9 @@ class MediaLicenseFragment :
                 getString(R.string.license_step_title),
             )
         setTvSubTitle()
+        if (callback!!.hasNonImageFiles) {
+            binding.tvMediaUploadPolicy.setHtmlText(getString(R.string.media_upload_policy_file))
+        }
         binding.btnPrevious.setOnClickListener {
             callback!!.onPreviousButtonClicked(
                 callback!!.getIndexInViewFlipper(this),
@@ -67,7 +70,9 @@ class MediaLicenseFragment :
             showAlertDialog(
                 requireActivity(),
                 getString(R.string.license_step_title),
-                getString(R.string.license_tooltip),
+                getString(
+                    if (callback!!.hasNonImageFiles) R.string.license_tooltip_file else R.string.license_tooltip,
+                ),
                 getString(R.string.ok),
                 null,
             )
@@ -92,6 +97,8 @@ class MediaLicenseFragment :
         if (activity is UploadActivity) {
             if (!activity.isMultipleFilesSelected) {
                 binding.tvSubtitle.visibility = View.GONE
+            } else if (activity.hasNonImageFiles) {
+                binding.tvSubtitle.setText(R.string.upload_flow_all_files_in_set)
             }
         }
     }

@@ -51,4 +51,17 @@ class ParseCategoriesTest {
     fun returnsNothingWithoutCategories() {
         assertEquals(emptyList<String>(), parseCategories("{{Information|description=No categories}}"))
     }
+
+    @Test
+    fun ignoresUnclosedCategoryWithoutValidCategories() {
+        assertEquals(emptyList<String>(), parseCategories("[[Category:Unclosed"))
+    }
+
+    @Test
+    fun ignoresUnclosedCategoryInsideNowiki() {
+        assertEquals(
+            emptyList<String>(),
+            parseCategories("add <nowiki>[[Category:</nowiki> to categorize"),
+        )
+    }
 }

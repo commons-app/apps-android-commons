@@ -158,13 +158,38 @@ class ReviewImageFragmentTest {
         Assert.assertTrue(activity.questionsEnabled)
     }
 
-    private fun createQuestion(position: Int): View {
+    @Test
+    fun testThanksUsesSavedUserAndSendsFromTheNoButton() {
+        val reviewController = mock(ReviewController::class.java)
+        activity.reviewController = reviewController
+        val savedState = Bundle().apply { putString("saved_user", "Example photographer") }
+
+        val thanks = createQuestion(3, savedState)
+        val sendThanks = thanks.findViewById<Button>(R.id.button_no)
+
+        assertEquals(
+            activity.getString(R.string.review_thanks_explanation, "Example photographer"),
+            thanks.findViewById<TextView>(R.id.tv_review_question_context).text.toString(),
+        )
+        assertEquals(
+            activity.getString(R.string.review_thanks_yes_button_text),
+            thanks.findViewById<Button>(R.id.button_yes).text.toString(),
+        )
+        assertEquals(activity.getString(R.string.review_thanks_no_button_text), sendThanks.text.toString())
+        sendThanks.performClick()
+        verify(reviewController).sendThanks(activity)
+    }
+
+    private fun createQuestion(
+        position: Int,
+        savedState: Bundle? = null,
+    ): View {
         val question = ReviewImageFragment().apply { arguments = Bundle().apply { putInt("position", position) } }
         activity.supportFragmentManager
             .beginTransaction()
             .add(question, null)
             .commitNow()
-        return question.onCreateView(activity.layoutInflater, null, null)!!
+        return question.onCreateView(activity.layoutInflater, null, savedState)!!
     }
 
     @Test

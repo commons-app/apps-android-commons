@@ -506,6 +506,10 @@
   <string name="deletion_reason_bad_for_my_privacy">أدركت أنه سيئ لخصوصيتي</string>
   <string name="deletion_reason_no_longer_want_public">لقد غيرت رأيي، ولا أريد أن يكون مرئيا للجميع بعد الآن</string>
   <string name="deletion_reason_not_interesting">آسف هذه الصورة ليست مثيرة للاهتمام لموسوعة</string>
+  <string name="deletion_reason_speedy_g7">لقد قمت بتحميله منذ أقل من 7 أيام ولم يتم استخدامه في أي مكان (حذف سريع).</string>
+  <string name="speedy_deletion_file_in_use">يُستخدم هذا الملف في موقع ويكي، لذا لا يمكن حذفه بسرعة. يُرجى اختيار سبب آخر لطلب حذفه.</string>
+  <string name="speedy_deletion_failed">تعذر طلب الحذف السريع. يرجى المحاولة مرة أخرى، أو اختيار سبب آخر.</string>
+  <string name="speedy_deletion_usage_unknown">تعذر التحقق مما إذا كان هذا الملف مستخدمًا. يرجى المحاولة مرة أخرى، أو اختيار سبب آخر.</string>
   <string name="uploaded_by_myself">تم تحميله بواسطة نفسي على %1$s، وتم استخدامه في %2$d مقالة على الأقل.</string>
   <string name="no_uploads">مرحبا بك في كومنز! \n\nارفع الوسائط الأولى عن طريق النقر على زر الإضافة.</string>
   <string name="no_categories_selected">لا توجد تصنيفات مختارة</string>
@@ -513,6 +517,11 @@
   <string name="no_depictions_selected">لم يتم تحديد الصور</string>
   <string name="no_depictions_selected_warning_desc">يتم العثور على الصور التي تحتوي على صور بسهولة أكبر و يكونون أكثر استعمالا</string>
   <string name="depictions_choose_from_map">اختر من الخريطة</string>
+  <string name="location_of_creation_dialog_title">هل تم التقاط هذه الصورة هنا؟</string>
+  <string name="location_of_creation_dialog_message">هل تريد حفظ \" %1$s \" كمكان التقاط هذه الصورة؟ هذا منفصل عما تُظهره الصورة، لذا ستبقى الصور التي اخترتها كما هي.</string>
+  <string name="location_of_creation_dialog_positive">استخدم كموقع</string>
+  <string name="location_of_creation_selected">تم التقاط الصورة في: %1$s</string>
+  <string name="location_of_creation_clear">أزل المكان الذي التُقطت فيه الصورة</string>
   <string name="depictions_map_confirm">تأكيد</string>
   <string name="depictions_map_no_photo_location">الصورة لا تحتوي على موقع، وتظهر موقعك الحالي</string>
   <string name="back_button_warning">إلغاء الرفع</string>
@@ -569,7 +578,7 @@
   <string name="review_copyright_explanation">الشعارات، لقطات الشاشة، ملصقات الأفلام غالبا ما تكون انتهاكات لحقوق الطبع والنشر.\nانقر فوق لا لترشيح هذه الصورة للحذف</string>
   <string name="review_thanks_explanation">سيتم تشجيع %1$s بتقديرك</string>
   <string name="review_no_category">أوه، هذا ليس حتى تصنيفها!</string>
-  <string name="review_category_explanation">هذه الصورة تحت %1$s تصنيفات.</string>
+  <string name="review_category_list_intro">تندرج هذه الصورة ضمن هذه الفئات:</string>
   <string name="review_spam_report_question">إنه خارج النطاق لأنه</string>
   <string name="review_c_violation_report_question">إنه انتهاك لحقوق الطبع والنشر لأنه</string>
   <string name="review_thanks_yes_button_text">الصورة التالية</string>
@@ -765,6 +774,7 @@
   <string name="limited_connection_is_on">وضع الاتصال المحدود قيد التشغيل.</string>
   <string name="media_details_tooltip">يرجى كتابة تعليق قصير يوضح ما تظهره صورتك. في الوصف، اذكر ما الذي يجعل الصورة ممتعة أو نموذجية أو نادرة، واشرح السياق، سواء كان مرئيًا أم لا. استخدم المصطلحات الدقيقة بقدر ما تستطيع.</string>
   <string name="depicts_tooltip">يرجى البحث وتحديد جميع المفاهيم التي تصورها هذه الصورة. كن دقيق بقدر استطاعتك. إذا كانت الصورة تصور عناصر متعددة، فاخترها جميعًا في حدود المعقول. لا تختر علامات عامة في حالة توفر المزيد من العلامات المحددة.</string>
+  <string name="depicts_location_tooltip">اضغط مطولاً على عنصر لاستخدامه كمكان تم التقاط الصورة فيه.</string>
   <string name="categories_tooltip">الرجاء تحديد التصنيفات المناسبة. على عكس الصور، تتوفر التصنيفات باللغة الإنجليزية فقط.</string>
   <string name="license_tooltip">كومنز يجعل صورك قابلة لإعادة الاستخدام وتكييفها من قبل الجميع. هل تريد التنازل عن جميع الحقوق؟ هل تريد أن تُنسب إليك؟ هل تريد أن تستخدام التكييفات نفس الترخيص؟</string>
   <string name="depicts_step_title">يصور</string>
@@ -781,6 +791,7 @@
   <string name="choose_a_location">اختر موقعًا</string>
   <string name="pan_and_zoom_to_adjust">التحريك والتكبير للضبط</string>
   <string name="select_location_location_picker">حدد موقعًا</string>
+  <string name="center_on_current_location">مركز الموقع الحالي</string>
   <string name="show_in_map_app">إظهار في تطبيق الخريطة</string>
   <string name="modify_location">أضف الموقع</string>
   <string name="location_picker_image_view">عرض صورة منتقي الموقع</string>

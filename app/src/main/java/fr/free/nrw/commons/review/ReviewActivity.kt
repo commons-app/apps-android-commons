@@ -22,6 +22,7 @@ import fr.free.nrw.commons.utils.ViewUtil
 import fr.free.nrw.commons.utils.applyEdgeToEdgeAllInsets
 import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.schedulers.Schedulers
+import timber.log.Timber
 import javax.inject.Inject
 
 class ReviewActivity : BaseActivity() {
@@ -180,9 +181,18 @@ class ReviewActivity : BaseActivity() {
                 .getRandomMedia()
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
-                .subscribe(::checkWhetherFileIsUsedInWikis),
+                .subscribe(::checkWhetherFileIsUsedInWikis, showReviewLoadError),
         )
         return true
+    }
+
+    /**
+     * Stops the spinner and tells the user when the next file could not be loaded
+     */
+    private val showReviewLoadError: (Throwable) -> Unit = {
+        Timber.e(it)
+        binding.pbReviewImage.visibility = View.GONE
+        ViewUtil.showShortSnackbar(binding.drawerLayout, R.string.error_review)
     }
 
     /**
@@ -195,13 +205,13 @@ class ReviewActivity : BaseActivity() {
                 .checkFileUsage(media.filename)
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
-                .subscribe { result ->
+                .subscribe({ result ->
                     if (!result) {
                         findNonHiddenCategories(media)
                     } else {
                         runRandomizer()
                     }
-                },
+                }, showReviewLoadError),
         )
     }
 
@@ -242,8 +252,12 @@ class ReviewActivity : BaseActivity() {
             reviewHelper
                 .getFirstRevisionOfFile(fileName)
                 .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe { revision ->
+                .zipWith(
+                    reviewHelper.getCategoriesFromLeastUsed(media).subscribeOn(Schedulers.io()),
+                    { revision, categories -> revision to categories },
+                ).observeOn(AndroidSchedulers.mainThread())
+                .subscribe { (revision, categories) ->
+                    media.categoriesHiddenStatus = categories
                     reviewController.firstRevision = revision
                     reviewPagerAdapter.updateFileInformation()
                     val caption =

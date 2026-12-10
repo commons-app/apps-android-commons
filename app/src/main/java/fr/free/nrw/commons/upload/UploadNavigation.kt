@@ -16,6 +16,8 @@ internal class UploadNavigation :
 
     override val totalNumberOfSteps get() = view.fragments!!.size
     override val isWLMUpload get() = view.place != null && view.place!!.isMonument
+    override val hasNonImageFiles
+        get() = view.uploadableFiles.any { it.getMimeType(activity)?.startsWith("image/") == false }
 
     /** Initializes the thumbnail strip and deletion listener. */
     fun initThumbnailsRecyclerView() {

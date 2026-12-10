@@ -18,6 +18,7 @@ import fr.free.nrw.commons.upload.SimilarImageDialogFragment
 import fr.free.nrw.commons.upload.UploadActivity
 import fr.free.nrw.commons.upload.UploadItem
 import fr.free.nrw.commons.upload.mediaDetails.UploadMediaPresenter.Companion.presenterCallback
+import fr.free.nrw.commons.utils.DialogOptions
 import fr.free.nrw.commons.utils.DialogUtil.showAlertDialog
 import fr.free.nrw.commons.utils.ImageUtils
 import fr.free.nrw.commons.utils.ImageUtils.IMAGE_OK
@@ -183,17 +184,20 @@ internal class UploadMediaDetailDialogs : UploadMediaDetailsContract.Dialogs {
     override fun showConnectionErrorPopupForCaptionCheck() {
         showAlertDialog(
             fragment.requireActivity(),
-            fragment.getString(R.string.upload_connection_error_alert_title),
-            fragment.getString(R.string.upload_connection_error_alert_detail),
-            fragment.getString(R.string.ok),
-            fragment.getString(R.string.cancel_upload),
-            {
-                // Dismiss the dialog when offline instead of reopening it in a loop.
-                // User can retry once connectivity is available.
-            },
-            {
-                fragment.requireActivity().finish()
-            },
+            DialogOptions(
+                title = fragment.getString(R.string.upload_connection_error_alert_title),
+                message = fragment.getString(R.string.upload_connection_error_alert_detail),
+                positiveButtonText = fragment.getString(R.string.ok),
+                negativeButtonText = fragment.getString(R.string.cancel_upload),
+                onPositiveBtnClick = {
+                    // Dismiss the dialog when offline instead of reopening it in a loop.
+                    // User can retry once connectivity is available.
+                },
+                onNegativeBtnClick = {
+                    fragment.requireActivity().finish()
+                },
+                cancelable = false,
+            ),
         )
     }
 
@@ -214,31 +218,33 @@ internal class UploadMediaDetailDialogs : UploadMediaDetailsContract.Dialogs {
                     basicKvStore!!.putBoolean(keyForShowingAlertDialog, true)
                     showAlertDialog(
                         fragment.requireActivity(),
-                        fragment.getString(R.string.upload_connection_error_alert_title),
-                        fragment.getString(R.string.upload_connection_error_alert_detail),
-                        fragment.getString(R.string.ok),
-                        fragment.getString(R.string.cancel_upload),
-                        {
-                            basicKvStore!!.putBoolean(keyForShowingAlertDialog, false)
-                            if (isInternetConnectionEstablished(fragment.requireActivity())) {
-                                val sizeOfUploads =
-                                    basicKvStore!!.getInt(
-                                        UploadActivity.KEY_FOR_CURRENT_UPLOAD_IMAGE_SIZE,
-                                    )
-                                for (i in fragment.indexOfFragment until sizeOfUploads) {
-                                    fragment.presenter.getImageQuality(
-                                        i,
-                                        fragment.inAppPictureLocation,
-                                        fragment.requireActivity(),
-                                    )
+                        DialogOptions(
+                            title = fragment.getString(R.string.upload_connection_error_alert_title),
+                            message = fragment.getString(R.string.upload_connection_error_alert_detail),
+                            positiveButtonText = fragment.getString(R.string.ok),
+                            negativeButtonText = fragment.getString(R.string.cancel_upload),
+                            onPositiveBtnClick = {
+                                basicKvStore!!.putBoolean(keyForShowingAlertDialog, false)
+                                if (isInternetConnectionEstablished(fragment.requireActivity())) {
+                                    val sizeOfUploads =
+                                        basicKvStore!!.getInt(
+                                            UploadActivity.KEY_FOR_CURRENT_UPLOAD_IMAGE_SIZE,
+                                        )
+                                    for (i in fragment.indexOfFragment until sizeOfUploads) {
+                                        fragment.presenter.getImageQuality(
+                                            i,
+                                            fragment.inAppPictureLocation,
+                                            fragment.requireActivity(),
+                                        )
+                                    }
                                 }
-                            }
-                        },
-                        {
-                            basicKvStore!!.putBoolean(keyForShowingAlertDialog, false)
-                            fragment.requireActivity().finish()
-                        },
-                        null,
+                            },
+                            onNegativeBtnClick = {
+                                basicKvStore!!.putBoolean(keyForShowingAlertDialog, false)
+                                fragment.requireActivity().finish()
+                            },
+                            cancelable = false,
+                        ),
                     )
                 }
             },
@@ -256,23 +262,30 @@ internal class UploadMediaDetailDialogs : UploadMediaDetailsContract.Dialogs {
     ) {
         // If the error message is null, we will probably not show anything
         val activity = fragment.requireActivity()
-        val errorMessageForResult = getErrorMessageForResult(activity, errorCode)
+        val isImage = uploadItem.mimeType?.startsWith("image/") ?: true
+        val errorMessageForResult = getErrorMessageForResult(activity, errorCode, isImage)
         if (errorMessageForResult.isNotEmpty()) {
             showAlertDialog(
                 activity,
-                activity.getString(R.string.upload_problem_image),
-                errorMessageForResult,
-                activity.getString(R.string.upload),
-                activity.getString(R.string.cancel),
-                {
-                    view.showProgress(false)
-                    uploadItem.imageQuality = IMAGE_OK
-                    uploadItem.hasInvalidLocation = false // Reset invalid location flag when user confirms upload
-                },
-                {
-                    presenterCallback!!.deletePictureAtIndex(index)
-                },
-            )?.setCancelable(false)
+                DialogOptions(
+                    title =
+                        activity.getString(
+                            if (isImage) R.string.upload_problem_image else R.string.upload_problem_file,
+                        ),
+                    message = errorMessageForResult,
+                    positiveButtonText = activity.getString(R.string.upload),
+                    negativeButtonText = activity.getString(R.string.cancel),
+                    onPositiveBtnClick = {
+                        view.showProgress(false)
+                        uploadItem.imageQuality = IMAGE_OK
+                        uploadItem.hasInvalidLocation = false // Reset invalid location flag when user confirms upload
+                    },
+                    onNegativeBtnClick = {
+                        presenterCallback!!.deletePictureAtIndex(index)
+                    },
+                    cancelable = false,
+                ),
+            )
         }
     }
 

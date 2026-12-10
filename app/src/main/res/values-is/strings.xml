@@ -430,7 +430,6 @@
   <string name="review_copyright_explanation">Táknmerki, skjámyndir eða kvikmyndaplaköt eru oft brot á höfundarrétti.\nSmelltu á NEI til að tilnefna þessa mynd til eyðingar</string>
   <string name="review_thanks_explanation">%1$s mun fá hvatningu við þakklætisvott frá þér</string>
   <string name="review_no_category">Ó, þetta er ekki einusinni flokkað!</string>
-  <string name="review_category_explanation">Þessi mynd er í %1$s flokkum.</string>
   <string name="review_spam_report_question">Það er utan umfjöllunarefnis því það er</string>
   <string name="review_c_violation_report_question">Það brýtur á móti höfundarrétti því það er</string>
   <string name="review_thanks_yes_button_text">Næsta mynd</string>

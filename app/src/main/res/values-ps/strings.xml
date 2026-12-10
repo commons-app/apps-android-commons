@@ -16,6 +16,7 @@
   <string name="restore_settings">له ټولگړي‌خونديځ څخه اوڼنې بيازېرمل</string>
   <string name="restore_settings_summary">په ويکي‌رسنۍ ټولگړي‌خونديځ کې د خپل کارن مخ څخه د کاريال اوڼنې او کتاب‌نښې بيازېرمل</string>
   <string name="sync_backup_confirm_title">د کارن مخ اوڼنې بيا ورغوي؟</string>
+  <string name="sync_backup_confirm_message">دا به ستاسو د کاريال اوڼنې او کتاب‌نښه‌شوي ځايونه (د همغږۍ په گډون) کارن:%1$s/commons-android-app.json ته خوندي کړي. په ياد ولرئ چې د ويکي‌رسنۍ کارن مخونه به په ټولواله ډول د لاسرسي وړ وي.</string>
   <string name="sync_backup_success">اوڼنې په برياليتوب سره ستاسو کارن مخ ته خوندي شوې!</string>
   <string name="sync_backup_failed">د اوڼنو خوندي کولو کې پاتې راغی: %1$s</string>
   <string name="sync_restore_confirm_title">له کارن مخ څخه اوڼنې بيا وزېرمي؟</string>
@@ -118,7 +119,7 @@
   <string name="menu_nearby">نژدې</string>
   <string name="provider_contributions">زما پورته کېدنې</string>
   <string name="menu_copy_link">تړونی لمېسل</string>
-  <string name="menu_link_copied">وېبتړ ټينگدړې ته لمېسل شوی دی</string>
+  <string name="menu_link_copied">وېبتړ ټينگدړې ته ولمېسل شو</string>
   <string name="menu_share">شريکول</string>
   <string name="menu_view_file_page">د دوتنې مخ کتل</string>
   <string name="share_title_hint">نيونگ (اړين دی)</string>
@@ -180,7 +181,7 @@
   <string name="menu_download">راکښته‌کول</string>
   <string name="preference_license">تلواليز منښتليک</string>
   <string name="use_previous">مخکنی سرليک او سپيناو وکاروئ</string>
-  <string name="preference_theme">شاليد</string>
+  <string name="preference_theme">پوښۍ</string>
   <string name="license_name_cc_by_sa_four">ځانگړي کونگ-ورته وېشنه ۴.۰</string>
   <string name="license_name_cc_by_four">ځانگړي کونگ ۴.۰</string>
   <string name="license_name_cc_by_sa">ځانگړي کونگ-ورته وېشنه ۳.۰</string>
@@ -280,6 +281,7 @@
   <string name="nearby_info_menu_commons_article">ټولگړې دوتنې مخ</string>
   <string name="nearby_info_menu_wikidata_article">ويکي‌اومتوک توکی</string>
   <string name="nearby_info_menu_wikipedia_article">ويکيپېډيا ليکنه</string>
+  <string name="description_info">مهرباني وکړئ تر شوني بريده رسنۍ تشريح کړئ:\nدا چېرته اخيستل شوې؟ دا څه ښيي؟ ليکلړ يې څه دی؟ مهرباني وکړئ څيزونه او کسان يې څرگند کړئ.\nهغه مالومات څرگند کړئ چې په اسانۍ يې اټکل نشي کېدای، د بېلگې په توگه د ورځې پرمهال که دا يوه منظره وي.\nکه کوم څيز په رسنۍ کې غير معمولي ښکاري؛ مهرباني وکړئ څرگند يې کړئ چې کوم څيز دا غير معمولي گرځوي.</string>
   <string name="caption_info">مهرباني وکړئ د انځور لنډ څرگنداوی وليکئ. لومړی سرليک به د انځور د سرليک په توگه وکارول شي. د محدوديت پوله ۲۵۵ لوښې ده.</string>
   <string name="upload_problem_exist">دا انځور ښايي دا ستونزې ولري:</string>
   <string name="upload_problem_image_dark">انځور ډېر تياره دی.</string>
@@ -306,6 +308,7 @@
   <string name="file_deleted_from_commons">دا دوتنه له ټولگړي‌خونديځ نه ړنگه شوه.</string>
   <string name="contribution_deleted">ړنگ‌شوی</string>
   <string name="deleted_file_activity_title">دوتنه ړنگه شوه</string>
+  <string name="deleted_file_explanation">ويکي‌رسنۍ ټولگړی‌خونديځ ناښوونيزې دوتنې او هغه دوتنې چې د دوی تگلارې ماتوي د بيا خپراوي د رښتو څخه د سرغړاوي په گډون ړنگوي. هغه انځورونه راپورته کړئ چې تاسو خپله اخيستې وي. له اينټرنېټه اخيستل شوي انځورونه، مخليدونه، نښانونه او پوسټرې د يوې دوتنې د لرې کېدو ټولگړي لاملونه دي.</string>
   <string name="deleted_file_view_page">د دوتنې مخ کتل</string>
   <string name="deleted_file_view_discussion">د ړنگولو شننه ولولئ</string>
   <string name="deleted_file_policies">د ټولگړي‌خونديځ تگلارې او لارښودکرښې</string>
@@ -375,7 +378,12 @@
   <string name="quiz_i_am_not_sure">ډاډه نه يم</string>
   <string name="result">پايله</string>
   <string name="quiz_back_button">که تاسو هغه انځورونو راپورته‌کولو ته دوام ورکړئ چې ړنگېدو ته اړتيا لري؛ نو ښايي ستاسو گڼون باندې بنديز ولگول شي.\nايا تاسو ډاډه ياست چې ازموينه پای ته ورسوئ؟</string>
+  <string name="quiz_alert_message">له %1$s څخه زيات هغه انځورونه چې تاسو راپورته کړي وو، ړنگ شوې دي. که تاسو د هغه انځورونو راپورته‌کولو ته دوام ورکړئ چې ړنگېدو ته اړتيا لري؛ نو ښايي ستاسو په گڼون بنديز ولگول شي.\n\nايا غواړئ دا لارښوونيزې بيا وگورئ؛ ترڅو پوه شئ چې کوم ډول انځورونه بايد راپورته او کوم يو بايد راپورته نشي؟</string>
   <string name="selfie_answer">ځان‌انځورونه ډېر پوهنيز ارزښت نلري. مهرباني وکړئ ځان انځور مه راپورته کوئ؛ پرته له دې چې تاسو د مخه د ځان په اړه د ويکي‌پېډيا ليکنه ولرئ.</string>
+  <string name="taj_mahal_answer">په ډېرو هېوادونو کې د يادگارونو او پرانېستو منظرو انځورونه راپورته کول مناسب دي. مهرباني وکړئ په ياد ولرئ چې د بهرنيو هنري تاسيسات ډېری وخت د خپراوي‌رښتې له مخې خوندي دي او راپورته کول يې سم نه دي.</string>
+  <string name="screenshot_answer">د وېبپاڼو مخليدونه مشتق کارونه گنل کېږي او په وېبپاڼه کې د هر ډول رښتو تابع دي. دا د ليکوال د اجازې وروسته کارول کېدی شي. له اجازې پرته هر هنري  کار که د هغې له کاره وپنځول شي په قانوني توگه دا ډول کار د هغې د ار پنځوونکي کار گڼل کېږي.</string>
+  <string name="blurry_image_answer">د ټولگړي‌خونديځ يوه موخه د کيفيت لرونکو انځورونو راټولول دي. له همدې امله خړپړ انځورونه بايد راپورته نشي. تل هڅه وکړئ چې په ښه رڼا کې ښکلي انځورونه واخلئ.</string>
+  <string name="construction_event_answer">هغه انځورونه چې د تېکنالوژۍ او کلتور ښوونکې وي په ټولگړي‌خونديځ کې يې ښه هرکلی کېږي.</string>
   <string name="congratulatory_message_quiz">تاسو %1$s سم ځوابونه ترلاسه کړل.\nمبارک شه!</string>
   <string name="quiz_continue">پرله‌پورې</string>
   <string name="warning_for_no_answer">د پوښتنې ځواب لپاره له دو خوښنو يوه وټاکئ</string>
@@ -413,6 +421,7 @@
   <string name="statistics_wikidata_edits">انځورنه د \"څېرمه ځايونو\" له لارې</string>
   <string name="level">کچه %1$d</string>
   <string name="profile_withLevel">%1$s (کچه %2$s)</string>
+  <string name="profile_withoutLevel">%1$s (%2$s)</string>
   <string name="images_uploaded">انځورونه راپورته‌شول</string>
   <string name="image_reverts">هغه انځورونه چې په څټ‌گرځول‌شوې نه دي</string>
   <string name="images_used_by_wiki">کارول‌شوي انځورونه</string>
@@ -420,6 +429,14 @@
   <string name="achievements_info_message">کله چې تاسو دا اړتياوې پوره کوئ؛ دې سره ستاسو کچه لوړېږي. د \"شمارنې\" برخه کې شته توکي ستاسو په کچه کې نه شمېرل کېږي.</string>
   <string name="achievements_revert_limit_message">لږ تر لږه اړین:</string>
   <string name="images_uploaded_explanation">د هغه انځورونو شمېر چې تاسو د راپورته‌کولو پوستغالي له لارې تولگړي‌خونديځ ته راپورته کړې دي</string>
+  <string name="achievements_info_content_description">د لاسته‌راوړنو مالومات</string>
+  <string name="images_uploaded_info_content_description">راپورته شويو انځورونو مالومات</string>
+  <string name="image_reverts_info_content_description">په څټ گرځول شويو انځورونو مالومات</string>
+  <string name="images_used_info_content_description">ويکي کارېدلو انځورونو مالومات</string>
+  <string name="wikidata_edits_badge_content_description">د ويکي‌اومتوک سمونونو وياړنښه</string>
+  <string name="featured_images_badge_content_description">د ځانگړو انځور وياړنښه</string>
+  <string name="quality_images_badge_content_description">د ښو انځورونو وياړنښه</string>
+  <string name="thanks_badge_content_description">د مننې د ترلاسه کولو وياړنښه</string>
   <string name="images_reverted_explanation">د هغه انځورونو سلنه چې تاسو ټولگړي‌خونديځ ته راپورته کړې دي او ړنگ‌شوي نه دي</string>
   <string name="images_used_explanation">د هغه انځورونو شمېر چې تاسو ټولگړي‌خونديځ ته راپورته کړې دي او د ويکي‌رسنۍ ليکنو کې کارول شوې دي</string>
   <string name="error_occurred">تېروتنه رامنځته شوه!</string>
@@ -457,19 +474,32 @@
   <string name="deletion_reason_bad_for_my_privacy">زه پوه شوم چې دا زما د پټنتيا لپاره بد دی</string>
   <string name="deletion_reason_no_longer_want_public">زما اند توپير وکړ، زه نه غواړم چې دا نور په ټوليزه توگه ښکاره شي</string>
   <string name="deletion_reason_not_interesting">په بښنې سره دا انځور د يو پوهنغونډ لپاره خواپورې نه دی</string>
+  <string name="deletion_reason_speedy_g7">ما دا له ۷ ورځو څخه لږ مخکې راپورته کړی او دا هېڅ ځای نه کارول کېږي  (چټک ړنگول)</string>
+  <string name="speedy_deletion_file_in_use">دا دوتنه په ويکي کې کارول کېږي؛ نو دا په چټکۍ سره ړنگېدی نشي. مهرباني وکړئ د دې د ړنگېدو د غوښتنې لپاره بل لامل غوره کړئ.</string>
+  <string name="speedy_deletion_failed">د چټک ړنگېدو غوښتنه نشي کېدای. مهرباني وکړئ بيا هڅه وکړئ يا بل لامل غوره کړئ.</string>
+  <string name="speedy_deletion_usage_unknown">د دې دوتنې د کارېدو سم‌کتنه نشي کېدای. مهرباني وکړئ بيا هڅه وکړئ يا بل لامل غوره کړئ.</string>
   <string name="uploaded_by_myself">زما له‌خوا په %1$s راپورته‌شوی، لږ تر لږه په %2$d ليکنه(ليکنو) کې کارول شوی.</string>
   <string name="no_uploads">ټولگړي‌خونديځ ته ښه راغلاست!\n\nخپله لومړۍ رسنۍ د ورگډول تڼۍ کېکاږلو سره راپورته کړئ.</string>
   <string name="no_categories_selected">هېڅ وېشنيزې نه دې ټاکل شوې</string>
+  <string name="no_categories_selected_warning_desc">پرته له وېشنيزو انځورونه ډېر لږ کارول کېږي. ايا تاسو ډاډه ياست چې پرته د وېشنيزو له ټاکلو دوام ورکړئ؟</string>
   <string name="no_depictions_selected">هېڅ ښودنې غوره‌شوې نه دي</string>
+  <string name="no_depictions_selected_warning_desc">هغه انځورونه چې ويي‌انځوريز استازيتوب لري په اسانۍ سره موندل کېږي او د کارولو احتمال يې ډېر دی. ايا تاسو ډاډه ياست چې له دا ويي‌انځوريز استازيتوب غوره کړئ او دوام ورکړئ؟</string>
   <string name="depictions_choose_from_map">له نخشې څخه خوښول</string>
+  <string name="location_of_creation_dialog_title">ايا انځور همدلته اخيستل شوی؟</string>
+  <string name="location_of_creation_dialog_message">\"%1$s\" د هغه ځای په توگه خوندي کړي چې دا انځور پکې اخيستل شوی و؟ دا له هغه سره توپير لري چې انځور ښيي؛ نو ستاسو ويي‌انځوريز استازيتوب چې څنگه وي، هماغسې پاتې کېږي.</string>
+  <string name="location_of_creation_dialog_positive">د ځای په توگه يې وکاروئ</string>
+  <string name="location_of_creation_selected">انځور په: %1$s کې اخيستل شوی</string>
+  <string name="location_of_creation_clear">هغه ځای لرې کړئ چې انځور پکې اخيستل شوی و</string>
   <string name="depictions_map_confirm">تاييد</string>
   <string name="depictions_map_no_photo_location">انځور هېڅ موقعيت نه‌لري، ستاسو اوسنی موقعيت ښيي</string>
   <string name="back_button_warning">راپورته‌کول ناگارل</string>
+  <string name="back_button_warning_desc">د شاتگ تڼۍ کارول به ستاسو راپورته‌کېدنه ناگاره کړئ او تاسو به خپل د پرمختگ بهير له لاسه ورکړئ</string>
   <string name="back_button_continue">راپورته‌کولو ته دوام ورکړئ</string>
   <string name="upload_flow_all_images_in_set">(په ټولگه کې ټولو انځور(ونو) لپاره)</string>
   <string name="search_this_area">دا سيمه وپلټئ</string>
   <string name="nearby_card_permission_title">اجازې غوښتنه</string>
   <string name="nearby_card_permission_explanation">ايا تاسو غواړئ چې موږ ستاسو موقعيت وکاروو؛ ترڅو هغه څېرمه‌ځايونه وښيو چې انځورونو ته اړتيا لري؟</string>
+  <string name="unable_to_display_nearest_place">د موقعيت له اجازې پرته د نږدې ځايونو چې انځورونو ته اړتيا لري، نشي ښکاره کولی</string>
   <string name="never_ask_again">دا بيا هېڅکله مه پوښته</string>
   <string name="display_location_permission_title">د ځای غوښتنې پوښتل</string>
   <string name="display_location_permission_explanation">د نږدې خبرتيا کارت ليد ځانگړنې لپاره د اړتيا پرمهال د ځای اجازه وغواړئ.</string>
@@ -480,12 +510,17 @@
   <string name="display_campaigns_explanation">روانې ټاکنيزې‌سيالۍ وگورئ</string>
   <string name="show_deletion_button">ړنگولو تڼۍ ښودل</string>
   <string name="show_deletion_button_explanation">په دوديزه ټاکونکي کې د \"پوښۍ ړنگول\" ټنۍ چارن کړئ</string>
+  <string name="in_app_camera_location_access_explanation">که کامره موقعيت ثبت نه کړي؛ نو کاريال ته د ځای ترلاسنې اجازه ورکړئ. د ځينو سولگرونو کامرې موقعيت نه ثتوي. په داسې حالاتو کې کاريال ته د ځای ترلاسنې او مښلولو اجازه ورکول ستاسو مرسته لاډېره گټوره کوي. تاسو کولی شئ دا هروخت په اوڼنو کې بدله کړئ</string>
   <string name="option_allow">پرېښول</string>
   <string name="option_dismiss">تړل</string>
   <string name="in_app_camera_needs_location">مهرباني وکړئ په اوڼنو کې د ځای لاسرسی بل کړئ او بیا هڅه وکړئ.\n\nيادونه: که کاريال د لنډې مودې دننه له سولگر څخه د ځای ترلاسنه کې پاتې راغی؛ نو راپورته‌کېدنه ښايي موقعيت ونلري.</string>
+  <string name="in_app_camera_location_permission_rationale">که موقيعيت په EXIF کې شتون و نه لري؛ نو کاريال کې کامره د موقعيت اجازې ته اړتيا لري؛ ترڅو دا ستاسو انځورونو ته ومښلوي. مهرباني وکړئ کاريال ته اجازه ورکړئ چې ستاسو ځای ته لاسرسی وموي او بيا هڅه وکړئ.\n\nيادونه: که چېرې کاريال په لنډ وخت کې د وسيلي څخه موقعيت ترلاسه نکړي؛ نو راپورته‌کېدنه ښايي موقعيت نلري.</string>
+  <string name="in_app_camera_location_permission_denied">کاريال د ځای د اجازې نشتوالي له امله ځای د هغې د اخيستل‌شويو انځورونو سره يوځای نشي ثبتولی</string>
+  <string name="in_app_camera_location_unavailable">کاريال به د جي‌پي‌اېس گولېدو سره موقعيت ثبت نکړي</string>
   <string name="open_document_photo_picker_title">د لاسوند پربنسټ انځور راخيستونکی کارول</string>
   <string name="open_document_photo_picker_explanation">د اندرويد نوی انځور ټاکونکی د موقعيت مالوماتو له لاسه ورکولو سره مخ دی.\nکه تاسو د کارېدو وړ ښکاري؛ نو چارن يې کړئ.</string>
   <string name="location_loss_warning">د دې گولول کولی شي د نوي اندرويد انځور ټاکونکی پيل کړي. دا د موقعيت د مالوماتو له لاسه ورکولو گواښونه لري.\n\nد نورو مالوماتو لپاره \'نور ولولئ\' کېاږئ.</string>
+  <string name="nearby_campaign_dismiss_message">تاسو به نور ټاکنيزې سيالۍ ونه گورئ. په هر صورت که تاسو وغواړئ؛ نو کولی شئ دا خبرتيا په اوڼنو کې بيا چارن کړئ.</string>
   <string name="this_function_needs_network_connection">دا کړنچار د شبکې نښلېدا ته اړتيا لري. مهرباني وکړئ خپل د نښلېدا اوڼنې وگورئ.</string>
   <string name="error_processing_image">د انځور پروسس‌کولو پرمهال تېروتنه رامنځته شوه. مهرباني وکړئ بيا هڅه وکړئ!</string>
   <string name="getting_edit_token">د سمون لپاره نښه ترلاسه کول</string>
@@ -511,7 +546,7 @@
   <string name="review_copyright_explanation">نښانونه، مخليدونه، د فلمونو پوسټرونه ډېری وخت د بياخپراوي د رښتو سرغړونه وي.\nد دې انځور ړنگېدو ته نومولو لپاره په نه کليک وکړئ</string>
   <string name="review_thanks_explanation">%1$s به ستاسو د ستاینې څخه وهڅول شي</string>
   <string name="review_no_category">او، دا لا ډلبندي شوې نه ده!</string>
-  <string name="review_category_explanation">دا انځور د %1$s وېشنيزو لاندې دی.</string>
+  <string name="review_category_list_intro">دا انځور د لاندې وېشنيزو لاندې دی:</string>
   <string name="review_spam_report_question">دا د کار سيمې څخه وتلې ځکه چې</string>
   <string name="review_c_violation_report_question">دا د بيا خپراوي رښتې څخه سرغړونه ده ځکه چې</string>
   <string name="review_thanks_yes_button_text">بل انځور</string>
@@ -543,13 +578,15 @@
   <string name="exif_tag_name_copyright">لمېسل‌رېښتې</string>
   <string name="exif_tag_name_location">ځای</string>
   <string name="exif_tag_name_cameraModel">کامرې نمونه</string>
+  <string name="exif_tag_name_lensModel">د لېنز رغبېلگه</string>
   <string name="exif_tag_name_serialNumbers">د لړۍ شمېرې</string>
   <string name="exif_tag_name_software">پوستغالی</string>
+  <string name="share_text">ويکي‌رسنۍ ټولگړي‌خونديځ ته نېغ په نېغه له خپل فون څخه انځورونه راپورته کړئ. ټولگړي‌خونديځ کاريال همدا اوس راکښته کړئ: %1$s</string>
   <string name="share_via">کاريال د...لارې وېشل</string>
   <string name="image_info">انځور مالومات</string>
   <string name="upload_categories_dont_show_this_message_again">دا پيغام بيا مه راښکاره کوه</string>
   <string name="no_categories_found">هېڅ وېشنيزې ونه موندل شوې</string>
-  <string name="no_depiction_found">هېڅ انځورونه ونه‌موندل شول</string>
+  <string name="no_depiction_found">هېڅ ويي‌انځوريز استازيتوب ونه‌موندل شول</string>
   <string name="upload_cancelled">ناگارل شوې راپورته‌کېدنې</string>
   <string name="previous_image_title_description_not_found">د مخکېني انځور د سرليک يا څرگنداوي لپاره هېڅ اومتوکي نشته</string>
   <string name="dialog_box_text_nomination">ولې بايد دا %1$s ړنگه شي؟</string>
@@ -561,7 +598,7 @@
   <string name="delete_helper_show_deletion_title_failed">نابريال شو</string>
   <string name="delete_helper_show_deletion_message_else">د ړنگولو غوښتنه نشو کولی.</string>
   <string name="delete_helper_ask_spam_selfie">يو ځان‌انځور چې هېڅ ليکنه کې نه کارول کېږي</string>
-  <string name="delete_helper_ask_spam_blurry">ټولټار تت</string>
+  <string name="delete_helper_ask_spam_blurry">ټولټال تت</string>
   <string name="delete_helper_ask_spam_nonsense">بې‌مانا، په هېڅ ليکنه کې په بشپړه توگه د کارولو وړ نه دی</string>
   <string name="delete_helper_ask_spam_other">نور: لاندې يې څرگند کړئ</string>
   <string name="delete_helper_other_notes_hint">حق‌په‌جانب‌ښودنه</string>
@@ -579,13 +616,13 @@
   </plurals>
   <string name="category_edit_helper_edit_message_else">وېشنيزې نشي ورگډېدای.</string>
   <string name="category_edit_button_text">وېشنيزې هم‌مهالول</string>
-  <string name="depictions_edit_helper_make_edit_toast">د ښودنو هم‌مهالولو هڅه‌کول.</string>
-  <string name="depictions_edit_helper_show_edit_title">ښودنې سمول</string>
+  <string name="depictions_edit_helper_make_edit_toast">د ويي‌انځوريز استازيتوب هم‌مهالولو هڅه‌کول.</string>
+  <string name="depictions_edit_helper_show_edit_title">ويي‌انځوريز استازيتوب سمول</string>
   <plurals name="depictions_edit_helper_show_edit_message_if">
-    <item quantity="one">%1$s ښودنه ورگډه شوه.</item>
-    <item quantity="other">%1$s ښودنې ورگډې شوې.</item>
+    <item quantity="one">%1$s ويي‌انځوريز استازيتوب ورگډ شو.</item>
+    <item quantity="other">%1$s ويي‌انځوريز استازيتوبونه ورگډل شول.</item>
   </plurals>
-  <string name="depictions_edit_helper_edit_message_else">ښودنې نشي ورگډېدای.</string>
+  <string name="depictions_edit_helper_edit_message_else">ويي‌انځوريز استازيتوب نشي ورگډېدای.</string>
   <string name="coordinates_edit_helper_make_edit_toast">د همغږۍ د هممهالولو هڅه کول.</string>
   <string name="coordinates_edit_helper_show_edit_title">همغږۍ هممهالول</string>
   <string name="description_edit_helper_show_edit_title">څرگنداوی هم‌مهالول</string>
@@ -643,12 +680,15 @@
   <string name="nearby_no_results">هیڅ ځای ونه موندل شو، هڅه وکړئ د خپل لټون گړنې بدلې کړئ.</string>
   <string name="todo_improve">وړانديز شوي اصلاحات:</string>
   <string name="missing_category">- د کارولو  وړتيا ښه‌کولو لپاره دې انځور ته وېشنيزې ورگډول.</string>
+  <string name="missing_article">- دا انځور د ويکي‌پېډيا اړوند ليکنه کې ورگډ کړئ چې انځورونه نه لري.</string>
   <string name="add_picture_to_wikipedia_article_title">انځور ويکي‌پېډيا ته ورگډول</string>
   <string name="add_picture_to_wikipedia_article_desc">ايا تاسو غواړئ دا انځور د %1$s ژبې د ويکي‌پېډيا ليکنې ته ورگډ کړئ؟</string>
   <string name="confirm">تاييدول</string>
   <string name="instructions_title">لارښوونې</string>
   <string name="wikipedia_instructions_step_1">۱. لاندې ويکي‌ليک وکاروئ:</string>
   <string name="wikipedia_instructions_step_2">۲. په تاييد باندې ټوکل به د ويکي‌پېډيا ليکنه پرانېځي</string>
+  <string name="wikipedia_instructions_step_3">۳. خپل انځور لپاره د ليکنې مناسبه برخه ومومئ</string>
+  <string name="wikipedia_instructions_step_4">۴. د دې برخې لپاره په سمون نښه (هغه د پېنسل په څېر يو) باندې کليک وکړئ.</string>
   <string name="wikipedia_instructions_step_5">۵.ويکي‌ليک مناسب ځای کې ولېښئ.</string>
   <string name="wikipedia_instructions_step_6">۶. که اړتيا وي د مناسب ځای لپاره ويکي‌ليک سم کړئ. د نورو مالوماتو لپاره &lt;a href=\"https://en.wikipedia.org/wiki/Wikipedia:Manual_of_Style/Images#How_to_place_an_image\"&gt;دلته&lt;/a&gt; وگورئ.</string>
   <string name="wikipedia_instructions_step_7">۷. ليکنه خپره کړئ</string>
@@ -677,6 +717,7 @@
   <string name="leaderboard_nearby">څېرمه</string>
   <string name="leaderboard_used">کارول‌شوی</string>
   <string name="leaderboard_my_rank_button_text">زما رتبه</string>
+  <string name="map_attribution">&amp;#169; &lt;a href=\"https://www.openstreetmap.org/copyright\"&gt;پرانېستې‌سرچينې‌نخشه&lt;/a&gt;</string>
   <string name="limited_connection_enabled">محدودې نښلېدا ونگ‌ډول چارن‌شوی!</string>
   <string name="limited_connection_disabled">د محدودې نښلېدنې ونگ‌ډوف ناچارن شوی.\nپه تمه پاتې راپورته‌کېدنې به اوس بيا پيل شي.</string>
   <string name="limited_connection_mode">محدوده نښلېدنې ونگ‌ډول</string>
@@ -687,9 +728,15 @@
   <string name="cancelling_upload">راپورته‌کېدنې ناگارل‌کېږي...</string>
   <string name="retrying_upload">راپورته‌کولو هڅه کول...</string>
   <string name="retrying_failed_uploads">د ټولو ناکامه راپورته‌کېدنو بياځلي هڅه کول...</string>
+  <string name="upload_failed_server_error">ټولگړی‌خونديځ وسمهال دا غوښتنه نشي سمبالولو. مهرباني وکړئ وروسته بيا هڅه وکړئ. (HTTP %1$d)</string>
   <string name="cancel_upload">راپورته‌کول ناگارل</string>
+  <string name="limited_connection_explanation">تاسو د محدودې نښلېدا ونگ‌ډول چارن کړی دی. ټولې رآپورته‌کېدنې ځنډول شوې دي او هغه وخت به بېرته پيل شي، کله چې تاسو دا ونگ‌ډول ناچارن کړئ.</string>
   <string name="limited_connection_is_on">محدودې نښلېدا ونگ‌ډول بل دی.</string>
-  <string name="categories_tooltip">مهرباني وکړئ مناسبې وېشنيزې غوره کړئ. د انځورونو برعکس، وېشنيزې يوازې په انگليسي ژبه دي.</string>
+  <string name="media_details_tooltip">مهرباني وکړئ يو لنډ څرگنداوی وليکئ چې دا وښيي چې ستاسو انځور د څه په اړه دی. په څرگنداوي کې هغه څه وواياست چې دا انځور کوم څيز په زړه پورې، معمولي يا نادر کړی دی او د هغه شرايط که لازمي وي يا نه وي تشريح کړئ. تر شوني بريده له سمو مالوماتو کار واخلئ.</string>
+  <string name="depicts_tooltip">مهرباني وکړئ ټول هغه اندونه ومومئ او غوره يې کړئ چې دا انځور يې ښيي. څومره چې تاسو کولی شئ څرگڼد يې کړئ. که په انځور کې څو څيزونه وي؛ نو ټول يې په مناسب ډول غوره کړئ. که ځانگړي نښلنونه شتون ولري؛ نو د عامو نښلنونو غوره کولو څخه ډډه وکړئ.</string>
+  <string name="depicts_location_tooltip">د انځور اخيستلو د ځای په توگه د يو توکي کارولو لپاره يې کېکاږلی ونيسئ.</string>
+  <string name="categories_tooltip">مهرباني وکړئ مناسبې وېشنيزې غوره کړئ. د ويي‌انځوريز استازيتوب برعکس، وېشنيزې يوازې په انگليسي ژبه دي.</string>
+  <string name="license_tooltip">ويکي‌رسنۍ خونديځ له لارې ستاسو انځورونه هرڅوک بيا کارولی او پلي کولی شي. ايا تاسو غواړئ له خپلو ټولو رښتو تېر شئ؟ ايا تاسو غواړئ چې په دې اړه غور وکړئ؟ ايا تاسو غواړئ چې د ورته منښتليک کارولو لپاره تطبيقات ولرئ؟</string>
   <string name="depicts_step_title">ښودنې</string>
   <string name="depicts_label">نښکه</string>
   <string name="depicts_description">څرگنداوی</string>
@@ -704,6 +751,7 @@
   <string name="choose_a_location">يو ځای غوره کړئ</string>
   <string name="pan_and_zoom_to_adjust">سمولو لپاره يې مېخ او رانږدې کړئ</string>
   <string name="select_location_location_picker">ځای غوره کړئ</string>
+  <string name="center_on_current_location">د اوسني موقعيت منځ</string>
   <string name="show_in_map_app">په نخشه کاريال کې يې ښکاره کړئ</string>
   <string name="modify_location">ځای سمول</string>
   <string name="location_picker_image_view">د ځای ټاکونکي انځوريزه کتل</string>
@@ -718,6 +766,8 @@
   <string name="done">وشو</string>
   <string name="back">پر شا کېدل</string>
   <string name="welcome_custom_picture_selector_text">دوديزه انځور پاکوونکي ته ښه راغلاست</string>
+  <string name="custom_selector_info_text1">دا ټاکونکی تاسو ته ښيي چې کوم انځورونه تاسو دمخه په ټولگړي‌خونديځ کې راپورته کړې دي.</string>
+  <string name="custom_selector_info_text2">د کيڼ لوري انځور سرچپه، د ښي لوري انځور د ټولگړي‌خونديځ نښان لري چې دا په گوته کوي چې دا دمخه راپورته شوی دی.\n\nد انځور مخکتنې لپاره يې کېکاږلی ونيسئ.</string>
   <string name="welcome_custom_selector_ok">په‌زړه‌پورې</string>
   <string name="custom_selector_already_uploaded_image_text">دا انځور لادمخه ټولگړي‌خونديځ ته راپورته شوی دی.</string>
   <string name="custom_selector_over_limit_warning">د تخنيکي لاملونو له کبله، کاريال نشي کولی په يو وخت کې له %1$d ډېر انځورونه په ډاډمن ډول راپورته کړي. د راپورته‌کولو بريد له %1$d څخه %2$d ته زيات شوی دی.</string>
@@ -730,10 +780,12 @@
   <string name="custom_selector_image_dimensions">%1$d × %2$d</string>
   <string name="custom_selector_image_has_location">د موقعيت اومتوکي لري</string>
   <string name="custom_selector_image_no_location">د موقعيت اومتوکي نشته</string>
+  <string name="place_state_wlm">و‌م‌څ</string>
   <string name="wlm_upload_info">دا انځور به د ويکي‌مينې يادگارونو سيالۍ ته ورگډ شي</string>
   <string name="display_monuments">يادگارونه ښکاره‌کول</string>
   <string name="wlm_month_message">دا د ويکي‌مينې د لاسوندونو مياشت ده!</string>
   <string name="learn_more">نور زده کړئ</string>
+  <string name="wlm_campaign_title">ويکي‌مينې څلي</string>
   <string name="wlm_campaign_description">د ويکي‌مينې يادگارونه د ويکي‌رسنۍ له‌خوا ترتيب شوې د يادگارونو لپاره يوه نړۍ‌واله انځوريزه سيالۍ ده</string>
   <string name="need_permission">اجازې ته اړتيا لري</string>
   <string name="read_phone_state_permission_message">څېرمه‌نخشې د سمې کړنچارې لپاره د تليفون دريځ لوستلو لپاره ته اړتيا لري</string>
@@ -742,7 +794,7 @@
   <string name="contributions_of_user">د کارن ونډې: %1$s</string>
   <string name="achievements_of_user">د کارن لاسته‌راوړنې: %1$s</string>
   <string name="menu_view_user_page">کارن پېژنيال کتل</string>
-  <string name="edit_depictions">ښودنې سمول</string>
+  <string name="edit_depictions">ويي‌انځوريز استازيتوب سمول</string>
   <string name="edit_categories">وېشنيزې سمول</string>
   <string name="advanced_options">پرمختللې خوښنې</string>
   <string name="advanced_query_info_text">تاسو کولی شئ د څېرمه ځايونو تپوس دوديز کړئ. که تاسو  تېروتنې سره مخ شئ؛ نو له سره يې واوڼئ او بيا يې پلی کړئ.</string>
@@ -754,6 +806,9 @@
   <string name="add_location">ځای ورگډول</string>
   <string name="feedback_sharing_data_alert">مهرباني وکړئ له دې برېښليکه هر هغه مالومات لرې کړئ چې تاسو يې په ټولواله ډول شريکولو کې ارامتيا نه احساسوئ. همدارنگه، مهرباني وکړئ په ياد ولرئ چې ستاسو برېښليک پته چې تاسو ورسره پوسټ کوئ او اړوند نوم او پېژنيال انځور لري به ټولو ته ښکاره شي.</string>
   <string name="explore_map_details">سپيناوی</string>
+  <string name="achievements_unavailable_beta">لاسته‌راوړنې يوازې په prod خوند کې شتون لري. مهرباني وکړئ د پراختياگر لاسوند سم‌کتنه وکړئ.</string>
+  <string name="leaderboard_unavailable_beta">سرمشريزه يوازې په prod خوند کې شتون لري. مهرباني وکړئ د پراختياگر لاسوند سم‌کتنه وکړئ.</string>
+  <string name="copyright_popup">مهرباني وکړئ يوازې هغه انځورونه راپورته کړئ چې تاسو په خپله اخيستې دي. هغه کسان چې پردي انځورونه راپورته کوي، پر هغوی به بنديز ولگول شي. د ازمېښتي خوند لپاره هم د پلې کېدو وړ دی. د کاريال ازمايلو لپاره مننه!</string>
   <string name="select_feedback_data_choice">مهرباني وکړئ هر هغه مالومات چې تاسو يې په ټولواله توگه شريکولو کې ارامتيا نه احساسوئ، له ټاکنې وباسئ.</string>
   <string name="api_level">ای‌پي‌آی کچه</string>
   <string name="android_version">اندرويد بلبڼه</string>
@@ -813,10 +868,12 @@
   <string name="failed_to_save_gpx_file">د جي‌اېف‌اېکس دوتنې خوندي کولو کې پاتې راغی.</string>
   <string name="saving_kml_file">د کی‌اېم‌اېل دوتنې په توگه خوندي کول...</string>
   <string name="saving_gpx_file">د جي‌اېف‌اېکس دوتنې په توگه خوندي کول...</string>
+  <string name="saving_in_progress">د خوندي‌کولو بهير کې...</string>
   <plurals name="custom_picker_images_selected_title_appendix">
     <item quantity="one">%1$d انځور غوره شوی</item>
     <item quantity="other">%1$d انځورونه غوره شوي</item>
   </plurals>
+  <string name="multiple_files_depiction">مهرباني وکړئ په ياد ولرئ چې په گڼ راپورته‌کولو کې ټول انځورونه ورته وېشنيزې او ويي‌انځوريز استازيتوبونه ترلاسه کوي. که انځورونه سره ورته ويي‌انځوريز استازيتوبونه او وېشنيزې و نه لري؛ نو مهرباني وکړئ جلا جلا يې راپورته کړئ.</string>
   <string name="multiple_files_depiction_header">د گڼو راپورته‌کېدنو په اړه يادونه</string>
   <string name="nearby_report_problem">د دې توکي په اړه ستونزه ويکي‌اومتوک ته راپور کړئ</string>
   <string name="nearby_report_problem_short">د ستونزې خبر ورکول</string>
@@ -878,6 +935,8 @@
   <string name="license_cc_by_description">ځانگړی‌کونگ. نور د دې شريکول او پلي کولو کې ترهغې ازاد دي؛ ترڅو يې چې تاسو ته منسوبوي.</string>
   <string name="license_cc_by_sa_description">ورته‌شريکېدنې-ځانگړی‌کونگ. نور کولی شي دا شريک او پلی کړی؛ خو بايد ورته منښتليک وکاروي او تاسو ته يې منسوب کړي.</string>
   <string name="license_cc0_long_description">دا منښتليک بياکاروونکو ته اجازه ورکوي چې مواد په هره وسيله يا بڼه پرته کوم شرطه ووېشي، بيا يې راټول کړي، تطبيق يې کړي او جوړ يې کړي.</string>
+  <string name="license_cc_by_long_description">دا منښتليک بياکاروونکو ته اجازه ورکوي چې منځپانگه په هر ډول رسنۍ يا بڼه کې، حتی د سوداگريزو موخو لپاره، بيا يوځای او اقتباس کړي او د هغې پربنسټ نوی اثر جوړ کړي، په دې شرط چې د پنځوونکي نوم ته يې منسوب کړي.</string>
+  <string name="license_cc_by_sa_long_description">دا منښتليک بياکاروونکو ته اجازه ورکوي چې منځپانگه په هر ډول رسنۍ يا بڼه کې رايوځای، پلي او جوړ کړي، په دې شرط چې د پنځوونکي نوم ته يې منسوب کړي او نوی کار د ورته منښتليک لاندې خپور کړي.</string>
   <string name="error_getting_image_properties">د انځور ځانتياوو ترلاسه کولو کې تېروتنه:</string>
   <string name="error_blur_no_rectangle">مهرباني وکړئ انځور کې لږترلږه يو څلور څنډيز رسم کړئ</string>
   <string name="error_applying_blur">د خپرولو پلي‌کولو کې تېروتنه</string>
@@ -891,4 +950,20 @@
   <string name="unsupported_format_desc">غوره‌شوې دوتنې نشي پرانېستل کېدای. د ويکي‌رسنۍ خونديځ په کلکه لاندې بڼو ته اړتيا لري:\n\n%s</string>
   <string name="unsupported_files_skipped_title">نه‌ملاتړکېدونکې دوتنې پرېښودل شوې</string>
   <string name="unsupported_files_skipped_desc">ځينې دوتنې د نه‌ملاتړکېدونکې بڼې له کبله پرېښودل شوې. کاريال به پاتې دوتنو راپورته کولو ته دوام ورکړي چې لاندې بڼو سره سمون خوري:\n\n%s</string>
+  <string name="custom_selector_folder_handled">دې پوښۍ کې دننه ټول انځورونه راپورته شوې دي يا د بايد راپورته نشي، په توگه په نښه شوې دي</string>
+  <string name="no_depictions_selected_warning_desc_file">هغه دوتنې چې ويي‌انځوريز استازيتوب لري په اسانۍ سره موندل کېږي او د کارولو احتمال يې ډېر دی. ايا تاسو ډاډه ياست چې له دا ويي‌انځوريز استازيتوب غوره کړئ او دوام ورکړئ؟</string>
+  <string name="no_categories_selected_warning_desc_file">پرته له وېشنيزو ادوتنې ډېر لږ کارول کېږي. ايا تاسو ډاډه ياست چې پرته د وېشنيزو له ټاکلو دوام ورکړئ؟</string>
+  <string name="media_upload_policy_file">د دې دوتنې سپارلو سره، زه زه دا منم چې دا زما خپل کار دی، دا د بياخپراوي رښتې لرونکې منځپانگه يا ځان‌انځورونه نلري او په هر ډول د &lt;a href=\"https://commons.wikimedia.org/wiki/Commons:Policies_and_guidelines\"&gt;ويکي‌رسنۍ ټولگړو تگلارو&lt;/a&gt; سره سمون لري.</string>
+  <string name="upload_problem_file">په دوتنه کې موندل شوې ستونزې</string>
+  <string name="upload_problem_exist_file">دا دوتنه ښايي دا ستونزې ولري:</string>
+  <string name="upload_problem_file_duplicate">دوتنه لادمخه ټولگړي‌خونديځ کې ده.</string>
+  <string name="upload_problem_do_you_continue_file">ايا تاسو اوس هم  دا دوتنه راپورته‌کول غواړئ؟</string>
+  <string name="media_details_tooltip_file">مهرباني وکړئ يو لنډ څرگنداوی وليکئ چې دا وښيي چې ستاسو دوتنه د څه په اړه دی. په څرگنداوي کې هغه څه وواياست چې دا دوتنه کوم څيز په زړه پورې، معمولي يا نادره کړې ده او د هغه شرايط که لازمي وي يا نه وي تشريح کړئ. تر شوني بريده له سمو مالوماتو کار واخلئ.</string>
+  <string name="caption_info_file">مهرباني وکړئ د دوتنې لنډ څرگنداوی وليکئ. لومړی سرليک به د دوتنې د سرليک په توگه وکارول شي. د محدوديت پوله ۲۵۵ لوښې ده.</string>
+  <string name="depicts_tooltip_file">مهرباني وکړئ ټول هغه اندونه ومومئ او غوره يې کړئ چې دا دوتنه يې ښيي. څومره چې تاسو کولی شئ څرگند يې کړئ. که په دوتنه کې څو څيزونه وي؛ نو ټول يې په مناسب ډول غوره کړئ. که ځانگړي نښلنونه شتون ولري؛ نو د عامو نښلنونو غوره کولو څخه ډډه وکړئ.</string>
+  <string name="upload_flow_all_files_in_set">(په ټولگه کې ټولو دوتنو لپاره)</string>
+  <string name="multiple_files_depiction_file">مهرباني وکړئ په ياد ولرئ چې په گڼ راپورته‌کولو کې ټولې دوتنې ورته وېشنيزې او ويي‌انځوريز استازيتوبونه ترلاسه کوي. که دوتنې سره ورته ويي‌انځوريز استازيتوبونه او وېشنيزې و نه لري؛ نو مهرباني وکړئ جلا جلا يې راپورته کړئ.</string>
+  <string name="license_tooltip_file">ويکي‌رسنۍ خونديځ له لارې ستاسو دوتنې هرڅوک بيا کارولی او پلي کولی شي. ايا تاسو غواړئ له خپلو ټولو رښتو تېر شئ؟ ايا تاسو غواړئ چې په دې اړه غور وکړئ؟ ايا تاسو غواړئ چې د ورته منښتليک کارولو لپاره تطبيقات ولرئ؟</string>
+  <string name="suggest_unrestricted_mode_file">کله چې د بيټرۍ سمون بند وي، له ۳ څخه زیاتو دوتنو راپورته کول ډېر باوري کار کوي. مهرباني وکړئ د اسانه راپورته کولو تجربې لپاره د خونديځ کاريال د اوڼنو څخه بيټرۍ سمون بند کړئ.\n د بيټرۍ سمون بندولو لپاره شوني گامونه:\n\nلومړی گام: لاندې د \'اوڼنې\' تڼۍ کېکاږئ.\n\nدوهم گام: د \'ناسمون\' پرځای \'ټول کاريالونه\' وټاکئ.\n\nدرېم گام:  \"خونديځ\" يا \"fr.free.nrw.commons\" وپلټئ.\nڅلورم گام: پرانيزئ او \'ناسمون\' وټاکئ.\nپينځم گام: \'وشو\'کېکاږئ.</string>
+  <string name="upload_limit_exceeded_file">يوازې لومړي %1$d دوتنې به راپورته شي.</string>
 </resources>

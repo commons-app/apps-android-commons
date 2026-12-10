@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Looper
 import android.view.View
+import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.Configuration
 import androidx.work.testing.WorkManagerTestInitHelper
@@ -21,6 +22,7 @@ import fr.free.nrw.commons.nearby.Place
 import fr.free.nrw.commons.upload.categories.UploadCategoriesFragment
 import fr.free.nrw.commons.upload.license.MediaLicenseFragment
 import fr.free.nrw.commons.upload.mediaDetails.UploadMediaDetailFragment
+import fr.free.nrw.commons.upload.mediaDetails.UploadMediaPresenter
 import org.junit.Assert
 import org.junit.Before
 import org.junit.Test
@@ -38,6 +40,8 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
 import org.robolectric.shadows.ShadowAlertDialog
+import org.robolectric.shadows.ShadowDialog
+import org.robolectric.shadows.ShadowToast
 import java.io.File
 import java.lang.reflect.Method
 
@@ -168,6 +172,83 @@ class UploadActivityUnitTests {
     fun testOnUploadMediaDeleted() {
         Whitebox.setInternalState(uploadView, "uploadableFiles", mutableListOf(uploadableFile))
         activity.onUploadMediaDeleted(0)
+    }
+
+    @Test
+    fun testHasNonImageFiles() {
+        val picture = mock(UploadableFile::class.java)
+        val audio = mock(UploadableFile::class.java)
+        `when`(picture.getMimeType(activity)).thenReturn("image/jpeg")
+        `when`(audio.getMimeType(activity)).thenReturn("audio/ogg")
+
+        uploadView.uploadableFiles = mutableListOf(picture)
+        Assert.assertFalse(activity.hasNonImageFiles)
+
+        uploadView.uploadableFiles = mutableListOf(picture, audio)
+        Assert.assertTrue(activity.hasNonImageFiles)
+    }
+
+    @Test
+    fun testMultiUploadNoteSaysFilesForAudio() {
+        val audio = mock(UploadableFile::class.java)
+        `when`(audio.getMimeType(activity)).thenReturn("audio/ogg")
+        uploadView.uploadableFiles = mutableListOf(audio, audio)
+
+        uploadView.dialogs.showAlertDialogForCategories()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val dialog = ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog
+        Assert.assertEquals(
+            activity.getString(R.string.multiple_files_depiction_file),
+            dialog.findViewById<TextView>(android.R.id.message)?.text.toString(),
+        )
+        UploadMediaPresenter.isCategoriesDialogShowing = false
+    }
+
+    /** The battery note only exists on Android 6 and newer */
+    @Test
+    @Config(sdk = [33])
+    fun testBatteryNoteSaysFilesForAudio() {
+        val audio = mock(UploadableFile::class.java)
+        `when`(audio.getMimeType(activity)).thenReturn("audio/ogg")
+        uploadView.uploadableFiles = mutableListOf(audio, audio, audio, audio)
+
+        uploadView.dialogs.showAlertForBattery()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        Assert.assertEquals(
+            activity.getString(R.string.suggest_unrestricted_mode_file),
+            shadowOf(ShadowAlertDialog.getLatestAlertDialog()).message.toString(),
+        )
+        UploadMediaPresenter.isBatteryDialogShowing = false
+    }
+
+    @Test
+    fun testUploadLimitMessageSaysImagesForPictures() {
+        val files = (0..MAX_IMAGE_COUNT).map { UploadableFile(File("image$it.jpg")) }
+
+        uploadView.input.limitToMaxImageCount(files)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        Assert.assertEquals(
+            activity.getString(R.string.upload_limit_exceeded, MAX_IMAGE_COUNT),
+            ShadowToast.getTextOfLatestToast(),
+        )
+    }
+
+    @Test
+    fun testUploadLimitMessageSaysFilesForAudio() {
+        val audio = mock(UploadableFile::class.java)
+        `when`(audio.getMimeType(activity)).thenReturn("audio/ogg")
+        val files = (1..MAX_IMAGE_COUNT).map { UploadableFile(File("image$it.jpg")) } + audio
+
+        uploadView.input.limitToMaxImageCount(files)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        Assert.assertEquals(
+            activity.getString(R.string.upload_limit_exceeded_file, MAX_IMAGE_COUNT),
+            ShadowToast.getTextOfLatestToast(),
+        )
     }
 
     @Test

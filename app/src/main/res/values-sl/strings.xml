@@ -427,6 +427,14 @@
   <string name="achievements_info_message">Ko boste izpolnili te zahteve, se bo vaša raven zvišala. Predmeti v razdelku »Statistika« ne štejejo.</string>
   <string name="achievements_revert_limit_message">Potrebno najmanj:</string>
   <string name="images_uploaded_explanation">Število slik, ki ste jih naložili v Zbirko, ne glede na program za nalaganje</string>
+  <string name="achievements_info_content_description">Informacije o dosežkih</string>
+  <string name="images_uploaded_info_content_description">Informacije o naloženih slikah</string>
+  <string name="image_reverts_info_content_description">Informacije o vrnitvah slik</string>
+  <string name="images_used_info_content_description">Informacija o slikah, ki jih uporabljajo vikiji</string>
+  <string name="wikidata_edits_badge_content_description">Značka urejanja Wikipodatkov</string>
+  <string name="featured_images_badge_content_description">Značka izbranih slik</string>
+  <string name="quality_images_badge_content_description">Značka kakovostnih slik</string>
+  <string name="thanks_badge_content_description">Značka prejetih zahval</string>
   <string name="images_reverted_explanation">Delež slik v Zbirki, ki niso bile izbrisane</string>
   <string name="images_used_explanation">Število slik, ki ste jih naložili v Zbirko in se uporabljajo v člankih Wikipedije</string>
   <string name="error_occurred">Prišlo je do napake!</string>
@@ -464,6 +472,10 @@
   <string name="deletion_reason_bad_for_my_privacy">Spoznal sem, da je to slabo za mojo zasebnost</string>
   <string name="deletion_reason_no_longer_want_public">Premislil_a sem si, ne želim več, da je javno vidna</string>
   <string name="deletion_reason_not_interesting">Ta slika žal ni zanimiva za enciklopedijo.</string>
+  <string name="deletion_reason_speedy_g7">Naložil_a sem jo pred manj kot 7 dnevi in se ne uporablja nikjer (hitri izbris)</string>
+  <string name="speedy_deletion_file_in_use">Ta datoteka se uporablja v vikiju, zato je ni mogoče hitro izbrisati. Izberite drug razlog za zahtevo za njen izbris.</string>
+  <string name="speedy_deletion_failed">Hitrega izbrisa ni bilo mogoče zahtevati. Poskusite znova ali izberite drug razlog.</string>
+  <string name="speedy_deletion_usage_unknown">Ni bilo mogoče preveriti, ali se ta datoteka uporablja. Poskusite znova ali izberite drug razlog.</string>
   <string name="uploaded_by_myself">Sliko sem naložil/a sam/a dne %1$s. Uporablja se vsaj v %2$d članku(ih).</string>
   <string name="no_uploads">Pozdravljeni v Wikimedijini zbirki!\n\nTapnite gumb dodaj in naložite svojo prvo predstavnostno datoteko.</string>
   <string name="no_categories_selected">Izbrana ni nobena kategorija</string>
@@ -471,6 +483,11 @@
   <string name="no_depictions_selected">Izbrana ni nobena upodobitev</string>
   <string name="no_depictions_selected_warning_desc">Slike z upodobitvami je lažje najti in bodo verjetneje uporabljene. Ali res želite nadaljevati brez izbire upodobitev?</string>
   <string name="depictions_choose_from_map">Izberite z zemljevida</string>
+  <string name="location_of_creation_dialog_title">Je bila fotografija posneta tukaj?</string>
+  <string name="location_of_creation_dialog_message">Želite shraniti »%1$s« kot kraj, kjer je bila ta fotografija posneta? To je ločeno od tega, kar prikazuje fotografija, zato izbrani prikazi ostanejo takšni, kot so.</string>
+  <string name="location_of_creation_dialog_positive">Uporabi kot lokacijo</string>
+  <string name="location_of_creation_selected">Kraj posnetka fotografije: %1$s</string>
+  <string name="location_of_creation_clear">Odstranite kraj, kjer je bila fotografija posneta</string>
   <string name="depictions_map_confirm">Potrdi</string>
   <string name="depictions_map_no_photo_location">Fotografija nima lokacije, prikazujemo vašo trenutno lokacijo</string>
   <string name="back_button_warning">Preklic nalaganja</string>
@@ -527,7 +544,7 @@
   <string name="review_copyright_explanation">Logotipi, zaslonski posnetki, filmski plakati so pogosto kršitev avtorskih pravic.\nDa predlagate to sliko za izbris, kliknite NE.</string>
   <string name="review_thanks_explanation">Uporabnika/co %1$s boste z izkazom hvaležnosti spodbudili k nadaljnjemu prispevanju</string>
   <string name="review_no_category">Oh, to ni niti kategorizirano!</string>
-  <string name="review_category_explanation">Ta slika je vključena v %1$s kategorij.</string>
+  <string name="review_category_list_intro">Ta slika je vključena v naslednje kategorije:</string>
   <string name="review_spam_report_question">Zunaj okvira projekta je, ker je</string>
   <string name="review_c_violation_report_question">Kršitev avtorskih pravic je, ker je</string>
   <string name="review_thanks_yes_button_text">Naslednja slika</string>
@@ -717,6 +734,7 @@
   <string name="limited_connection_is_on">Način omejene povezanosti je vklopljen.</string>
   <string name="media_details_tooltip">Prosimo, na kratko opišite vsebino slike. V opisu navedite, zakaj je slika zanimiva, značilna ali redka ter razložite vidni in nevidni konteks. Uporabite karseda točne izraze.</string>
   <string name="depicts_tooltip">Prosimo, poiščite in izberite vse koncepte, ki jih ta slika prikazuje. Bodite čim bolj natančni. Če slika prikazuje več predmetov, smiselno izberite vse. Ne uporabljajte splošnih oznak, če so na voljo natančnejše oznake.</string>
+  <string name="depicts_location_tooltip">Dolgo pritisnite predmet, da ga uporabite kot mesto, kjer je bila posneta fotografija.</string>
   <string name="categories_tooltip">Prosimo, izberite ustrezne kategorije. V nasprotju s slikami so kategorije samo v angleščini.</string>
   <string name="license_tooltip">Wikimedijina zbirka omogoča uporabo in predelavo vaših slik vsakomur. Ali se želite odreči vsem pravicam? Ali želite biti navedeni kot avtor/ica? Ali želite, da so predelave objavljene pod isto licenco?</string>
   <string name="depicts_step_title">Prikazuje</string>
@@ -733,6 +751,7 @@
   <string name="choose_a_location">Izberite lokacijo</string>
   <string name="pan_and_zoom_to_adjust">Nastavite s premikanjem in približevanjem</string>
   <string name="select_location_location_picker">Izberite lokacijo</string>
+  <string name="center_on_current_location">Osredini na trenutni lokaciji</string>
   <string name="show_in_map_app">Prikaži v apu</string>
   <string name="modify_location">Uredi lokacijo</string>
   <string name="location_picker_image_view">Slikovni prikaz izbirnika lokacije</string>
