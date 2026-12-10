@@ -210,7 +210,8 @@ internal class NearbyPlaceSheet(
         val place = selectedPlace ?: return
         when (item.imageResourceId) {
             R.drawable.ic_round_star_border_24px,
-            R.drawable.ic_round_star_filled_24px -> toggleBookmark(place)
+            R.drawable.ic_round_star_filled_24px,
+            -> toggleBookmark(place)
             R.drawable.ic_directions_black_24dp -> callbacks.onOpenDirections(place)
             R.drawable.ic_wikidata_logo_24dp -> place.siteLinks?.wikidataLink?.let(callbacks::onOpenWikidata)
             R.drawable.ic_feedback_black_24dp -> callbacks.onReportProblem(place)
