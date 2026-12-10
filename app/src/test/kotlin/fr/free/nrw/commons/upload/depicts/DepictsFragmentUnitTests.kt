@@ -18,6 +18,7 @@ import fr.free.nrw.commons.createTestClient
 import fr.free.nrw.commons.kvstore.JsonKvStore
 import fr.free.nrw.commons.upload.UploadActivity
 import fr.free.nrw.commons.upload.UploadBaseFragment
+import fr.free.nrw.commons.upload.structure.depictions.DepictedItem
 import io.reactivex.disposables.Disposable
 import org.junit.Assert
 import org.junit.Before
@@ -158,6 +159,77 @@ class DepictsFragmentUnitTests {
             context.getString(R.string.no_depictions_selected_warning_desc_file),
             shadowOf(ShadowAlertDialog.getLatestAlertDialog()).message,
         )
+    }
+
+    @Test
+    fun testLocationTooltipSaysRecordedForAudio() {
+        whenever(callback.hasNonImageFiles).thenReturn(true)
+        fragment.onCreateView(layoutInflater, null, savedInstanceState)
+        val uiHandler = Whitebox.getInternalState<Any>(fragment, "uiHandler")
+        val init = uiHandler.javaClass.getDeclaredMethod("init")
+        init.isAccessible = true
+        init.invoke(uiHandler)
+
+        fragment.binding.tooltip.performClick()
+
+        val message = shadowOf(ShadowAlertDialog.getLatestAlertDialog()).message.toString()
+        Assert.assertTrue(message.endsWith(context.getString(R.string.depicts_location_tooltip_file)))
+    }
+
+    @Test
+    fun testLocationPopupSaysPhotoForPictures() {
+        whenever(callback.hasNonImageFiles).thenReturn(false)
+
+        confirmLocationOfCreation(depictedItem(name = "Lagos"))
+
+        val dialog = shadowOf(ShadowAlertDialog.getLatestAlertDialog())
+        Assert.assertEquals(context.getString(R.string.location_of_creation_dialog_title), dialog.title.toString())
+        Assert.assertEquals(
+            context.getString(R.string.location_of_creation_dialog_message, "Lagos"),
+            dialog.message.toString(),
+        )
+    }
+
+    @Test
+    fun testLocationPopupSaysRecordedForAudio() {
+        whenever(callback.hasNonImageFiles).thenReturn(true)
+
+        confirmLocationOfCreation(depictedItem(name = "Lagos"))
+
+        val dialog = shadowOf(ShadowAlertDialog.getLatestAlertDialog())
+        Assert.assertEquals(
+            context.getString(R.string.location_of_creation_dialog_title_file),
+            dialog.title.toString(),
+        )
+        Assert.assertEquals(
+            context.getString(R.string.location_of_creation_dialog_message_file, "Lagos"),
+            dialog.message.toString(),
+        )
+    }
+
+    @Test
+    fun testChosenLocationSaysRecordedForAudio() {
+        whenever(callback.hasNonImageFiles).thenReturn(true)
+        fragment.onCreateView(layoutInflater, null, savedInstanceState)
+
+        fragment.showLocationOfCreation(depictedItem(name = "Lagos"))
+
+        val label = fragment.binding.locationOfCreationText
+        Assert.assertEquals(
+            context.getString(R.string.location_of_creation_selected_file, "Lagos"),
+            label.text.toString(),
+        )
+        Assert.assertEquals(
+            context.getString(R.string.location_of_creation_clear_file),
+            fragment.binding.locationOfCreationClear.contentDescription,
+        )
+    }
+
+    private fun confirmLocationOfCreation(item: DepictedItem) {
+        val uiHandler = Whitebox.getInternalState<Any>(fragment, "uiHandler")
+        val method = uiHandler.javaClass.getDeclaredMethod("confirmLocationOfCreation", DepictedItem::class.java)
+        method.isAccessible = true
+        method.invoke(uiHandler, item)
     }
 
     @Test
