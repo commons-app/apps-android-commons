@@ -209,8 +209,8 @@ internal class NearbyPlaceSheet(
         val item = dataList?.getOrNull(position) ?: return
         val place = selectedPlace ?: return
         when (item.imageResourceId) {
-            R.drawable.ic_round_star_border_24px -> toggleBookmark(place, refreshIcon = false)
-            R.drawable.ic_round_star_filled_24px -> toggleBookmark(place, refreshIcon = true)
+            R.drawable.ic_round_star_border_24px,
+            R.drawable.ic_round_star_filled_24px -> toggleBookmark(place)
             R.drawable.ic_directions_black_24dp -> callbacks.onOpenDirections(place)
             R.drawable.ic_wikidata_logo_24dp -> place.siteLinks?.wikidataLink?.let(callbacks::onOpenWikidata)
             R.drawable.ic_feedback_black_24dp -> callbacks.onReportProblem(place)
@@ -220,15 +220,9 @@ internal class NearbyPlaceSheet(
         }
     }
 
-    private fun toggleBookmark(
-        place: Place,
-        refreshIcon: Boolean,
-    ) {
+    private fun toggleBookmark(place: Place) {
         callbacks.onToggleBookmark(place)
         bottomSheetAdapter?.toggleBookmarkIcon()
-        if (refreshIcon) {
-            bottomSheetAdapter?.let { callbacks.onUpdateBookmarkIcon(place, it) }
-        }
     }
 
     override fun onBottomSheetItemLongClick(
