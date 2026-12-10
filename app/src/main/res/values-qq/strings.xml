@@ -432,6 +432,14 @@
   <string name="achievements_info_message">Explanation in statistics.</string>
   <string name="achievements_revert_limit_message">label in statistics:</string>
   <string name="images_uploaded_explanation">Profile statistics explanation.</string>
+  <string name="achievements_info_content_description">Accessibility content description for the info icon next to the user achievements header on the Achievements screen. Tapping opens an explanation dialog about how achievements work.</string>
+  <string name="images_uploaded_info_content_description">Accessibility content description for the info icon next to the {{msg-wm|Commons-android-strings-images uploaded}} progress bar on the Achievements screen. Tapping opens an explanation dialog for this metric.</string>
+  <string name="image_reverts_info_content_description">Accessibility content description for the info icon next to the {{msg-wm|Commons-android-strings-image reverts}} progress bar on the Achievements screen. Tapping opens an explanation dialog for this metric.</string>
+  <string name="images_used_info_content_description">Accessibility content description for the info icon next to the {{msg-wm|Commons-android-strings-images used by wiki}} progress bar on the Achievements screen. Tapping opens an explanation dialog for this metric.</string>
+  <string name="wikidata_edits_badge_content_description">Accessibility content description for the Wikidata edits badge icon shown under the {{msg-wm|Commons-android-strings-badges}} heading on the Achievements screen. \"Edits\" is a plural noun referring to edits made on Wikidata.</string>
+  <string name="featured_images_badge_content_description">Accessibility content description for the Featured images badge icon shown under the {{msg-wm|Commons-android-strings-badges}} heading on the Achievements screen. \"Featured\" is an adjective describing images selected for the Commons Featured Pictures program.</string>
+  <string name="quality_images_badge_content_description">Accessibility content description for the Quality images badge icon shown under the {{msg-wm|Commons-android-strings-badges}} heading on the Achievements screen. \"Quality\" describes images promoted to the Commons Quality Images program.</string>
+  <string name="thanks_badge_content_description">Accessibility content description for the Thanks badge icon shown under the {{msg-wm|Commons-android-strings-badges}} heading on the Achievements screen. \"Thanks\" is a plural noun referring to thank notifications received from other Wikimedia users.</string>
   <string name="images_reverted_explanation">Profile statistics explanation.</string>
   <string name="images_used_explanation">Profile statistics explanation.</string>
   <string name="error_occurred">Error message.</string>
@@ -952,14 +960,4 @@
   <string name="license_tooltip_file">Same as {{msg-wm|Commons-android-strings-license tooltip}}, but shown when the user uploads audio or video files instead of pictures.</string>
   <string name="suggest_unrestricted_mode_file">Same as {{msg-wm|Commons-android-strings-suggest unrestricted mode}}, but shown when the user uploads several files and at least one of them is audio or video instead of a picture.</string>
   <string name="upload_limit_exceeded_file">Same as {{msg-wm|Commons-android-strings-upload limit exceeded}}, but shown when at least one of the shared files is audio or video instead of a picture.\n\n%1$d is the maximum number of files, for example 20.</string>
-
-  <string name="achievements_info_content_description">Accessibility content description for the info icon next to the user achievements header on the Achievements screen. Tapping opens an explanation dialog about how achievements work.</string>
-  <string name="images_uploaded_info_content_description">Accessibility content description for the info icon next to the {{msg-wm|Commons-android-strings-images uploaded}} progress bar on the Achievements screen. Tapping opens an explanation dialog for this metric.</string>
-  <string name="image_reverts_info_content_description">Accessibility content description for the info icon next to the {{msg-wm|Commons-android-strings-image reverts}} progress bar on the Achievements screen. Tapping opens an explanation dialog for this metric.</string>
-  <string name="images_used_info_content_description">Accessibility content description for the info icon next to the {{msg-wm|Commons-android-strings-images used by wiki}} progress bar on the Achievements screen. Tapping opens an explanation dialog for this metric.</string>
-
-  <string name="wikidata_edits_badge_content_description">Accessibility content description for the Wikidata edits badge icon shown under the {{msg-wm|Commons-android-strings-badges}} heading on the Achievements screen. "Edits" is a plural noun referring to edits made on Wikidata.</string>
-  <string name="featured_images_badge_content_description">Accessibility content description for the Featured images badge icon shown under the {{msg-wm|Commons-android-strings-badges}} heading on the Achievements screen. "Featured" is an adjective describing images selected for the Commons Featured Pictures program.</string>
-  <string name="quality_images_badge_content_description">Accessibility content description for the Quality images badge icon shown under the {{msg-wm|Commons-android-strings-badges}} heading on the Achievements screen. "Quality" describes images promoted to the Commons Quality Images program.</string>
-  <string name="thanks_badge_content_description">Accessibility content description for the Thanks badge icon shown under the {{msg-wm|Commons-android-strings-badges}} heading on the Achievements screen. "Thanks" is a plural noun referring to thank notifications received from other Wikimedia users.</string>
 </resources>

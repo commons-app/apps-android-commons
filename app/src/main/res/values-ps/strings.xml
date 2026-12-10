@@ -119,7 +119,7 @@
   <string name="menu_nearby">نژدې</string>
   <string name="provider_contributions">زما پورته کېدنې</string>
   <string name="menu_copy_link">تړونی لمېسل</string>
-  <string name="menu_link_copied">وېبتړ ټينگدړې ته لمېسل شوی دی</string>
+  <string name="menu_link_copied">وېبتړ ټينگدړې ته ولمېسل شو</string>
   <string name="menu_share">شريکول</string>
   <string name="menu_view_file_page">د دوتنې مخ کتل</string>
   <string name="share_title_hint">نيونگ (اړين دی)</string>
@@ -181,7 +181,7 @@
   <string name="menu_download">راکښته‌کول</string>
   <string name="preference_license">تلواليز منښتليک</string>
   <string name="use_previous">مخکنی سرليک او سپيناو وکاروئ</string>
-  <string name="preference_theme">شاليد</string>
+  <string name="preference_theme">پوښۍ</string>
   <string name="license_name_cc_by_sa_four">ځانگړي کونگ-ورته وېشنه ۴.۰</string>
   <string name="license_name_cc_by_four">ځانگړي کونگ ۴.۰</string>
   <string name="license_name_cc_by_sa">ځانگړي کونگ-ورته وېشنه ۳.۰</string>
@@ -429,6 +429,14 @@
   <string name="achievements_info_message">کله چې تاسو دا اړتياوې پوره کوئ؛ دې سره ستاسو کچه لوړېږي. د \"شمارنې\" برخه کې شته توکي ستاسو په کچه کې نه شمېرل کېږي.</string>
   <string name="achievements_revert_limit_message">لږ تر لږه اړین:</string>
   <string name="images_uploaded_explanation">د هغه انځورونو شمېر چې تاسو د راپورته‌کولو پوستغالي له لارې تولگړي‌خونديځ ته راپورته کړې دي</string>
+  <string name="achievements_info_content_description">د لاسته‌راوړنو مالومات</string>
+  <string name="images_uploaded_info_content_description">راپورته شويو انځورونو مالومات</string>
+  <string name="image_reverts_info_content_description">په څټ گرځول شويو انځورونو مالومات</string>
+  <string name="images_used_info_content_description">ويکي کارېدلو انځورونو مالومات</string>
+  <string name="wikidata_edits_badge_content_description">د ويکي‌اومتوک سمونونو وياړنښه</string>
+  <string name="featured_images_badge_content_description">د ځانگړو انځور وياړنښه</string>
+  <string name="quality_images_badge_content_description">د ښو انځورونو وياړنښه</string>
+  <string name="thanks_badge_content_description">د مننې د ترلاسه کولو وياړنښه</string>
   <string name="images_reverted_explanation">د هغه انځورونو سلنه چې تاسو ټولگړي‌خونديځ ته راپورته کړې دي او ړنگ‌شوي نه دي</string>
   <string name="images_used_explanation">د هغه انځورونو شمېر چې تاسو ټولگړي‌خونديځ ته راپورته کړې دي او د ويکي‌رسنۍ ليکنو کې کارول شوې دي</string>
   <string name="error_occurred">تېروتنه رامنځته شوه!</string>
@@ -943,4 +951,19 @@
   <string name="unsupported_files_skipped_title">نه‌ملاتړکېدونکې دوتنې پرېښودل شوې</string>
   <string name="unsupported_files_skipped_desc">ځينې دوتنې د نه‌ملاتړکېدونکې بڼې له کبله پرېښودل شوې. کاريال به پاتې دوتنو راپورته کولو ته دوام ورکړي چې لاندې بڼو سره سمون خوري:\n\n%s</string>
   <string name="custom_selector_folder_handled">دې پوښۍ کې دننه ټول انځورونه راپورته شوې دي يا د بايد راپورته نشي، په توگه په نښه شوې دي</string>
+  <string name="no_depictions_selected_warning_desc_file">هغه دوتنې چې ويي‌انځوريز استازيتوب لري په اسانۍ سره موندل کېږي او د کارولو احتمال يې ډېر دی. ايا تاسو ډاډه ياست چې له دا ويي‌انځوريز استازيتوب غوره کړئ او دوام ورکړئ؟</string>
+  <string name="no_categories_selected_warning_desc_file">پرته له وېشنيزو ادوتنې ډېر لږ کارول کېږي. ايا تاسو ډاډه ياست چې پرته د وېشنيزو له ټاکلو دوام ورکړئ؟</string>
+  <string name="media_upload_policy_file">د دې دوتنې سپارلو سره، زه زه دا منم چې دا زما خپل کار دی، دا د بياخپراوي رښتې لرونکې منځپانگه يا ځان‌انځورونه نلري او په هر ډول د &lt;a href=\"https://commons.wikimedia.org/wiki/Commons:Policies_and_guidelines\"&gt;ويکي‌رسنۍ ټولگړو تگلارو&lt;/a&gt; سره سمون لري.</string>
+  <string name="upload_problem_file">په دوتنه کې موندل شوې ستونزې</string>
+  <string name="upload_problem_exist_file">دا دوتنه ښايي دا ستونزې ولري:</string>
+  <string name="upload_problem_file_duplicate">دوتنه لادمخه ټولگړي‌خونديځ کې ده.</string>
+  <string name="upload_problem_do_you_continue_file">ايا تاسو اوس هم  دا دوتنه راپورته‌کول غواړئ؟</string>
+  <string name="media_details_tooltip_file">مهرباني وکړئ يو لنډ څرگنداوی وليکئ چې دا وښيي چې ستاسو دوتنه د څه په اړه دی. په څرگنداوي کې هغه څه وواياست چې دا دوتنه کوم څيز په زړه پورې، معمولي يا نادره کړې ده او د هغه شرايط که لازمي وي يا نه وي تشريح کړئ. تر شوني بريده له سمو مالوماتو کار واخلئ.</string>
+  <string name="caption_info_file">مهرباني وکړئ د دوتنې لنډ څرگنداوی وليکئ. لومړی سرليک به د دوتنې د سرليک په توگه وکارول شي. د محدوديت پوله ۲۵۵ لوښې ده.</string>
+  <string name="depicts_tooltip_file">مهرباني وکړئ ټول هغه اندونه ومومئ او غوره يې کړئ چې دا دوتنه يې ښيي. څومره چې تاسو کولی شئ څرگند يې کړئ. که په دوتنه کې څو څيزونه وي؛ نو ټول يې په مناسب ډول غوره کړئ. که ځانگړي نښلنونه شتون ولري؛ نو د عامو نښلنونو غوره کولو څخه ډډه وکړئ.</string>
+  <string name="upload_flow_all_files_in_set">(په ټولگه کې ټولو دوتنو لپاره)</string>
+  <string name="multiple_files_depiction_file">مهرباني وکړئ په ياد ولرئ چې په گڼ راپورته‌کولو کې ټولې دوتنې ورته وېشنيزې او ويي‌انځوريز استازيتوبونه ترلاسه کوي. که دوتنې سره ورته ويي‌انځوريز استازيتوبونه او وېشنيزې و نه لري؛ نو مهرباني وکړئ جلا جلا يې راپورته کړئ.</string>
+  <string name="license_tooltip_file">ويکي‌رسنۍ خونديځ له لارې ستاسو دوتنې هرڅوک بيا کارولی او پلي کولی شي. ايا تاسو غواړئ له خپلو ټولو رښتو تېر شئ؟ ايا تاسو غواړئ چې په دې اړه غور وکړئ؟ ايا تاسو غواړئ چې د ورته منښتليک کارولو لپاره تطبيقات ولرئ؟</string>
+  <string name="suggest_unrestricted_mode_file">کله چې د بيټرۍ سمون بند وي، له ۳ څخه زیاتو دوتنو راپورته کول ډېر باوري کار کوي. مهرباني وکړئ د اسانه راپورته کولو تجربې لپاره د خونديځ کاريال د اوڼنو څخه بيټرۍ سمون بند کړئ.\n د بيټرۍ سمون بندولو لپاره شوني گامونه:\n\nلومړی گام: لاندې د \'اوڼنې\' تڼۍ کېکاږئ.\n\nدوهم گام: د \'ناسمون\' پرځای \'ټول کاريالونه\' وټاکئ.\n\nدرېم گام:  \"خونديځ\" يا \"fr.free.nrw.commons\" وپلټئ.\nڅلورم گام: پرانيزئ او \'ناسمون\' وټاکئ.\nپينځم گام: \'وشو\'کېکاږئ.</string>
+  <string name="upload_limit_exceeded_file">يوازې لومړي %1$d دوتنې به راپورته شي.</string>
 </resources>

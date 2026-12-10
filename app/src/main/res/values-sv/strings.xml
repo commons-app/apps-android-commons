@@ -463,6 +463,10 @@
   <string name="deletion_reason_bad_for_my_privacy">Jag insåg att den är dålig för mitt privatliv</string>
   <string name="deletion_reason_no_longer_want_public">Jag ändrade mig, jag vill inte längre att den ska vara synlig offentligt</string>
   <string name="deletion_reason_not_interesting">Tyvärr, denna bild är inte intressant för en encyklopedi</string>
+  <string name="deletion_reason_speedy_g7">Jag laddade upp den för mindre än 7 dagar sedan och den används inte någonstans (snabbradering)</string>
+  <string name="speedy_deletion_file_in_use">Denna fil används på en wiki, så den kan inte snabbraderas. Välj en annan anledning för att begära radering.</string>
+  <string name="speedy_deletion_failed">Kunde inte begära snabbradering. Försök igen eller välj en annan anledning.</string>
+  <string name="speedy_deletion_usage_unknown">Kunde inte kontrollera om denna fil används. Försök igen eller välj en annan orsak.</string>
   <string name="uploaded_by_myself">Laddades upp av mig den %1$s och används i minst %2$d artiklar.</string>
   <string name="no_uploads">Välkommen till Commons!\n\nLadda upp din första mediafil genom att trycka på knappen för att lägga till.</string>
   <string name="no_categories_selected">Inga kategorier har valts</string>
@@ -470,6 +474,11 @@
   <string name="no_depictions_selected">Inga beskrivningar har valts</string>
   <string name="no_depictions_selected_warning_desc">Bilder med beskrivningar kan hittas lättare och kommer mer sannolikt användas. Är du säker på att du vill fortsätta utan att välja beskrivningar?</string>
   <string name="depictions_choose_from_map">Välj från karta</string>
+  <string name="location_of_creation_dialog_title">Togs fotot här?</string>
+  <string name="location_of_creation_dialog_message">Vill du spara \"%1$s\" som platsen där detta foto togs? Detta är separat från vad fotot visar, så dina valda bildtexter förblir som de är.</string>
+  <string name="location_of_creation_dialog_positive">Använd som plats</string>
+  <string name="location_of_creation_selected">Foto togs vid: %1$s</string>
+  <string name="location_of_creation_clear">Ta bort platsen där fotot togs</string>
   <string name="depictions_map_confirm">Bekräfta</string>
   <string name="depictions_map_no_photo_location">Fotot saknar plats, så din nuvarande plats visas</string>
   <string name="back_button_warning">Avbryt uppladdning</string>
@@ -713,6 +722,7 @@
   <string name="limited_connection_is_on">Läget för begränsad anslutning är aktiverat.</string>
   <string name="media_details_tooltip">Skriv en kort bildtext som berättar vad din bild skildrar. Berätta i beskrivningen vad som gör bilden intressant, typisk eller sällsynt och beskriv innehållet, vare sig det syns eller inte. Använd så exakta termer som möjligt.</string>
   <string name="depicts_tooltip">Hitta och välj ut alla koncept som denna bild skildrar. Var så specifik som möjligt. Om bilden skildrar flera objekt väljer du alla rimliga. Välj inte generiska taggar om mer specifika taggar finns tillgängliga.</string>
+  <string name="depicts_location_tooltip">Tryck länge på ett objekt för att använda det som platsen där fotot togs.</string>
   <string name="categories_tooltip">Välj lämpliga kategorier. Till skillnad ifrån beskrivningar är kategorier endast på engelska.</string>
   <string name="license_tooltip">Commons gör dina bilder återanvändbara och anpassningsbara för alla. Vill du avstå från alla rättigheter? Vill du tillskrivas? Vill du att anpassningar ska använda samma licens?</string>
   <string name="depicts_step_title">Skildrar</string>
