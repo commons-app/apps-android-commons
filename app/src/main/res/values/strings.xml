@@ -995,6 +995,13 @@ Upload your first media by tapping on the add button.</string>
   <string name="format_png">PNG</string>
   <string name="format_svg">SVG</string>
   <string name="format_ogg_audio">OGG (Audio)</string>
+  <string name="format_opus">Opus</string>
+  <string name="format_flac">FLAC</string>
+  <string name="format_wav">WAV</string>
+  <string name="format_midi">MIDI</string>
+  <string name="format_ogg_video">OGG (Video)</string>
+  <string name="format_webm">WebM</string>
+  <string name="format_mpeg">MPEG</string>
 
   <string name="unsupported_format_title">Unsupported Format</string>
   <string name="unsupported_format_desc">The selected files could not be opened. Wikimedia Commons strictly requires the following formats:\n\n%s</string>

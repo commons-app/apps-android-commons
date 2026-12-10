@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.Uri
 import android.webkit.MimeTypeMap
 import androidx.exifinterface.media.ExifInterface
+import fr.free.nrw.commons.filepicker.MimeTypeMapWrapper
 import fr.free.nrw.commons.location.LatLng
 import timber.log.Timber
 import java.io.BufferedReader
@@ -174,8 +175,7 @@ object FileUtils {
             // HEIC/HEIF formats are not accepted by Commons, but the app converts them to JPEG before upload
             "image/heic",
             "image/heif",
-            "audio/ogg",
-        )
+        ) + MimeTypeMapWrapper.audioVideoExtensions.keys
 
     fun isSupportedFileType(
         context: Context,
