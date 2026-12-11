@@ -459,6 +459,8 @@ dependencies {
     testImplementation(libs.commons.io)
 
     // Android testing
+    debugImplementation(libs.androidx.test.monitor)
+    androidTestImplementation(libs.androidx.test.monitor)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.espresso.intents)
     androidTestImplementation(libs.androidx.espresso.contrib)

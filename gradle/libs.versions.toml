@@ -20,6 +20,7 @@ githubTripletPlay = "2.7.2"
 kotlinxCoroutinesRx2 = "1.8.0"
 osmdroidAndroid = "6.1.17"
 testCore = "1.4.0"
+testMonitor = "1.7.2"
 coreKtx = "1.16.0"
 coreTesting = "2.2.0"
 dagger = "2.23"
@@ -87,6 +88,7 @@ androidx-compose-runtime = { group = "androidx.compose.runtime", name = "runtime
 androidx-constraintlayout = { module = "androidx.constraintlayout:constraintlayout", version.ref = "constraintlayout" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-test-core = { module = "androidx.test:core", version.ref = "testCore" }
+androidx-test-monitor = { module = "androidx.test:monitor", version.ref = "testMonitor" }
 androidx-databinding-compiler = { module = "androidx.databinding:databinding-compiler", version.ref = "databindingCompiler" }
 androidx-exifinterface = { module = "androidx.exifinterface:exifinterface", version.ref = "exifinterface" }
 androidx-foundation = { module = "androidx.compose.foundation:foundation" }
