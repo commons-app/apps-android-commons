@@ -22,7 +22,7 @@ import java.io.IOException
 // class for testing CategoriesModel class
 class CategoriesModelTest {
     @Mock
-    internal lateinit var categoryDao: CategoryDao
+    internal lateinit var categoryDao: CategoryRoomDao
 
     @Mock
     internal lateinit var categoryClient: CategoryClient
@@ -210,7 +210,7 @@ class CategoriesModelTest {
                 ArgumentMatchers.anyInt(),
             ),
         ).thenReturn(Single.just(listOf(plainCategory("titleSearch"))))
-        whenever(categoryDao.recentCategories(25)).thenReturn(listOf(plainCategory("recentCategories")))
+        whenever(categoryDao.recentCategories(25)).thenReturn(Single.just(listOf(plainCategory("recentCategories"))))
         whenever(categoryClient.getCategoriesByName("depictionCategory", "depictionCategory", 25))
             .thenReturn(Single.just(listOf(plainCategory("commonsCategories"))))
         whenever(categoryClient.getCategoriesOfImage("testUrl", 25))
@@ -226,7 +226,7 @@ class CategoriesModelTest {
         whenever(categoryClient.searchCategories("Villa Borghese", CategoriesModel.SEARCH_CATS_LIMIT))
             .thenReturn(Single.error(IOException("HTTP 429")))
         whenever(categoryDao.recentCategories(CategoriesModel.SEARCH_CATS_LIMIT))
-            .thenReturn(listOf(categoryItem("recentCategories")))
+            .thenReturn(Single.just(listOf(categoryItem("recentCategories"))))
 
         categoriesModel
             .searchAll("", listOf("Olive tree", "Villa Borghese"), emptyList())

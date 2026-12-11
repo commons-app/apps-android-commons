@@ -23,7 +23,7 @@ import java.util.concurrent.atomic.AtomicInteger
  */
 class CategoriesModelTitleSearchTest {
     private val categoryClient = mock<CategoryClient>()
-    private val categoryDao = mock<CategoryDao>()
+    private val categoryDao = mock<CategoryRoomDao>()
     private val gpsCategoryModel = mock<GpsCategoryModel>()
     private lateinit var model: CategoriesModel
 
@@ -32,7 +32,7 @@ class CategoriesModelTitleSearchTest {
         // Searches run on the io scheduler, which another test may have left replaced
         RxJavaPlugins.reset()
         whenever(gpsCategoryModel.categoriesFromLocation).thenReturn(BehaviorSubject.createDefault(emptyList()))
-        whenever(categoryDao.recentCategories(CategoriesModel.SEARCH_CATS_LIMIT)).thenReturn(emptyList())
+        whenever(categoryDao.recentCategories(CategoriesModel.SEARCH_CATS_LIMIT)).thenReturn(Single.just(emptyList()))
         whenever(categoryClient.searchCategories(anyString(), anyInt(), anyInt()))
             .thenReturn(Single.just(listOf(CategoryItem("Olive trees", "", "", false))))
         model = CategoriesModel(categoryClient, categoryDao, gpsCategoryModel)

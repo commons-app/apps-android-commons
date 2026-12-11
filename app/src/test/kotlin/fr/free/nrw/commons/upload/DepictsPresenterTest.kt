@@ -76,6 +76,7 @@ class DepictsPresenterTest {
 
         whenever(depictsDao.depictsList())
             .thenReturn(CompletableDeferred(emptyList()))
+        whenever(controller.loadFavoritesItems()).thenReturn(Single.just(emptyList()))
 
         searchHandler =
             DepictsSearchHandler(

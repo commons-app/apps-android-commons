@@ -33,8 +33,10 @@ import fr.free.nrw.commons.R
 import fr.free.nrw.commons.databinding.RowItemDescriptionBinding
 import fr.free.nrw.commons.recentlanguages.Language
 import fr.free.nrw.commons.recentlanguages.RecentLanguagesAdapter
-import fr.free.nrw.commons.recentlanguages.RecentLanguagesDao
+import fr.free.nrw.commons.recentlanguages.RecentLanguagesRoomDao
 import fr.free.nrw.commons.utils.AbstractTextWatcher
+import io.reactivex.android.schedulers.AndroidSchedulers
+import io.reactivex.schedulers.Schedulers
 import timber.log.Timber
 import java.util.Locale
 import java.util.regex.Pattern
@@ -51,7 +53,7 @@ class UploadMediaDetailAdapter : RecyclerView.Adapter<UploadMediaDetailAdapter.V
     private var activity: Activity? = null
     private val voiceInputResultLauncher: ActivityResultLauncher<Intent>
     private var selectedVoiceIcon: SelectedVoiceIcon? = null
-    var recentLanguagesDao: RecentLanguagesDao
+    var recentLanguagesDao: RecentLanguagesRoomDao
     var callback: Callback? = null
     var eventListener: EventListener? = null
 
@@ -68,7 +70,7 @@ class UploadMediaDetailAdapter : RecyclerView.Adapter<UploadMediaDetailAdapter.V
     constructor(
         fragment: Fragment?,
         savedLanguageValue: String,
-        recentLanguagesDao: RecentLanguagesDao,
+        recentLanguagesDao: RecentLanguagesRoomDao,
         voiceInputResultLauncher: ActivityResultLauncher<Intent>,
     ) {
         uploadMediaDetails = ArrayList()
@@ -83,7 +85,7 @@ class UploadMediaDetailAdapter : RecyclerView.Adapter<UploadMediaDetailAdapter.V
         activity: Activity?,
         savedLanguageValue: String,
         uploadMediaDetails: MutableList<UploadMediaDetail>,
-        recentLanguagesDao: RecentLanguagesDao,
+        recentLanguagesDao: RecentLanguagesRoomDao,
         voiceInputResultLauncher: ActivityResultLauncher<Intent>,
     ) {
         this.uploadMediaDetails = uploadMediaDetails
@@ -332,8 +334,6 @@ class UploadMediaDetailAdapter : RecyclerView.Adapter<UploadMediaDetailAdapter.V
             position: Int,
             description: UploadMediaDetail,
         ) {
-            val recentLanguages = recentLanguagesDao.getRecentLanguages()
-
             val languagesAdapter =
                 LanguagesAdapter(
                     binding.descriptionLanguages.context,
@@ -341,7 +341,7 @@ class UploadMediaDetailAdapter : RecyclerView.Adapter<UploadMediaDetailAdapter.V
                 )
 
             binding.descriptionLanguages.setOnClickListener { view ->
-                showLanguageDialog(view, languagesAdapter, recentLanguages, position, description)
+                showLanguageDialog(view, languagesAdapter, position, description)
             }
 
             showStartLanguage(position, description, languagesAdapter)
@@ -353,7 +353,6 @@ class UploadMediaDetailAdapter : RecyclerView.Adapter<UploadMediaDetailAdapter.V
         private fun showLanguageDialog(
             view: View,
             languagesAdapter: LanguagesAdapter,
-            recentLanguages: List<Language>,
             position: Int,
             description: UploadMediaDetail,
         ) {
@@ -382,7 +381,12 @@ class UploadMediaDetailAdapter : RecyclerView.Adapter<UploadMediaDetailAdapter.V
                 dialog.findViewById(R.id.recent_searches)
             separator =
                 dialog.findViewById(R.id.separator)
-            setUpRecentLanguagesSection(recentLanguages)
+            val recentLanguagesLoad =
+                recentLanguagesDao
+                    .getRecentLanguages()
+                    .subscribeOn(Schedulers.io())
+                    .observeOn(AndroidSchedulers.mainThread())
+                    .subscribe({ if (editText.text.isEmpty()) setUpRecentLanguagesSection(it) }, Timber::e)
 
             listView.adapter = languagesAdapter
 
@@ -427,6 +431,7 @@ class UploadMediaDetailAdapter : RecyclerView.Adapter<UploadMediaDetailAdapter.V
                 }
 
             dialog.setOnDismissListener {
+                recentLanguagesLoad.dispose()
                 languagesAdapter.filter.filter("")
             }
         }
@@ -445,11 +450,10 @@ class UploadMediaDetailAdapter : RecyclerView.Adapter<UploadMediaDetailAdapter.V
             val languageCode = (adapterView.adapter as LanguagesAdapter).getLanguageCode(index)
             description.languageCode = languageCode
             val languageName = (adapterView.adapter as LanguagesAdapter).getLanguageName(index)
-            val isExists = recentLanguagesDao.findRecentLanguage(languageCode)
-            if (isExists) {
-                recentLanguagesDao.deleteRecentLanguage(languageCode)
-            }
-            recentLanguagesDao.addRecentLanguage(Language(languageName, languageCode))
+            recentLanguagesDao
+                .addRecentLanguage(Language(languageName, languageCode))
+                .subscribeOn(Schedulers.io())
+                .subscribe({}, Timber::e)
 
             selectedLanguages.clear()
             selectedLanguages[position] = languageCode
@@ -514,11 +518,10 @@ class UploadMediaDetailAdapter : RecyclerView.Adapter<UploadMediaDetailAdapter.V
             val languageName =
                 (adapterView.adapter as RecentLanguagesAdapter)
                     .getLanguageName(position)
-            val isExists = recentLanguagesDao.findRecentLanguage(languageCode)
-            if (isExists) {
-                recentLanguagesDao.deleteRecentLanguage(languageCode)
-            }
-            recentLanguagesDao.addRecentLanguage(Language(languageName, languageCode))
+            recentLanguagesDao
+                .addRecentLanguage(Language(languageName, languageCode))
+                .subscribeOn(Schedulers.io())
+                .subscribe({}, Timber::e)
 
             selectedLanguages.clear()
             selectedLanguages[position] = languageCode
@@ -553,10 +556,10 @@ class UploadMediaDetailAdapter : RecyclerView.Adapter<UploadMediaDetailAdapter.V
             } else {
                 if (recentLanguages.size > 5) {
                     for (i in recentLanguages.size - 1 downTo 5) {
-                        recentLanguagesDao.deleteRecentLanguage(
-                            recentLanguages[i]
-                                .languageCode,
-                        )
+                        recentLanguagesDao
+                            .deleteRecentLanguage(recentLanguages[i].languageCode)
+                            .subscribeOn(Schedulers.io())
+                            .subscribe({}, Timber::e)
                     }
                 }
                 languageHistoryListView!!.visibility = View.VISIBLE
@@ -566,7 +569,7 @@ class UploadMediaDetailAdapter : RecyclerView.Adapter<UploadMediaDetailAdapter.V
                 val recentLanguagesAdapter =
                     RecentLanguagesAdapter(
                         binding.descriptionLanguages.context,
-                        recentLanguagesDao.getRecentLanguages(),
+                        recentLanguages.take(5),
                         selectedLanguages,
                     )
                 languageHistoryListView!!.adapter = recentLanguagesAdapter

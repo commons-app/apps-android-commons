@@ -1,5 +1,6 @@
 package fr.free.nrw.commons.explore
 
+import android.annotation.SuppressLint
 import android.text.TextUtils
 import android.view.View
 import androidx.fragment.app.Fragment
@@ -13,11 +14,12 @@ import fr.free.nrw.commons.explore.categories.search.SearchCategoryFragment
 import fr.free.nrw.commons.explore.depictions.search.SearchDepictionsFragment
 import fr.free.nrw.commons.explore.media.SearchMediaFragment
 import fr.free.nrw.commons.explore.models.RecentSearch
-import fr.free.nrw.commons.explore.recentsearches.RecentSearchesDao
 import fr.free.nrw.commons.explore.recentsearches.RecentSearchesFragment
+import fr.free.nrw.commons.explore.recentsearches.RecentSearchesRoomDao
 import fr.free.nrw.commons.utils.FragmentUtils.isFragmentUIActive
 import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.disposables.CompositeDisposable
+import io.reactivex.schedulers.Schedulers
 import timber.log.Timber
 import java.util.Date
 import java.util.concurrent.TimeUnit
@@ -31,7 +33,7 @@ private const val SEARCH_DEBOUNCE_MILLIS = 500L
 internal class SearchQueryController(
     private val binding: ActivitySearchBinding,
     private val fragmentManager: FragmentManager,
-    private val recentSearchesDao: () -> RecentSearchesDao,
+    private val recentSearchesDao: () -> RecentSearchesRoomDao,
 ) {
     var searchMediaFragment: SearchMediaFragment? = null
         private set
@@ -115,18 +117,12 @@ internal class SearchQueryController(
         }
     }
 
-    /**
-     * Reuses an existing history entry when possible so repeating a query updates its timestamp.
-     */
+    @SuppressLint("CheckResult")
     private fun saveRecentSearch(query: String) {
-        val dao = recentSearchesDao()
-        val recentSearch = dao.find(query)
-        // Newly searched query...
-        if (recentSearch == null) {
-            dao.save(RecentSearch(null, query, Date()))
-        } else {
-            recentSearch.lastSearched = Date()
-            dao.save(recentSearch)
-        }
+        recentSearchesDao()
+            .save(RecentSearch(query, Date()))
+            // Not disposed with the screen, so the query is still saved when the user leaves it
+            .subscribeOn(Schedulers.io())
+            .subscribe({}, Timber::e)
     }
 }

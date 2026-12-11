@@ -17,6 +17,7 @@ import fr.free.nrw.commons.utils.NetworkUtils.isInternetConnectionEstablished
 import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.disposables.CompositeDisposable
 import io.reactivex.schedulers.Schedulers
+import timber.log.Timber
 import javax.inject.Inject
 
 class BookmarkPicturesFragment : DaggerFragment() {
@@ -47,7 +48,6 @@ class BookmarkPicturesFragment : DaggerFragment() {
         super.onViewCreated(view, savedInstanceState)
         binding!!.bookmarkedPicturesList.onItemClickListener =
             parentFragment as OnItemClickListener?
-        initList()
     }
 
     override fun onStop() {
@@ -64,14 +64,26 @@ class BookmarkPicturesFragment : DaggerFragment() {
 
     override fun onResume() {
         super.onResume()
-        if (controller!!.needRefreshBookmarkedPictures()) {
-            binding!!.bookmarkedPicturesList.visibility = View.GONE
-            gridAdapter?.let {
-                it.clear()
-                (parentFragment as BookmarkListRootFragment).viewPagerNotifyDataSetChanged()
-            }
+        if (gridAdapter == null) {
             initList()
+            return
         }
+        compositeDisposable.add(
+            controller!!
+                .needRefreshBookmarkedPictures()
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe({ needRefresh ->
+                    if (needRefresh) {
+                        binding!!.bookmarkedPicturesList.visibility = View.GONE
+                        gridAdapter?.let {
+                            it.clear()
+                            (parentFragment as BookmarkListRootFragment).viewPagerNotifyDataSetChanged()
+                        }
+                        initList()
+                    }
+                }, Timber::e),
+        )
     }
 
     /**

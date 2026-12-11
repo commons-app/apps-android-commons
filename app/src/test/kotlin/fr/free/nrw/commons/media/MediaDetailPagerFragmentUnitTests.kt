@@ -30,7 +30,7 @@ import fr.free.nrw.commons.OkHttpConnectionFactory
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.TestCommonsApplication
 import fr.free.nrw.commons.auth.SessionManager
-import fr.free.nrw.commons.bookmarks.pictures.BookmarkPicturesDao
+import fr.free.nrw.commons.bookmarks.pictures.BookmarkPicturesRoomDao
 import fr.free.nrw.commons.contributions.Contribution
 import fr.free.nrw.commons.createTestClient
 import fr.free.nrw.commons.databinding.FragmentMediaDetailPagerBinding
@@ -38,6 +38,7 @@ import fr.free.nrw.commons.explore.SearchActivity
 import fr.free.nrw.commons.explore.SearchQueryController
 import fr.free.nrw.commons.explore.media.SearchMediaFragment
 import fr.free.nrw.commons.mwapi.OkHttpJsonApiClient
+import io.reactivex.Single
 import io.reactivex.android.plugins.RxAndroidPlugins
 import io.reactivex.plugins.RxJavaPlugins
 import io.reactivex.schedulers.Schedulers
@@ -79,7 +80,7 @@ class MediaDetailPagerFragmentUnitTests {
     internal var sessionManager: SessionManager? = null
 
     @Mock
-    private lateinit var bookmarkDao: BookmarkPicturesDao
+    private lateinit var bookmarkDao: BookmarkPicturesRoomDao
 
     @Mock
     private lateinit var okHttpJsonApiClient: OkHttpJsonApiClient
@@ -99,6 +100,7 @@ class MediaDetailPagerFragmentUnitTests {
         RxJavaPlugins.setNewThreadSchedulerHandler { Schedulers.trampoline() }
 
         MockitoAnnotations.openMocks(this)
+        whenever(bookmarkDao.findBookmark(any())).thenReturn(Single.just(false))
 
         context = ApplicationProvider.getApplicationContext()
 
@@ -161,7 +163,7 @@ class MediaDetailPagerFragmentUnitTests {
         whenever(media.filename).thenReturn("File:Big Buck Bunny medium.ogv")
         whenever(sessionManager!!.isUserLoggedIn).thenReturn(true)
         Whitebox.setInternalState(fragment, "sessionManager", sessionManager)
-        Whitebox.setInternalState(fragment, "bookmarkDao", mock<BookmarkPicturesDao>())
+        Whitebox.setInternalState(fragment, "bookmarkDao", mock<BookmarkPicturesRoomDao>())
 
         val activity = Robolectric.buildActivity(SearchActivity::class.java).create().get()
         val realMenu = PopupMenu(activity, View(activity)).menu

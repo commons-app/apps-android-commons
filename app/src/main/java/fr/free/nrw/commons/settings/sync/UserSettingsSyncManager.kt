@@ -11,7 +11,6 @@ import fr.free.nrw.commons.auth.SessionManager
 import fr.free.nrw.commons.bookmarks.category.BookmarksCategoryModal
 import fr.free.nrw.commons.bookmarks.locations.BookmarksLocations
 import fr.free.nrw.commons.bookmarks.models.Bookmark
-import fr.free.nrw.commons.bookmarks.pictures.BookmarkPicturesContentProvider
 import fr.free.nrw.commons.kvstore.JsonKvStore
 import fr.free.nrw.commons.settings.Prefs
 import fr.free.nrw.commons.settings.sync.UserSettingsData.Companion.USER_SETTINGS_PAGE_SUFFIX
@@ -202,7 +201,7 @@ class UserSettingsSyncManager
                         ?: emptyList()
 
                 val items =
-                    bookmarkDaos.itemsDao.getAllBookmarksItems().map { item ->
+                    bookmarkDaos.itemsDao.getAllBookmarksItems().blockingGet().map { item ->
                         BookmarkItemDto(
                             id = item.id,
                             name = item.name,
@@ -214,7 +213,7 @@ class UserSettingsSyncManager
                     }
 
                 val pictures =
-                    bookmarkDaos.picturesDao.getAllBookmarks().map { pic ->
+                    bookmarkDaos.picturesDao.getAllBookmarks().blockingGet().map { pic ->
                         BookmarkPictureDto(
                             mediaName = pic.mediaName,
                             mediaCreator = pic.mediaCreator,
@@ -324,7 +323,7 @@ class UserSettingsSyncManager
                                 isSelected = itemDto.isSelected,
                                 id = itemDto.id,
                             )
-                        bookmarkDaos.itemsDao.updateBookmarkItem(depictedItem)
+                        bookmarkDaos.itemsDao.updateBookmarkItem(depictedItem).blockingGet()
                     }
                 }
 
@@ -334,10 +333,9 @@ class UserSettingsSyncManager
                         Bookmark(
                             picDto.mediaName,
                             picDto.mediaCreator,
-                            BookmarkPicturesContentProvider.uriForName(picDto.mediaName),
                         )
-                    if (!bookmarkDaos.picturesDao.findBookmark(bookmark)) {
-                        bookmarkDaos.picturesDao.updateBookmark(bookmark)
+                    if (!bookmarkDaos.picturesDao.findBookmarkByName(bookmark.mediaName)) {
+                        bookmarkDaos.picturesDao.updateBookmark(bookmark).blockingGet()
                     }
                 }
             }

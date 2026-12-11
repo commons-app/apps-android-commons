@@ -15,6 +15,7 @@ import fr.free.nrw.commons.di.MIGRATION_23_24
 import fr.free.nrw.commons.di.MIGRATION_24_25
 import fr.free.nrw.commons.di.MIGRATION_25_26
 import fr.free.nrw.commons.di.MIGRATION_26_27
+import fr.free.nrw.commons.di.MIGRATION_27_28
 import fr.free.nrw.commons.di.copyLegacyBookmarkLocations
 import org.junit.Assert
 import org.junit.Rule
@@ -83,6 +84,7 @@ class MigrationTest {
                 MIGRATION_24_25,
                 MIGRATION_25_26,
                 MIGRATION_26_27,
+                MIGRATION_27_28,
             )
 
         // tests
@@ -160,6 +162,7 @@ class MigrationTest {
                 MIGRATION_24_25,
                 MIGRATION_25_26,
                 MIGRATION_26_27,
+                MIGRATION_27_28,
             )
 
         try {
@@ -246,7 +249,7 @@ class MigrationTest {
         oldDb.close()
 
         val migratedDb =
-            helper.runMigrationsAndValidate(ROOM_DB, latestVersion(context), true, MIGRATION_26_27)
+            helper.runMigrationsAndValidate(ROOM_DB, latestVersion(context), true, MIGRATION_26_27, MIGRATION_27_28)
 
         try {
             migratedDb
@@ -284,7 +287,14 @@ class MigrationTest {
         oldDb.close()
 
         val migratedDb =
-            helper.runMigrationsAndValidate(ROOM_DB, latestVersion(context), true, MIGRATION_25_26, MIGRATION_26_27)
+            helper.runMigrationsAndValidate(
+                ROOM_DB,
+                latestVersion(context),
+                true,
+                MIGRATION_25_26,
+                MIGRATION_26_27,
+                MIGRATION_27_28,
+            )
         migratedDb.use { db ->
             db.query("SELECT locationOfCreation, uploadedFilename FROM contribution WHERE pageId = '1'").use {
                 Assert.assertTrue("contribution survived migration", it.moveToFirst())
@@ -316,7 +326,9 @@ class MigrationTest {
         oldDb.version = 26
         oldDb.close()
 
-        helper.runMigrationsAndValidate(ROOM_DB, latestVersion(context), true, MIGRATION_26_27).use { db ->
+        val migratedDb =
+            helper.runMigrationsAndValidate(ROOM_DB, latestVersion(context), true, MIGRATION_26_27, MIGRATION_27_28)
+        migratedDb.use { db ->
             db
                 .query("SELECT locationOfCreation, uploadedFilename, retryNotBefore FROM contribution")
                 .use {
@@ -327,6 +339,67 @@ class MigrationTest {
                 }
         }
         context.deleteDatabase(ROOM_DB)
+    }
+
+    @Test
+    fun testStaleRoomCopyIsReplacedWithLegacyData() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+
+        val legacyDb = DBOpenHelper(context, null).writableDatabase
+        legacyDb.execSQL(
+            "INSERT INTO categories (name, description, thumbnail, last_used, times_used) " +
+                "VALUES ('Sunsets', NULL, NULL, 0, 12)",
+        )
+        legacyDb.execSQL("INSERT INTO bookmarks (media_name, media_creator) VALUES ('B.jpg', 'creator')")
+        legacyDb.close()
+
+        val roomDb = helper.createDatabase(ROOM_DB, 27)
+        roomDb.execSQL(
+            "INSERT INTO categories (name, description, thumbnail, last_used, times_used) " +
+                "VALUES ('Sunsets', NULL, NULL, 0, 7)",
+        )
+        roomDb.execSQL("INSERT INTO bookmarks (media_name, media_creator) VALUES ('A.jpg', 'creator')")
+        roomDb.close()
+
+        try {
+            helper.runMigrationsAndValidate(ROOM_DB, 28, true, MIGRATION_27_28).use { db ->
+                db.query("SELECT name, times_used FROM categories").use {
+                    Assert.assertTrue(it.moveToFirst())
+                    Assert.assertEquals("Sunsets", it.getString(0))
+                    Assert.assertEquals(12, it.getInt(1))
+                    Assert.assertFalse(it.moveToNext())
+                }
+                db.query("SELECT media_name FROM bookmarks").use {
+                    Assert.assertTrue(it.moveToFirst())
+                    Assert.assertEquals("B.jpg", it.getString(0))
+                    Assert.assertFalse(it.moveToNext())
+                }
+            }
+        } finally {
+            context.deleteDatabase(LEGACY_DB)
+            context.deleteDatabase(ROOM_DB)
+        }
+    }
+
+    @Test
+    fun testRoomCopyIsKeptWhenLegacyDbIsMissing() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        context.deleteDatabase(LEGACY_DB)
+
+        val roomDb = helper.createDatabase(ROOM_DB, 27)
+        roomDb.execSQL("INSERT INTO recent_languages (language_name, language_code) VALUES ('English', 'en')")
+        roomDb.close()
+
+        try {
+            helper.runMigrationsAndValidate(ROOM_DB, 28, true, MIGRATION_27_28).use { db ->
+                db.query("SELECT language_code FROM recent_languages").use {
+                    Assert.assertTrue(it.moveToFirst())
+                    Assert.assertEquals("en", it.getString(0))
+                }
+            }
+        } finally {
+            context.deleteDatabase(ROOM_DB)
+        }
     }
 
     @Test

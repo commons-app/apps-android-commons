@@ -1,57 +1,32 @@
 package fr.free.nrw.commons.bookmarks.pictures
 
-import android.content.ContentProviderClient
-import android.content.ContentValues
-import android.database.Cursor
-import android.database.MatrixCursor
-import android.net.Uri
-import android.os.RemoteException
 import androidx.sqlite.db.SupportSQLiteDatabase
-import com.nhaarman.mockitokotlin2.any
-import com.nhaarman.mockitokotlin2.anyOrNull
-import com.nhaarman.mockitokotlin2.argumentCaptor
-import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.inOrder
-import com.nhaarman.mockitokotlin2.isA
-import com.nhaarman.mockitokotlin2.isNull
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.verify
-import com.nhaarman.mockitokotlin2.whenever
-import fr.free.nrw.commons.TestCommonsApplication
 import fr.free.nrw.commons.bookmarks.models.Bookmark
-import fr.free.nrw.commons.bookmarks.pictures.BookmarkPicturesContentProvider.Companion.BASE_URI
-import fr.free.nrw.commons.bookmarks.pictures.BookmarksTable.COLUMN_CREATOR
-import fr.free.nrw.commons.bookmarks.pictures.BookmarksTable.COLUMN_MEDIA_NAME
 import fr.free.nrw.commons.bookmarks.pictures.BookmarksTable.CREATE_TABLE_STATEMENT
 import fr.free.nrw.commons.bookmarks.pictures.BookmarksTable.DROP_TABLE_STATEMENT
 import fr.free.nrw.commons.bookmarks.pictures.BookmarksTable.onCreate
 import fr.free.nrw.commons.bookmarks.pictures.BookmarksTable.onDelete
 import fr.free.nrw.commons.bookmarks.pictures.BookmarksTable.onUpdate
+import fr.free.nrw.commons.db.InMemoryDatabaseTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import org.junit.runner.RunWith
 import org.mockito.Mockito.verifyNoInteractions
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
-@RunWith(RobolectricTestRunner::class)
-@Config(sdk = [21], application = TestCommonsApplication::class)
-class BookmarkPictureDaoTest {
-    private val columns = arrayOf(COLUMN_MEDIA_NAME, COLUMN_CREATOR)
-    private val client: ContentProviderClient = mock()
+class BookmarkPictureDaoTest : InMemoryDatabaseTest() {
     private val database: SupportSQLiteDatabase = mock()
-    private val captor = argumentCaptor<ContentValues>()
 
-    private lateinit var testObject: BookmarkPicturesDao
-    private lateinit var exampleBookmark: Bookmark
+    private lateinit var testObject: BookmarkPicturesRoomDao
+    private val exampleBookmark = Bookmark("mediaName", "creatorName")
 
     @Before
     fun setUp() {
-        exampleBookmark = Bookmark("mediaName", "creatorName", Uri.EMPTY)
-        testObject = BookmarkPicturesDao { client }
+        testObject = roomDatabase.bookmarkPicturesRoomDao()
     }
 
     @Test
@@ -70,110 +45,45 @@ class BookmarkPictureDaoTest {
     }
 
     @Test
-    fun createFromCursor() {
-        createCursor(1).let { cursor ->
-            cursor.moveToFirst()
-            testObject.fromCursor(cursor).let {
-                assertEquals("mediaName", it.mediaName)
-                assertEquals("creatorName", it.mediaCreator)
-            }
-        }
-    }
-
-    @Test
     fun getAllBookmarks() {
-        whenever(client.query(any(), any(), anyOrNull(), any(), anyOrNull())).thenReturn(createCursor(14))
+        for (i in 1..5) {
+            testObject.updateBookmark(Bookmark("media $i", "creator $i")).blockingGet()
+        }
 
-        var result = testObject.getAllBookmarks()
+        val result = testObject.getAllBookmarks().blockingGet()
 
-        assertEquals(14, (result.size))
-    }
-
-    @Test(expected = IllegalStateException::class)
-    fun getAllBookmarksTranslatesExceptions() {
-        whenever(client.query(any(), any(), anyOrNull(), any(), anyOrNull())).thenThrow(RemoteException(""))
-        testObject.getAllBookmarks()
-    }
-
-    @Test
-    fun getAllBookmarksReturnsEmptyList_emptyCursor() {
-        whenever(client.query(any(), any(), anyOrNull(), any(), anyOrNull())).thenReturn(createCursor(0))
-        assertTrue(testObject.getAllBookmarks().isEmpty())
+        assertEquals(5, result.size)
+        assertEquals("media 1", result[0].mediaName)
+        assertEquals("creator 1", result[0].mediaCreator)
     }
 
     @Test
-    fun getAllBookmarksReturnsEmptyList_nullCursor() {
-        whenever(client.query(any(), any(), anyOrNull(), any(), anyOrNull())).thenReturn(null)
-        assertTrue(testObject.getAllBookmarks().isEmpty())
-    }
-
-    @Test
-    fun cursorsAreClosedAfterGetAllBookmarksQuery() {
-        val mockCursor: Cursor = mock()
-        whenever(client.query(any(), any(), anyOrNull(), any(), anyOrNull())).thenReturn(mockCursor)
-        whenever(mockCursor.moveToFirst()).thenReturn(false)
-
-        testObject.getAllBookmarks()
-
-        verify(mockCursor).close()
+    fun getAllBookmarksWhenEmpty() {
+        assertTrue(testObject.getAllBookmarks().blockingGet().isEmpty())
     }
 
     @Test
     fun updateNewBookmark() {
-        whenever(client.insert(any(), any())).thenReturn(exampleBookmark.contentUri)
-        whenever(client.query(any(), any(), any(), any(), anyOrNull())).thenReturn(null)
-
-        assertTrue(testObject.updateBookmark(exampleBookmark))
-        verify(client).insert(eq(BASE_URI), captor.capture())
-        captor.firstValue.let { cv ->
-            assertEquals(2, cv.size())
-            assertEquals(exampleBookmark.mediaName, cv.getAsString(COLUMN_MEDIA_NAME))
-            assertEquals(exampleBookmark.mediaCreator, cv.getAsString(COLUMN_CREATOR))
-        }
+        assertTrue(testObject.updateBookmark(exampleBookmark).blockingGet())
+        assertTrue(testObject.findBookmark(exampleBookmark).blockingGet())
     }
 
     @Test
     fun updateExistingBookmark() {
-        whenever(client.delete(isA(), isNull(), isNull())).thenReturn(1)
-        whenever(client.query(any(), any(), any(), any(), anyOrNull())).thenReturn(createCursor(1))
+        testObject.updateBookmark(exampleBookmark).blockingGet()
 
-        assertFalse(testObject.updateBookmark(exampleBookmark))
-        verify(client).delete(eq(exampleBookmark.contentUri!!), isNull(), isNull())
+        assertFalse(testObject.updateBookmark(exampleBookmark).blockingGet())
+        assertFalse(testObject.findBookmark(exampleBookmark).blockingGet())
     }
 
     @Test
-    fun findExistingBookmark() {
-        whenever(client.query(any(), any(), any(), any(), anyOrNull())).thenReturn(createCursor(1))
-        assertTrue(testObject.findBookmark(exampleBookmark))
-    }
-
-    @Test(expected = IllegalStateException::class)
-    fun findBookmarkTranslatesExceptions() {
-        whenever(client.query(any(), any(), anyOrNull(), any(), anyOrNull())).thenThrow(RemoteException(""))
-        testObject.findBookmark(exampleBookmark)
+    fun findNotExistingBookmark() {
+        assertFalse(testObject.findBookmark(exampleBookmark).blockingGet())
     }
 
     @Test
-    fun findNotExistingBookmarkReturnsNull_emptyCursor() {
-        whenever(client.query(any(), any(), any(), any(), anyOrNull())).thenReturn(createCursor(0))
-        assertFalse(testObject.findBookmark(exampleBookmark))
-    }
-
-    @Test
-    fun findNotExistingBookmarkReturnsNull_nullCursor() {
-        whenever(client.query(any(), any(), any(), any(), anyOrNull())).thenReturn(null)
-        assertFalse(testObject.findBookmark(exampleBookmark))
-    }
-
-    @Test
-    fun cursorsAreClosedAfterFindBookmarkQuery() {
-        val mockCursor: Cursor = mock()
-        whenever(client.query(any(), any(), any(), any(), anyOrNull())).thenReturn(mockCursor)
-        whenever(mockCursor.moveToFirst()).thenReturn(false)
-
-        testObject.findBookmark(exampleBookmark)
-
-        verify(mockCursor).close()
+    fun findNullBookmark() {
+        assertFalse(testObject.findBookmark(null).blockingGet())
     }
 
     @Test
@@ -223,11 +133,4 @@ class BookmarkPictureDaoTest {
         onUpdate(database, 7, 8)
         verify(database).execSQL(CREATE_TABLE_STATEMENT)
     }
-
-    private fun createCursor(rowCount: Int) =
-        MatrixCursor(columns, rowCount).apply {
-            repeat(rowCount) {
-                addRow(listOf("mediaName", "creatorName"))
-            }
-        }
 }

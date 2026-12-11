@@ -12,6 +12,8 @@ import fr.free.nrw.commons.OkHttpConnectionFactory
 import fr.free.nrw.commons.TestCommonsApplication
 import fr.free.nrw.commons.contributions.MainActivity
 import fr.free.nrw.commons.createTestClient
+import io.reactivex.Completable
+import io.reactivex.Single
 import org.junit.Assert
 import org.junit.Before
 import org.junit.Test
@@ -35,7 +37,7 @@ class RecentSearchesFragmentUnitTest {
     private lateinit var layoutInflater: LayoutInflater
 
     @Mock
-    private lateinit var recentSearchesDao: RecentSearchesDao
+    private lateinit var recentSearchesDao: RecentSearchesRoomDao
 
     @Mock
     private lateinit var adapter: ArrayAdapter<*>
@@ -62,6 +64,8 @@ class RecentSearchesFragmentUnitTest {
 
         layoutInflater = LayoutInflater.from(activity)
 
+        whenever(recentSearchesDao.recentSearches(10)).thenReturn(Single.just(listOf("search1")))
+        whenever(recentSearchesDao.deleteTable()).thenReturn(Completable.complete())
         Whitebox.setInternalState(fragment, "recentSearchesDao", recentSearchesDao)
         Whitebox.setInternalState(fragment, "adapter", adapter)
         Whitebox.setInternalState(fragment, "recentSearches", listOf("string"))
@@ -82,7 +86,6 @@ class RecentSearchesFragmentUnitTest {
     @Test
     @Throws(Exception::class)
     fun testOnResume() {
-        whenever(recentSearchesDao.recentSearches(10)).thenReturn(mutableListOf("search1"))
         fragment.onResume()
     }
 
