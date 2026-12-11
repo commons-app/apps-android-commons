@@ -16,6 +16,9 @@ import fr.free.nrw.commons.R
 import fr.free.nrw.commons.databinding.FragmentSearchHistoryBinding
 import fr.free.nrw.commons.di.CommonsDaggerSupportFragment
 import fr.free.nrw.commons.explore.SearchActivity
+import io.reactivex.android.schedulers.AndroidSchedulers
+import io.reactivex.schedulers.Schedulers
+import timber.log.Timber
 import javax.inject.Inject
 
 /**
@@ -24,7 +27,7 @@ import javax.inject.Inject
 class RecentSearchesFragment : CommonsDaggerSupportFragment() {
     @JvmField
     @Inject
-    var recentSearchesDao: RecentSearchesDao? = null
+    var recentSearchesDao: RecentSearchesRoomDao? = null
 
     private var recentSearches: List<String> = emptyList()
     private lateinit var adapter: ArrayAdapter<String>
@@ -36,13 +39,6 @@ class RecentSearchesFragment : CommonsDaggerSupportFragment() {
         savedInstanceState: Bundle?,
     ): View {
         binding = FragmentSearchHistoryBinding.inflate(inflater, container, false)
-
-        recentSearches = recentSearchesDao!!.recentSearches(10)
-
-        if (recentSearches.isEmpty()) {
-            binding!!.recentSearchesDeleteButton.visibility = View.GONE
-            binding!!.recentSearchesTextView.setText(R.string.no_recent_searches)
-        }
 
         binding!!.recentSearchesDeleteButton.setOnClickListener { v: View? ->
             showDeleteRecentAlertDialog(requireContext())
@@ -80,21 +76,21 @@ class RecentSearchesFragment : CommonsDaggerSupportFragment() {
         context: Context,
         dialog: DialogInterface,
     ) {
-        recentSearchesDao!!.deleteAll()
-        if (binding != null) {
-            binding!!.recentSearchesDeleteButton.visibility = View.GONE
-            binding!!.recentSearchesTextView.setText(R.string.no_recent_searches)
-            Toast
-                .makeText(
-                    getContext(),
-                    getString(R.string.search_history_deleted),
-                    Toast.LENGTH_SHORT,
-                ).show()
-            recentSearches = recentSearchesDao!!.recentSearches(10)
-            adapter = ArrayAdapter(context, R.layout.item_recent_searches, recentSearches)
-            binding!!.recentSearchesList.adapter = adapter
-            adapter.notifyDataSetChanged()
-        }
+        compositeDisposable.add(
+            recentSearchesDao!!
+                .deleteTable()
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe({
+                    Toast
+                        .makeText(
+                            context,
+                            getString(R.string.search_history_deleted),
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    updateRecentSearches()
+                }, Timber::e),
+        )
         dialog.dismiss()
     }
 
@@ -108,7 +104,7 @@ class RecentSearchesFragment : CommonsDaggerSupportFragment() {
             .setPositiveButton(
                 getString(R.string.delete).uppercase(),
                 { dialog: DialogInterface, _: Int ->
-                    setDeletePositiveButton(context, dialog, position)
+                    setDeletePositiveButton(dialog, position)
                 },
             ).setNegativeButton(R.string.cancel, null)
             .setCancelable(false)
@@ -117,22 +113,16 @@ class RecentSearchesFragment : CommonsDaggerSupportFragment() {
     }
 
     private fun setDeletePositiveButton(
-        context: Context,
         dialog: DialogInterface,
         position: Int,
     ) {
-        recentSearchesDao!!.delete(recentSearchesDao!!.find(recentSearches[position])!!)
-        recentSearches = recentSearchesDao!!.recentSearches(10)
-        adapter =
-            ArrayAdapter(
-                context,
-                R.layout.item_recent_searches,
-                recentSearches,
-            )
-        if (binding != null) {
-            binding!!.recentSearchesList.adapter = adapter
-            adapter.notifyDataSetChanged()
-        }
+        compositeDisposable.add(
+            recentSearchesDao!!
+                .delete(recentSearches[position])
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe({ updateRecentSearches() }, Timber::e),
+        )
         dialog.dismiss()
     }
 
@@ -149,15 +139,26 @@ class RecentSearchesFragment : CommonsDaggerSupportFragment() {
      * This method is called when search query is null to update Recent Searches
      */
     fun updateRecentSearches() {
-        recentSearches = recentSearchesDao!!.recentSearches(10)
-        adapter.notifyDataSetChanged()
-
-        if (recentSearches.isNotEmpty()) {
-            if (binding != null) {
-                binding!!.recentSearchesDeleteButton.visibility = View.VISIBLE
-                binding!!.recentSearchesTextView.setText(R.string.search_recent_header)
-            }
-        }
+        compositeDisposable.add(
+            recentSearchesDao!!
+                .recentSearches(10)
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe({ searches ->
+                    recentSearches = searches
+                    if (binding != null) {
+                        adapter = ArrayAdapter(requireContext(), R.layout.item_recent_searches, recentSearches)
+                        binding!!.recentSearchesList.adapter = adapter
+                        if (recentSearches.isEmpty()) {
+                            binding!!.recentSearchesDeleteButton.visibility = View.GONE
+                            binding!!.recentSearchesTextView.setText(R.string.no_recent_searches)
+                        } else {
+                            binding!!.recentSearchesDeleteButton.visibility = View.VISIBLE
+                            binding!!.recentSearchesTextView.setText(R.string.search_recent_header)
+                        }
+                    }
+                }, Timber::e),
+        )
     }
 
     override fun onDestroy() {

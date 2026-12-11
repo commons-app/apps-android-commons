@@ -1,14 +1,17 @@
 package fr.free.nrw.commons.category
 
+import android.annotation.SuppressLint
 import android.text.TextUtils
 import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.upload.GpsCategoryModel
 import fr.free.nrw.commons.upload.structure.depictions.DepictedItem
 import fr.free.nrw.commons.utils.StringSortingUtils
+import io.reactivex.Completable
 import io.reactivex.Observable
 import io.reactivex.Single
 import io.reactivex.functions.Function4
 import io.reactivex.schedulers.Schedulers
+import timber.log.Timber
 import java.util.Date
 import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
@@ -20,7 +23,7 @@ class CategoriesModel
     @Inject
     constructor(
         private val categoryClient: CategoryClient,
-        private val categoryDao: CategoryDao,
+        private val categoryDao: CategoryRoomDao,
         private val gpsCategoryModel: GpsCategoryModel,
     ) {
         private val selectedCategories: MutableList<CategoryItem> = mutableListOf()
@@ -78,23 +81,31 @@ class CategoriesModel
          * Updates category count in category dao
          * @param item
          */
+        @SuppressLint("CheckResult")
         fun updateCategoryCount(item: CategoryItem) {
-            var category = categoryDao.find(item.name)
+            Completable
+                .fromAction {
+                    var category = categoryDao.find(item.name)
 
-            // Newly used category...
-            if (category == null) {
-                category =
-                    Category(
-                        null,
-                        item.name,
-                        item.description,
-                        item.thumbnail,
-                        Date(),
-                        0,
-                    )
-            }
-            category.incTimesUsed()
-            categoryDao.save(category)
+                    // Newly used category...
+                    if (category == null) {
+                        category =
+                            Category(
+                                null,
+                                item.name,
+                                item.description,
+                                item.thumbnail,
+                                Date(),
+                                0,
+                            )
+                    }
+                    category.incTimesUsed()
+                    categoryDao.save(category)
+                }
+                // Not disposed with the screen, so the count is still saved when the user leaves it.
+                // single() runs updates one at a time, so two quick taps can't both read the old count.
+                .subscribeOn(Schedulers.single())
+                .subscribe({}, Timber::e)
         }
 
         /**
@@ -123,7 +134,7 @@ class CategoriesModel
                         categoriesFromDepiction(selectedDepictions, lookups),
                         gpsCategoryModel.categoriesFromLocation,
                         titleCategories(imageTitleList, lookups),
-                        Observable.just(categoryDao.recentCategories(SEARCH_CATS_LIMIT)),
+                        categoryDao.recentCategories(SEARCH_CATS_LIMIT).toObservable(),
                         Function4(::combine),
                     ).flatMap { found ->
                         lookups.errorIfNothingFound(found)?.let { Observable.error<List<CategoryItem>>(it) }

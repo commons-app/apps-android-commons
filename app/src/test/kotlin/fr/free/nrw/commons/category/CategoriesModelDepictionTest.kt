@@ -16,7 +16,7 @@ import java.io.IOException
 /** Verifies that unavailable depiction categories do not discard other upload suggestions. */
 class CategoriesModelDepictionTest {
     private val categoryClient: CategoryClient = mock()
-    private val categoryDao: CategoryDao = mock()
+    private val categoryDao: CategoryRoomDao = mock()
     private val gpsCategoryModel: GpsCategoryModel = mock()
     private lateinit var model: CategoriesModel
 
@@ -25,7 +25,7 @@ class CategoriesModelDepictionTest {
     fun setUp() {
         whenever(gpsCategoryModel.categoriesFromLocation)
             .thenReturn(BehaviorSubject.createDefault(emptyList<CategoryItem>()))
-        whenever(categoryDao.recentCategories(CategoriesModel.SEARCH_CATS_LIMIT)).thenReturn(emptyList())
+        whenever(categoryDao.recentCategories(CategoriesModel.SEARCH_CATS_LIMIT)).thenReturn(Single.just(emptyList()))
         model = CategoriesModel(categoryClient, categoryDao, gpsCategoryModel)
     }
 
@@ -73,7 +73,7 @@ class CategoriesModelDepictionTest {
         whenever(categoryClient.searchCategories("Photo title", CategoriesModel.SEARCH_CATS_LIMIT))
             .thenReturn(Single.just(listOf(categoryItem("From title"))))
         whenever(categoryDao.recentCategories(CategoriesModel.SEARCH_CATS_LIMIT))
-            .thenReturn(listOf(categoryItem("Recent")))
+            .thenReturn(Single.just(listOf(categoryItem("Recent"))))
         val depictions =
             listOf(
                 depictedItem(commonsCategories = listOf(categoryItem("Missing"))),
@@ -99,7 +99,7 @@ class CategoriesModelDepictionTest {
         whenever(gpsCategoryModel.categoriesFromLocation)
             .thenReturn(BehaviorSubject.createDefault(listOf(categoryItem("From location"))))
         whenever(categoryDao.recentCategories(CategoriesModel.SEARCH_CATS_LIMIT))
-            .thenReturn(listOf(categoryItem("Recent")))
+            .thenReturn(Single.just(listOf(categoryItem("Recent"))))
         val depictions =
             listOf(
                 depictedItem(commonsCategories = listOf(categoryItem("Unreachable"))),
@@ -123,7 +123,7 @@ class CategoriesModelDepictionTest {
         whenever(gpsCategoryModel.categoriesFromLocation)
             .thenReturn(BehaviorSubject.createDefault(listOf(categoryItem("From location"))))
         whenever(categoryDao.recentCategories(CategoriesModel.SEARCH_CATS_LIMIT))
-            .thenReturn(listOf(categoryItem("Recent")))
+            .thenReturn(Single.just(listOf(categoryItem("Recent"))))
 
         model
             .searchAll("", listOf("Photo title"), listOf(depictedItem(imageUrl = "image.jpg")))
@@ -154,7 +154,7 @@ class CategoriesModelDepictionTest {
         whenever(categoryClient.searchCategories("Photo title", CategoriesModel.SEARCH_CATS_LIMIT))
             .thenReturn(Single.error(IOException("timeout")))
         whenever(categoryDao.recentCategories(CategoriesModel.SEARCH_CATS_LIMIT))
-            .thenReturn(listOf(categoryItem("Recent")))
+            .thenReturn(Single.just(listOf(categoryItem("Recent"))))
 
         model
             .searchAll(

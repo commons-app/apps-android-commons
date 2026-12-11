@@ -9,7 +9,7 @@ import fr.free.nrw.commons.R
 import fr.free.nrw.commons.ViewPagerAdapter
 import fr.free.nrw.commons.category.CategoryImagesCallback
 import fr.free.nrw.commons.databinding.ActivitySearchBinding
-import fr.free.nrw.commons.explore.recentsearches.RecentSearchesDao
+import fr.free.nrw.commons.explore.recentsearches.RecentSearchesRoomDao
 import fr.free.nrw.commons.media.MediaDetailPagerFragment
 import fr.free.nrw.commons.media.MediaDetailProvider
 import fr.free.nrw.commons.theme.BaseActivity
@@ -26,7 +26,7 @@ class SearchActivity :
     CategoryImagesCallback {
     @JvmField
     @Inject
-    var recentSearchesDao: RecentSearchesDao? = null
+    var recentSearchesDao: RecentSearchesRoomDao? = null
 
     private var supportFragmentManager: FragmentManager? = null
     private var mediaDetails: MediaDetailPagerFragment? = null

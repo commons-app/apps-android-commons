@@ -389,7 +389,7 @@ class DepictsSearchHandler(
                 .subscribeOn(ioScheduler)
                 .map {
                     repository.getSelectedDepictions() + it + recentDepictedItemList +
-                        controller().loadFavoritesItems()
+                        controller().loadFavoritesItems().blockingGet()
                 }.map {
                     it.filterNot { item ->
                         WikidataDisambiguationItems
@@ -420,7 +420,7 @@ class DepictsSearchHandler(
                 }.subscribeOn(ioScheduler)
                 .map {
                     repository.getSelectedDepictions() + it + recentDepictedItemList +
-                        controller().loadFavoritesItems()
+                        controller().loadFavoritesItems().blockingGet()
                 }.map {
                     it.filterNot { item ->
                         WikidataDisambiguationItems

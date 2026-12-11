@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Looper
 import androidx.fragment.app.Fragment
 import androidx.test.core.app.ApplicationProvider
+import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.verify
 import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.OkHttpConnectionFactory
@@ -16,10 +17,10 @@ import fr.free.nrw.commons.explore.SearchQueryController
 import fr.free.nrw.commons.explore.categories.search.SearchCategoryFragment
 import fr.free.nrw.commons.explore.depictions.search.SearchDepictionsFragment
 import fr.free.nrw.commons.explore.media.SearchMediaFragment
-import fr.free.nrw.commons.explore.models.RecentSearch
-import fr.free.nrw.commons.explore.recentsearches.RecentSearchesDao
 import fr.free.nrw.commons.explore.recentsearches.RecentSearchesFragment
+import fr.free.nrw.commons.explore.recentsearches.RecentSearchesRoomDao
 import fr.free.nrw.commons.media.MediaDetailPagerFragment
+import io.reactivex.Completable
 import io.reactivex.disposables.CompositeDisposable
 import org.junit.Assert
 import org.junit.Before
@@ -57,7 +58,7 @@ class SearchActivityUnitTests {
     private lateinit var viewPagerAdapter: ViewPagerAdapter
 
     @Mock
-    private lateinit var recentSearchesDao: RecentSearchesDao
+    private lateinit var recentSearchesDao: RecentSearchesRoomDao
 
     @Mock
     private lateinit var searchMediaFragment: SearchMediaFragment
@@ -172,27 +173,15 @@ class SearchActivityUnitTests {
 
     @Test
     @Throws(Exception::class)
-    fun testSaveRecentSearchCaseNull() {
+    fun testSaveRecentSearch() {
         val query = "test"
         Whitebox.setInternalState(activity, "recentSearchesDao", recentSearchesDao)
+        `when`(recentSearchesDao.save(any())).thenReturn(Completable.complete())
         val method: Method =
             SearchQueryController::class.java.getDeclaredMethod("saveRecentSearch", String::class.java)
         method.isAccessible = true
         method.invoke(searchQueryController, query)
-        verify(recentSearchesDao).find(query)
-    }
-
-    @Test
-    @Throws(Exception::class)
-    fun testSaveRecentSearchCaseNonNull() {
-        val query = "test"
-        Whitebox.setInternalState(activity, "recentSearchesDao", recentSearchesDao)
-        `when`(recentSearchesDao.find(query)).thenReturn(mock(RecentSearch::class.java))
-        val method: Method =
-            SearchQueryController::class.java.getDeclaredMethod("saveRecentSearch", String::class.java)
-        method.isAccessible = true
-        method.invoke(searchQueryController, query)
-        verify(recentSearchesDao).find(query)
+        verify(recentSearchesDao).save(any())
     }
 
     @Test
@@ -234,6 +223,7 @@ class SearchActivityUnitTests {
     fun testHandleSearchCaseNotEmpty() {
         val query = "test"
         Whitebox.setInternalState(activity, "recentSearchesDao", recentSearchesDao)
+        `when`(recentSearchesDao.save(any())).thenReturn(Completable.complete())
         Whitebox.setInternalState(searchQueryController, "searchDepictionsFragment", searchDepictionsFragment)
         Whitebox.setInternalState(searchQueryController, "searchMediaFragment", searchMediaFragment)
         Whitebox.setInternalState(searchQueryController, "searchCategoryFragment", searchCategoryFragment)
@@ -261,7 +251,7 @@ class SearchActivityUnitTests {
             )
         method.isAccessible = true
         method.invoke(searchQueryController, query)
-        verify(recentSearchesDao).find(query)
+        verify(recentSearchesDao).save(any())
         verify(searchDepictionsFragment).onQueryUpdated(query)
         verify(searchMediaFragment).onQueryUpdated(query)
         verify(searchCategoryFragment).onQueryUpdated(query)
