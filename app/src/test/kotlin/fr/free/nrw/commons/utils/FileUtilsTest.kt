@@ -69,6 +69,31 @@ class FileUtilsTest {
     }
 
     @Test
+    fun isSupportedFileTypeAcceptsAudioAndVideoFormats() {
+        val types =
+            listOf(
+                "audio/ogg",
+                "application/ogg",
+                "audio/flac",
+                "application/x-flac",
+                "audio/x-wav",
+                "audio/midi",
+                "video/ogg",
+                "video/webm",
+                "video/mpeg",
+            )
+        types.forEach { assertEquals(it, true, isSupportedFileType(it)) }
+    }
+
+    @Test
+    fun isSupportedFileTypeRejectsMp3Mp4AndM4a() {
+        // Commons accepts MP3 only from Autopatrol users, and does not allow .mp4 or .m4a files
+        listOf("audio/mpeg", "video/mp4", "audio/mp4").forEach {
+            assertEquals(it, false, isSupportedFileType(it))
+        }
+    }
+
+    @Test
     fun testReadFromResource() {
         val content = FileUtils.readFromResource("/queries/places_query.rq")
 

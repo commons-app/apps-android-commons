@@ -330,6 +330,15 @@ class DepictsFragment(
      * Handles the setup of the views of the depicts screen.
      */
     private inner class DepictsUIHandler {
+        /** The long-press help: audio and video are recorded, not "taken" like a photo */
+        private val locationTooltip
+            get() =
+                if (callback?.hasNonImageFiles == true) {
+                    R.string.depicts_location_tooltip_file
+                } else {
+                    R.string.depicts_location_tooltip
+                }
+
         /**
          * Initialize presenter and views
          */
@@ -365,7 +374,7 @@ class DepictsFragment(
                     )
                 val message =
                     if (isSinglePictureUpload()) {
-                        "$instructions\n\n${getString(R.string.depicts_location_tooltip)}"
+                        "$instructions\n\n${getString(locationTooltip)}"
                     } else {
                         instructions
                     }
@@ -451,10 +460,25 @@ class DepictsFragment(
          * something it shows
          */
         private fun confirmLocationOfCreation(item: DepictedItem) {
+            // Audio and video are recorded, not "taken" like a photo
+            val isNonImage = callback?.hasNonImageFiles == true
             showAlertDialog(
                 requireActivity(),
-                getString(R.string.location_of_creation_dialog_title),
-                getString(R.string.location_of_creation_dialog_message, item.name),
+                getString(
+                    if (isNonImage) {
+                        R.string.location_of_creation_dialog_title_file
+                    } else {
+                        R.string.location_of_creation_dialog_title
+                    },
+                ),
+                getString(
+                    if (isNonImage) {
+                        R.string.location_of_creation_dialog_message_file
+                    } else {
+                        R.string.location_of_creation_dialog_message
+                    },
+                    item.name,
+                ),
                 getString(R.string.location_of_creation_dialog_positive),
                 getString(R.string.cancel),
                 { presenter.onSetAsLocationOfCreation(item) },
@@ -634,8 +658,15 @@ class DepictsDataViewHandler(
         }
         fragment.binding.locationOfCreationContainer.visibility =
             if (location == null) View.GONE else View.VISIBLE
+        val isNonImage = fragment.callback?.hasNonImageFiles == true
+        val selected =
+            if (isNonImage) R.string.location_of_creation_selected_file else R.string.location_of_creation_selected
         fragment.binding.locationOfCreationText.text =
-            location?.let { fragment.getString(R.string.location_of_creation_selected, it.name) }
+            location?.let { fragment.getString(selected, it.name) }
+        fragment.binding.locationOfCreationClear.contentDescription =
+            fragment.getString(
+                if (isNonImage) R.string.location_of_creation_clear_file else R.string.location_of_creation_clear,
+            )
     }
 
     /**

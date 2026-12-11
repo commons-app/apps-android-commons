@@ -142,4 +142,37 @@ class CategoryEditHelperUnitTests {
             "Adding categories",
         )
     }
+
+    @Test
+    fun categoryEditKeepsAPageWithoutCategoryLinks() {
+        val wikiText = "{{Information|description={{en|A bridge}}}}\n{{self|cc-by-sa-4.0}}"
+        helper.makeCategoryEdit(context, media, listOf("Bridges"), wikiText)
+        Mockito.verify(pageEditClient).edit(
+            "File:Example.jpg",
+            "{{Information|description={{en|A bridge}}}}\n{{self|cc-by-sa-4.0}}\n[[Category:Bridges]]\n\n",
+            "Adding categories",
+        )
+    }
+
+    @Test
+    fun categoryEditReplacesALowercaseUncategorizedTemplate() {
+        val wikiText = "{{Information}}\n{{self|cc-by-sa-4.0}}\n{{uncategorized|year=2026}}\n"
+        helper.makeCategoryEdit(context, media, listOf("Bridges"), wikiText)
+        Mockito.verify(pageEditClient).edit(
+            "File:Example.jpg",
+            "{{Information}}\n{{self|cc-by-sa-4.0}}\n[[Category:Bridges]]\n\n",
+            "Adding categories",
+        )
+    }
+
+    @Test
+    fun categoryEditIgnoresTheWordUncategorizedInTheDescription() {
+        val wikiText = "{{Information|description={{en|Uncategorized books}}}}\n[[Category:Libraries]]\n"
+        helper.makeCategoryEdit(context, media, listOf("Libraries", "Books"), wikiText)
+        Mockito.verify(pageEditClient).edit(
+            "File:Example.jpg",
+            "{{Information|description={{en|Uncategorized books}}}}\n[[Category:Libraries]]\n[[Category:Books]]\n\n",
+            "Adding categories",
+        )
+    }
 }
