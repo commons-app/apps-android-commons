@@ -4,14 +4,18 @@ import android.view.View
 import android.view.inputmethod.InputMethodManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.viewpager.widget.ViewPager.OnPageChangeListener
+import fr.free.nrw.commons.upload.ThumbnailsAdapter.OnThumbnailClickedListener
 import fr.free.nrw.commons.upload.ThumbnailsAdapter.OnThumbnailDeletedListener
 import fr.free.nrw.commons.upload.categories.UploadCategoriesFragment
+import fr.free.nrw.commons.upload.mediaDetails.UploadMediaDetailFragment
+import fr.free.nrw.commons.upload.mediaDetails.validateForNavigation
 
 /** Controls upload pages and their thumbnail strip. */
 internal class UploadNavigation :
     UploadBaseFragment.Callback,
     OnThumbnailDeletedListener {
     lateinit var view: UploadActivityView
+    internal var pendingThumbnailTargetPosition: Int? = null
     private val activity get() = view.activity
 
     override val totalNumberOfSteps get() = view.fragments!!.size
@@ -29,6 +33,10 @@ internal class UploadNavigation :
             )
         view.thumbnailsAdapter = ThumbnailsAdapter { view.currentSelectedPosition }
         view.thumbnailsAdapter!!.onThumbnailDeletedListener = activity
+        view.thumbnailsAdapter!!.onThumbnailClickedListener =
+            OnThumbnailClickedListener { targetPosition ->
+                onThumbnailClicked(targetPosition)
+            }
         view.binding.rvThumbnails.adapter = view.thumbnailsAdapter
     }
 
@@ -51,7 +59,11 @@ internal class UploadNavigation :
                     if (position >= view.uploadableFiles.size) {
                         view.binding.cvContainerTopCard.visibility = View.GONE
                     } else {
-                        view.thumbnailsAdapter!!.notifyDataSetChanged()
+                        view.thumbnailsAdapter?.let { adapter ->
+                            adapter.furthestReachedPosition =
+                                maxOf(adapter.furthestReachedPosition, position)
+                            adapter.notifyDataSetChanged()
+                        }
                         view.binding.cvContainerTopCard.visibility = View.VISIBLE
                     }
                 }
@@ -68,8 +80,18 @@ internal class UploadNavigation :
     /** Returns the position of an upload page. */
     override fun getIndexInViewFlipper(fragment: UploadBaseFragment?): Int = view.fragments!!.indexOf(fragment)
 
+    /** Clears any pending thumbnail navigation target. */
+    override fun clearPendingThumbnailNavigation() {
+        pendingThumbnailTargetPosition = null
+    }
+
     /** Advances a step, validates the next image, or submits the upload. */
     override fun onNextButtonClicked(index: Int) {
+        pendingThumbnailTargetPosition?.let { target ->
+            pendingThumbnailTargetPosition = null
+            navigateToFile(target)
+            return
+        }
         if (index < view.fragments!!.size - 1) {
             // Hide the keyboard before navigating to Media License screen
             val isUploadCategoriesFragment =
@@ -103,6 +125,7 @@ internal class UploadNavigation :
 
     /** Returns to the preceding step and restores its thumbnails. */
     override fun onPreviousButtonClicked(index: Int) {
+        pendingThumbnailTargetPosition = null
         if (index != 0) {
             view.binding.vpUpload.setCurrentItem(index - 1, true)
             view.fragments!![index - 1].onBecameVisible()
@@ -118,8 +141,16 @@ internal class UploadNavigation :
 
     /** Deletes the selected upload and refreshes thumbnails. */
     override fun onThumbnailDeleted(position: Int) {
+        pendingThumbnailTargetPosition = null
         activity.presenter!!.deletePictureAtIndex(position)
-        view.thumbnailsAdapter?.notifyDataSetChanged()
+        view.thumbnailsAdapter?.let { adapter ->
+            if (position < adapter.furthestReachedPosition) {
+                adapter.furthestReachedPosition = (adapter.furthestReachedPosition - 1).coerceAtLeast(0)
+            }
+            val maxIndex = (view.uploadableFiles.size - 1).coerceAtLeast(0)
+            adapter.furthestReachedPosition = adapter.furthestReachedPosition.coerceAtMost(maxIndex)
+            adapter.notifyDataSetChanged()
+        }
     }
 
     /**
@@ -152,5 +183,37 @@ internal class UploadNavigation :
         private const val VALIDATION_STEP_OFFSET = 4
         private const val THUMBNAIL_SCROLL_THRESHOLD = 3
         private const val HALF_TURN_DEGREES = 180
+    }
+}
+
+/**
+ * Navigates to a previously reached file thumbnail after running the current media step's
+ * validation checks, so edits made before jumping are validated early.
+ */
+internal fun UploadNavigation.onThumbnailClicked(targetPosition: Int) {
+    val currentPosition = view.currentSelectedPosition
+    val maxReached = view.thumbnailsAdapter?.furthestReachedPosition ?: currentPosition
+    if (targetPosition == currentPosition ||
+        targetPosition > maxReached ||
+        targetPosition !in view.uploadableFiles.indices
+    ) {
+        return
+    }
+    val currentFragment = view.fragments?.getOrNull(currentPosition) as? UploadMediaDetailFragment
+    if (currentFragment != null && currentFragment.hasPrimaryCaption) {
+        pendingThumbnailTargetPosition = targetPosition
+        currentFragment.validateForNavigation()
+    } else {
+        navigateToFile(targetPosition)
+    }
+}
+
+private fun UploadNavigation.navigateToFile(targetPosition: Int) {
+    view.binding.vpUpload.setCurrentItem(targetPosition, true)
+    view.fragments?.getOrNull(targetPosition)?.onBecameVisible()
+    (view.binding.rvThumbnails.layoutManager as LinearLayoutManager)
+        .scrollToPositionWithOffset(if (targetPosition > 0) targetPosition - 1 else 0, 0)
+    if (targetPosition < view.uploadableFiles.size) {
+        view.showHideTopCard(true)
     }
 }
