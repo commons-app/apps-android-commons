@@ -22,6 +22,7 @@ import fr.free.nrw.commons.nearby.Place
 import fr.free.nrw.commons.upload.categories.UploadCategoriesFragment
 import fr.free.nrw.commons.upload.license.MediaLicenseFragment
 import fr.free.nrw.commons.upload.mediaDetails.UploadMediaDetailFragment
+import fr.free.nrw.commons.upload.mediaDetails.UploadMediaDetailsContract
 import fr.free.nrw.commons.upload.mediaDetails.UploadMediaPresenter
 import org.junit.Assert
 import org.junit.Before
@@ -560,5 +561,56 @@ class UploadActivityUnitTests {
 
         verify(savedMedia).place = nearbyPlace
         verify(savedMedia).initializeFragment()
+    }
+
+    @Test
+    fun testThumbnailTapValidatesCurrentFileBeforeNavigating() {
+        val media0 = mock(UploadMediaDetailFragment::class.java)
+        val media1 = mock(UploadMediaDetailFragment::class.java)
+        val media2 = mock(UploadMediaDetailFragment::class.java)
+        val media2Presenter = mock(UploadMediaDetailsContract.UserActionListener::class.java)
+        `when`(media2.presenter).thenReturn(media2Presenter)
+        `when`(media2.indexOfFragment).thenReturn(2)
+        uploadView.uploadableFiles =
+            mutableListOf(
+                UploadableFile(File("one.jpg")),
+                UploadableFile(File("two.jpg")),
+                UploadableFile(File("three.jpg")),
+            )
+        uploadView.fragments = mutableListOf(media0, media1, media2)
+        uploadView.currentSelectedPosition = 2
+        uploadView.thumbnailsAdapter?.furthestReachedPosition = 2
+
+        uploadView.navigation.onThumbnailClicked(0)
+        verify(media2Presenter).displayLocDialog(2, null, false)
+        Assert.assertEquals(0, uploadView.navigation.pendingThumbnailTargetPosition)
+
+        uploadView.navigation.onNextButtonClicked(2)
+        Assert.assertEquals(0, activity.binding.vpUpload.currentItem)
+        Assert.assertNull(uploadView.navigation.pendingThumbnailTargetPosition)
+        verify(media0).onBecameVisible()
+    }
+
+    @Test
+    fun testThumbnailTapIgnoresLockedFutureFile() {
+        val media0 = mock(UploadMediaDetailFragment::class.java)
+        val media1 = mock(UploadMediaDetailFragment::class.java)
+        val media2 = mock(UploadMediaDetailFragment::class.java)
+        val media1Presenter = mock(UploadMediaDetailsContract.UserActionListener::class.java)
+        `when`(media1.presenter).thenReturn(media1Presenter)
+        uploadView.uploadableFiles =
+            mutableListOf(
+                UploadableFile(File("one.jpg")),
+                UploadableFile(File("two.jpg")),
+                UploadableFile(File("three.jpg")),
+            )
+        uploadView.fragments = mutableListOf(media0, media1, media2)
+        uploadView.currentSelectedPosition = 1
+        uploadView.thumbnailsAdapter?.furthestReachedPosition = 1
+
+        uploadView.navigation.onThumbnailClicked(2)
+
+        org.mockito.Mockito.verifyNoInteractions(media1Presenter)
+        Assert.assertNull(uploadView.navigation.pendingThumbnailTargetPosition)
     }
 }

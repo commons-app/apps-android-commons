@@ -24,6 +24,8 @@ abstract class UploadBaseFragment : CommonsDaggerSupportFragment() {
         fun showProgress(shouldShow: Boolean)
 
         fun getIndexInViewFlipper(fragment: UploadBaseFragment?): Int
+
+        fun clearPendingThumbnailNavigation() = Unit
     }
 
     companion object {

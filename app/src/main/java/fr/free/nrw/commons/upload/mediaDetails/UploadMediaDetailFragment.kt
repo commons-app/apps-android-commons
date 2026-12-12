@@ -267,11 +267,8 @@ class UploadMediaDetailFragment private constructor(
             }
 
             btnNext.setOnClickListener {
-                presenter.displayLocDialog(
-                    indexOfFragment,
-                    inAppPictureLocation,
-                    hasUserRemovedLocation,
-                )
+                fragmentCallback?.clearPendingThumbnailNavigation()
+                validateForNavigation()
             }
             btnPrevious.setOnClickListener { fragmentCallback?.onPreviousButtonClicked(indexOfFragment) }
             llContainerTitle.setOnClickListener { mediaView.metadata.expandCollapseLlMediaDetail(!isExpanded) }
@@ -388,4 +385,13 @@ class UploadMediaDetailFragment private constructor(
         const val UPLOAD_MEDIA_DETAILS: String = "upload_media_detail_adapter"
         private const val EDITED_IMAGE_URI: String = "edited_image_uri"
     }
+}
+
+/** Runs the same validation checks as pressing Next before leaving this media step. */
+internal fun UploadMediaDetailFragment.validateForNavigation() {
+    presenter.displayLocDialog(
+        indexOfFragment,
+        inAppPictureLocation,
+        hasUserRemovedLocation,
+    )
 }
