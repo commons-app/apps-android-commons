@@ -6,16 +6,22 @@ import fr.free.nrw.commons.TestCommonsApplication
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowMediaMetadataRetriever
 import org.robolectric.shadows.util.DataSource
+import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [21], application = TestCommonsApplication::class)
 class AudioFileTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
     @Test
     fun audioTypesAreAudio() {
         assertTrue(isAudioFile("audio/ogg", null))
@@ -58,11 +64,42 @@ class AudioFileTest {
     }
 
     @Test
-    fun ogvIsVideoEvenWhenAndroidSeesNoVideoTrack() {
-        val path = "/files/theora.ogv"
-        ShadowMediaMetadataRetriever.addMetadata(path, MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO, "yes")
+    fun ogvWithATheoraTrackIsVideo() {
+        val path = fileWith("video.ogv", OGG_PAGE + THEORA_TRACK + OGG_PAGE + VORBIS_TRACK)
 
         assertFalse(isAudioFile("video/ogg", path))
+    }
+
+    @Test
+    fun ogvWithSoundOnlyIsAudio() {
+        val path = fileWith("sound.ogv", OGG_PAGE + VORBIS_TRACK)
+
+        assertTrue(isAudioFile("video/ogg", path))
+    }
+
+    @Test
+    fun mpgWithAVideoPacketIsVideo() {
+        val path = fileWith("video.mpg", MPEG_PACK + MPEG_AUDIO_PACKET + MPEG_VIDEO_PACKET)
+
+        assertFalse(isAudioFile("video/mpeg", path))
+    }
+
+    @Test
+    fun mpgWithSoundOnlyIsAudio() {
+        val path = fileWith("sound.mpg", MPEG_PACK + MPEG_AUDIO_PACKET + MPEG_AUDIO_PACKET)
+
+        assertTrue(isAudioFile("video/mpeg", path))
+    }
+
+    @Test
+    fun unreadableOgvAndMpgAreVideo() {
+        assertFalse(isAudioFile("video/ogg", File(folder.root, "missing.ogv").path))
+        assertFalse(isAudioFile("video/mpeg", File(folder.root, "missing.mpg").path))
+    }
+
+    @Test
+    fun emptyOgvIsVideo() {
+        assertFalse(isAudioFile("video/ogg", fileWith("empty.ogv", ByteArray(0))))
     }
 
     @Test
@@ -71,5 +108,23 @@ class AudioFileTest {
         ShadowMediaMetadataRetriever.addMetadata(path, MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO, "yes")
 
         assertEquals(R.string.media_details_tooltip_audio, mediaDetailsTooltip("video/webm", path))
+    }
+
+    private fun fileWith(
+        name: String,
+        bytes: ByteArray,
+    ): String {
+        val file = folder.newFile(name)
+        file.writeBytes(bytes)
+        return file.path
+    }
+
+    companion object {
+        private val OGG_PAGE = "OggS".toByteArray() + ByteArray(23)
+        private val THEORA_TRACK = byteArrayOf(0x80.toByte()) + "theora".toByteArray()
+        private val VORBIS_TRACK = byteArrayOf(0x01) + "vorbis".toByteArray()
+        private val MPEG_PACK = byteArrayOf(0x00, 0x00, 0x01, 0xBA.toByte()) + ByteArray(10)
+        private val MPEG_AUDIO_PACKET = byteArrayOf(0x00, 0x00, 0x01, 0xC0.toByte()) + ByteArray(20)
+        private val MPEG_VIDEO_PACKET = byteArrayOf(0x00, 0x00, 0x01, 0xE0.toByte()) + ByteArray(20)
     }
 }
