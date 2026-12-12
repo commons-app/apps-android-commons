@@ -14,6 +14,7 @@ import com.facebook.drawee.view.SimpleDraweeView
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.databinding.ItemUploadThumbnailBinding
 import fr.free.nrw.commons.filepicker.UploadableFile
+import fr.free.nrw.commons.upload.mediaDetails.isAudioFile
 import java.io.File
 
 /**
@@ -65,7 +66,7 @@ internal class ThumbnailsAdapter(
             if (mimeType != null && !mimeType.startsWith("image/")) {
                 // Audio and video have no picture to show, so show an icon instead
                 background.setImageURI(null as Uri?)
-                background.hierarchy.setPlaceholderImage(fileTypeIcon(mimeType))
+                background.hierarchy.setPlaceholderImage(fileTypeIcon(mimeType, uploadableFile.getFilePath()))
             } else {
                 background.hierarchy.setPlaceholderImage(null)
                 background.setImageURI(Uri.fromFile(File(uri.toString())))
@@ -95,8 +96,11 @@ internal class ThumbnailsAdapter(
             }
         }
 
-        private fun fileTypeIcon(mimeType: String): Drawable? {
-            val icon = if (mimeType.startsWith("video/")) R.drawable.ic_video_file else R.drawable.ic_audio_file
+        private fun fileTypeIcon(
+            mimeType: String,
+            path: String,
+        ): Drawable? {
+            val icon = if (isAudioFile(mimeType, path)) R.drawable.ic_audio_file else R.drawable.ic_video_file
             return AppCompatResources.getDrawable(itemView.context, icon)?.mutate()?.apply {
                 setTint(ContextCompat.getColor(itemView.context, R.color.primaryColor))
             }

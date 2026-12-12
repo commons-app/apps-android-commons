@@ -90,12 +90,13 @@ internal fun FragmentUploadMediaDetailFragmentBinding.showFileCard(
 ) {
     backgroundImage.visibility = View.GONE
     llFileCard.visibility = View.VISIBLE
-    ivFileType.setImageResource(
-        if (mimeType.startsWith("video/")) R.drawable.ic_video_file else R.drawable.ic_audio_file,
-    )
     val context = root.context.applicationContext
     scope.launch {
-        val info = withContext(Dispatchers.IO) { readFileCardInfo(context, path, contentUri) }
+        val (info, isAudio) =
+            withContext(Dispatchers.IO) {
+                readFileCardInfo(context, path, contentUri) to isAudioFile(mimeType, path)
+            }
+        ivFileType.setImageResource(if (isAudio) R.drawable.ic_audio_file else R.drawable.ic_video_file)
         tvFileName.text = info.name
         tvFileDetails.text = formatFileCardDetails(context, info)
     }
