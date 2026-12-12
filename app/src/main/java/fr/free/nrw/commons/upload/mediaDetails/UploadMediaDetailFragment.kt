@@ -86,6 +86,9 @@ class UploadMediaDetailFragment private constructor(
     private var _binding: FragmentUploadMediaDetailFragmentBinding? = null
     private val binding: FragmentUploadMediaDetailFragmentBinding get() = _binding!!
 
+    /** True when the user has entered a primary caption on this media step. */
+    internal val hasPrimaryCaption: Boolean get() = _binding?.btnNext?.isEnabled == true
+
     private var basicKvStore: BasicKvStore? = null
     internal var uploadableFile: UploadableFile? = null
     internal var place: Place? = null

@@ -200,7 +200,7 @@ internal fun UploadNavigation.onThumbnailClicked(targetPosition: Int) {
         return
     }
     val currentFragment = view.fragments?.getOrNull(currentPosition) as? UploadMediaDetailFragment
-    if (currentFragment != null) {
+    if (currentFragment != null && currentFragment.hasPrimaryCaption) {
         pendingThumbnailTargetPosition = targetPosition
         currentFragment.validateForNavigation()
     } else {

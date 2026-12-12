@@ -29,8 +29,11 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.anyBoolean
+import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.Mock
 import org.mockito.Mockito.mock
+import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.mockito.MockitoAnnotations
@@ -569,6 +572,7 @@ class UploadActivityUnitTests {
         val media1 = mock(UploadMediaDetailFragment::class.java)
         val media2 = mock(UploadMediaDetailFragment::class.java)
         val media2Presenter = mock(UploadMediaDetailsContract.UserActionListener::class.java)
+        `when`(media2.hasPrimaryCaption).thenReturn(true)
         `when`(media2.presenter).thenReturn(media2Presenter)
         `when`(media2.indexOfFragment).thenReturn(2)
         uploadView.uploadableFiles =
@@ -586,6 +590,33 @@ class UploadActivityUnitTests {
         Assert.assertEquals(0, uploadView.navigation.pendingThumbnailTargetPosition)
 
         uploadView.navigation.onNextButtonClicked(2)
+        Assert.assertEquals(0, activity.binding.vpUpload.currentItem)
+        Assert.assertNull(uploadView.navigation.pendingThumbnailTargetPosition)
+        verify(media0).onBecameVisible()
+    }
+
+    @Test
+    fun testThumbnailTapSkipsValidationWhenCurrentFileHasNoCaption() {
+        val media0 = mock(UploadMediaDetailFragment::class.java)
+        val media1 = mock(UploadMediaDetailFragment::class.java)
+        val media2 = mock(UploadMediaDetailFragment::class.java)
+        val media2Presenter = mock(UploadMediaDetailsContract.UserActionListener::class.java)
+        `when`(media2.hasPrimaryCaption).thenReturn(false)
+        `when`(media2.presenter).thenReturn(media2Presenter)
+        `when`(media2.indexOfFragment).thenReturn(2)
+
+        uploadView.uploadableFiles =
+            mutableListOf(
+                UploadableFile(File("one.jpg")),
+                UploadableFile(File("two.jpg")),
+                UploadableFile(File("three.jpg")),
+            )
+        uploadView.fragments = mutableListOf(media0, media1, media2)
+        uploadView.currentSelectedPosition = 2
+        uploadView.thumbnailsAdapter?.furthestReachedPosition = 2
+
+        uploadView.navigation.onThumbnailClicked(0)
+        verify(media2Presenter, never()).displayLocDialog(anyInt(), any(), anyBoolean())
         Assert.assertEquals(0, activity.binding.vpUpload.currentItem)
         Assert.assertNull(uploadView.navigation.pendingThumbnailTargetPosition)
         verify(media0).onBecameVisible()
