@@ -83,6 +83,34 @@ class ThumbnailsAdapterTest {
         assertTrue(audioThumbnail.hierarchy.hasPlaceholderImage())
     }
 
+    @Test
+    fun testVisitedThumbnailsAreClickableAndLockedThumbnailsStayDisabled() {
+        var clickedPosition = -1
+        adapter.onThumbnailClickedListener =
+            ThumbnailsAdapter.OnThumbnailClickedListener { clickedPosition = it }
+        adapter.furthestReachedPosition = 1
+        adapter.notifyDataSetChanged()
+        layoutRecyclerView()
+
+        val firstHolder = recyclerView.findViewHolderForAdapterPosition(0) as ThumbnailsAdapter.ViewHolder
+        val secondHolder = recyclerView.findViewHolderForAdapterPosition(1) as ThumbnailsAdapter.ViewHolder
+        val thirdHolder = recyclerView.findViewHolderForAdapterPosition(2) as ThumbnailsAdapter.ViewHolder
+
+        assertTrue(firstHolder.binding.rlContainer.isEnabled)
+        assertTrue(secondHolder.binding.rlContainer.isEnabled)
+        assertFalse(thirdHolder.binding.rlContainer.isEnabled)
+
+        // Clicking current position (0) or locked position (2) must not trigger navigation
+        firstHolder.binding.rlContainer.performClick()
+        assertEquals(-1, clickedPosition)
+        thirdHolder.binding.rlContainer.performClick()
+        assertEquals(-1, clickedPosition)
+
+        // Clicking visited position (1) triggers the click callback
+        secondHolder.binding.rlContainer.performClick()
+        assertEquals(1, clickedPosition)
+    }
+
     private fun layoutRecyclerView() {
         val spec = View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY)
         recyclerView.measure(spec, spec)

@@ -154,6 +154,8 @@ class CategorySearchView : CategoriesContract.SearchView {
             val isMultipleFileSelected = activity.isMultipleFilesSelected
             if (!isMultipleFileSelected) {
                 fragment.binding!!.tvSubtitle.visibility = View.GONE
+            } else if (activity.hasNonImageFiles) {
+                fragment.binding!!.tvSubtitle.setText(R.string.upload_flow_all_files_in_set)
             }
         }
     }

@@ -772,4 +772,5 @@
   <string name="unsupported_format_desc">Déi ausgewielte Fichiere konnten net opgemaach ginn. Wikimedia Commons brauch onbedéngt déi follgend Formater:\n\n%s</string>
   <string name="unsupported_files_skipped_title">Net ënnerstëtzt Fichieren iwwersprongen</string>
   <string name="custom_selector_folder_handled">All d\'Biller an dësem Dossier goufen entweeder eropgelueden oder als net fir eropzeluede markéiert</string>
+  <string name="upload_problem_exist_file">Potenziell Problemer mat dësem Fichier:</string>
 </resources>

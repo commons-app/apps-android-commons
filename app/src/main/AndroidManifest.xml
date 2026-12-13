@@ -112,6 +112,14 @@
 
         <data android:mimeType="image/*" />
         <data android:mimeType="audio/ogg" />
+        <data android:mimeType="application/ogg" />
+        <data android:mimeType="audio/flac" />
+        <data android:mimeType="application/x-flac" />
+        <data android:mimeType="audio/x-wav" />
+        <data android:mimeType="audio/midi" />
+        <data android:mimeType="video/ogg" />
+        <data android:mimeType="video/webm" />
+        <data android:mimeType="video/mpeg" />
       </intent-filter>
       <intent-filter android:label="@string/intent_share_upload_label">
         <action android:name="android.intent.action.SEND_MULTIPLE" />
@@ -120,6 +128,14 @@
 
         <data android:mimeType="image/*" />
         <data android:mimeType="audio/ogg" />
+        <data android:mimeType="application/ogg" />
+        <data android:mimeType="audio/flac" />
+        <data android:mimeType="application/x-flac" />
+        <data android:mimeType="audio/x-wav" />
+        <data android:mimeType="audio/midi" />
+        <data android:mimeType="video/ogg" />
+        <data android:mimeType="video/webm" />
+        <data android:mimeType="video/mpeg" />
       </intent-filter>
     </activity>
     <activity

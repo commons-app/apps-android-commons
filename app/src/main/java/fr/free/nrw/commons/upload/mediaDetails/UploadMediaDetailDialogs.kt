@@ -262,12 +262,16 @@ internal class UploadMediaDetailDialogs : UploadMediaDetailsContract.Dialogs {
     ) {
         // If the error message is null, we will probably not show anything
         val activity = fragment.requireActivity()
-        val errorMessageForResult = getErrorMessageForResult(activity, errorCode)
+        val isImage = uploadItem.mimeType?.startsWith("image/") ?: true
+        val errorMessageForResult = getErrorMessageForResult(activity, errorCode, isImage)
         if (errorMessageForResult.isNotEmpty()) {
             showAlertDialog(
                 activity,
                 DialogOptions(
-                    title = activity.getString(R.string.upload_problem_image),
+                    title =
+                        activity.getString(
+                            if (isImage) R.string.upload_problem_image else R.string.upload_problem_file,
+                        ),
                     message = errorMessageForResult,
                     positiveButtonText = activity.getString(R.string.upload),
                     negativeButtonText = activity.getString(R.string.cancel),

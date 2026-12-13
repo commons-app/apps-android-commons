@@ -33,6 +33,13 @@ internal class UploadStepSetup {
                 activity.getString(R.string.format_png),
                 activity.getString(R.string.format_svg),
                 activity.getString(R.string.format_ogg_audio),
+                activity.getString(R.string.format_opus),
+                activity.getString(R.string.format_flac),
+                activity.getString(R.string.format_wav),
+                activity.getString(R.string.format_midi),
+                activity.getString(R.string.format_ogg_video),
+                activity.getString(R.string.format_webm),
+                activity.getString(R.string.format_mpeg),
             )
         return formats.joinToString(separator = "\n") { "• $it" }
     }

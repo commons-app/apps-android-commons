@@ -153,7 +153,10 @@ internal class UploadInputController {
         if (files.size <= MAX_IMAGE_COUNT) {
             return files.toMutableList()
         }
-        showLongToast(activity, activity.getString(R.string.upload_limit_exceeded, MAX_IMAGE_COUNT))
+        // The files are not saved in the activity yet, so check the shared ones directly
+        val hasNonImageFiles = files.any { it.getMimeType(activity)?.startsWith("image/") == false }
+        val message = if (hasNonImageFiles) R.string.upload_limit_exceeded_file else R.string.upload_limit_exceeded
+        showLongToast(activity, activity.getString(message, MAX_IMAGE_COUNT))
         return files.take(MAX_IMAGE_COUNT).toMutableList()
     }
 
