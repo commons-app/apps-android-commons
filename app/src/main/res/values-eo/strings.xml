@@ -461,7 +461,6 @@
   <string name="review_copyright_explanation">Emblemoj, ekrankopioj, kaj filmaj afiŝoj estas ofte protektata per aŭtorrajtoj. Alklaku \'NE\' por proponi forigon de ĉi tiu bildo</string>
   <string name="review_thanks_explanation">Via danko kuraĝigos %1$s</string>
   <string name="review_no_category">Ho, ĉi tiu eĉ ne estas en kategorio!</string>
-  <string name="review_category_explanation">Ĉi tiu kategorio estas en %1$s kategorioj.</string>
   <string name="review_spam_report_question">Ĝi estas netaŭga ĉar ĝi estas</string>
   <string name="review_c_violation_report_question">Ĝi malobservas aŭtorrajtojn ĉar ĝi estas</string>
   <string name="review_thanks_yes_button_text">Sekva bildo</string>

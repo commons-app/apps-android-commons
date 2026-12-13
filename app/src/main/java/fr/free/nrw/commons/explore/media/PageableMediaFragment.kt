@@ -52,14 +52,15 @@ abstract class PageableMediaFragment :
         pagedListAdapter.unregisterAdapterDataObserver(simpleDataObserver)
     }
 
-    override fun getMediaAtPosition(position: Int): Media? =
-        pagedListAdapter.currentList
-            ?.get(position)
-            ?.takeIf { it.filename != null }
-            .also {
-                pagedListAdapter.currentList?.loadAround(position)
-                binding.paginatedSearchResultsList.scrollToPosition(position)
-            }
+    override fun getMediaAtPosition(position: Int): Media? {
+        val list = pagedListAdapter.currentList
+        if (list == null || position !in list.indices) {
+            return null
+        }
+        list.loadAround(position)
+        binding.paginatedSearchResultsList.scrollToPosition(position)
+        return list[position]?.takeIf { it.filename != null }
+    }
 
     override fun getTotalMediaCount(): Int = pagedListAdapter.itemCount
 

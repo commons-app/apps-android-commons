@@ -119,6 +119,7 @@ class ImageFileLoader(
         val bucketId: Int,
         val bucketName: Int,
         val date: Int,
+        val dateTaken: Int,
     ) {
         constructor(cursor: Cursor) : this(
             id = cursor.getColumnIndex(MediaStore.Images.Media._ID),
@@ -127,6 +128,7 @@ class ImageFileLoader(
             bucketId = cursor.getColumnIndex(MediaStore.Images.Media.BUCKET_ID),
             bucketName = cursor.getColumnIndex(MediaStore.Images.Media.BUCKET_DISPLAY_NAME),
             date = cursor.getColumnIndex(MediaStore.Images.Media.DATE_ADDED),
+            dateTaken = cursor.getColumnIndex(MediaStore.Images.Media.DATE_TAKEN),
         )
     }
 
@@ -145,6 +147,7 @@ class ImageFileLoader(
         val id = cursor.getLong(indices.id)
         val bucketId = cursor.getLong(indices.bucketId)
         val dateVal = cursor.getLong(indices.date)
+        val dateTaken = cursor.getLong(indices.dateTaken)
 
         val uri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id)
         val formattedDate = formatImageDate(dateVal)
@@ -158,6 +161,7 @@ class ImageFileLoader(
                 bucketId = bucketId,
                 bucketName = bucketName,
                 date = formattedDate,
+                dateTaken = dateTaken,
             ),
         )
     }

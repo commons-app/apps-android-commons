@@ -519,7 +519,6 @@
   <string name="review_copyright_explanation">Logos, Bildschirmfotos oder Filmposter sind oft Urheberrechtsverletzungen.\nKlicke auf NEIN, um dieses Bild zur Löschung vorzuschlagen.</string>
   <string name="review_thanks_explanation">%1$s wird durch deine Wertschätzung ermutigt</string>
   <string name="review_no_category">Dies ist noch nicht kategorisiert!</string>
-  <string name="review_category_explanation">Dieses Bild ist unter %1$s Kategorien.</string>
   <string name="review_spam_report_question">Sie ist außerhalb des Geltungsbereichs, da sie</string>
   <string name="review_c_violation_report_question">Sie ist eine Urheberrechtsverletzung, da sie</string>
   <string name="review_thanks_yes_button_text">Nächstes Bild</string>

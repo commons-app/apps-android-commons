@@ -14,6 +14,7 @@ import com.karumi.dexter.listener.multi.MultiplePermissionsListener
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.customselector.helper.CustomSelectorConstants.MAX_IMAGE_COUNT
 import fr.free.nrw.commons.filepicker.UploadableFile
+import fr.free.nrw.commons.kvstore.inAppCameraLocationPref
 import fr.free.nrw.commons.location.LatLng
 import fr.free.nrw.commons.location.LocationPermissionsHelper
 import fr.free.nrw.commons.nearby.Place
@@ -152,7 +153,10 @@ internal class UploadInputController {
         if (files.size <= MAX_IMAGE_COUNT) {
             return files.toMutableList()
         }
-        showLongToast(activity, activity.getString(R.string.upload_limit_exceeded, MAX_IMAGE_COUNT))
+        // The files are not saved in the activity yet, so check the shared ones directly
+        val hasNonImageFiles = files.any { it.getMimeType(activity)?.startsWith("image/") == false }
+        val message = if (hasNonImageFiles) R.string.upload_limit_exceeded_file else R.string.upload_limit_exceeded
+        showLongToast(activity, activity.getString(message, MAX_IMAGE_COUNT))
         return files.take(MAX_IMAGE_COUNT).toMutableList()
     }
 
@@ -244,7 +248,7 @@ internal class UploadInputController {
             val locationDifference = view.input.getLocationDifference(view.currLocation!!, view.prevLocation)
             val isLocationTagUnchecked = view.isLocationTagUncheckedInTheSettings
             val isCameraLocationEnabled =
-                activity.defaultKvStore.getBoolean("inAppCameraLocationPref") && view.isInAppCameraUpload
+                activity.defaultKvStore.inAppCameraLocationPref && view.isInAppCameraUpload
             /* Remove location if the user has unchecked the Location EXIF tag in the
                        Manage EXIF Tags setting or turned "Record location for in-app shots" off.
                        Also, location information is discarded if the difference between

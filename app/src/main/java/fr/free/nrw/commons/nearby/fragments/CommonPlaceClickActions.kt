@@ -15,6 +15,7 @@ import fr.free.nrw.commons.contributions.ContributionCameraCoordinator
 import fr.free.nrw.commons.contributions.ContributionImagePicker
 import fr.free.nrw.commons.contributions.ContributionUploadCoordinator
 import fr.free.nrw.commons.kvstore.JsonKvStore
+import fr.free.nrw.commons.kvstore.loginSkipped
 import fr.free.nrw.commons.nearby.Place
 import fr.free.nrw.commons.utils.ActivityUtils
 import fr.free.nrw.commons.utils.handleGeoCoordinates
@@ -35,7 +36,7 @@ class CommonPlaceClickActions
     ) {
         fun onCameraClicked(): (Place, ActivityResultLauncher<Array<String>>, ActivityResultLauncher<Intent>) -> Unit =
             { place, launcher, resultLauncher ->
-                if (applicationKvStore.getBoolean("login_skipped", false)) {
+                if (applicationKvStore.loginSkipped) {
                     showLoginDialog()
                 } else {
                     Timber.d(
@@ -81,7 +82,7 @@ class CommonPlaceClickActions
 
         fun onGalleryClicked(): (Place, ActivityResultLauncher<Intent>) -> Unit =
             { place, galleryPickLauncherForResult ->
-                if (applicationKvStore.getBoolean("login_skipped", false)) {
+                if (applicationKvStore.loginSkipped) {
                     showLoginDialog()
                 } else {
                     Timber.d(
@@ -153,7 +154,7 @@ class CommonPlaceClickActions
                 Intent.FLAG_ACTIVITY_CLEAR_TOP,
                 Intent.FLAG_ACTIVITY_SINGLE_TOP,
             )
-            applicationKvStore.putBoolean("login_skipped", false)
+            applicationKvStore.loginSkipped = false
             activity.finish()
         }
     }

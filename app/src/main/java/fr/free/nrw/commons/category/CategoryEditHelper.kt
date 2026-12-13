@@ -15,6 +15,12 @@ import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Named
 
+// Start of a category link, written [[Category:...]] or [[category:...]].
+private val CATEGORY_LINK_START = Regex("""\[\[\s*[Cc]ategory\s*:""")
+
+// The {{Uncategorized|...}} template (first letter in either case) and the line break after it.
+private val UNCATEGORIZED_TEMPLATE = Regex("""\{\{\s*[Uu]ncategorized\s*(?:\|[^}]*)?\}\}\n?""")
+
 class CategoryEditHelper
     @Inject
     constructor(
@@ -63,27 +69,18 @@ class CategoryEditHelper
             val summary = "Adding categories"
             val buffer = StringBuilder()
 
-            // If the picture was uploaded without a category, the wikitext will contain
-            // "Uncategorized" instead of "[[Category"
+            // A picture uploaded without a category has an {{Uncategorized}} template instead of
+            // category links. Drop that template, then keep the page up to its first category link,
+            // or all of it when it has none, so the new list replaces only the categories.
+            val pageText = UNCATEGORIZED_TEMPLATE.replace(wikiText, "")
+            val firstCategoryLink = CATEGORY_LINK_START.find(pageText)
             val wikiTextWithoutCategory: String =
-                when {
-                    wikiText.contains("Uncategorized") -> wikiText.substring(0, wikiText.indexOf("Uncategorized"))
-                    wikiText.contains("[[Category") -> wikiText.substring(0, wikiText.indexOf("[[Category"))
-                    else -> ""
-                }
+                (firstCategoryLink?.let { pageText.substring(0, it.range.first) } ?: pageText)
+                    .let { if (it.isEmpty() || it.endsWith("\n")) it else it + "\n" }
 
             if (!categories.isNullOrEmpty()) {
-                // If the categories list is empty, when reading the categories of a picture,
-                // the code will add "None selected" to categories list in order to see in picture's
-                // categories with "None selected".
-                // So that after selecting some category, "None selected" should be removed from list
                 for (category in categories) {
-                    if (category != "None selected" || !wikiText.contains("Uncategorized")) {
-                        buffer.append("[[Category:").append(category).append("]]\n")
-                    }
-                }
-                categories.dropWhile {
-                    it == "None selected"
+                    buffer.append("[[Category:").append(category).append("]]\n")
                 }
             } else {
                 buffer.append("{{subst:unc}}")

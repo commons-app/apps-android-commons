@@ -9,6 +9,7 @@ import fr.free.nrw.commons.R
 import fr.free.nrw.commons.auth.SessionManager
 import fr.free.nrw.commons.databinding.ProgressDialogBinding
 import fr.free.nrw.commons.kvstore.JsonKvStore
+import fr.free.nrw.commons.kvstore.loginSkipped
 import fr.free.nrw.commons.utils.ViewUtil
 import io.reactivex.Single
 import io.reactivex.android.schedulers.AndroidSchedulers
@@ -47,7 +48,7 @@ class SettingsSyncUIHandler
             restorePref: Preference?,
             uiContext: SyncUIContext,
         ) {
-            if (defaultKvStore.getBoolean("login_skipped", false) || !sessionManager.isUserLoggedIn) {
+            if (defaultKvStore.loginSkipped || !sessionManager.isUserLoggedIn) {
                 backupPref?.isEnabled = false
                 restorePref?.isEnabled = false
                 return

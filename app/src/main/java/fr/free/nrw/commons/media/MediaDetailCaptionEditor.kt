@@ -17,6 +17,7 @@ import java.util.Objects
 
 /** Loads the descriptions and captions for editing. */
 internal fun MediaDetailFragment.onDescriptionEditClicked() {
+    forgetLoadedDetails()
     binding.progressBarEdit.visibility = View.VISIBLE
     binding.descriptionEdit.visibility = View.GONE
     descriptionList

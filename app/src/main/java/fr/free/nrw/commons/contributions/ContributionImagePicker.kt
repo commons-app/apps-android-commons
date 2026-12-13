@@ -9,6 +9,7 @@ import fr.free.nrw.commons.filepicker.FilePicker
 import fr.free.nrw.commons.filepicker.FilePicker.onPictureReturnedFromDocuments
 import fr.free.nrw.commons.filepicker.FilePicker.openGallery
 import fr.free.nrw.commons.kvstore.JsonKvStore
+import fr.free.nrw.commons.kvstore.openDocumentPhotoPickerPref
 import fr.free.nrw.commons.utils.PermissionUtils.PERMISSIONS_STORAGE
 import fr.free.nrw.commons.utils.PermissionUtils.checkPermissionsAndPerformActionWithPermissions
 import javax.inject.Inject
@@ -41,7 +42,7 @@ class ContributionImagePicker
                 activity,
                 resultLauncher,
                 0,
-                defaultKvStore.getBoolean("openDocumentPhotoPickerPref", true),
+                defaultKvStore.openDocumentPhotoPickerPref,
             )
         }
 
@@ -79,7 +80,7 @@ class ContributionImagePicker
             activity: Activity,
             callbacks: FilePicker.Callbacks,
         ) {
-            if (defaultKvStore.getBoolean("openDocumentPhotoPickerPref", true)) {
+            if (defaultKvStore.openDocumentPhotoPickerPref) {
                 onPictureReturnedFromDocuments(result, activity, callbacks)
             } else {
                 FilePicker.onPictureReturnedFromGallery(result, activity, callbacks)

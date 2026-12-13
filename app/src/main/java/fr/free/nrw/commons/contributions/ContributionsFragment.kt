@@ -15,6 +15,7 @@ import fr.free.nrw.commons.campaigns.CampaignsPresenter
 import fr.free.nrw.commons.databinding.FragmentContributionsBinding
 import fr.free.nrw.commons.di.CommonsDaggerSupportFragment
 import fr.free.nrw.commons.kvstore.JsonKvStore
+import fr.free.nrw.commons.kvstore.displayNearbyCardView
 import fr.free.nrw.commons.location.LocationServiceManager
 import fr.free.nrw.commons.media.MediaDetailPagerFragment
 import fr.free.nrw.commons.media.MediaDetailProvider
@@ -173,11 +174,7 @@ class ContributionsFragment(
             renderer.showContributionsListFragment()
         }
 
-        if (!isBetaFlavour &&
-            sessionManager!!.isUserLoggedIn &&
-            sessionManager!!.currentAccount != null &&
-            !isUserProfile
-        ) {
+        if (!isBetaFlavour && hasLoggedInAccount() && !isUserProfile) {
             menuController.setUploadCount()
         }
         setHasOptionsMenu(true)
@@ -204,7 +201,7 @@ class ContributionsFragment(
 
         // Notification cards should only be seen on contributions list, not in media details
         if (mediaDetailPagerFragment == null && !isUserProfile) {
-            if (store!!.getBoolean("displayNearbyCardView", true)) {
+            if (store!!.displayNearbyCardView) {
                 nearbyPermission.checkPermissionsAndShowNearbyCardView()
 
                 // Calling nearby card to keep showing it even when user clicks on it and comes back
@@ -353,3 +350,6 @@ class ContributionsFragment(
         }
     }
 }
+
+private fun ContributionsFragment.hasLoggedInAccount(): Boolean =
+    sessionManager!!.isUserLoggedIn && sessionManager!!.currentAccount != null

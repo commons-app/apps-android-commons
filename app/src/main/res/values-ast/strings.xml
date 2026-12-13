@@ -436,7 +436,6 @@
   <string name="review_copyright_explanation">Los logotipos, les imáxenes de pantalla y los cartelos de películes son davezu infracciones a los derechos d\'autor.\nCalca NON para nomar esta imaxe pa desaniciar</string>
   <string name="review_thanks_explanation">El to agradecimientu animara a %1$s</string>
   <string name="review_no_category">¡Ai, esto nun ta siquier categorizao!</string>
-  <string name="review_category_explanation">Esta imaxe ta baxo %1$s categoríes.</string>
   <string name="review_spam_report_question">Esto ta fora de la tema porque ye</string>
   <string name="review_c_violation_report_question">Ye un frayamientu de derechos d\'autor porque ye</string>
   <string name="review_thanks_yes_button_text">Imaxe siguiente</string>

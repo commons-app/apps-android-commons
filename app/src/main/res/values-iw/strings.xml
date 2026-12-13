@@ -125,6 +125,7 @@
   <string name="menu_view_file_page">הצגת דף קובץ</string>
   <string name="share_title_hint">כיתוב (נדרש)</string>
   <string name="add_caption_toast">נא לרשום כיתוב לקובץ הזה</string>
+  <string name="file_name_invalid_toast">הכיתוב הזה לא יכול לשמש כשם קובץ בוויקישיתוף. נא לשנות אותו.</string>
   <string name="share_description_hint">תיאור</string>
   <string name="share_caption_hint">כיתוב</string>
   <string name="login_failed_network">לא ניתן להיכנס – כשל בתקשורת</string>
@@ -508,7 +509,6 @@
   <string name="review_copyright_explanation">סמלים, צילומי מסך, כרזות של סרטים, הם לעיתים קרובות הפרות זכויות יוצרים.\nנא ללחוץ \"לא\" כדי להציע את התמונה הזאת למחיקה.</string>
   <string name="review_thanks_explanation">ההערכה שלך תעודד את %1$s</string>
   <string name="review_no_category">אבוי, זה לא משויך לשום קטגוריה!</string>
-  <string name="review_category_explanation">התמונה הזאת משויכת ל־%1$s קטגוריות.</string>
   <string name="review_spam_report_question">היא פשוט לא שייכת כי ככה</string>
   <string name="review_c_violation_report_question">זאת הפרת זכויות יוצרים כי ככה</string>
   <string name="review_thanks_yes_button_text">התמונה הבאה</string>

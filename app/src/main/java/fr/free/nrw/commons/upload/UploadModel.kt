@@ -68,6 +68,12 @@ class UploadModel
         val selectedDepictions: MutableList<DepictedItem> = mutableListOf()
 
         /**
+         * Optional place where the picture was taken but which it does not really depict.
+         * It is uploaded as "location of creation" instead of "depicts".
+         */
+        var selectedLocationOfCreation: DepictedItem? = null
+
+        /**
          * Existing depicts which are selected
          */
         var selectedExistingDepictions: MutableList<String> = mutableListOf()
@@ -97,6 +103,7 @@ class UploadModel
             items.clear()
             selectedCategories.clear()
             selectedDepictions.clear()
+            selectedLocationOfCreation = null
             selectedExistingDepictions.clear()
         }
 
@@ -173,15 +180,16 @@ class UploadModel
             return Observable.fromIterable(items.withIndex()).map { (index, item) ->
                 val imageSHA1 =
                     getSHA1(
-                        context.contentResolver.openInputStream(item.contentUri!!)!!,
+                        context.contentResolver.openInputStream(item.originalContentUri ?: item.contentUri!!)!!,
                     )
                 val contribution =
                     Contribution(
                         item,
                         sessionManager,
-                        buildList { addAll(selectedDepictions) },
+                        selectedDepictions.distinctBy { it.id },
                         buildList { addAll(selectedCategories) },
                         imageSHA1,
+                        selectedLocationOfCreation,
                     )
                 contribution.media.filename = fileNames[index]
 
@@ -231,29 +239,26 @@ class UploadModel
         ) {
             if (media == null) {
                 if (depictedItem.isSelected) {
-                    selectedDepictions.add(depictedItem)
+                    if (selectedDepictions.none { it.id == depictedItem.id }) {
+                        selectedDepictions.add(depictedItem)
+                    }
                 } else {
-                    selectedDepictions.remove(depictedItem)
+                    selectedDepictions.removeAll { it.id == depictedItem.id }
                 }
             } else {
                 if (depictedItem.isSelected) {
                     if (media.depictionIds.contains(depictedItem.id)) {
-                        selectedExistingDepictions.add(depictedItem.id)
-                    } else {
+                        if (!selectedExistingDepictions.contains(depictedItem.id)) {
+                            selectedExistingDepictions.add(depictedItem.id)
+                        }
+                    } else if (selectedDepictions.none { it.id == depictedItem.id }) {
                         selectedDepictions.add(depictedItem)
                     }
                 } else {
                     if (media.depictionIds.contains(depictedItem.id)) {
-                        selectedExistingDepictions.remove(depictedItem.id)
-                        if (!media.depictionIds.contains(depictedItem.id)) {
-                            media.depictionIds =
-                                mutableListOf<String>().apply {
-                                    add(depictedItem.id)
-                                    addAll(media.depictionIds)
-                                }
-                        }
+                        selectedExistingDepictions.removeAll { it == depictedItem.id }
                     } else {
-                        selectedDepictions.remove(depictedItem)
+                        selectedDepictions.removeAll { it.id == depictedItem.id }
                     }
                 }
             }

@@ -477,7 +477,6 @@
   <string name="review_copyright_explanation">Logot, kuvakaappaukset, elokuvajulisteet ovat usein tekijänoikeusloukkauksia.\nEhdota kuva poistettavaksi napsauttamalla EI.</string>
   <string name="review_thanks_explanation">Arvotuksesi rohkaisee %1$s</string>
   <string name="review_no_category">Ai, tämä ei ole edes luokiteltu!</string>
-  <string name="review_category_explanation">Tämä kuva kuuluu %1$s luokkaan.</string>
   <string name="review_spam_report_question">Se ei sovi sivustoon, koska se on</string>
   <string name="review_c_violation_report_question">Se on tekijänoikeusrikkomusta, koska se on</string>
   <string name="review_thanks_yes_button_text">Seuraava kuva</string>

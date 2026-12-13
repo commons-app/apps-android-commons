@@ -354,7 +354,6 @@
   <string name="review_thanks">Voleu agrair al col·laborador?</string>
   <string name="review_spam_explanation">Feu clic a NO si voleu nominar la imatge per a ser eliminada si no té cap servei.</string>
   <string name="review_no_category">Oh, no està ni tan sols categoritzat!</string>
-  <string name="review_category_explanation">Aquesta imatge està sota les categories %1$s.</string>
   <string name="review_spam_report_question">És fora d\'abast perquè és</string>
   <string name="review_c_violation_report_question">És una violació de drets d\'autor perquè és</string>
   <string name="review_thanks_yes_button_text">Imatge següent</string>

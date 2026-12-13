@@ -469,7 +469,6 @@
   <string name="review_copyright_explanation">Logos, capturas de schermo, affiches de films es frequentemente violationes del derecto de autor.\nClicca sur NO pro nominar iste imagine pro deletion.</string>
   <string name="review_thanks_explanation">%1$s essera incoragiate per tu appreciation</string>
   <string name="review_no_category">Oh, isto non es mesmo categorisate!</string>
-  <string name="review_category_explanation">Iste imagine es in %1$s categorias.</string>
   <string name="review_spam_report_question">Isto non es compatibile con le objectivos del projecto perque es</string>
   <string name="review_c_violation_report_question">Isto es un violation del derecto de autor, perque es</string>
   <string name="review_thanks_yes_button_text">Imagine sequente</string>

@@ -376,7 +376,6 @@
   <string name="review_copyright_explanation">I loghi, i screenshot e łe figurete de film i xé de sołito viołasion del copyright.\nSchicia NO par domandare l\'ełiminasion de sta imajine</string>
   <string name="review_thanks_explanation">%1$s el sarà incorajà dal to apresamento</string>
   <string name="review_no_category">Ocio, sto cuà no el xé njianca categorixà!</string>
-  <string name="review_category_explanation">Sta imajine ła xé n\'te %1$s categorie.</string>
   <string name="review_spam_report_question">No ła xé a tema parché</string>
   <string name="review_c_violation_report_question">La xé na viołasion de copyright parché</string>
   <string name="review_thanks_yes_button_text" fuzzy="true">Bona, parché no!</string>

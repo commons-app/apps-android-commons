@@ -16,47 +16,49 @@ import io.reactivex.schedulers.Schedulers
 import timber.log.Timber
 import java.util.Objects
 
+// [[Category:Name]] or [[category:Name|sort key]]: group 1 is the name, group 2 the "|sort key".
+private val CATEGORY_LINK = Regex("""\[\[\s*[Cc]ategory\s*:\s*([^\]|]+?)\s*(\|[^\]]*)?\]\]""")
+
+/**
+ * Returns the categories linked in [wikiText], each with its "|sort key" if it has one,
+ * so that a category edit writes the sort key back. [sanitise] leaves only the name.
+ */
+internal fun parseCategories(wikiText: String): List<String> =
+    CATEGORY_LINK.findAll(wikiText).map { it.groupValues[1] + it.groupValues[2] }.toList()
+
 /**
  * Gets new categories from the WikiText and updates it on the UI
  *
  * @param s WikiText
  */
 internal fun MediaDetailFragment.updateCategoryList(s: String) {
-    val allCategories: MutableList<String> = ArrayList()
-    var i: Int = s.indexOf("[[Category:")
-    while (i != -1) {
-        val category: String = s.substring(i + "[[Category:".length, s.indexOf("]]", i))
-        allCategories.add(category)
-        i = s.indexOf("]]", i)
-        i = s.indexOf("[[Category:", i)
-    }
-    media!!.categories = allCategories
-    if (allCategories.isEmpty()) {
-        // Stick in a filler element.
-        allCategories.add(getString(R.string.detail_panel_cats_none))
-    }
+    val categories = parseCategories(s)
+    media!!.categories = categories
     if (sessionManager.isUserLoggedIn) {
         binding.categoryEditButton.visibility = View.VISIBLE
     }
-    rebuildCatList(allCategories)
+    rebuildCatList(categoriesToShow(categories))
 }
 
 /**
  * Updates the categories
  */
 internal fun MediaDetailFragment.refreshCategoryList(categories: List<String>) {
-    val allCategories: MutableList<String> = ArrayList(categories)
-    media!!.categories = allCategories
-    if (allCategories.isEmpty()) {
-        // Stick in a filler element.
-        allCategories.add(getString(R.string.detail_panel_cats_none))
-    }
-
-    rebuildCatList(allCategories)
+    media!!.categories = ArrayList(categories)
+    rebuildCatList(categoriesToShow(categories))
 }
+
+/**
+ * The categories to list, or the "None selected" placeholder when there are none. The
+ * placeholder is only shown: it must not end up in media.categories, which the category
+ * editor writes back to the page.
+ */
+private fun MediaDetailFragment.categoriesToShow(categories: List<String>): List<String> =
+    categories.ifEmpty { listOf(getString(R.string.detail_panel_cats_none)) }
 
 /** Loads wikitext for the category editor. */
 internal fun MediaDetailFragment.onCategoryEditButtonClicked() {
+    forgetLoadedDetails()
     binding.progressBarEditCategory.visibility = View.VISIBLE
     binding.categoryEditButton.visibility = View.GONE
     wikiText

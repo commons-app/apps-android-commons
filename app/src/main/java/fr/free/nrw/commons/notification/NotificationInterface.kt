@@ -25,6 +25,16 @@ interface NotificationInterface {
         @Query("notcontinue") continueStr: String?,
     ): Observable<MwQueryResponse?>
 
+    /**
+     * Fetches the given revisions, each with the page it belongs to and, for a file page, a thumbnail.
+     *
+     * @param revisionIds at most 50 revision ids, separated by "|"
+     */
+    @GET(MW_API_PREFIX + "action=query&prop=revisions|imageinfo&rvprop=ids&iiprop=url&iiurlwidth=250")
+    fun getRevisions(
+        @Query("revids") revisionIds: String,
+    ): Observable<MwQueryResponse?>
+
     @FormUrlEncoded
     @Headers("Cache-Control: no-cache")
     @POST(MW_API_PREFIX + "action=echomarkread")

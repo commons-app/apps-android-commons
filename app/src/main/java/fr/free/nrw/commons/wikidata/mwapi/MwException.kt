@@ -12,4 +12,10 @@ class MwException(
 
     override val message: String?
         get() = error?.details ?: errors?.get(0)?.details
+
+    /**
+     * Site key to show hCaptcha with, when the wiki refused the edit until one is solved.
+     */
+    fun hCaptchaSiteKey(): String? =
+        (listOfNotNull(error) + errors.orEmpty()).firstNotNullOfOrNull { it.hCaptchaSiteKey() }
 }

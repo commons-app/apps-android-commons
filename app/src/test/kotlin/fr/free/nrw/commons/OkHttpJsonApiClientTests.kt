@@ -11,6 +11,7 @@ import fr.free.nrw.commons.campaigns.models.Campaign
 import fr.free.nrw.commons.location.LatLng
 import fr.free.nrw.commons.mwapi.OkHttpJsonApiClient
 import fr.free.nrw.commons.nearby.model.NearbyQueryParams
+import fr.free.nrw.commons.upload.FileUtils
 import okhttp3.Call
 import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
@@ -304,5 +305,96 @@ class OkHttpJsonApiClientTests {
         val expectedBounds =
             """<bounds minlat="10.0" minlon="75.0" maxlat="15.5" maxlon="80.5"/>"""
         assertTrue(result!!.contains(expectedBounds))
+    }
+
+    private fun sentQueries(count: Int): List<String> {
+        val requests = argumentCaptor<Request>()
+        verify(okhttpClient, times(count)).newCall(requests.capture())
+        return requests.allValues.map { it.url.queryParameter("query")!! }
+    }
+
+    private fun runNearby(
+        params: NearbyQueryParams,
+        monuments: Boolean,
+        customQuery: String? = null,
+    ) = try {
+        okHttpJsonApiClient.getNearbyPlaces(params, "fr", monuments, customQuery)
+    } catch (e: IOException) {
+        assertEquals("test", e.message)
+        null
+    }
+
+    @Test
+    fun `nearby query for a radius fills in the center, radius and nothing else`() {
+        val center = LatLng(12.34567, 77.65432, 1.0f)
+        runNearby(NearbyQueryParams.Radial(center, 2.5f), false)
+        runNearby(NearbyQueryParams.Radial(center, 2.5f), true)
+
+        val queries = sentQueries(2)
+        val plain = FileUtils.readFromResource("/queries/radius_query_for_nearby.rq")
+        val monuments = FileUtils.readFromResource("/queries/radius_query_for_nearby_monuments.rq")
+        fun expected(template: String) =
+            template
+                .replace("\${LAT}", "12.3457")
+                .replace("\${LONG}", "77.6543")
+                .replace("\${RAD}", "2.50")
+                .replace(NearbyQueryParams.PICTURE_FILTER, "")
+        assertEquals(expected(plain), queries[0])
+        assertEquals(expected(monuments), queries[1])
+    }
+
+    @Test
+    fun `nearby query for a rectangle fills in its corners and the language`() {
+        val topRight = LatLng(12.34567, 77.65432, 1.0f)
+        val bottomLeft = LatLng(11.11111, 76.99999, 1.0f)
+        runNearby(NearbyQueryParams.Rectangular(topRight, bottomLeft), false)
+        runNearby(NearbyQueryParams.Rectangular(topRight, bottomLeft, true), true)
+
+        val queries = sentQueries(2)
+        val plain = FileUtils.readFromResource("/queries/rectangle_query_for_nearby.rq")
+        val monuments = FileUtils.readFromResource("/queries/rectangle_query_for_nearby_monuments.rq")
+        fun expected(template: String, filter: String) =
+            template
+                .replace("\${LAT_WEST}", "12.3457")
+                .replace("\${LONG_WEST}", "77.6543")
+                .replace("\${LAT_EAST}", "11.1111")
+                .replace("\${LONG_EAST}", "77.0000")
+                .replace("\${LANG}", "fr")
+                .replace(NearbyQueryParams.PICTURE_FILTER, filter)
+        assertEquals(expected(plain, ""), queries[0])
+        assertEquals(expected(monuments, "MINUS {?item wdt:P18 ?image}"), queries[1])
+    }
+
+    @Test
+    fun `nearby custom query is filled in for a rectangle and left empty for a radius`() {
+        val topRight = LatLng(12.34567, 77.65432, 1.0f)
+        val bottomLeft = LatLng(11.11111, 76.99999, 1.0f)
+        val custom = "SELECT \${LAT_WEST} \${LONG_WEST} \${LAT_EAST} \${LONG_EAST} \${LANG} \${PICTURE_FILTER}"
+        runNearby(NearbyQueryParams.Rectangular(topRight, bottomLeft), false, custom)
+        runNearby(NearbyQueryParams.Radial(topRight, 1f), false, custom)
+
+        val queries = sentQueries(2)
+        assertEquals("SELECT 12.3457 77.6543 11.1111 77.0000 fr ", queries[0])
+        assertEquals("", queries[1])
+    }
+
+    @Test
+    fun `nearby places are marked as monuments only when monuments were asked for`() {
+        fun item(withMonument: Boolean) =
+            """{"item":{"value":"http://www.wikidata.org/entity/Q1"},""" +
+                """"label":{"value":"Name"},"location":{"value":"Point(1.0 2.0)"}""" +
+                (if (withMonument) ""","monument":{"value":"Q2"}""" else "") + "}"
+        val json = """{"results":{"bindings":[${item(true)},${item(false)}]}}"""
+        val realGson = Gson()
+        Mockito.`when`(response.isSuccessful).thenReturn(true)
+        Mockito.`when`(responseBody.string()).thenReturn(json)
+        val client =
+            OkHttpJsonApiClient(okhttpClient, wikiMediaToolforgeUrl, sparqlQueryUrl, campaignsUrl, realGson)
+        val params = NearbyQueryParams.Rectangular(latLng, latLng)
+
+        val withMonuments = client.getNearbyPlaces(params, "en", true, null)!!
+        assertEquals(listOf(true, false), withMonuments.map { it.isMonument })
+        val withoutMonuments = client.getNearbyPlaces(params, "en", false, null)!!
+        assertEquals(listOf(false, false), withoutMonuments.map { it.isMonument })
     }
 }

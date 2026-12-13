@@ -32,6 +32,13 @@ abstract class PageableBaseDataSource<T>(
     val noItemsLoadedEvent: Flowable<String> = _noItemsLoadedEvent
     private var currentFactory: PagingDataSourceFactory<T>? = null
 
+    /**
+     * The query that found nothing, or null. The "no results" event is only sent once, so a screen
+     * that connects later (for example after a dark/light mode switch) reads it from here.
+     */
+    var emptyQuery: String? = null
+        private set
+
     abstract val loadFunction: LoadFunction<T>
 
     fun onQueryUpdated(query: String) {
@@ -39,8 +46,10 @@ abstract class PageableBaseDataSource<T>(
             return
         }
         this.query = query
+        emptyQuery = null
         _pagingResults.offer(
             liveDataConverter.convert(dataSourceFactoryFactory().also { currentFactory = it }) {
+                emptyQuery = query
                 _noItemsLoadedEvent.offer(query)
             },
         )

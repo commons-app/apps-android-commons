@@ -14,6 +14,7 @@
 * Piramidion
 * RLuts
 * Renvoy
+* Repakr
 * Samflint
 * SimondR
 * Viiictorrr
@@ -516,7 +517,6 @@
   <string name="review_copyright_explanation">Логотипи, знімки екрану, плакати фільмів часто порушують авторське право. Натисніть НІ, щоб номінувати це зображення на вилучення</string>
   <string name="review_thanks_explanation">%1$s отримає заохочення від вашої подяки</string>
   <string name="review_no_category">Ох, та тут навіть категорій немає!</string>
-  <string name="review_category_explanation">Це зображення належить до наступних категорій: %1$s</string>
   <string name="review_spam_report_question">Файл недоречний для Вікісховища, тому що</string>
   <string name="review_c_violation_report_question">Це порушення авторських прав, тому що</string>
   <string name="review_thanks_yes_button_text">Наступне зображення</string>
@@ -743,6 +743,7 @@
   <string name="custom_selector_duplicates_warning">Деякі вибрані зображення є дублікатами та будуть видалені перед завантаженням.</string>
   <string name="custom_selector_button_limit_text">Максимум: %1$d</string>
   <string name="custom_selector_limit_error_desc">Помилка: перевищено ліміт завантаження</string>
+  <string name="custom_selector_image_dimensions">%1$d × %2$d</string>
   <string name="place_state_wlm">ВЛП</string>
   <string name="wlm_upload_info">Це зображення буде брати участь у конкурсі Wiki Loves Monuments</string>
   <string name="display_monuments">Показати пам’ятники</string>
@@ -839,6 +840,7 @@
   <string name="multiple_files_depiction">Пам\'ятайте, що усі зображення, вивантажені разом, отримають ті самі категорії і підписи. Якщо ці зображення повинні мати різні підписи і категорії, будь ласка, завантажуйте їх окремо.</string>
   <string name="multiple_files_depiction_header">Примітка про завантаження груп файлів</string>
   <string name="nearby_report_problem">Повідомити у Вікідані про проблему з цим елементом</string>
+  <string name="nearby_report_problem_short">Повідомити про проблему</string>
   <string name="please_enter_some_comments">Будь ласка, додайте якийсь коментар</string>
   <string name="talk">Обговорення</string>
   <string name="write_something_about_the_item">Напишіть щось про елемент «%1$s». Це буде видно публічно.</string>
@@ -867,6 +869,8 @@
   <string name="green_pin">Це місце уже має зображення.</string>
   <string name="grey_pin">Перевіряємо, чи це місце має зображення.</string>
   <string name="error_while_loading">Помилка при завантаженні</string>
+  <string name="play_video">Відтворити відео</string>
+  <string name="play_audio">Відтворити аудіо</string>
   <string name="no_usages_found">Не знайдено використань</string>
   <string name="usages_on_commons_heading">Вікісховище</string>
   <string name="usages_on_other_wikis_heading">Інші вікі</string>

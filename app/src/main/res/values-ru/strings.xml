@@ -531,7 +531,6 @@
   <string name="review_copyright_explanation">Логотипы, снимки экрана, постеры фильмов часто нарушают копирайт.\n Нажмите НЕТ, чтобы номинировать это изображение к удалению.</string>
   <string name="review_thanks_explanation">%1$s получит от вас благодарность</string>
   <string name="review_no_category">Эй, да тут даже категорий нет!</string>
-  <string name="review_category_explanation">Это изображение отнесено к следующим категориям: %1$s</string>
   <string name="review_spam_report_question">Файл не уместен на Викискладе, поскольку</string>
   <string name="review_c_violation_report_question">Это нарушение авторских прав, поскольку</string>
   <string name="review_thanks_yes_button_text">Следующее изображение</string>

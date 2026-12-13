@@ -15,6 +15,7 @@ import fr.free.nrw.commons.customselector.helper.FolderDeletionHelper
 import fr.free.nrw.commons.customselector.helper.ImageHelper
 import fr.free.nrw.commons.customselector.model.ImageViewMode
 import fr.free.nrw.commons.kvstore.JsonKvStore
+import fr.free.nrw.commons.kvstore.displayDeletionButton
 import java.io.File
 
 /**
@@ -175,7 +176,7 @@ class FolderBrowser(
         updateViewModeToggleIcon()
 
         val overflowMenu: ImageButton = activity.findViewById(R.id.menu_overflow)
-        if (defaultKvStore.getBoolean("displayDeletionButton")) {
+        if (defaultKvStore.displayDeletionButton) {
             overflowMenu.visibility = if (showOverflowMenu) View.VISIBLE else View.INVISIBLE
             overflowMenu.setOnClickListener { showPopupMenu(overflowMenu) }
         } else {

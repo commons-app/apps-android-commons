@@ -13,6 +13,21 @@
 * WikiPhoenix
 -->
 <resources>
+  <string name="preference_category_sync">Säkerhetskopiering och synkronisering i molnet</string>
+  <string name="backup_settings">Säkerhetskopiera inställningar till Commons</string>
+  <string name="backup_settings_summary">Spara appinställningar och bokmärken på din användarsida på Wikimedia Commons</string>
+  <string name="restore_settings">Återställ inställningar från Commons</string>
+  <string name="restore_settings_summary">Återställ appinställningar och bokmärken från din användarsida på Wikimedia Commons</string>
+  <string name="sync_backup_confirm_title">Vill du säkerhetskopiera inställningar till användarsidan?</string>
+  <string name="sync_backup_confirm_message">Detta sparar dina appinställningar och bokmärkta platser (inklusive koordinater) i User:%1$s/commons-android-app.json. Observera att Wikimedias användarsidor är offentligt tillgängliga.</string>
+  <string name="sync_backup_success">Inställningarna har sparats på din användarsida!</string>
+  <string name="sync_backup_failed">Misslyckades att spara inställningarna: %1$s</string>
+  <string name="sync_restore_confirm_title">Vill du återställa inställningarna från användarsidan?</string>
+  <string name="sync_restore_confirm_message">Detta återställer dina appinställningar och slår samman bokmärkta platser från User:%1$s/commons-android-app.json.</string>
+  <string name="sync_restore_success">Inställningar och bokmärken har återställts!</string>
+  <string name="sync_restore_failed">Misslyckades att återställa inställningarna: %1$s</string>
+  <string name="sync_no_backup_found">Inga säkerhetskopiade inställningar hittades på användarsidan.</string>
+  <string name="sync_in_progress">Synkroniserar inställningar med Wikimedia Commons…</string>
   <string name="commons_facebook">Commons Facebook-sida</string>
   <string name="commons_github">Commons källkod på GitHub</string>
   <string name="commons_logo">Commons-logotyp</string>
@@ -88,6 +103,8 @@
   <string name="upload_progress_notification_title_start">Påbörjar uppladdning av %1$s</string>
   <string name="upload_progress_notification_title_finishing">Avslutar uppladdning av %1$s</string>
   <string name="upload_failed_notification_title">Kunde inte ladda upp %1$s</string>
+  <string name="upload_metadata_pending_notification_title">%1$s har laddats upp, men dess bildtexter och beskrivningar har ännu inte sparats</string>
+  <string name="upload_metadata_pending">Uppladdad, men bildtexter och beskrivningar har ännu inte sparats</string>
   <string name="upload_paused_notification_title">Uppladdning av %1$s pausades</string>
   <string name="upload_failed_notification_subtitle">Tryck för att visa</string>
   <string name="upload_paused_notification_subtitle">Tryck för att visa</string>
@@ -129,6 +146,7 @@
   <string name="refresh_button">Uppdatera</string>
   <string name="display_list_button">Lista</string>
   <string name="contributions_subtitle_zero">(Inga uppladdningar ännu)</string>
+  <string name="contributions_subtitle_capped">(%1$d+)</string>
   <string name="categories_not_found">Inga kategorier som stämmer överens med %1$s hittades</string>
   <string name="depictions_not_found">Inga Wikidata-objekt som matchar %1$s hittades</string>
   <string name="no_child_classes">%1$s har inga underordnade klasser</string>
@@ -445,6 +463,10 @@
   <string name="deletion_reason_bad_for_my_privacy">Jag insåg att den är dålig för mitt privatliv</string>
   <string name="deletion_reason_no_longer_want_public">Jag ändrade mig, jag vill inte längre att den ska vara synlig offentligt</string>
   <string name="deletion_reason_not_interesting">Tyvärr, denna bild är inte intressant för en encyklopedi</string>
+  <string name="deletion_reason_speedy_g7">Jag laddade upp den för mindre än 7 dagar sedan och den används inte någonstans (snabbradering)</string>
+  <string name="speedy_deletion_file_in_use">Denna fil används på en wiki, så den kan inte snabbraderas. Välj en annan anledning för att begära radering.</string>
+  <string name="speedy_deletion_failed">Kunde inte begära snabbradering. Försök igen eller välj en annan anledning.</string>
+  <string name="speedy_deletion_usage_unknown">Kunde inte kontrollera om denna fil används. Försök igen eller välj en annan orsak.</string>
   <string name="uploaded_by_myself">Laddades upp av mig den %1$s och används i minst %2$d artiklar.</string>
   <string name="no_uploads">Välkommen till Commons!\n\nLadda upp din första mediafil genom att trycka på knappen för att lägga till.</string>
   <string name="no_categories_selected">Inga kategorier har valts</string>
@@ -452,6 +474,11 @@
   <string name="no_depictions_selected">Inga beskrivningar har valts</string>
   <string name="no_depictions_selected_warning_desc">Bilder med beskrivningar kan hittas lättare och kommer mer sannolikt användas. Är du säker på att du vill fortsätta utan att välja beskrivningar?</string>
   <string name="depictions_choose_from_map">Välj från karta</string>
+  <string name="location_of_creation_dialog_title">Togs fotot här?</string>
+  <string name="location_of_creation_dialog_message">Vill du spara \"%1$s\" som platsen där detta foto togs? Detta är separat från vad fotot visar, så dina valda bildtexter förblir som de är.</string>
+  <string name="location_of_creation_dialog_positive">Använd som plats</string>
+  <string name="location_of_creation_selected">Foto togs vid: %1$s</string>
+  <string name="location_of_creation_clear">Ta bort platsen där fotot togs</string>
   <string name="depictions_map_confirm">Bekräfta</string>
   <string name="depictions_map_no_photo_location">Fotot saknar plats, så din nuvarande plats visas</string>
   <string name="back_button_warning">Avbryt uppladdning</string>
@@ -508,7 +535,7 @@
   <string name="review_copyright_explanation">Logotyper, skärmdumpar, filmaffischer är oftast upphovsbrott.\nKlicka NEJ för att nominera denna bild för radering</string>
   <string name="review_thanks_explanation">%1$s kommer att uppmuntras av din uppskattning</string>
   <string name="review_no_category">Oj, den är inte ens kategoriserad!</string>
-  <string name="review_category_explanation">Denna bild finns i %1$s kategorier.</string>
+  <string name="review_category_list_intro">Denna bild ingår i följande kategorier:</string>
   <string name="review_spam_report_question">Det är irrelevant eftersom det är</string>
   <string name="review_c_violation_report_question">Den bryter mot upphovsrätten eftersom den är</string>
   <string name="review_thanks_yes_button_text">Nästa bild</string>
@@ -689,11 +716,13 @@
   <string name="cancelling_upload">Avbryter uppladdning…</string>
   <string name="retrying_upload">Försöker ladda upp igen...</string>
   <string name="retrying_failed_uploads">Försöker ladda upp alla misslyckade igen...</string>
+  <string name="upload_failed_server_error">Commons kunde inte hantera begäran just nu. Försök igen senare. (HTTP %1$d)</string>
   <string name="cancel_upload">Avbryt uppladdning</string>
   <string name="limited_connection_explanation">Du har aktiverat läget för begränsad anslutning. Alla uppladdningar har pausats och kommer återupptas när du har inaktiverat detta läge.</string>
   <string name="limited_connection_is_on">Läget för begränsad anslutning är aktiverat.</string>
   <string name="media_details_tooltip">Skriv en kort bildtext som berättar vad din bild skildrar. Berätta i beskrivningen vad som gör bilden intressant, typisk eller sällsynt och beskriv innehållet, vare sig det syns eller inte. Använd så exakta termer som möjligt.</string>
   <string name="depicts_tooltip">Hitta och välj ut alla koncept som denna bild skildrar. Var så specifik som möjligt. Om bilden skildrar flera objekt väljer du alla rimliga. Välj inte generiska taggar om mer specifika taggar finns tillgängliga.</string>
+  <string name="depicts_location_tooltip">Tryck länge på ett objekt för att använda det som platsen där fotot togs.</string>
   <string name="categories_tooltip">Välj lämpliga kategorier. Till skillnad ifrån beskrivningar är kategorier endast på engelska.</string>
   <string name="license_tooltip">Commons gör dina bilder återanvändbara och anpassningsbara för alla. Vill du avstå från alla rättigheter? Vill du tillskrivas? Vill du att anpassningar ska använda samma licens?</string>
   <string name="depicts_step_title">Skildrar</string>
@@ -710,6 +739,7 @@
   <string name="choose_a_location">Välj en plats</string>
   <string name="pan_and_zoom_to_adjust">Panorera och zooma för att justera</string>
   <string name="select_location_location_picker">Välj plats</string>
+  <string name="center_on_current_location">Centrera på aktuell plats</string>
   <string name="show_in_map_app">Visa i kartappen</string>
   <string name="modify_location">Redigera plats</string>
   <string name="location_picker_image_view">Platsväljarens bildvisare</string>
@@ -733,6 +763,11 @@
   <string name="custom_selector_duplicates_warning">Vissa markerade bilder är dubbletter och kommer att tas bort innan uppladdning.</string>
   <string name="custom_selector_button_limit_text">Max: %1$d</string>
   <string name="custom_selector_limit_error_desc">Fel: Uppladdningsgränsen har överskridits</string>
+  <string name="custom_selector_switch_to_list_view">Byt till listvy</string>
+  <string name="custom_selector_switch_to_grid_view">Byt till rutnätsvy</string>
+  <string name="custom_selector_image_dimensions">%1$d × %2$d</string>
+  <string name="custom_selector_image_has_location">Innehåller platsdata</string>
+  <string name="custom_selector_image_no_location">Ingen platsdata</string>
   <string name="wlm_upload_info">Denna bild kommer att skickas in till tävlingen Wiki Loves Monuments</string>
   <string name="display_monuments">Visa monument</string>
   <string name="wlm_month_message">Det är Wiki Loves Monuments-månaden!</string>
@@ -811,6 +846,7 @@
   <string name="error_sending_thanks">Det gick inte att skicka tack till författaren.</string>
   <string name="invalid_login_message">Din inloggningssession löptes ut. Var god logga in igen.</string>
   <string name="no_application_available_to_open_gpx_files">Det finns inget tillgängligt program för att öppna GPX-filer</string>
+  <string name="no_application_available_to_open_kml_files">Det finns inget program för att öppna KML-filer</string>
   <string name="file_saved_successfully">Filen sparades</string>
   <string name="do_you_want_to_open_gpx_file">Vill du öppna GPX-filen?</string>
   <string name="do_you_want_to_open_kml_file">Vill du öppna KML-filen?</string>
@@ -818,6 +854,7 @@
   <string name="failed_to_save_gpx_file">Misslyckades att spara GPX-filen.</string>
   <string name="saving_kml_file">Sparar som en KML-fil...</string>
   <string name="saving_gpx_file">Sparar som en GPX-fil...</string>
+  <string name="saving_in_progress">Sparar...</string>
   <plurals name="custom_picker_images_selected_title_appendix">
     <item quantity="one">%1$d markerad bild</item>
     <item quantity="other">%1$d markerade bilder</item>
@@ -870,6 +907,8 @@
   <string name="caption_copied_to_clipboard">Bildtext kopierades till urklipp</string>
   <string name="congratulations_all_pictures_in_this_album_have_been_either_uploaded_or_marked_as_not_for_upload">Grattis! Alla bilder i detta album har antingen laddats upp eller markerats för att inte laddas upp.</string>
   <string name="show_in_explore">Visa i \"Utforska\"</string>
+  <string name="nearby_show_only_needs_photo">Visa endast platser som behöver ett foto</string>
+  <string name="nearby_show_all_places">Visa alla platser</string>
   <string name="show_in_nearby">Visa i \"I närheten\"</string>
   <string name="image_tag_line_created_and_uploaded_by">Skapades och laddades upp av: %1$s</string>
   <string name="image_tag_line_created_by_and_uploaded_by">Skapad av %1$s och laddades upp av %2$s</string>
@@ -896,4 +935,5 @@
   <string name="unsupported_format_desc">De valda filerna kunde inte öppnas. Wikimedia Commons kräver något av följande format:\n\n%s</string>
   <string name="unsupported_files_skipped_title">Filer som inte stöds hoppades över</string>
   <string name="unsupported_files_skipped_desc">Vissa filer hoppades över på grund av ett format som inte stöds. Appen kommer fortsätta ladda upp kvarvarande filer som överensstämmer med format som stöds:\n\n%s</string>
+  <string name="custom_selector_folder_handled">Alla bilder i denna mapp har laddats upp eller markerats som att inte bli uppladdade.</string>
 </resources>

@@ -70,6 +70,7 @@ class CategoriesPresenter
 
         override fun onAttachView(view: CategoriesContract.View) {
             this.view = view
+            media = null
 
             fun showLoadError(t: Throwable?) {
                 view.showProgress(false)
@@ -170,7 +171,7 @@ class CategoriesPresenter
                                 return@subscribe
                             }
                             val shown = categoryList.value.orEmpty()
-                            val merged = (shown + found).distinctBy { it.name }
+                            val merged = searchResults.yearsLast((shown + found).distinctBy { it.name }, term)
                             if (merged.size > shown.size) {
                                 view.showError(null)
                                 categoryList.value = merged

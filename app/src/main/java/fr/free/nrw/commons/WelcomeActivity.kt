@@ -8,6 +8,7 @@ import android.view.View
 import androidx.activity.OnBackPressedCallback
 import fr.free.nrw.commons.databinding.ActivityWelcomeBinding
 import fr.free.nrw.commons.databinding.PopupForCopyrightBinding
+import fr.free.nrw.commons.kvstore.firstRun
 import fr.free.nrw.commons.quiz.QuizActivity
 import fr.free.nrw.commons.theme.BaseActivity
 import fr.free.nrw.commons.utils.ConfigUtils.isBetaFlavour
@@ -67,7 +68,7 @@ class WelcomeActivity : BaseActivity() {
                     if (binding!!.welcomePager.currentItem != 0) {
                         binding!!.welcomePager.setCurrentItem(binding!!.welcomePager.currentItem - 1, true)
                     } else {
-                        if (defaultKvStore.getBoolean("firstrun", true)) {
+                        if (defaultKvStore.firstRun) {
                             finishAffinity()
                         } else {
                             isEnabled = false
@@ -93,7 +94,7 @@ class WelcomeActivity : BaseActivity() {
     }
 
     fun finishTutorial() {
-        defaultKvStore.putBoolean("firstrun", false)
+        defaultKvStore.firstRun = false
         finish()
     }
 }

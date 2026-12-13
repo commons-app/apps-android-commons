@@ -516,7 +516,6 @@
   <string name="review_copyright_explanation">Logolar, ekran görüntüleri, film afişleri genellikle telif hakkı ihlalleridir.\nBu resmi silmek için aday göstermek için HAYIR\'a tıklayın</string>
   <string name="review_thanks_explanation">%1$s takdiriniz tarafından teşvik edilecek</string>
   <string name="review_no_category">Ah, bu bile kategorize edilmedi!</string>
-  <string name="review_category_explanation">Bu resim %1$s kategorisindedir.</string>
   <string name="review_spam_report_question">Kapsam dışında çünkü</string>
   <string name="review_c_violation_report_question">Telif hakkı ihlalidir çünkü</string>
   <string name="review_thanks_yes_button_text">Sonraki resim</string>

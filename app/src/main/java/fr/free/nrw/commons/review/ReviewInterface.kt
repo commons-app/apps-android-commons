@@ -37,4 +37,15 @@ interface ReviewInterface {
     fun getGlobalUsageInfo(
         @Query("titles") title: String?,
     ): Observable<MwQueryResponse>
+
+    /**
+     * Fetches the non-hidden categories of a file, with the size of each of them
+     */
+    @GET(
+        "w/api.php?action=query&format=json&formatversion=2&generator=categories&" +
+            "gclshow=!hidden&gcllimit=max&prop=categoryinfo",
+    )
+    fun getCategoryInfoOfFile(
+        @Query("titles") title: String?,
+    ): Observable<MwQueryResponse>
 }

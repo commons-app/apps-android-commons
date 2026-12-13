@@ -75,6 +75,12 @@ class ContributionsListPresenter
             contributionList = livePagedListBuilder.build()
         }
 
+        /**
+         * Called when the user is at the end of the list, loads older contributions again if
+         * that failed before
+         */
+        fun retryLoadingOlder() = contributionBoundaryCallback.retryLoadingOlder()
+
         override fun onDetachView() {
             compositeDisposable.clear()
             contributionsRemoteDataSource.dispose()

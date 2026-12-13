@@ -34,7 +34,6 @@ class WikidataFeedback : BaseActivity() {
     @Inject
     lateinit var nearbyController: NearbyController
 
-    @SuppressLint("CheckResult")
     @Suppress("ktlint:standard:max-line-length")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -71,54 +70,60 @@ class WikidataFeedback : BaseActivity() {
             binding.detailsEditText.isEnabled = isChecked
             binding.detailsEditText.alpha = if (isChecked) 1f else DISABLED_DETAILS_ALPHA
         }
-        binding.appCompatButton.setOnClickListener {
-            if (binding.radioGroup.checkedRadioButtonId == -1) {
-                Toast
-                    .makeText(
-                        this,
-                        getString(R.string.warning_for_no_option_selected),
-                        Toast.LENGTH_SHORT,
-                    ).show()
-                return@setOnClickListener
+        binding.appCompatButton.setOnClickListener { submitFeedback() }
+    }
+
+    /**
+     * Validate the selected feedback and submit it to the Wikidata talk page.
+     */
+    @SuppressLint("CheckResult")
+    private fun submitFeedback() {
+        if (binding.radioGroup.checkedRadioButtonId == -1) {
+            Toast
+                .makeText(
+                    this,
+                    getString(R.string.warning_for_no_option_selected),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            return
+        }
+        var desc =
+            when (binding.radioGroup.checkedRadioButtonId) {
+                R.id.radioButton2 -> getString(R.string.is_at_a_different_place_wikidata, place)
+                else -> findViewById<RadioButton>(binding.radioGroup.checkedRadioButtonId).text
             }
-            var desc =
-                when (binding.radioGroup.checkedRadioButtonId) {
-                    R.id.radioButton2 -> getString(R.string.is_at_a_different_place_wikidata, place)
-                    else -> findViewById<RadioButton>(binding.radioGroup.checkedRadioButtonId).text
-                }
-            var det = binding.detailsEditText.text.toString()
-            if (binding.radioGroup.checkedRadioButtonId == R.id.radioButton3 &&
-                binding.detailsEditText.text.isNullOrEmpty()
-            ) {
-                Toast
-                    .makeText(
-                        this,
-                        getString(R.string.please_enter_some_comments),
-                        Toast.LENGTH_SHORT,
-                    ).show()
-            } else {
-                binding.radioGroup.clearCheck()
-                binding.detailsEditText.setText("")
-                Single
-                    .defer<Boolean?>(
-                        Callable<SingleSource<Boolean?>> {
-                            pageEditHelper.makePageEdit(
-                                this,
-                                pageTitle,
-                                desc.toString(),
-                                det,
-                                lat,
-                                lng,
-                            )
-                        },
-                    ).subscribeOn(Schedulers.io())
-                    .observeOn(AndroidSchedulers.mainThread())
-                    .subscribe({ aBoolean: Boolean? ->
-                    }, { throwable: Throwable? ->
-                        Timber.e(throwable!!)
-                    })
-                finish()
-            }
+        var det = binding.detailsEditText.text.toString()
+        if (binding.radioGroup.checkedRadioButtonId == R.id.radioButton3 &&
+            binding.detailsEditText.text.isNullOrEmpty()
+        ) {
+            Toast
+                .makeText(
+                    this,
+                    getString(R.string.please_enter_some_comments),
+                    Toast.LENGTH_SHORT,
+                ).show()
+        } else {
+            binding.radioGroup.clearCheck()
+            binding.detailsEditText.setText("")
+            Single
+                .defer<Boolean?>(
+                    Callable<SingleSource<Boolean?>> {
+                        pageEditHelper.makePageEdit(
+                            this,
+                            pageTitle,
+                            desc.toString(),
+                            det,
+                            lat,
+                            lng,
+                        )
+                    },
+                ).subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe({ aBoolean: Boolean? ->
+                }, { throwable: Throwable? ->
+                    Timber.e(throwable!!)
+                })
+            finish()
         }
     }
 

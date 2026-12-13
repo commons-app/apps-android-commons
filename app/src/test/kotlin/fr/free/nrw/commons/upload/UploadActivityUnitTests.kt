@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Looper
 import android.view.View
+import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.Configuration
 import androidx.work.testing.WorkManagerTestInitHelper
@@ -21,13 +22,18 @@ import fr.free.nrw.commons.nearby.Place
 import fr.free.nrw.commons.upload.categories.UploadCategoriesFragment
 import fr.free.nrw.commons.upload.license.MediaLicenseFragment
 import fr.free.nrw.commons.upload.mediaDetails.UploadMediaDetailFragment
+import fr.free.nrw.commons.upload.mediaDetails.UploadMediaDetailsContract
+import fr.free.nrw.commons.upload.mediaDetails.UploadMediaPresenter
 import org.junit.Assert
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.anyBoolean
+import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.Mock
 import org.mockito.Mockito.mock
+import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.mockito.MockitoAnnotations
@@ -38,6 +44,8 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
 import org.robolectric.shadows.ShadowAlertDialog
+import org.robolectric.shadows.ShadowDialog
+import org.robolectric.shadows.ShadowToast
 import java.io.File
 import java.lang.reflect.Method
 
@@ -168,6 +176,83 @@ class UploadActivityUnitTests {
     fun testOnUploadMediaDeleted() {
         Whitebox.setInternalState(uploadView, "uploadableFiles", mutableListOf(uploadableFile))
         activity.onUploadMediaDeleted(0)
+    }
+
+    @Test
+    fun testHasNonImageFiles() {
+        val picture = mock(UploadableFile::class.java)
+        val audio = mock(UploadableFile::class.java)
+        `when`(picture.getMimeType(activity)).thenReturn("image/jpeg")
+        `when`(audio.getMimeType(activity)).thenReturn("audio/ogg")
+
+        uploadView.uploadableFiles = mutableListOf(picture)
+        Assert.assertFalse(activity.hasNonImageFiles)
+
+        uploadView.uploadableFiles = mutableListOf(picture, audio)
+        Assert.assertTrue(activity.hasNonImageFiles)
+    }
+
+    @Test
+    fun testMultiUploadNoteSaysFilesForAudio() {
+        val audio = mock(UploadableFile::class.java)
+        `when`(audio.getMimeType(activity)).thenReturn("audio/ogg")
+        uploadView.uploadableFiles = mutableListOf(audio, audio)
+
+        uploadView.dialogs.showAlertDialogForCategories()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val dialog = ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog
+        Assert.assertEquals(
+            activity.getString(R.string.multiple_files_depiction_file),
+            dialog.findViewById<TextView>(android.R.id.message)?.text.toString(),
+        )
+        UploadMediaPresenter.isCategoriesDialogShowing = false
+    }
+
+    /** The battery note only exists on Android 6 and newer */
+    @Test
+    @Config(sdk = [33])
+    fun testBatteryNoteSaysFilesForAudio() {
+        val audio = mock(UploadableFile::class.java)
+        `when`(audio.getMimeType(activity)).thenReturn("audio/ogg")
+        uploadView.uploadableFiles = mutableListOf(audio, audio, audio, audio)
+
+        uploadView.dialogs.showAlertForBattery()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        Assert.assertEquals(
+            activity.getString(R.string.suggest_unrestricted_mode_file),
+            shadowOf(ShadowAlertDialog.getLatestAlertDialog()).message.toString(),
+        )
+        UploadMediaPresenter.isBatteryDialogShowing = false
+    }
+
+    @Test
+    fun testUploadLimitMessageSaysImagesForPictures() {
+        val files = (0..MAX_IMAGE_COUNT).map { UploadableFile(File("image$it.jpg")) }
+
+        uploadView.input.limitToMaxImageCount(files)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        Assert.assertEquals(
+            activity.getString(R.string.upload_limit_exceeded, MAX_IMAGE_COUNT),
+            ShadowToast.getTextOfLatestToast(),
+        )
+    }
+
+    @Test
+    fun testUploadLimitMessageSaysFilesForAudio() {
+        val audio = mock(UploadableFile::class.java)
+        `when`(audio.getMimeType(activity)).thenReturn("audio/ogg")
+        val files = (1..MAX_IMAGE_COUNT).map { UploadableFile(File("image$it.jpg")) } + audio
+
+        uploadView.input.limitToMaxImageCount(files)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        Assert.assertEquals(
+            activity.getString(R.string.upload_limit_exceeded_file, MAX_IMAGE_COUNT),
+            ShadowToast.getTextOfLatestToast(),
+        )
     }
 
     @Test
@@ -479,5 +564,84 @@ class UploadActivityUnitTests {
 
         verify(savedMedia).place = nearbyPlace
         verify(savedMedia).initializeFragment()
+    }
+
+    @Test
+    fun testThumbnailTapValidatesCurrentFileBeforeNavigating() {
+        val media0 = mock(UploadMediaDetailFragment::class.java)
+        val media1 = mock(UploadMediaDetailFragment::class.java)
+        val media2 = mock(UploadMediaDetailFragment::class.java)
+        val media2Presenter = mock(UploadMediaDetailsContract.UserActionListener::class.java)
+        `when`(media2.hasPrimaryCaption).thenReturn(true)
+        `when`(media2.presenter).thenReturn(media2Presenter)
+        `when`(media2.indexOfFragment).thenReturn(2)
+        uploadView.uploadableFiles =
+            mutableListOf(
+                UploadableFile(File("one.jpg")),
+                UploadableFile(File("two.jpg")),
+                UploadableFile(File("three.jpg")),
+            )
+        uploadView.fragments = mutableListOf(media0, media1, media2)
+        uploadView.currentSelectedPosition = 2
+        uploadView.thumbnailsAdapter?.furthestReachedPosition = 2
+
+        uploadView.navigation.onThumbnailClicked(0)
+        verify(media2Presenter).displayLocDialog(2, null, false)
+        Assert.assertEquals(0, uploadView.navigation.pendingThumbnailTargetPosition)
+
+        uploadView.navigation.onNextButtonClicked(2)
+        Assert.assertEquals(0, activity.binding.vpUpload.currentItem)
+        Assert.assertNull(uploadView.navigation.pendingThumbnailTargetPosition)
+        verify(media0).onBecameVisible()
+    }
+
+    @Test
+    fun testThumbnailTapSkipsValidationWhenCurrentFileHasNoCaption() {
+        val media0 = mock(UploadMediaDetailFragment::class.java)
+        val media1 = mock(UploadMediaDetailFragment::class.java)
+        val media2 = mock(UploadMediaDetailFragment::class.java)
+        val media2Presenter = mock(UploadMediaDetailsContract.UserActionListener::class.java)
+        `when`(media2.hasPrimaryCaption).thenReturn(false)
+        `when`(media2.presenter).thenReturn(media2Presenter)
+        `when`(media2.indexOfFragment).thenReturn(2)
+
+        uploadView.uploadableFiles =
+            mutableListOf(
+                UploadableFile(File("one.jpg")),
+                UploadableFile(File("two.jpg")),
+                UploadableFile(File("three.jpg")),
+            )
+        uploadView.fragments = mutableListOf(media0, media1, media2)
+        uploadView.currentSelectedPosition = 2
+        uploadView.thumbnailsAdapter?.furthestReachedPosition = 2
+
+        uploadView.navigation.onThumbnailClicked(0)
+        verify(media2Presenter, never()).displayLocDialog(anyInt(), any(), anyBoolean())
+        Assert.assertEquals(0, activity.binding.vpUpload.currentItem)
+        Assert.assertNull(uploadView.navigation.pendingThumbnailTargetPosition)
+        verify(media0).onBecameVisible()
+    }
+
+    @Test
+    fun testThumbnailTapIgnoresLockedFutureFile() {
+        val media0 = mock(UploadMediaDetailFragment::class.java)
+        val media1 = mock(UploadMediaDetailFragment::class.java)
+        val media2 = mock(UploadMediaDetailFragment::class.java)
+        val media1Presenter = mock(UploadMediaDetailsContract.UserActionListener::class.java)
+        `when`(media1.presenter).thenReturn(media1Presenter)
+        uploadView.uploadableFiles =
+            mutableListOf(
+                UploadableFile(File("one.jpg")),
+                UploadableFile(File("two.jpg")),
+                UploadableFile(File("three.jpg")),
+            )
+        uploadView.fragments = mutableListOf(media0, media1, media2)
+        uploadView.currentSelectedPosition = 1
+        uploadView.thumbnailsAdapter?.furthestReachedPosition = 1
+
+        uploadView.navigation.onThumbnailClicked(2)
+
+        org.mockito.Mockito.verifyNoInteractions(media1Presenter)
+        Assert.assertNull(uploadView.navigation.pendingThumbnailTargetPosition)
     }
 }

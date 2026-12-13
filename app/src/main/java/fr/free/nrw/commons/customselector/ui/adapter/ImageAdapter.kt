@@ -1,7 +1,7 @@
 package fr.free.nrw.commons.customselector.ui.adapter
 
 import android.content.Context
-import android.content.SharedPreferences
+import android.net.Uri
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -132,6 +132,13 @@ class ImageAdapter(
     private var ioDispatcher: CoroutineDispatcher = Dispatchers.IO
     private val scope: CoroutineScope = MainScope()
     private val listItemDetailsBinder = ListItemDetailsBinder(context, scope, ioDispatcher)
+    private val itemViewBinder = ItemViewBinder()
+
+    private val showAlreadyActionedImages: Boolean
+        get() =
+            context
+                .getSharedPreferences(CUSTOM_SELECTOR_PREFERENCE_KEY, 0)
+                .getBoolean(SHOW_ALREADY_ACTIONED_IMAGES_PREFERENCE_KEY, true)
 
     /**
      * Create View holder.
@@ -161,7 +168,7 @@ class ImageAdapter(
         if (position >= images.size) {
             return
         }
-        var image = images[position]
+        val image = images[position]
         holder.image.setImageDrawable(null)
         if (context.contentResolver.getType(image.uri) == null) {
             // Image does not exist anymore, update adapter.
@@ -177,17 +184,24 @@ class ImageAdapter(
                     notifyItemRangeChanged(updatedPosition, images.size)
                 }
             }
-        } else {
-            val sharedPreferences: SharedPreferences =
-                context.getSharedPreferences(CUSTOM_SELECTOR_PREFERENCE_KEY, 0)
-            val showAlreadyActionedImages =
-                sharedPreferences.getBoolean(SHOW_ALREADY_ACTIONED_IMAGES_PREFERENCE_KEY, true)
+            return
+        }
+        itemViewBinder.bind(holder, position, image)
+    }
 
+    private inner class ItemViewBinder {
+        fun bind(
+            holder: ImageViewHolder,
+            position: Int,
+            image: Image,
+        ) {
+            var boundImage = image
+            val showActioned = showAlreadyActionedImages
             val isSelected =
                 selectionManager.isSelected(
                     position,
                     image,
-                    showAlreadyActionedImages,
+                    showActioned,
                     ArrayList(actionableImagesMap.values),
                 )
             if (isSelected) {
@@ -202,45 +216,11 @@ class ImageAdapter(
                 defaultDispatcher,
                 uploadingContributionList,
             )
+            if (showActioned) {
+                imageLoader.queryAndSetDuplicate(holder, image, allImages, ioDispatcher)
+            }
             scope.launch {
-                val sharedPreferences: SharedPreferences =
-                    context.getSharedPreferences(CUSTOM_SELECTOR_PREFERENCE_KEY, 0)
-                val showAlreadyActionedImages =
-                    sharedPreferences.getBoolean(SHOW_ALREADY_ACTIONED_IMAGES_PREFERENCE_KEY, true)
-                if (!showAlreadyActionedImages) {
-                    // If the position is not already visited, that means the position is new then
-                    // finds the next actionable image position from all images
-                    if (!alreadyAddedPositions.contains(position)) {
-                        processThumbnailForActionedImage(
-                            holder,
-                            position,
-                            uploadingContributionList,
-                        )
-                        _isLoadingImages.value = false
-                        // If the position is already visited, that means the image is already present
-                        // inside map, so it will fetch the image from the map and load in the holder
-                    } else {
-                        val actionableImages: List<Image> = ArrayList(actionableImagesMap.values)
-                        if (actionableImages.size > position) {
-                            image = actionableImages[position]
-                            Glide
-                                .with(holder.image)
-                                .load(image.uri)
-                                .thumbnail(THUMBNAIL_SIZE_MULTIPLIER)
-                                .into(holder.image)
-                        }
-                    }
-
-                    // If switch is turned off, it just fetches the image from all images without any
-                    // further operations
-                } else {
-                    Glide
-                        .with(holder.image)
-                        .load(image.uri)
-                        .thumbnail(THUMBNAIL_SIZE_MULTIPLIER)
-                        .into(holder.image)
-                }
-                listItemDetailsBinder.bind(holder, position, image, viewMode)
+                boundImage = loadThumbnailAndDetails(holder, position, image)
             }
 
             holder.itemView.setOnClickListener {
@@ -257,12 +237,54 @@ class ImageAdapter(
             // launch media preview on long click.
             holder.itemView.setOnLongClickListener {
                 imageSelectListener.onLongPress(
-                    images.indexOf(image),
+                    images.indexOf(boundImage),
                     images,
                     selectionManager.selectedImages,
                 )
                 true
             }
+        }
+
+        private suspend fun loadThumbnailAndDetails(
+            holder: ImageViewHolder,
+            position: Int,
+            initialImage: Image,
+        ): Image {
+            var boundImage = initialImage
+            if (!showAlreadyActionedImages) {
+                // If the position is not already visited, find the next actionable image position
+                // from all images; otherwise reuse the image already stored in actionableImagesMap.
+                if (!alreadyAddedPositions.contains(position)) {
+                    processThumbnailForActionedImage(
+                        holder,
+                        position,
+                        uploadingContributionList,
+                    )
+                    _isLoadingImages.value = false
+                } else {
+                    val actionableImages: List<Image> = ArrayList(actionableImagesMap.values)
+                    if (actionableImages.size > position) {
+                        boundImage = actionableImages[position]
+                        loadThumbnail(holder, boundImage.uri)
+                        imageLoader.queryAndSetDuplicate(holder, boundImage, allImages, ioDispatcher)
+                    }
+                }
+            } else {
+                loadThumbnail(holder, boundImage.uri)
+            }
+            listItemDetailsBinder.bind(holder, position, boundImage, viewMode)
+            return boundImage
+        }
+
+        fun loadThumbnail(
+            holder: ImageViewHolder,
+            uri: Uri,
+        ) {
+            Glide
+                .with(holder.image)
+                .load(uri)
+                .thumbnail(THUMBNAIL_SIZE_MULTIPLIER)
+                .into(holder.image)
         }
     }
 
@@ -297,11 +319,8 @@ class ImageAdapter(
                 alreadyAddedPositions.add(imagePositionAsPerIncreasingOrder)
                 imagePositionAsPerIncreasingOrder++
                 _currentImagesCount.value = imagePositionAsPerIncreasingOrder
-                Glide
-                    .with(holder.image)
-                    .load(allImages[next].uri)
-                    .thumbnail(THUMBNAIL_SIZE_MULTIPLIER)
-                    .into(holder.image)
+                itemViewBinder.loadThumbnail(holder, allImages[next].uri)
+                imageLoader.queryAndSetDuplicate(holder, allImages[next], allImages, ioDispatcher)
                 notifyItemInserted(position)
                 notifyItemRangeChanged(position, itemCount + 1)
             }
@@ -362,11 +381,6 @@ class ImageAdapter(
      * Remove image from actionable images map.
      */
     fun removeImageFromActionableImageMap(image: Image) {
-        val sharedPreferences: SharedPreferences =
-            context.getSharedPreferences(CUSTOM_SELECTOR_PREFERENCE_KEY, 0)
-        val showAlreadyActionedImages =
-            sharedPreferences.getBoolean(SHOW_ALREADY_ACTIONED_IMAGES_PREFERENCE_KEY, true)
-
         if (showAlreadyActionedImages) {
             refresh(allImages, allImages, uploadingContributionList)
         } else {
@@ -395,11 +409,6 @@ class ImageAdapter(
      * @return The total number of items in this adapter.
      */
     override fun getItemCount(): Int {
-        val sharedPreferences: SharedPreferences =
-            context.getSharedPreferences(CUSTOM_SELECTOR_PREFERENCE_KEY, 0)
-        val showAlreadyActionedImages =
-            sharedPreferences.getBoolean(SHOW_ALREADY_ACTIONED_IMAGES_PREFERENCE_KEY, true)
-
         // While switch is on initializes the holder with all images size
         return if (showAlreadyActionedImages) {
             allImages.size
@@ -435,6 +444,7 @@ class ImageAdapter(
         private val uploadedGroup: Group = itemView.findViewById(R.id.uploaded_group)
         private val uploadingGroup: Group = itemView.findViewById(R.id.uploading_group)
         private val notForUploadGroup: Group = itemView.findViewById(R.id.not_for_upload_group)
+        private val duplicateGroup: Group = itemView.findViewById(R.id.duplicate_group)
         private val selectedGroup: Group = itemView.findViewById(R.id.selected_group)
         val imageName: TextView? = itemView.findViewById(R.id.image_name)
         val imageDetails: TextView? = itemView.findViewById(R.id.image_details)
@@ -459,6 +469,7 @@ class ImageAdapter(
          */
         fun itemUploaded() {
             uploadedGroup.visibility = View.VISIBLE
+            duplicateGroup.visibility = duplicateVisibility
         }
 
         /**
@@ -466,6 +477,7 @@ class ImageAdapter(
          */
         fun itemUploading() {
             uploadingGroup.visibility = View.VISIBLE
+            duplicateGroup.visibility = duplicateVisibility
         }
 
         /**
@@ -473,6 +485,7 @@ class ImageAdapter(
          */
         fun itemNotForUpload() {
             notForUploadGroup.visibility = View.VISIBLE
+            duplicateGroup.visibility = duplicateVisibility
         }
 
         fun isItemUploaded(): Boolean = uploadedGroup.visibility == View.VISIBLE
@@ -487,6 +500,7 @@ class ImageAdapter(
          */
         fun itemNotUploading() {
             uploadingGroup.visibility = View.GONE
+            duplicateGroup.visibility = duplicateVisibility
         }
 
         /**
@@ -494,6 +508,7 @@ class ImageAdapter(
          */
         fun itemNotUploaded() {
             uploadedGroup.visibility = View.GONE
+            duplicateGroup.visibility = duplicateVisibility
         }
 
         /**
@@ -501,7 +516,27 @@ class ImageAdapter(
          */
         fun itemForUpload() {
             notForUploadGroup.visibility = View.GONE
+            duplicateGroup.visibility = duplicateVisibility
         }
+
+        /**
+         * Item is a near copy of a picture taken just before or after it. The uploaded, uploading
+         * and not for upload views take priority over it.
+         */
+        var isDuplicate: Boolean = false
+            set(value) {
+                field = value
+                duplicateGroup.visibility = duplicateVisibility
+            }
+
+        private val duplicateVisibility: Int
+            get() {
+                val hasOtherStatus =
+                    uploadedGroup.visibility == View.VISIBLE ||
+                        uploadingGroup.visibility == View.VISIBLE ||
+                        notForUploadGroup.visibility == View.VISIBLE
+                return if (isDuplicate && !hasOtherStatus) View.VISIBLE else View.GONE
+            }
     }
 
     /**

@@ -10,6 +10,7 @@ import fr.free.nrw.commons.R
 import fr.free.nrw.commons.locationpicker.LocationPicker
 import fr.free.nrw.commons.locationpicker.LocationPicker.getCameraPosition
 import fr.free.nrw.commons.upload.UploadItem
+import fr.free.nrw.commons.utils.DialogOptions
 import fr.free.nrw.commons.utils.DialogUtil.showAlertDialog
 import fr.free.nrw.commons.utils.RandomAccessFileExifWriter
 import timber.log.Timber
@@ -28,6 +29,25 @@ internal class UploadMediaLocationController : UploadMediaDetailsContract.Locati
      * tapping "Next" if the picture has no geographical coordinates).
      */
     private var isMissingLocationDialog = false
+
+    /**
+     * Configures the location status icon and label based on whether the image has EXIF or
+     * in-app camera location coordinates.
+     */
+    internal fun setupLocationStatus() {
+        val context = fragment.requireContext()
+        if (fragment.inAppPictureLocation != null ||
+            (fragment.uploadableFile != null && fragment.uploadableFile!!.hasLocation())
+        ) {
+            val mapTick = ContextCompat.getDrawable(context, R.drawable.ic_map_available_20dp)
+            binding.locationImageView.setImageDrawable(mapTick)
+            binding.locationTextView.setText(R.string.edit_location)
+        } else {
+            val mapQuestionMark = ContextCompat.getDrawable(context, R.drawable.ic_map_not_available_20dp)
+            binding.locationImageView.setImageDrawable(mapQuestionMark)
+            binding.locationTextView.setText(R.string.add_location)
+        }
+    }
 
     /**
      * Start Location picker activity. Show the location first then user can modify it by clicking
@@ -208,14 +228,17 @@ internal class UploadMediaLocationController : UploadMediaDetailsContract.Locati
         isMissingLocationDialog = true
         showAlertDialog(
             fragment.requireActivity(),
-            fragment.getString(R.string.no_location_found_title),
-            fragment.getString(R.string.no_location_found_message),
-            fragment.getString(R.string.add_location),
-            fragment.getString(R.string.skip_login),
-            {
-                fragment.presenter.onMapIconClicked(fragment.indexOfFragment)
-            },
-            runnable,
+            DialogOptions(
+                title = fragment.getString(R.string.no_location_found_title),
+                message = fragment.getString(R.string.no_location_found_message),
+                positiveButtonText = fragment.getString(R.string.add_location),
+                negativeButtonText = fragment.getString(R.string.skip_login),
+                onPositiveBtnClick = {
+                    fragment.presenter.onMapIconClicked(fragment.indexOfFragment)
+                },
+                onNegativeBtnClick = runnable,
+                onCancel = null,
+            ),
         )
     }
 

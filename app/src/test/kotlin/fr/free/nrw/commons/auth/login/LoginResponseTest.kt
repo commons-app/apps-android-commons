@@ -40,6 +40,25 @@ class LoginResponseTest {
     }
 
     @Test
+    fun captchaRequiredFailIsCaptchaResult() {
+        val result =
+            toLoginResult(
+                """{"status": "FAIL", "message": "Verify", "messagecode": "captcha-login-required"}""",
+            )
+
+        assertTrue(result is LoginResult.CaptchaResult)
+        assertEquals("Verify", result?.message)
+    }
+
+    @Test
+    fun otherFailIsPlainResult() {
+        val result =
+            toLoginResult("""{"status": "FAIL", "message": "Wrong", "messagecode": "wrongpassword"}""")
+
+        assertTrue(result is LoginResult.Result)
+    }
+
+    @Test
     fun passStatusIsPass() {
         val result = toLoginResult("""{"status": "PASS", "username": "TestUser"}""")
 

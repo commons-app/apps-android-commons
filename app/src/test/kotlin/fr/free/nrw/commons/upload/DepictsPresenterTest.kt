@@ -1,6 +1,9 @@
 package fr.free.nrw.commons.upload
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import com.nhaarman.mockitokotlin2.any
+import com.nhaarman.mockitokotlin2.anyOrNull
+import com.nhaarman.mockitokotlin2.never
 import com.nhaarman.mockitokotlin2.times
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
@@ -95,6 +98,46 @@ class DepictsPresenterTest {
         depictsPresenter.depictsDao = depictsDao
 
         depictsPresenter.onAttachView(view)
+    }
+
+    @Test
+    fun `setting a selected depiction as location of creation keeps it as a depiction`() {
+        val item = depictedItem(id = "Q12439", isSelected = true)
+
+        depictsPresenter.onSetAsLocationOfCreation(item)
+
+        Assert.assertTrue(item.isSelected)
+        verify(repository, never()).onDepictItemClicked(any(), anyOrNull())
+        verify(repository).setLocationOfCreation(item)
+        verify(view).showLocationOfCreation(item)
+    }
+
+    @Test
+    fun `setting an unselected item as location of creation does not select it as a depiction`() {
+        val item = depictedItem(id = "Q12439", isSelected = false)
+
+        depictsPresenter.onSetAsLocationOfCreation(item)
+
+        Assert.assertFalse(item.isSelected)
+        verify(repository, never()).onDepictItemClicked(any(), anyOrNull())
+        verify(repository).setLocationOfCreation(item)
+        verify(view).showLocationOfCreation(item)
+    }
+
+    @Test
+    fun `clearing the location of creation removes it from the repository and the view`() {
+        depictsPresenter.onClearLocationOfCreation()
+
+        verify(repository).setLocationOfCreation(null)
+        verify(view).showLocationOfCreation(null)
+    }
+
+    @Test
+    fun `location of creation is read from the repository`() {
+        val item = depictedItem(id = "Q12439")
+        whenever(repository.getLocationOfCreation()).thenReturn(item)
+
+        Assert.assertSame(item, depictsPresenter.getLocationOfCreation())
     }
 
     @Test
@@ -218,6 +261,28 @@ class DepictsPresenterTest {
     }
 
     @Test
+    fun `searchResults for a media shows the search results added later`() {
+        whenever(repository.getDepictions(repository.getSelectedExistingDepictions()))
+            .thenReturn(Flowable.just(listOf(depictedItem(id = "Q9"))))
+        whenever(repository.searchAllEntities("querystring"))
+            .thenReturn(
+                Flowable.just(
+                    listOf(depictedItem(id = "Q1")),
+                    listOf(depictedItem(id = "Q1"), depictedItem(id = "Q2")),
+                ),
+            )
+
+        val results =
+            searchHandler
+                .searchResults("querystring", media)
+                .map { items -> items.map { it.id } }
+                .test()
+        testScheduler.triggerActions()
+
+        results.assertValues(listOf("Q9", "Q1"), listOf("Q9", "Q1", "Q2"))
+    }
+
+    @Test
     fun testSelectNewDepictions() {
         val item = depictedItem(id = "Q1", isSelected = false)
         whenever(repository.getPlaceDepictions()).thenReturn(Single.just(listOf(item)))
@@ -253,5 +318,30 @@ class DepictsPresenterTest {
         testScheduler.triggerActions()
 
         Assert.assertTrue(item.isSelected)
+    }
+
+    @Test
+    fun `updateDepictions deduplicates combined selected and existing depiction ids`() {
+        val depictsHelper = Mockito.mock(fr.free.nrw.commons.upload.depicts.DepictEditHelper::class.java)
+        depictsPresenter.depictsHelper = depictsHelper
+        val context = Mockito.mock(android.content.Context::class.java)
+        whenever(view.getFragmentContext()).thenReturn(context)
+        whenever(view.getExistingDepictions()).thenReturn(listOf("Q1"))
+        whenever(repository.getSelectedDepictions()).thenReturn(
+            listOf(depictedItem(id = "Q1"), depictedItem(id = "Q2"), depictedItem(id = "Q2")),
+        )
+        whenever(repository.getSelectedExistingDepictions()).thenReturn(listOf("Q1", "Q3"))
+        whenever(
+            depictsHelper.makeDepictionEdit(
+                com.nhaarman.mockitokotlin2.eq(context),
+                com.nhaarman.mockitokotlin2.eq(media),
+                com.nhaarman.mockitokotlin2.any(),
+            ),
+        ).thenReturn(io.reactivex.Observable.just(true))
+
+        depictsPresenter.updateDepictions(media)
+        testScheduler.triggerActions()
+
+        verify(depictsHelper).makeDepictionEdit(context, media, listOf("Q1", "Q2", "Q3"))
     }
 }

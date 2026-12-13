@@ -196,6 +196,10 @@ class LocationPickerMapManager(
             }
 
         mapView.overlays.add(startMarker)
+        if (moveToCurrentLocation) {
+            moveMapTo(geoPoint)
+        }
+        mapView.invalidate()
     }
 
     private companion object {

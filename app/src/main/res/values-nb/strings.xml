@@ -482,7 +482,6 @@
   <string name="review_copyright_explanation">Logoer, skjermbilder og filmplakater og ofte opphavsrettsbrudd.\nKlikk NEI for å nominere dette bildet for sletting</string>
   <string name="review_thanks_explanation">%1$s vil bli oppmuntret av din deltagelse</string>
   <string name="review_no_category">Oi, dette er ikke engang kategorisert!</string>
-  <string name="review_category_explanation">Dette bildet ligger i %1$s kategorier.</string>
   <string name="review_spam_report_question">Det er ikke relevant fordi det er</string>
   <string name="review_c_violation_report_question">Det er et opphavsrettbrudd fordi det er</string>
   <string name="review_thanks_yes_button_text">Neste bilde</string>

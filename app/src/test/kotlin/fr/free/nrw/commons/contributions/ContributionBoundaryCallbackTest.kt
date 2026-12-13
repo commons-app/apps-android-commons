@@ -1,9 +1,11 @@
 package fr.free.nrw.commons.contributions
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import com.google.gson.Gson
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import fr.free.nrw.commons.auth.SessionManager
+import fr.free.nrw.commons.kvstore.JsonKvStore
 import fr.free.nrw.commons.media.MediaCollectionClient
 import io.reactivex.Scheduler
 import io.reactivex.Single
@@ -41,6 +43,8 @@ class ContributionBoundaryCallbackTest {
 
     lateinit var scheduler: Scheduler
 
+    private lateinit var kvStore: JsonKvStore
+
     /**
      * initial setup
      */
@@ -49,8 +53,10 @@ class ContributionBoundaryCallbackTest {
     fun setUp() {
         MockitoAnnotations.initMocks(this)
         scheduler = Schedulers.trampoline()
+        kvStore = mock(JsonKvStore::class.java)
+        whenever(kvStore.gson).thenReturn(Gson())
         contributionBoundaryCallback =
-            ContributionBoundaryCallback(repository, sessionManager, mediaCollectionClient, scheduler)
+            ContributionBoundaryCallback(repository, sessionManager, mediaCollectionClient, scheduler, kvStore)
         contributionBoundaryCallback.userName = "test"
     }
 
@@ -99,10 +105,12 @@ class ContributionBoundaryCallbackTest {
         val method: Method =
             ContributionBoundaryCallback::class.java.getDeclaredMethod(
                 "fetchContributions",
+                Boolean::class.javaPrimitiveType,
+                Function0::class.java,
                 Function0::class.java,
             )
         method.isAccessible = true
-        method.invoke(contributionBoundaryCallback, {})
+        method.invoke(contributionBoundaryCallback, false, {}, {})
         verify(repository).save(anyList())
         verify(mediaCollectionClient).getMediaListForUser(anyString())
     }
@@ -114,10 +122,12 @@ class ContributionBoundaryCallbackTest {
         val method: Method =
             ContributionBoundaryCallback::class.java.getDeclaredMethod(
                 "fetchContributions",
+                Boolean::class.javaPrimitiveType,
+                Function0::class.java,
                 Function0::class.java,
             )
         method.isAccessible = true
-        method.invoke(contributionBoundaryCallback, {})
+        method.invoke(contributionBoundaryCallback, false, {}, {})
         verifyNoInteractions(repository)
         verify(mediaCollectionClient).getMediaListForUser(anyString())
     }

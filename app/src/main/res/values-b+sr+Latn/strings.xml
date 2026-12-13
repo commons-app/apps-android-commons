@@ -441,7 +441,6 @@
   <string name="review_copyright_explanation">Logoi, snimci ekrana, filmski posteri često predstavljaju kršenje autorskih prava. Tapnite NE kako bi ste nominovali ovu sliku za brisanje</string>
   <string name="review_thanks_explanation">%1$s će biti ohrabljen vašom zahvalnošću</string>
   <string name="review_no_category">Oh, ovo čak nije kategorizovano!</string>
-  <string name="review_category_explanation">Ova slika je pod %1$s kategorije.</string>
   <string name="review_spam_report_question">Nije za Ostavu zato što</string>
   <string name="review_c_violation_report_question">Krši autorska prava zato što</string>
   <string name="review_thanks_yes_button_text">Sledeća slika</string>

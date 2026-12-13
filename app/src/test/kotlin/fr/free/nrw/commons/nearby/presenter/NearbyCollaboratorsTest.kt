@@ -25,6 +25,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -365,5 +366,50 @@ class NearbyCollaboratorsTest {
             )
         whenever(view.getLastMapFocus()).thenReturn(null)
         assertTrue(bookmarkCacheHandler.searchCloseToCurrentLocation())
+    }
+
+    @Test
+    fun testFilterPlaceGroupsMatchesLabelAndExcludesMonuments() {
+        val matchingPlace =
+            Place().apply {
+                name = "Museum"
+                label = Label.FOREST
+                isMonument = false
+            }
+        val monumentPlace =
+            Place().apply {
+                name = "Monument"
+                label = Label.FOREST
+                isMonument = true
+            }
+        val bookmarkedOtherLabel =
+            Place().apply {
+                name = "Bookmarked"
+                label = Label.CITY
+                isMonument = false
+            }
+        val unbookmarkedOtherLabel =
+            Place().apply {
+                name = "Other"
+                label = Label.CITY
+                isMonument = false
+            }
+        val groups =
+            listOf(
+                MarkerPlaceGroup(false, matchingPlace),
+                MarkerPlaceGroup(false, monumentPlace),
+                MarkerPlaceGroup(true, bookmarkedOtherLabel),
+                MarkerPlaceGroup(false, unbookmarkedOtherLabel),
+            )
+
+        val filtered =
+            NearbyFilterHandler.filterPlaceGroups(
+                groups,
+                listOf(Label.FOREST, Label.BOOKMARKS),
+            )
+
+        assertEquals(2, filtered.size)
+        assertEquals("Museum", filtered[0].place.name)
+        assertEquals("Bookmarked", filtered[1].place.name)
     }
 }

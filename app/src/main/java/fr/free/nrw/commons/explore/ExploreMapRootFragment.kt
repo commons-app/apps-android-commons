@@ -47,6 +47,10 @@ class ExploreMapRootFragment : ExploreMediaRootFragment {
         view: View,
         savedInstanceState: Bundle?,
     ) {
+        if (savedInstanceState != null) {
+            // Android restored the map, but not the field pointing to it
+            mapFragment = childFragmentManager.fragments.filterIsInstance<ExploreMapFragment>().firstOrNull()
+        }
         super.onViewCreated(view, savedInstanceState)
         if (savedInstanceState == null) {
             setFragment(mapFragment!!, mediaDetails)

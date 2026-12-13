@@ -12,14 +12,12 @@ class ReviewViewPager
         context: Context,
         attrs: AttributeSet? = null,
     ) : ViewPager(context, attrs) {
-        override fun onInterceptTouchEvent(event: MotionEvent): Boolean {
-            // Never allow swiping to switch between pages
-            return false
-        }
+        /** Whether swiping switches between the questions. */
+        var isSwipeEnabled = false
+
+        override fun onInterceptTouchEvent(event: MotionEvent): Boolean =
+            isSwipeEnabled && super.onInterceptTouchEvent(event)
 
         @SuppressLint("ClickableViewAccessibility")
-        override fun onTouchEvent(event: MotionEvent): Boolean {
-            // Never allow swiping to switch between pages
-            return false
-        }
+        override fun onTouchEvent(event: MotionEvent): Boolean = isSwipeEnabled && super.onTouchEvent(event)
     }

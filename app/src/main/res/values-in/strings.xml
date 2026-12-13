@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Authors:
+* AF1011
 * Agam Riyandana
 * Akmaie Ajam
 * Argo Carpathians
@@ -33,6 +34,15 @@
 * William Surya Permana
 -->
 <resources>
+  <string name="preference_category_sync">Pencadangan &amp; Sinkronisasi Cloud</string>
+  <string name="backup_settings">Cadangkan pengaturan ke Commons</string>
+  <string name="backup_settings_summary">Simpan pengaturan aplikasi dan bookmark ke halaman pengguna Anda di Wikimedia Commons.</string>
+  <string name="restore_settings">Pulihkan pengaturan dari Commons</string>
+  <string name="restore_settings_summary">Pulihkan pengaturan aplikasi dan bookmark dari halaman pengguna Anda di Wikimedia Commons.</string>
+  <string name="sync_backup_confirm_title">Cadangkan Pengaturan ke Halaman Pengguna?</string>
+  <string name="sync_backup_success">Pengaturan berhasil disimpan ke halaman pengguna Anda!</string>
+  <string name="sync_backup_failed">Gagal menyimpan pengaturan: %1$s</string>
+  <string name="sync_restore_confirm_title">Pulihkan Pengaturan dari Halaman Pengguna?</string>
   <string name="commons_facebook">Halaman Facebook Commons</string>
   <string name="commons_github">Kode Sumber Commons di Github</string>
   <string name="commons_logo">Logo Commons</string>
@@ -492,7 +502,6 @@
   <string name="review_copyright_explanation">Logo, cuplikan, poster film biasanya adalah pelanggaran hak cipta.\nTekan TIDAK untuk menominasikan gambar ini untuk dihapus</string>
   <string name="review_thanks_explanation">%1$s akan merasa didorong oleh apresiasi Anda</string>
   <string name="review_no_category">Oh, gambar ini belum pun diberi kategori!</string>
-  <string name="review_category_explanation">Gambar ini ada dalam kategori %1$s.</string>
   <string name="review_spam_report_question">Di luar lingkup karena</string>
   <string name="review_c_violation_report_question">Pelanggaran hak cipta karena</string>
   <string name="review_thanks_yes_button_text">Gambar selanjutnya</string>

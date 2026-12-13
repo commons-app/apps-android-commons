@@ -4,16 +4,29 @@ import android.content.Context
 import android.content.Intent
 import android.view.Menu
 import android.view.MenuItem
+import android.view.View
+import androidx.core.view.isVisible
 import androidx.test.core.app.ApplicationProvider
+import com.facebook.drawee.backends.pipeline.Fresco
+import com.facebook.soloader.SoLoader
 import fr.free.nrw.commons.OkHttpConnectionFactory
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.ShadowActionBar
 import fr.free.nrw.commons.TestCommonsApplication
 import fr.free.nrw.commons.createTestClient
 import fr.free.nrw.commons.databinding.ActivityNotificationBinding
+import fr.free.nrw.commons.media.MediaClient
 import fr.free.nrw.commons.notification.models.Notification
 import fr.free.nrw.commons.notification.models.NotificationType
 import fr.free.nrw.commons.utils.NetworkUtils
+import io.reactivex.Observable
+import io.reactivex.Single
+import io.reactivex.android.plugins.RxAndroidPlugins
+import io.reactivex.plugins.RxJavaPlugins
+import io.reactivex.schedulers.Schedulers
+import io.reactivex.subjects.SingleSubject
+import media
+import org.junit.After
 import org.junit.Assert
 import org.junit.Before
 import org.junit.Test
@@ -22,6 +35,7 @@ import org.mockito.Mock
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.`when`
 import org.mockito.MockitoAnnotations
+import org.powermock.reflect.Whitebox
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -76,6 +90,12 @@ class NotificationActivityUnitTests {
             NotificationActivity::class.java.getDeclaredField("notificationMenuItem")
         notificationMenuItem.isAccessible = true
         notificationMenuItem.set(activity, menuItemWithId)
+    }
+
+    @After
+    fun tearDown() {
+        RxJavaPlugins.reset()
+        RxAndroidPlugins.reset()
     }
 
     @Test
@@ -307,4 +327,99 @@ class NotificationActivityUnitTests {
         method.isAccessible = true
         method.invoke(activity, true)
     }
+
+    /**
+     * The list shows before the thanked files are known, then gets them
+     */
+    @Test
+    fun testThankedFilesAreAddedToShownList() {
+        val thankedFiles = loadThanks()
+        Assert.assertEquals(listOf("", ""), shownNotifications().map { it.thankedFile })
+
+        thankedFiles.onSuccess(listOf(thank("1", "File:A.jpg"), thank("2", "File:B.jpg")))
+
+        Assert.assertEquals(listOf("File:A.jpg", "File:B.jpg"), shownNotifications().map { it.thankedFile })
+    }
+
+    /**
+     * A notification marked as read before the thanked files are known does not come back
+     */
+    @Test
+    fun testNotificationMarkedAsReadBeforeThankedFilesStaysRemoved() {
+        val thankedFiles = loadThanks()
+        activity.removeNotification(thank("1"))
+
+        thankedFiles.onSuccess(listOf(thank("1", "File:A.jpg"), thank("2", "File:B.jpg")))
+
+        Assert.assertEquals(listOf("File:B.jpg"), shownNotifications().map { it.thankedFile })
+    }
+
+    /**
+     * A notification tapped before its thanked file was known can still be removed from the list
+     */
+    @Test
+    fun testNotificationIsRemovedAfterItGotThankedFile() {
+        val thankedFiles = loadThanks()
+        thankedFiles.onSuccess(listOf(thank("1", "File:A.jpg"), thank("2", "File:B.jpg")))
+
+        activity.removeNotification(thank("1"))
+
+        Assert.assertEquals(listOf("2"), shownNotifications().map { it.notificationId })
+    }
+
+    /**
+     * The details of a thanked file stay after rotation, then Back returns to the list
+     */
+    @Test
+    fun testThankedFileStaysShownAfterRecreatingTheScreen() {
+        useTrampolineSchedulers()
+        SoLoader.setInTestMode()
+        Fresco.initialize(context)
+        val screen = Robolectric.buildActivity(NotificationActivity::class.java).create().start()
+        val mediaClient = mock(MediaClient::class.java)
+        `when`(mediaClient.getMedia("File:A.jpg")).thenReturn(Single.just(media(filename = "File:A.jpg")))
+        val navigator = Whitebox.getInternalState<ThankedFileNavigator>(screen.get(), "thankedFileNavigator")
+        navigator.open(thank("1", "File:A.jpg"), mediaClient) { Assert.fail("The file should be shown") }
+        Assert.assertTrue(screen.get().findViewById<View>(R.id.mediaContainer).isVisible)
+
+        screen.recreate()
+
+        val recreated = screen.get()
+        Assert.assertNotSame(navigator, Whitebox.getInternalState(recreated, "thankedFileNavigator"))
+        Assert.assertEquals("File:A.jpg", recreated.getMediaAtPosition(0)?.filename)
+        Assert.assertTrue(recreated.findViewById<View>(R.id.mediaContainer).isVisible)
+
+        recreated.onSupportNavigateUp()
+        recreated.supportFragmentManager.executePendingTransactions()
+
+        Assert.assertFalse(recreated.findViewById<View>(R.id.mediaContainer).isVisible)
+        Assert.assertTrue(recreated.findViewById<View>(R.id.listView).isVisible)
+    }
+
+    /** Loads two unread thanks, the returned subject is the pending request for their files. */
+    private fun loadThanks(): SingleSubject<List<Notification>> {
+        useTrampolineSchedulers()
+        val thanks = listOf(thank("1"), thank("2"))
+        val thankedFiles = SingleSubject.create<List<Notification>>()
+        val controller = mock(NotificationController::class.java)
+        `when`(controller.getNotifications(false)).thenReturn(Single.just(thanks))
+        `when`(controller.addThankedFiles(thanks)).thenReturn(thankedFiles)
+        `when`(controller.markAsRead(thank("1"))).thenReturn(Observable.just(true))
+        activity.controller = controller
+        Whitebox.setInternalState(activity, "isRead", false)
+        Whitebox.invokeMethod<Unit>(activity, "addNotifications", false)
+        return thankedFiles
+    }
+
+    private fun useTrampolineSchedulers() {
+        RxJavaPlugins.setIoSchedulerHandler { Schedulers.trampoline() }
+        RxAndroidPlugins.setMainThreadSchedulerHandler { Schedulers.trampoline() }
+    }
+
+    private fun shownNotifications() = Whitebox.getInternalState<List<Notification>>(activity, "notificationList")
+
+    private fun thank(
+        id: String,
+        thankedFile: String = "",
+    ) = Notification(NotificationType.UNKNOWN, "", "", "", "", id, thankedFile = thankedFile)
 }

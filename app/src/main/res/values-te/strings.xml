@@ -413,7 +413,6 @@
   <string name="review_copyright_explanation">లోగోలు, తెరపట్లు, సినిమా పోస్టర్లు ఎక్కువగా కాపీహక్కులను ఉల్లఘిస్తూంటాయి.\nఈ బొమ్మను తొలగింపుకు నామినేటు చేసేందుకు లేదు నొక్కండి</string>
   <string name="review_thanks_explanation">మీ మెచ్చుకోలుతో %1$s కు ప్రోత్సాహం లభిస్తుంది</string>
   <string name="review_no_category">ఓ.., దీన్నసలు వర్గీకరించనే లేదు!</string>
-  <string name="review_category_explanation">ఈ బొమ్మ %1$s వర్గాల్లో ఉంది.</string>
   <string name="review_spam_report_question">అది స్కోపులో లేదు, ఎందుకంటే</string>
   <string name="review_c_violation_report_question">అది కాపీహక్కుల ఉల్లంఘన, ఎందుకంటే</string>
   <string name="review_thanks_yes_button_text">తరువాతి బొమ్మ</string>

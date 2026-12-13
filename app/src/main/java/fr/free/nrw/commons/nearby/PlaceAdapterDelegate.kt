@@ -40,24 +40,7 @@ fun placeAdapterDelegate(
     ItemPlaceBinding.inflate(layoutInflater, parent, false)
 }) {
     with(binding) {
-        root.setOnClickListener { _: View? ->
-            showOrHideAndScrollToIfLast()
-            onItemClick?.invoke(item)
-        }
-        root.setOnFocusChangeListener { _: View?, hasFocus: Boolean ->
-            val parentView = root.parent.parent.parent as? RelativeLayout
-            val bottomSheetBehavior = parentView?.let { BottomSheetBehavior.from(it) }
-
-            // Hide button layout if focus is lost, otherwise show it if it's not already visible
-            if (!hasFocus && nearbyButtonLayout.buttonLayout.isShown) {
-                nearbyButtonLayout.buttonLayout.visibility = GONE
-            } else if (hasFocus && !nearbyButtonLayout.buttonLayout.isShown) {
-                if (bottomSheetBehavior?.state != BottomSheetBehavior.STATE_HIDDEN) {
-                    showOrHideAndScrollToIfLast()
-                    onItemClick?.invoke(item)
-                }
-            }
-        }
+        bindRowInteraction(onItemClick)
         nearbyButtonLayout.cameraButton.setOnClickListener {
             onCameraClicked(item, inAppCameraLocationPermissionLauncher, cameraPickLauncherForResult)
         }
@@ -112,6 +95,34 @@ fun placeAdapterDelegate(
             }
         }
         nearbyButtonLayout.directionsButton.setOnLongClickListener { onDirectionsLongPressed() }
+    }
+}
+
+/**
+ * Expand the row and notify the caller when the row is clicked or gains focus.
+ */
+private fun AdapterDelegateViewBindingViewHolder<Place, ItemPlaceBinding>.bindRowInteraction(
+    onItemClick: ((Place) -> Unit)?,
+) {
+    with(binding) {
+        root.setOnClickListener { _: View? ->
+            showOrHideAndScrollToIfLast()
+            onItemClick?.invoke(item)
+        }
+        root.setOnFocusChangeListener { _: View?, hasFocus: Boolean ->
+            val parentView = root.parent.parent.parent as? RelativeLayout
+            val bottomSheetBehavior = parentView?.let { BottomSheetBehavior.from(it) }
+
+            // Hide button layout if focus is lost, otherwise show it if it's not already visible
+            if (!hasFocus && nearbyButtonLayout.buttonLayout.isShown) {
+                nearbyButtonLayout.buttonLayout.visibility = GONE
+            } else if (hasFocus && !nearbyButtonLayout.buttonLayout.isShown) {
+                if (bottomSheetBehavior?.state != BottomSheetBehavior.STATE_HIDDEN) {
+                    showOrHideAndScrollToIfLast()
+                    onItemClick?.invoke(item)
+                }
+            }
+        }
     }
 }
 

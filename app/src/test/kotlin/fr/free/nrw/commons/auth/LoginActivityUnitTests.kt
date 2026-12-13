@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
 import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import fr.free.nrw.commons.OkHttpConnectionFactory
@@ -315,5 +316,55 @@ class LoginActivityUnitTests {
     @Throws(Exception::class)
     fun testSetContentView() {
         activity.setContentView(view, params)
+    }
+
+    @Test
+    fun testEmailCodePromptIsKeptAfterTheAppIsRestarted() {
+        val first = Robolectric.buildActivity(LoginActivity::class.java).setup()
+        val emailPrompt = LoginResult.EmailAuthResult("UI", "user", "pass", "code sent")
+        // what the email prompt state sets on the screen and in the ViewModel
+        first.get().viewModel.lastLoginResult = emailPrompt
+        first.get().lastLoginResult = emailPrompt
+        first.get().askUserForTwoFactorAuthWithKeyboard()
+
+        // the app is killed in the background, then opened again with a new ViewModel
+        val saved = Bundle()
+        first.pause().stop().saveInstanceState(saved)
+        val restored = Robolectric.buildActivity(LoginActivity::class.java).setup(saved).get()
+
+        Assert.assertEquals(View.VISIBLE, restored.binding!!.twoFactorContainer.visibility)
+        Assert.assertTrue(restored.viewModel.lastLoginResult is LoginResult.EmailAuthResult)
+    }
+
+    @Test
+    fun testEmailCodePromptIsKeptAfterRotation() {
+        val controller = Robolectric.buildActivity(LoginActivity::class.java).setup()
+        val emailPrompt = LoginResult.EmailAuthResult("UI", "user", "pass", "code sent")
+        controller.get().viewModel.lastLoginResult = emailPrompt
+        controller.get().lastLoginResult = emailPrompt
+        controller.get().askUserForTwoFactorAuthWithKeyboard()
+
+        val rotated = controller.recreate().get()
+
+        Assert.assertEquals(View.VISIBLE, rotated.binding!!.twoFactorContainer.visibility)
+        Assert.assertSame(emailPrompt, rotated.viewModel.lastLoginResult)
+    }
+
+    @Test
+    fun testKeyboardDoneDoesNotLogInWithEmptyCode() {
+        val screen = Robolectric.buildActivity(LoginActivity::class.java).setup().get()
+        val emailPrompt = LoginResult.EmailAuthResult("UI", "user", "pass", "code sent")
+        screen.viewModel.lastLoginResult = emailPrompt
+        screen.lastLoginResult = emailPrompt
+        screen.askUserForTwoFactorAuthWithKeyboard()
+
+        screen.binding!!.loginTwoFactor.onEditorAction(EditorInfo.IME_ACTION_DONE)
+        Assert.assertNotEquals(LoginState.Loading, screen.viewModel.loginState.value)
+        screen.binding!!.loginPassword.onEditorAction(EditorInfo.IME_ACTION_DONE)
+        Assert.assertNotEquals(LoginState.Loading, screen.viewModel.loginState.value)
+
+        screen.binding!!.loginTwoFactor.setText("123456")
+        screen.binding!!.loginTwoFactor.onEditorAction(EditorInfo.IME_ACTION_DONE)
+        Assert.assertEquals(LoginState.Loading, screen.viewModel.loginState.value)
     }
 }
