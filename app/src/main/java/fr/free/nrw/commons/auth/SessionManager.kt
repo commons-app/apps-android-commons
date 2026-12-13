@@ -59,6 +59,7 @@ class SessionManager
         fun updateOAuthAccount(
             username: String,
             accessToken: String,
+            refreshToken: String,
         ) {
             var account = currentAccount
             if (account == null || TextUtils.isEmpty(account.name) || account.name != username) {
@@ -69,10 +70,16 @@ class SessionManager
             }
 
             accountManager.setAuthToken(account, KEY_OAUTH2, accessToken)
+            if (refreshToken.isNotEmpty()) {
+                accountManager.setUserData(account, KEY_REFRESH_TOKEN, refreshToken)
+            }
             setUserLoggedIn(true)
         }
 
         fun getAccessToken(): String? = currentAccount?.let { accountManager.peekAuthToken(it, KEY_OAUTH2) }
+
+        val refreshToken: String?
+            get() = currentAccount?.let { accountManager.getUserData(it, KEY_REFRESH_TOKEN) }
 
         fun doesAccountExist(): Boolean = currentAccount != null
 
@@ -118,5 +125,6 @@ class SessionManager
 
         companion object {
             const val KEY_OAUTH2 = "OAuth2"
+            const val KEY_REFRESH_TOKEN = "refresh_token"
         }
     }
