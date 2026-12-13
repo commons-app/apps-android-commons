@@ -32,31 +32,29 @@ internal fun parseCategories(wikiText: String): List<String> =
  * @param s WikiText
  */
 internal fun MediaDetailFragment.updateCategoryList(s: String) {
-    val allCategories: MutableList<String> = parseCategories(s).toMutableList()
-    media!!.categories = allCategories
-    if (allCategories.isEmpty()) {
-        // Stick in a filler element.
-        allCategories.add(getString(R.string.detail_panel_cats_none))
-    }
+    val categories = parseCategories(s)
+    media!!.categories = categories
     if (sessionManager.isUserLoggedIn) {
         binding.categoryEditButton.visibility = View.VISIBLE
     }
-    rebuildCatList(allCategories)
+    rebuildCatList(categoriesToShow(categories))
 }
 
 /**
  * Updates the categories
  */
 internal fun MediaDetailFragment.refreshCategoryList(categories: List<String>) {
-    val allCategories: MutableList<String> = ArrayList(categories)
-    media!!.categories = allCategories
-    if (allCategories.isEmpty()) {
-        // Stick in a filler element.
-        allCategories.add(getString(R.string.detail_panel_cats_none))
-    }
-
-    rebuildCatList(allCategories)
+    media!!.categories = ArrayList(categories)
+    rebuildCatList(categoriesToShow(categories))
 }
+
+/**
+ * The categories to list, or the "None selected" placeholder when there are none. The
+ * placeholder is only shown: it must not end up in media.categories, which the category
+ * editor writes back to the page.
+ */
+private fun MediaDetailFragment.categoriesToShow(categories: List<String>): List<String> =
+    categories.ifEmpty { listOf(getString(R.string.detail_panel_cats_none)) }
 
 /** Loads wikitext for the category editor. */
 internal fun MediaDetailFragment.onCategoryEditButtonClicked() {

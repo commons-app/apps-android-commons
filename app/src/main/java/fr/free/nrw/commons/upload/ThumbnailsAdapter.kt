@@ -14,6 +14,7 @@ import com.facebook.drawee.view.SimpleDraweeView
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.databinding.ItemUploadThumbnailBinding
 import fr.free.nrw.commons.filepicker.UploadableFile
+import fr.free.nrw.commons.upload.mediaDetails.isAudioFile
 import java.io.File
 
 /**
@@ -23,6 +24,8 @@ internal class ThumbnailsAdapter(
     private val callback: Callback,
 ) : RecyclerView.Adapter<ThumbnailsAdapter.ViewHolder>() {
     var onThumbnailDeletedListener: OnThumbnailDeletedListener? = null
+    var onThumbnailClickedListener: OnThumbnailClickedListener? = null
+    var furthestReachedPosition: Int = 0
     var uploadableFiles: List<UploadableFile> = emptyList()
         set(value) {
             field = value
@@ -65,26 +68,37 @@ internal class ThumbnailsAdapter(
             if (mimeType != null && !mimeType.startsWith("image/")) {
                 // Audio and video have no picture to show, so show an icon instead
                 background.setImageURI(null as Uri?)
-                background.hierarchy.setPlaceholderImage(fileTypeIcon(mimeType))
+                background.hierarchy.setPlaceholderImage(fileTypeIcon(mimeType, uploadableFile.getFilePath()))
             } else {
                 background.hierarchy.setPlaceholderImage(null)
                 background.setImageURI(Uri.fromFile(File(uri.toString())))
             }
-            if (position == callback.getCurrentSelectedFilePosition()) {
+            val currentPosition = callback.getCurrentSelectedFilePosition()
+            val isCurrent = position == currentPosition
+            val isVisited = position <= furthestReachedPosition
+            rlContainer.isEnabled = isVisited
+            rlContainer.isClickable = isVisited
+            if (isCurrent) {
                 val border = GradientDrawable()
                 border.shape = GradientDrawable.RECTANGLE
                 border.setStroke(8, ContextCompat.getColor(itemView.context, R.color.primaryColor))
-                rlContainer.isEnabled = true
-                rlContainer.isClickable = true
                 rlContainer.alpha = 1.0f
                 rlContainer.background = border
                 rlContainer.elevation = 10f
             } else {
-                rlContainer.isEnabled = false
-                rlContainer.isClickable = false
                 rlContainer.alpha = 0.7f
                 rlContainer.background = null
                 rlContainer.elevation = 0f
+            }
+
+            rlContainer.setOnClickListener {
+                val clickedPosition = bindingAdapterPosition
+                if (clickedPosition != RecyclerView.NO_POSITION &&
+                    clickedPosition != callback.getCurrentSelectedFilePosition() &&
+                    clickedPosition <= furthestReachedPosition
+                ) {
+                    onThumbnailClickedListener?.onThumbnailClicked(clickedPosition)
+                }
             }
 
             ivCross.setOnClickListener {
@@ -95,8 +109,11 @@ internal class ThumbnailsAdapter(
             }
         }
 
-        private fun fileTypeIcon(mimeType: String): Drawable? {
-            val icon = if (mimeType.startsWith("video/")) R.drawable.ic_video_file else R.drawable.ic_audio_file
+        private fun fileTypeIcon(
+            mimeType: String,
+            path: String,
+        ): Drawable? {
+            val icon = if (isAudioFile(mimeType, path)) R.drawable.ic_audio_file else R.drawable.ic_video_file
             return AppCompatResources.getDrawable(itemView.context, icon)?.mutate()?.apply {
                 setTint(ContextCompat.getColor(itemView.context, R.color.primaryColor))
             }
@@ -115,5 +132,12 @@ internal class ThumbnailsAdapter(
      */
     fun interface OnThumbnailDeletedListener {
         fun onThumbnailDeleted(position: Int)
+    }
+
+    /**
+     * Interface to listen to thumbnail click events
+     */
+    fun interface OnThumbnailClickedListener {
+        fun onThumbnailClicked(position: Int)
     }
 }

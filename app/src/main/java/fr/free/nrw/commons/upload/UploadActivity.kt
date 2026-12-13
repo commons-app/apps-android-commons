@@ -241,6 +241,8 @@ class UploadActivity private constructor(
             uploadView.uploadableFiles.clear()
             uploadView.fragments = null
             uploadView.uploadImagesAdapter = null
+            uploadView.thumbnailsAdapter?.furthestReachedPosition = 0
+            uploadView.navigation.clearPendingThumbnailNavigation()
             uploadView.isFragmentsSaved = false
         }
         uploadView.input.checkStoragePermissions()
