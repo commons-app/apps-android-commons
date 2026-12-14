@@ -144,6 +144,7 @@ internal class UploadInputController {
         // enforce the limit for the external sharing of the file
         view.uploadableFiles = view.input.limitToMaxImageCount(result.files)
         view.skippedSharedFilesCount = result.skippedCount
+        view.tooLargeSharedFilesCount = result.tooLargeCount
     }
 
     /**

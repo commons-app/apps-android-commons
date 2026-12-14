@@ -51,6 +51,30 @@ internal class UploadStepSetup {
             view.input.receiveInternalSharedItems()
         }
 
+        // Files larger than Commons accepts were already skipped before being copied.
+        // Tell the user about them first, then go on with the other files.
+        if (view.tooLargeSharedFilesCount > 0) {
+            view.tooLargeSharedFilesCount = 0
+            showAlertDialog(
+                activity,
+                activity.getString(R.string.upload_file_too_large_title),
+                activity.getString(R.string.upload_file_too_large_desc),
+                activity.getString(R.string.ok),
+            ) {
+                if (view.uploadableFiles.isEmpty() && view.skippedSharedFilesCount == 0) {
+                    activity.finish()
+                } else {
+                    filterSupportedFiles()
+                }
+            }
+            return
+        }
+
+        filterSupportedFiles()
+    }
+
+    /** Leaves out files in a format Commons does not accept, then prepares the upload steps. */
+    private fun filterSupportedFiles() {
         // Filter out unsupported image types (like HEIC, WebP, GIF) to ensure we strictly accept
         // only JPEG, PNG, and SVG formats, while allowing valid audio files to pass through.
         // Files shared from other apps in such formats were already skipped before being copied.
