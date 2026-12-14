@@ -1009,7 +1009,7 @@ Upload your first media by tapping on the add button.</string>
   <string name="unsupported_files_skipped_title">Unsupported Files Skipped</string>
   <string name="unsupported_files_skipped_desc">Some files were skipped due to an unsupported format. The app will continue uploading remaining files that match the following supported formats:\n\n%s</string>
   <string name="upload_file_too_large_title">File Too Large</string>
-  <string name="upload_file_too_large_desc">Wikimedia Commons does not accept files larger than 5 GiB. Files over this size were skipped.</string>
+  <string name="upload_file_too_large_desc">Wikimedia Commons does not accept files larger than 5\u00A0GiB. Files over this size were skipped.</string>
   <string name="custom_selector_folder_handled">All pictures in this folder have been uploaded or marked as not for upload</string>
   <string name="no_depictions_selected_warning_desc_file">Files with depictions are more easily found and more likely to be used. Are you sure you want to continue without selecting depictions?</string>
   <string name="no_categories_selected_warning_desc_file">Files without categories are rarely usable. Are you sure you want to continue without selecting categories?</string>
