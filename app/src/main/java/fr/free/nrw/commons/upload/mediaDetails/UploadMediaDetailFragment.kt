@@ -101,6 +101,10 @@ class UploadMediaDetailFragment private constructor(
             UploadMediaPresenter.presenterCallback = value
         }
 
+    /** Returns whether the saved state belongs to the file shown by this fragment. */
+    private fun isOwnState(state: Bundle): Boolean =
+        state.getParcelable<UploadableFile>(UPLOADABLE_FILE)?.getFilePath() == uploadableFile?.getFilePath()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -110,7 +114,7 @@ class UploadMediaDetailFragment private constructor(
         if (savedInstanceState != null && place == null) {
             place = savedInstanceState.getParcelable(PLACE)
         }
-        if (savedInstanceState != null) {
+        if (savedInstanceState != null && isOwnState(savedInstanceState)) {
             mediaView.editedImageUri = savedInstanceState.getParcelable(EDITED_IMAGE_URI)
         }
         // Register the ActivityResultLauncher for LocationPickerActivity
@@ -168,7 +172,7 @@ class UploadMediaDetailFragment private constructor(
         basicKvStore = BasicKvStore(requireActivity(), "CurrentUploadImageQualities")
 
         // restore adapter items from savedInstanceState if available
-        if (savedInstanceState != null) {
+        if (savedInstanceState != null && isOwnState(savedInstanceState)) {
             val savedItems = savedInstanceState.getParcelableArrayList<UploadMediaDetail>(UPLOAD_MEDIA_DETAILS)
             Timber.d("Restoring state: savedItems size = %s", savedItems?.size ?: "null")
             if (savedItems != null && savedItems.isNotEmpty()) {
