@@ -18,6 +18,7 @@ import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -81,6 +82,32 @@ class WikidataQueryClientTest {
         val query = requireNotNull(url.queryParameter("query"))
         assertTrue(query.contains("wd:Q42"))
         assertTrue(query.contains("wikibase:language \"de,en,fr"))
+        assertTrue(query.contains("<https://de.wikipedia.org/>"))
+        assertTrue(query.contains("<https://en.wikipedia.org/>"))
+        assertTrue(
+            query.contains(
+                Regex(
+                    """COALESCE\(\s*\?localWikipediaArticle\s*,\s*\?enWikipediaArticle\s*\)""" +
+                        """\s+AS\s+\?wikipediaArticle""",
+                ),
+            ),
+        )
+        assertFalse(query.contains("\${LANG}"))
+    }
+
+    /** For English the local and fallback Wikipedia blocks coincide, and the query stays well formed. */
+    @Test
+    fun placeDetailsQueryForEnglishNamesEnglishWikipediaTwice() {
+        server.enqueue(MockResponse().setBody("""{"results":{"bindings":[]}}"""))
+        val place: Place = mock()
+        whenever(place.wikiDataEntityId).thenReturn("Q42")
+        val client = WikidataQueryClient(OkHttpClient(), depictsClient, server.url("/sparql").toString(), Gson())
+
+        client.getPlaces(listOf(place), "en")
+
+        val query = requireNotNull(server.takeRequest(1, TimeUnit.SECONDS)?.requestUrl?.queryParameter("query"))
+        assertEquals(2, Regex("<https://en\\.wikipedia\\.org/>").findAll(query).count())
+        assertFalse(query.contains("\${LANG}"))
     }
 
     /** A refused details request keeps the status code and the wait asked for by the service. */
