@@ -2,6 +2,7 @@ package fr.free.nrw.commons.upload
 
 import android.Manifest
 import android.content.Context
+import android.content.DialogInterface
 import android.content.Intent
 import android.os.Looper
 import android.view.View
@@ -319,6 +320,43 @@ class UploadActivityUnitTests {
             activity.getString(R.string.unsupported_files_skipped_title),
             shadowOf(ShadowAlertDialog.getLatestAlertDialog()).title.toString(),
         )
+    }
+
+    @Test
+    fun testTooLargeDialogShownAndUploadContinuesWhenSomeSharedFilesAreTooLarge() {
+        Robolectric.setupContentProvider(FakeSharedFilesProvider::class.java, FakeSharedFilesProvider.AUTHORITY)
+        val jpeg = UploadableFile(FakeSharedFilesProvider.uriFor("PXL_1.jpg"), File("PXL_1.jpg"))
+        `when`(contributionController.handleExternalImagesPicked(activity, activity.intent))
+            .thenReturn(ExternalImagesResult(listOf(jpeg), 0, 1))
+
+        receiveExternalAndSharedItems()
+
+        val dialog = ShadowAlertDialog.getLatestAlertDialog()
+        Assert.assertEquals(
+            activity.getString(R.string.upload_file_too_large_title),
+            shadowOf(dialog).title.toString(),
+        )
+        dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        Assert.assertFalse(activity.isFinishing)
+        Assert.assertEquals(listOf(jpeg), uploadView.uploadableFiles)
+    }
+
+    @Test
+    fun testUploadScreenClosesWhenAllSharedFilesAreTooLarge() {
+        `when`(contributionController.handleExternalImagesPicked(activity, activity.intent))
+            .thenReturn(ExternalImagesResult(emptyList(), 0, 2))
+
+        receiveExternalAndSharedItems()
+
+        val dialog = ShadowAlertDialog.getLatestAlertDialog()
+        Assert.assertEquals(
+            activity.getString(R.string.upload_file_too_large_title),
+            shadowOf(dialog).title.toString(),
+        )
+        dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        Assert.assertTrue(activity.isFinishing)
     }
 
     @Test
