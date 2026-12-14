@@ -106,6 +106,27 @@ class FilePickerSharedFilesTest {
         assertFalse(rawContent.wasRead)
     }
 
+    @Test
+    fun mp4AndM4aFilesAreCountedApartAndNotCopied() {
+        val jpeg = FakeSharedFilesProvider.uriFor("PXL_1.jpg")
+        val raw = FakeSharedFilesProvider.uriFor("PXL_1.dng")
+        val mp4 = FakeSharedFilesProvider.uriFor("video.mp4")
+        val m4a = FakeSharedFilesProvider.uriFor("sound.m4a")
+        share(jpeg)
+        share(raw)
+        val mp4Content = share(mp4)
+        val m4aContent = share(m4a)
+
+        val result =
+            FilePicker.handleExternalImagesPicked(sendMultipleIntent(listOf(jpeg, raw, mp4, m4a)), activity)
+
+        assertEquals(listOf(jpeg), result.files.map { it.contentUri })
+        assertEquals(1, result.skippedCount)
+        assertEquals(2, result.mp4Count)
+        assertFalse(mp4Content.wasRead)
+        assertFalse(m4aContent.wasRead)
+    }
+
     private fun share(uri: Uri): TrackedContent =
         TrackedContent().also { shadowOf(activity.contentResolver).registerInputStream(uri, it) }
 
