@@ -22,8 +22,7 @@ import fr.free.nrw.commons.MediaType
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.auth.SessionManager
 import fr.free.nrw.commons.bookmarks.models.Bookmark
-import fr.free.nrw.commons.bookmarks.pictures.BookmarkPicturesContentProvider
-import fr.free.nrw.commons.bookmarks.pictures.BookmarkPicturesDao
+import fr.free.nrw.commons.bookmarks.pictures.BookmarkPicturesRoomDao
 import fr.free.nrw.commons.contributions.Contribution
 import fr.free.nrw.commons.contributions.MainActivity
 import fr.free.nrw.commons.databinding.FragmentMediaDetailPagerBinding
@@ -36,6 +35,8 @@ import fr.free.nrw.commons.utils.DownloadUtils.downloadMedia
 import fr.free.nrw.commons.utils.NetworkUtils.isInternetConnectionEstablished
 import fr.free.nrw.commons.utils.ViewUtil.showShortSnackbar
 import fr.free.nrw.commons.utils.handleWebUrl
+import io.reactivex.android.schedulers.AndroidSchedulers
+import io.reactivex.schedulers.Schedulers
 import timber.log.Timber
 import java.net.MalformedURLException
 import java.net.URL
@@ -46,7 +47,7 @@ class MediaDetailPagerFragment :
     MediaDetailFragment.Callback {
     @JvmField
     @Inject
-    var bookmarkDao: BookmarkPicturesDao? = null
+    var bookmarkDao: BookmarkPicturesRoomDao? = null
 
     @JvmField
     @Inject
@@ -246,27 +247,37 @@ class MediaDetailPagerFragment :
     }
 
     private fun toggleBookmark(item: MenuItem): Boolean {
-        val bookmarkExists = bookmarkDao!!.updateBookmark(bookmark!!)
-        val snackbar =
-            if (bookmarkExists) {
-                Snackbar.make(
-                    requireView(),
-                    R.string.add_bookmark,
-                    Snackbar.LENGTH_LONG,
-                )
-            } else {
-                Snackbar.make(
-                    requireView(),
-                    R.string.remove_bookmark,
-                    Snackbar.LENGTH_LONG,
-                )
-            }
-        snackbar.show()
-        mediaDetailMenuHandler?.updateBookmarkState(
-            item,
-            bookmark,
-            binding!!.mediaDetailsPager.currentItem,
-            removedItems,
+        val toggled = bookmark!!
+        val position = binding!!.mediaDetailsPager.currentItem
+        compositeDisposable.add(
+            bookmarkDao!!
+                .updateBookmark(toggled)
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe({ bookmarkExists ->
+                    if (binding == null) return@subscribe
+                    val snackbar =
+                        if (bookmarkExists) {
+                            Snackbar.make(
+                                requireView(),
+                                R.string.add_bookmark,
+                                Snackbar.LENGTH_LONG,
+                            )
+                        } else {
+                            Snackbar.make(
+                                requireView(),
+                                R.string.remove_bookmark,
+                                Snackbar.LENGTH_LONG,
+                            )
+                        }
+                    snackbar.show()
+                    mediaDetailMenuHandler?.updateBookmarkState(
+                        item,
+                        toggled,
+                        position,
+                        removedItems,
+                    )
+                }, Timber::e),
         )
         return true
     }
@@ -416,7 +427,6 @@ ${m.pageTitle.canonicalUri}""",
             Bookmark(
                 m.filename,
                 m.getAuthorOrUser(),
-                BookmarkPicturesContentProvider.uriForName(m.filename!!),
             )
         mediaDetailMenuHandler?.updateBookmarkState(
             menu.findItem(R.id.menu_bookmark_current_image),

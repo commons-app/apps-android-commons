@@ -20,7 +20,10 @@ import fr.free.nrw.commons.BuildConfig
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.auth.SessionManager
 import fr.free.nrw.commons.bookmarks.category.BookmarkCategoriesDao
+import fr.free.nrw.commons.bookmarks.items.BookmarkItemsRoomDao
 import fr.free.nrw.commons.bookmarks.locations.BookmarkLocationsDao
+import fr.free.nrw.commons.bookmarks.pictures.BookmarkPicturesRoomDao
+import fr.free.nrw.commons.category.CategoryRoomDao
 import fr.free.nrw.commons.contributions.ContributionDao
 import fr.free.nrw.commons.customselector.database.NotForUploadStatusDao
 import fr.free.nrw.commons.customselector.database.UploadedStatusDao
@@ -28,10 +31,12 @@ import fr.free.nrw.commons.customselector.ui.selector.ImageFileLoader
 import fr.free.nrw.commons.data.DBOpenHelper
 import fr.free.nrw.commons.db.AppDatabase
 import fr.free.nrw.commons.di.CommonsApplicationModule.Companion.appContext
+import fr.free.nrw.commons.explore.recentsearches.RecentSearchesRoomDao
 import fr.free.nrw.commons.kvstore.JsonKvStore
 import fr.free.nrw.commons.location.LocationServiceManager
 import fr.free.nrw.commons.mediaTypeFrom
 import fr.free.nrw.commons.nearby.PlaceDao
+import fr.free.nrw.commons.recentlanguages.RecentLanguagesRoomDao
 import fr.free.nrw.commons.review.ReviewDao
 import fr.free.nrw.commons.settings.Prefs
 import fr.free.nrw.commons.upload.UploadController
@@ -95,20 +100,6 @@ open class CommonsApplicationModule(
             context.getString(R.string.license_name_cc_by_sa_four) to Prefs.Licenses.CC_BY_SA_4,
         )
 
-    /**
-     * Provides an instance of CategoryContentProviderClient i.e. the categories
-     * that are there in local storage
-     */
-    @Provides
-    @Named("category")
-    open fun provideCategoryContentProviderClient(context: Context): ContentProviderClient? =
-        context.contentResolver.acquireContentProviderClient(BuildConfig.CATEGORY_AUTHORITY)
-
-    @Provides
-    @Named("recentsearch")
-    fun provideRecentSearchContentProviderClient(context: Context): ContentProviderClient? =
-        context.contentResolver.acquireContentProviderClient(BuildConfig.RECENT_SEARCH_AUTHORITY)
-
     @Provides
     @Named("contribution")
     open fun provideContributionContentProviderClient(context: Context): ContentProviderClient? =
@@ -118,27 +109,6 @@ open class CommonsApplicationModule(
     @Named("modification")
     open fun provideModificationContentProviderClient(context: Context): ContentProviderClient? =
         context.contentResolver.acquireContentProviderClient(BuildConfig.MODIFICATION_AUTHORITY)
-
-    @Provides
-    @Named("bookmarks")
-    fun provideBookmarkContentProviderClient(context: Context): ContentProviderClient? =
-        context.contentResolver.acquireContentProviderClient(BuildConfig.BOOKMARK_AUTHORITY)
-
-    @Provides
-    @Named("bookmarksItem")
-    fun provideBookmarkItemContentProviderClient(context: Context): ContentProviderClient? =
-        context.contentResolver.acquireContentProviderClient(BuildConfig.BOOKMARK_ITEMS_AUTHORITY)
-
-    /**
-     * This method is used to provide instance of RecentLanguagesContentProvider
-     * which provides content of recent used languages from database
-     * @param context Context
-     * @return returns RecentLanguagesContentProvider
-     */
-    @Provides
-    @Named("recent_languages")
-    fun provideRecentLanguagesContentProviderClient(context: Context): ContentProviderClient? =
-        context.contentResolver.acquireContentProviderClient(BuildConfig.RECENT_LANGUAGE_AUTHORITY)
 
     /**
      * Provides a Json store instance(JsonKvStore) which keeps
@@ -209,6 +179,7 @@ open class CommonsApplicationModule(
             MIGRATION_24_25,
             MIGRATION_25_26,
             MIGRATION_26_27,
+            MIGRATION_27_28,
         ).fallbackToDestructiveMigration()
             .build()
 
@@ -238,6 +209,25 @@ open class CommonsApplicationModule(
     @Provides
     fun providesBookmarkCategoriesDao(appDatabase: AppDatabase): BookmarkCategoriesDao =
         appDatabase.bookmarkCategoriesDao()
+
+    @Provides
+    fun providesCategoryRoomDao(appDatabase: AppDatabase): CategoryRoomDao = appDatabase.categoryRoomDao()
+
+    @Provides
+    fun providesRecentSearchesRoomDao(appDatabase: AppDatabase): RecentSearchesRoomDao =
+        appDatabase.recentSearchesRoomDao()
+
+    @Provides
+    fun providesRecentLanguagesRoomDao(appDatabase: AppDatabase): RecentLanguagesRoomDao =
+        appDatabase.recentLanguagesRoomDao()
+
+    @Provides
+    fun providesBookmarkItemsRoomDao(appDatabase: AppDatabase): BookmarkItemsRoomDao =
+        appDatabase.bookmarkItemsRoomDao()
+
+    @Provides
+    fun providesBookmarkPicturesRoomDao(appDatabase: AppDatabase): BookmarkPicturesRoomDao =
+        appDatabase.bookmarkPicturesRoomDao()
 
     @Provides
     fun providesContentResolver(context: Context): ContentResolver = context.contentResolver
@@ -476,6 +466,28 @@ val MIGRATION_26_27 =
             }
             if ("retryNotBefore" !in columns) {
                 db.execSQL("ALTER TABLE contribution ADD COLUMN retryNotBefore INTEGER")
+            }
+        }
+    }
+
+@Suppress("MagicNumber") // Version numbers of the migration
+val MIGRATION_27_28 =
+    object : Migration(27, 28) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            val legacyDbFile = appContext.getDatabasePath("commons.db")
+            if (!legacyDbFile.exists()) {
+                return
+            }
+            // The app kept writing to commons.db after MIGRATION_21_22 copied it, so that copy is
+            // stale. Clearing first also drops rows the user deleted since then.
+            listOf("categories", "bookmarks", "bookmarksItems", "recent_searches", "recent_languages")
+                .forEach { db.execSQL("DELETE FROM `$it`") }
+            SQLiteDatabase.openDatabase(legacyDbFile.path, null, SQLiteDatabase.OPEN_READONLY).use { oldDb ->
+                copyLegacyCategories(oldDb, db)
+                copyLegacyBookmarks(oldDb, db)
+                copyLegacyBookmarkItems(oldDb, db)
+                copyLegacyRecentSearches(oldDb, db)
+                copyLegacyRecentLanguages(oldDb, db)
             }
         }
     }

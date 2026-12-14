@@ -18,8 +18,14 @@ import com.nhaarman.mockitokotlin2.whenever
 import fr.free.nrw.commons.TestCommonsApplication
 import fr.free.nrw.commons.recentlanguages.Language
 import fr.free.nrw.commons.recentlanguages.RecentLanguagesAdapter
-import fr.free.nrw.commons.recentlanguages.RecentLanguagesDao
+import fr.free.nrw.commons.recentlanguages.RecentLanguagesRoomDao
 import fr.free.nrw.commons.settings.SettingsFragment.Companion.createLocale
+import io.reactivex.Completable
+import io.reactivex.Single
+import io.reactivex.android.plugins.RxAndroidPlugins
+import io.reactivex.plugins.RxJavaPlugins
+import io.reactivex.schedulers.Schedulers
+import org.junit.After
 import org.junit.Assert
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -47,7 +53,7 @@ class SettingsFragmentUnitTests {
     private lateinit var context: Context
 
     @Mock
-    private lateinit var recentLanguagesDao: RecentLanguagesDao
+    private lateinit var recentLanguagesDao: RecentLanguagesRoomDao
 
     @Mock
     private lateinit var recentLanguagesTextView: TextView
@@ -64,6 +70,11 @@ class SettingsFragmentUnitTests {
     @Before
     fun setUp() {
         MockitoAnnotations.openMocks(this)
+        RxJavaPlugins.setIoSchedulerHandler { Schedulers.trampoline() }
+        RxAndroidPlugins.setMainThreadSchedulerHandler { Schedulers.trampoline() }
+        whenever(recentLanguagesDao.getRecentLanguages()).thenReturn(Single.just(emptyList()))
+        whenever(recentLanguagesDao.addRecentLanguage(any())).thenReturn(Completable.complete())
+        whenever(recentLanguagesDao.deleteRecentLanguage(any())).thenReturn(Completable.complete())
         val activity = Robolectric.buildActivity(SettingsActivity::class.java).create().get()
         context = ApplicationProvider.getApplicationContext()
 
@@ -87,6 +98,12 @@ class SettingsFragmentUnitTests {
             "languageHistoryListView",
             languageHistoryListView,
         )
+    }
+
+    @After
+    fun tearDown() {
+        RxJavaPlugins.reset()
+        RxAndroidPlugins.reset()
     }
 
     @Test
@@ -146,17 +163,20 @@ class SettingsFragmentUnitTests {
         Shadows.shadowOf(Looper.getMainLooper()).idle()
         whenever(recentLanguagesDao.getRecentLanguages())
             .thenReturn(
-                mutableListOf(
-                    Language("English", "en"),
-                    Language("English", "en"),
-                    Language("English", "en"),
-                    Language("English", "en"),
-                    Language("English", "en"),
-                    Language("English", "en"),
+                Single.just(
+                    listOf(
+                        Language("English", "en"),
+                        Language("English", "en"),
+                        Language("English", "en"),
+                        Language("English", "en"),
+                        Language("English", "en"),
+                        Language("German", "de"),
+                    ),
                 ),
             )
         fragment.languageController.prepareAppLanguages("appUiDefaultLanguagePref")
-        verify(recentLanguagesDao, times(2)).getRecentLanguages()
+        verify(recentLanguagesDao, times(1)).getRecentLanguages()
+        verify(recentLanguagesDao, times(1)).deleteRecentLanguage("de")
     }
 
     @Test
@@ -179,8 +199,6 @@ class SettingsFragmentUnitTests {
     @Test
     @Throws(Exception::class)
     fun testOnRecentLanguageClicked() {
-        whenever(recentLanguagesDao.findRecentLanguage(any()))
-            .thenReturn(true)
         whenever(adapterView.adapter)
             .thenReturn(
                 RecentLanguagesAdapter(
@@ -190,7 +208,7 @@ class SettingsFragmentUnitTests {
                 ),
             )
         fragment.languageController.onRecentLanguageClicked("test", Mockito.mock(Dialog::class.java), adapterView, 0)
-        verify(recentLanguagesDao, times(1)).findRecentLanguage(any())
+        verify(recentLanguagesDao, times(1)).addRecentLanguage(Language("English", "en"))
         verify(adapterView, times(2)).adapter
     }
 

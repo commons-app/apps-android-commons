@@ -3,6 +3,7 @@ package fr.free.nrw.commons.bookmarks.items
 import com.nhaarman.mockitokotlin2.whenever
 import fr.free.nrw.commons.category.CategoryItem
 import fr.free.nrw.commons.upload.structure.depictions.DepictedItem
+import io.reactivex.Single
 import org.junit.Assert
 import org.junit.Before
 import org.junit.Test
@@ -13,7 +14,7 @@ import java.util.ArrayList
 
 class BookmarkItemsControllerTest {
     @Mock
-    var bookmarkDao: BookmarkItemsDao? = null
+    var bookmarkDao: BookmarkItemsRoomDao? = null
 
     @InjectMocks
     lateinit var bookmarkItemsController: BookmarkItemsController
@@ -22,7 +23,7 @@ class BookmarkItemsControllerTest {
     fun setup() {
         MockitoAnnotations.openMocks(this)
         whenever(bookmarkDao!!.getAllBookmarksItems())
-            .thenReturn(mockBookmarkList)
+            .thenReturn(Single.just(mockBookmarkList))
     }
 
     /**
@@ -59,7 +60,7 @@ class BookmarkItemsControllerTest {
     @Test
     fun loadBookmarkedItems() {
         val bookmarkedItems =
-            bookmarkItemsController.loadFavoritesItems()
+            bookmarkItemsController.loadFavoritesItems().blockingGet()
         Assert.assertEquals(1, bookmarkedItems.size.toLong())
     }
 }

@@ -19,6 +19,9 @@ import fr.free.nrw.commons.contributions.MainActivity
 import fr.free.nrw.commons.recentlanguages.Language
 import fr.free.nrw.commons.recentlanguages.RecentLanguagesAdapter
 import fr.free.nrw.commons.upload.LanguagesAdapter
+import io.reactivex.android.schedulers.AndroidSchedulers
+import io.reactivex.schedulers.Schedulers
+import timber.log.Timber
 import java.util.Locale
 
 /**
@@ -92,7 +95,6 @@ class SettingsLanguageController(
      */
     fun prepareAppLanguages(keyListPreference: String) {
         val languageCode = getCurrentLanguageCode(keyListPreference)
-        val recentLanguages = fragment.recentLanguagesDao.getRecentLanguages()
         val selectedLanguages = hashMapOf<Int, String>()
 
         if (keyListPreference == "appUiDefaultLanguagePref" ||
@@ -124,7 +126,16 @@ class SettingsLanguageController(
         recentLanguagesTextView = dialog.findViewById(R.id.recent_searches)
         separator = dialog.findViewById(R.id.separator)
 
-        setUpRecentLanguagesSection(recentLanguages, selectedLanguages)
+        fragment.compositeDisposable.add(
+            fragment.recentLanguagesDao
+                .getRecentLanguages()
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(
+                    { if (editText.text.isEmpty()) setUpRecentLanguagesSection(it, selectedLanguages) },
+                    Timber::e,
+                ),
+        )
 
         listView.adapter = languagesAdapter
 
@@ -181,11 +192,11 @@ class SettingsLanguageController(
     ) {
         val lCode = (adapterView.adapter as LanguagesAdapter).getLanguageCode(position)
         val languageName = (adapterView.adapter as LanguagesAdapter).getLanguageName(position)
-        val isExists = fragment.recentLanguagesDao.findRecentLanguage(lCode)
-        if (isExists) {
-            fragment.recentLanguagesDao.deleteRecentLanguage(lCode)
-        }
-        fragment.recentLanguagesDao.addRecentLanguage(Language(languageName, lCode))
+        // Not added to compositeDisposable: the activity may finish right below, and the write must still happen.
+        fragment.recentLanguagesDao
+            .addRecentLanguage(Language(languageName, lCode))
+            .subscribeOn(Schedulers.io())
+            .subscribe({}, Timber::e)
         saveLanguageValue(lCode, keyListPreference)
         val defLocale = createLocale(lCode)
         val activity = fragment.requireActivity()
@@ -219,7 +230,10 @@ class SettingsLanguageController(
         } else {
             if (recentLanguages.size > MAX_RECENT_LANGUAGES) {
                 for (i in recentLanguages.size - 1 downTo MAX_RECENT_LANGUAGES) {
-                    fragment.recentLanguagesDao.deleteRecentLanguage(recentLanguages[i].languageCode)
+                    fragment.recentLanguagesDao
+                        .deleteRecentLanguage(recentLanguages[i].languageCode)
+                        .subscribeOn(Schedulers.io())
+                        .subscribe({}, Timber::e)
                 }
             }
             languageHistoryListView?.visibility = View.VISIBLE
@@ -228,7 +242,7 @@ class SettingsLanguageController(
             val recentLanguagesAdapter =
                 RecentLanguagesAdapter(
                     fragment.requireActivity(),
-                    fragment.recentLanguagesDao.getRecentLanguages(),
+                    recentLanguages.take(MAX_RECENT_LANGUAGES),
                     selectedLanguages,
                 )
             languageHistoryListView?.adapter = recentLanguagesAdapter
@@ -246,11 +260,10 @@ class SettingsLanguageController(
     ) {
         val recentLanguageCode = (adapterView.adapter as RecentLanguagesAdapter).getLanguageCode(position)
         val recentLanguageName = (adapterView.adapter as RecentLanguagesAdapter).getLanguageName(position)
-        val isExists = fragment.recentLanguagesDao.findRecentLanguage(recentLanguageCode)
-        if (isExists) {
-            fragment.recentLanguagesDao.deleteRecentLanguage(recentLanguageCode)
-        }
-        fragment.recentLanguagesDao.addRecentLanguage(Language(recentLanguageName, recentLanguageCode))
+        fragment.recentLanguagesDao
+            .addRecentLanguage(Language(recentLanguageName, recentLanguageCode))
+            .subscribeOn(Schedulers.io())
+            .subscribe({}, Timber::e)
         saveLanguageValue(recentLanguageCode, keyListPreference)
         val defLocale = createLocale(recentLanguageCode)
         val activity = fragment.requireActivity()

@@ -8,9 +8,9 @@ import com.nhaarman.mockitokotlin2.whenever
 import fr.free.nrw.commons.actions.PageEditClient
 import fr.free.nrw.commons.auth.SessionManager
 import fr.free.nrw.commons.bookmarks.category.BookmarkCategoriesDao
-import fr.free.nrw.commons.bookmarks.items.BookmarkItemsDao
+import fr.free.nrw.commons.bookmarks.items.BookmarkItemsRoomDao
 import fr.free.nrw.commons.bookmarks.locations.BookmarkLocationsDao
-import fr.free.nrw.commons.bookmarks.pictures.BookmarkPicturesDao
+import fr.free.nrw.commons.bookmarks.pictures.BookmarkPicturesRoomDao
 import fr.free.nrw.commons.kvstore.JsonKvStore
 import io.reactivex.Observable
 import io.reactivex.Single
@@ -42,10 +42,10 @@ class UserSettingsSyncManagerTest {
     private lateinit var bookmarkCategoriesDao: BookmarkCategoriesDao
 
     @Mock
-    private lateinit var bookmarkItemsDao: BookmarkItemsDao
+    private lateinit var bookmarkItemsDao: BookmarkItemsRoomDao
 
     @Mock
-    private lateinit var bookmarkPicturesDao: BookmarkPicturesDao
+    private lateinit var bookmarkPicturesDao: BookmarkPicturesRoomDao
 
     private val gson = Gson()
 
@@ -95,8 +95,8 @@ class UserSettingsSyncManagerTest {
             whenever(bookmarkLocationsDao.getAllBookmarksLocations()).thenReturn(emptyList())
         }
         whenever(bookmarkCategoriesDao.getAllCategories()).thenReturn(flowOf(emptyList()))
-        whenever(bookmarkItemsDao.getAllBookmarksItems()).thenReturn(emptyList())
-        whenever(bookmarkPicturesDao.getAllBookmarks()).thenReturn(emptyList())
+        whenever(bookmarkItemsDao.getAllBookmarksItems()).thenReturn(Single.just(emptyList()))
+        whenever(bookmarkPicturesDao.getAllBookmarks()).thenReturn(Single.just(emptyList()))
         whenever(pageEditClient.edit(eq("User:TestUser/commons-android-app.json"), any(), any()))
             .thenReturn(Observable.just(true))
 

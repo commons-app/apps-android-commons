@@ -1,58 +1,53 @@
 package fr.free.nrw.commons.recentlanguages
 
-import android.content.ContentProviderClient
-import android.content.ContentValues
-import android.database.Cursor
-import android.database.MatrixCursor
-import android.os.RemoteException
+import androidx.room.Room.inMemoryDatabaseBuilder
 import androidx.sqlite.db.SupportSQLiteDatabase
-import com.nhaarman.mockitokotlin2.anyOrNull
-import com.nhaarman.mockitokotlin2.argumentCaptor
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.nhaarman.mockitokotlin2.inOrder
 import com.nhaarman.mockitokotlin2.mock
-import com.nhaarman.mockitokotlin2.whenever
 import fr.free.nrw.commons.TestCommonsApplication
-import fr.free.nrw.commons.recentlanguages.RecentLanguagesTable.COLUMN_CODE
-import fr.free.nrw.commons.recentlanguages.RecentLanguagesTable.COLUMN_NAME
+import fr.free.nrw.commons.db.AppDatabase
 import fr.free.nrw.commons.recentlanguages.RecentLanguagesTable.CREATE_TABLE_STATEMENT
 import fr.free.nrw.commons.recentlanguages.RecentLanguagesTable.DROP_TABLE_STATEMENT
 import fr.free.nrw.commons.recentlanguages.RecentLanguagesTable.onCreate
 import fr.free.nrw.commons.recentlanguages.RecentLanguagesTable.onDelete
 import fr.free.nrw.commons.recentlanguages.RecentLanguagesTable.onUpdate
-import org.junit.Assert
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.ArgumentMatchers.any
-import org.mockito.ArgumentMatchers.eq
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.verifyNoInteractions
-import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.LooperMode
 
-@RunWith(RobolectricTestRunner::class)
+@RunWith(AndroidJUnit4::class)
 @Config(sdk = [21], application = TestCommonsApplication::class)
+@LooperMode(LooperMode.Mode.PAUSED)
 class RecentLanguagesDaoUnitTest {
-    private val columns =
-        arrayOf(
-            COLUMN_NAME,
-            COLUMN_CODE,
-        )
-
-    private val client: ContentProviderClient = mock()
+    private lateinit var recentLanguagesRoomDao: RecentLanguagesRoomDao
+    private lateinit var appDatabase: AppDatabase
     private val database: SupportSQLiteDatabase = mock()
-    private val captor = argumentCaptor<ContentValues>()
-
-    private lateinit var testObject: RecentLanguagesDao
     private lateinit var exampleLanguage: Language
 
-    /**
-     * Set up Test Language and RecentLanguagesDao
-     */
     @Before
-    fun setUp() {
+    fun createDb() {
+        appDatabase =
+            inMemoryDatabaseBuilder(
+                context = ApplicationProvider.getApplicationContext(),
+                klass = AppDatabase::class.java,
+            ).allowMainThreadQueries().build()
+        recentLanguagesRoomDao = appDatabase.recentLanguagesRoomDao()
         exampleLanguage = Language("English", "en")
-        testObject = RecentLanguagesDao { client }
+    }
+
+    @After
+    fun closeDb() {
+        appDatabase.close()
     }
 
     @Test
@@ -67,96 +62,6 @@ class RecentLanguagesDaoUnitTest {
         inOrder(database) {
             verify(database).execSQL(DROP_TABLE_STATEMENT)
         }
-    }
-
-    @Test
-    fun createFromCursor() {
-        createCursor(1).let { cursor ->
-            cursor.moveToFirst()
-            testObject.fromCursor(cursor).let {
-                Assert.assertEquals("languageName", it.languageName)
-                Assert.assertEquals("languageCode", it.languageCode)
-            }
-        }
-    }
-
-    @Test
-    fun testGetRecentLanguages() {
-        whenever(client.query(any(), any(), anyOrNull(), any(), anyOrNull()))
-            .thenReturn(createCursor(14))
-
-        val result = testObject.getRecentLanguages()
-
-        Assert.assertEquals(14, (result.size))
-    }
-
-    @Test(expected = IllegalStateException::class)
-    fun getGetRecentLanguagesTranslatesExceptions() {
-        whenever(client.query(any(), any(), anyOrNull(), any(), anyOrNull())).thenThrow(
-            RemoteException(""),
-        )
-        testObject.getRecentLanguages()
-    }
-
-    @Test
-    fun getGetRecentLanguagesReturnsEmptyList_emptyCursor() {
-        whenever(client.query(any(), any(), anyOrNull(), any(), anyOrNull()))
-            .thenReturn(createCursor(0))
-        Assert.assertTrue(testObject.getRecentLanguages().isEmpty())
-    }
-
-    @Test
-    fun getGetRecentLanguagesReturnsEmptyList_nullCursor() {
-        whenever(client.query(any(), any(), anyOrNull(), any(), anyOrNull())).thenReturn(null)
-        Assert.assertTrue(testObject.getRecentLanguages().isEmpty())
-    }
-
-    @Test
-    fun cursorsAreClosedAfterGetRecentLanguages() {
-        val mockCursor: Cursor = mock()
-        whenever(client.query(any(), any(), anyOrNull(), any(), anyOrNull())).thenReturn(mockCursor)
-        whenever(mockCursor.moveToFirst()).thenReturn(false)
-
-        testObject.getRecentLanguages()
-
-        verify(mockCursor).close()
-    }
-
-    @Test
-    fun findExistingLanguage() {
-        whenever(client.query(any(), any(), any(), any(), anyOrNull())).thenReturn(createCursor(1))
-        Assert.assertTrue(testObject.findRecentLanguage(exampleLanguage.languageCode))
-    }
-
-    @Test(expected = IllegalStateException::class)
-    fun findLanguageTranslatesExceptions() {
-        whenever(client.query(any(), any(), anyOrNull(), any(), anyOrNull())).thenThrow(
-            RemoteException(""),
-        )
-        testObject.findRecentLanguage(exampleLanguage.languageCode)
-    }
-
-    @Test
-    fun findNotExistingLanguageReturnsNull_emptyCursor() {
-        whenever(client.query(any(), any(), any(), any(), anyOrNull())).thenReturn(createCursor(0))
-        Assert.assertFalse(testObject.findRecentLanguage(exampleLanguage.languageCode))
-    }
-
-    @Test
-    fun findNotExistingLanguageReturnsNull_nullCursor() {
-        whenever(client.query(any(), any(), any(), any(), anyOrNull())).thenReturn(null)
-        Assert.assertFalse(testObject.findRecentLanguage(exampleLanguage.languageCode))
-    }
-
-    @Test
-    fun cursorsAreClosedAfterFindLanguageQuery() {
-        val mockCursor: Cursor = mock()
-        whenever(client.query(any(), any(), any(), any(), anyOrNull())).thenReturn(mockCursor)
-        whenever(mockCursor.moveToFirst()).thenReturn(false)
-
-        testObject.findRecentLanguage(exampleLanguage.languageCode)
-
-        verify(mockCursor).close()
     }
 
     @Test
@@ -291,33 +196,50 @@ class RecentLanguagesDaoUnitTest {
     }
 
     @Test
-    fun testAddNewLanguage() {
-        testObject.addRecentLanguage(exampleLanguage)
-
-        verify(client).insert(eq(RecentLanguagesContentProvider.BASE_URI), captor.capture())
-        captor.firstValue.let { cv ->
-            Assert.assertEquals(2, cv.size())
-            Assert.assertEquals(
-                exampleLanguage.languageName,
-                cv.getAsString(COLUMN_NAME),
-            )
-            Assert.assertEquals(
-                exampleLanguage.languageCode,
-                cv.getAsString(COLUMN_CODE),
-            )
+    fun testGetRecentLanguages() {
+        for (i in 1..5) {
+            recentLanguagesRoomDao.addRecentLanguage(Language("Lang$i", "code$i")).blockingAwait()
         }
+
+        val result = recentLanguagesRoomDao.getRecentLanguages().blockingGet()
+        assertEquals(5, result.size)
+    }
+
+    @Test
+    fun findExistingLanguage() {
+        recentLanguagesRoomDao.addRecentLanguage(exampleLanguage).blockingAwait()
+        assertTrue(recentLanguagesRoomDao.findRecentLanguage(exampleLanguage.languageCode).blockingGet())
+    }
+
+    @Test
+    fun findNotExistingLanguage() {
+        assertFalse(recentLanguagesRoomDao.findRecentLanguage(exampleLanguage.languageCode).blockingGet())
+    }
+
+    @Test
+    fun testAddNewLanguage() {
+        recentLanguagesRoomDao.addRecentLanguage(exampleLanguage).blockingAwait()
+        val result = recentLanguagesRoomDao.getRecentLanguages().blockingGet()
+        assertEquals(1, result.size)
+        assertEquals(exampleLanguage.languageName, result[0].languageName)
+    }
+
+    @Test
+    fun testAddExistingLanguageMovesItToTop() {
+        recentLanguagesRoomDao.addRecentLanguage(exampleLanguage).blockingAwait()
+        recentLanguagesRoomDao.addRecentLanguage(Language("French", "fr")).blockingAwait()
+        recentLanguagesRoomDao.addRecentLanguage(exampleLanguage).blockingAwait()
+
+        val result = recentLanguagesRoomDao.getRecentLanguages().blockingGet()
+        assertEquals(listOf(exampleLanguage, Language("French", "fr")), result)
     }
 
     @Test
     fun testDeleteLanguage() {
-        testObject.addRecentLanguage(exampleLanguage)
-        testObject.deleteRecentLanguage(exampleLanguage.languageCode)
-    }
+        recentLanguagesRoomDao.addRecentLanguage(exampleLanguage).blockingAwait()
+        assertTrue(recentLanguagesRoomDao.findRecentLanguage(exampleLanguage.languageCode).blockingGet())
 
-    private fun createCursor(rowCount: Int) =
-        MatrixCursor(columns, rowCount).apply {
-            repeat(rowCount) {
-                addRow(listOf("languageName", "languageCode"))
-            }
-        }
+        recentLanguagesRoomDao.deleteRecentLanguage(exampleLanguage.languageCode).blockingAwait()
+        assertFalse(recentLanguagesRoomDao.findRecentLanguage(exampleLanguage.languageCode).blockingGet())
+    }
 }

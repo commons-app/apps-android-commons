@@ -19,6 +19,7 @@ import fr.free.nrw.commons.createTestClient
 import fr.free.nrw.commons.databinding.FragmentBookmarksItemsBinding
 import fr.free.nrw.commons.profile.ProfileActivity
 import fr.free.nrw.commons.upload.structure.depictions.DepictedItem
+import io.reactivex.Single
 import org.junit.Assert
 import org.junit.Before
 import org.junit.Test
@@ -85,6 +86,7 @@ class BookmarkItemsFragmentUnitTest {
     @Before
     fun setUp() {
         MockitoAnnotations.openMocks(this)
+        whenever(controller.loadFavoritesItems()).thenReturn(Single.just(emptyList()))
         context = ApplicationProvider.getApplicationContext()
         OkHttpConnectionFactory.CLIENT = createTestClient()
         val activity = Robolectric.buildActivity(ProfileActivity::class.java).create().get()
@@ -114,7 +116,7 @@ class BookmarkItemsFragmentUnitTest {
      */
     @Test
     fun testInitNonEmpty() {
-        whenever(controller.loadFavoritesItems()).thenReturn(mockBookmarkList)
+        whenever(controller.loadFavoritesItems()).thenReturn(Single.just(mockBookmarkList))
         val method: Method =
             BookmarkItemsFragment::class.java.getDeclaredMethod("initList", Context::class.java)
         method.isAccessible = true

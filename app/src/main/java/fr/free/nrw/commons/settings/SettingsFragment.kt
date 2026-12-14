@@ -38,7 +38,7 @@ import fr.free.nrw.commons.kvstore.hasUserManuallyRemovedLocation
 import fr.free.nrw.commons.kvstore.loginSkipped
 import fr.free.nrw.commons.location.LocationServiceManager
 import fr.free.nrw.commons.logging.CommonsLogSender
-import fr.free.nrw.commons.recentlanguages.RecentLanguagesDao
+import fr.free.nrw.commons.recentlanguages.RecentLanguagesRoomDao
 import fr.free.nrw.commons.settings.sync.SettingsSyncUIHandler
 import fr.free.nrw.commons.settings.sync.SyncUIContext
 import fr.free.nrw.commons.utils.DialogOptions
@@ -62,7 +62,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
     lateinit var commonsLogSender: CommonsLogSender
 
     @Inject
-    lateinit var recentLanguagesDao: RecentLanguagesDao
+    lateinit var recentLanguagesDao: RecentLanguagesRoomDao
 
     @Inject
     lateinit var cameraCoordinator: ContributionCameraCoordinator
@@ -79,7 +79,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
     @Inject
     lateinit var settingsSyncUIHandler: SettingsSyncUIHandler
 
-    private val compositeDisposable = CompositeDisposable()
+    internal val compositeDisposable = CompositeDisposable()
 
     internal val languageController = SettingsLanguageController(this)
 

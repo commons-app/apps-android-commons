@@ -8,12 +8,18 @@ import android.view.ViewGroup
 import dagger.android.support.DaggerFragment
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.databinding.FragmentBookmarksItemsBinding
+import io.reactivex.android.schedulers.AndroidSchedulers
+import io.reactivex.disposables.CompositeDisposable
+import io.reactivex.schedulers.Schedulers
+import timber.log.Timber
 import javax.inject.Inject
 
 /**
  * Tab fragment to show list of bookmarked Wikidata Items
  */
 class BookmarkItemsFragment : DaggerFragment() {
+    private val compositeDisposable = CompositeDisposable()
+
     private var binding: FragmentBookmarksItemsBinding? = null
 
     @JvmField
@@ -47,22 +53,30 @@ class BookmarkItemsFragment : DaggerFragment() {
      * @param context context
      */
     private fun initList(context: Context) {
-        val depictItems = controller!!.loadFavoritesItems()
-        binding!!.recyclerView.apply {
-            layoutManager = androidx.recyclerview.widget.LinearLayoutManager(context)
-            adapter = BookmarkItemsAdapter(depictItems, context)
-        }
-        binding!!.loadingImagesProgressBar.visibility = View.GONE
-        if (depictItems.isEmpty()) {
-            binding!!.statusMessage.setText(R.string.bookmark_empty)
-            binding!!.statusMessage.visibility = View.VISIBLE
-        } else {
-            binding!!.statusMessage.visibility = View.GONE
-        }
+        compositeDisposable.add(
+            controller!!
+                .loadFavoritesItems()
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe({ depictItems ->
+                    binding!!.recyclerView.apply {
+                        layoutManager = androidx.recyclerview.widget.LinearLayoutManager(context)
+                        adapter = BookmarkItemsAdapter(depictItems, context)
+                    }
+                    binding!!.loadingImagesProgressBar.visibility = View.GONE
+                    if (depictItems.isEmpty()) {
+                        binding!!.statusMessage.setText(R.string.bookmark_empty)
+                        binding!!.statusMessage.visibility = View.VISIBLE
+                    } else {
+                        binding!!.statusMessage.visibility = View.GONE
+                    }
+                }, Timber::e),
+        )
     }
 
     override fun onDestroy() {
         super.onDestroy()
+        compositeDisposable.clear()
         binding = null
     }
 }

@@ -13,7 +13,7 @@ class BookmarkPicturesController
     @Inject
     constructor(
         private val mediaClient: MediaClient,
-        private val bookmarkDao: BookmarkPicturesDao,
+        private val bookmarkDao: BookmarkPicturesRoomDao,
     ) {
         private var currentBookmarks: List<Bookmark> = listOf()
 
@@ -21,23 +21,21 @@ class BookmarkPicturesController
          * Loads the Media objects from the raw data stored in DB and the API.
          * @return a list of bookmarked Media object
          */
-        fun loadBookmarkedPictures(): Single<List<Media>> {
-            val bookmarks = bookmarkDao.getAllBookmarks()
-            currentBookmarks = bookmarks
-            return Observable
-                .fromIterable(bookmarks)
-                .flatMap {
-                    mediaClient
-                        .getMedia(it.mediaName)
-                        .toObservable()
-                        .onErrorResumeNext(Observable.empty())
-                }.toList()
-        }
+        fun loadBookmarkedPictures(): Single<List<Media>> =
+            bookmarkDao.getAllBookmarks().flatMap { bookmarks ->
+                currentBookmarks = bookmarks
+                Observable
+                    .fromIterable(bookmarks)
+                    .flatMap {
+                        mediaClient
+                            .getMedia(it.mediaName)
+                            .toObservable()
+                            .onErrorResumeNext(Observable.empty())
+                    }.toList()
+            }
 
-        fun needRefreshBookmarkedPictures(): Boolean {
-            val bookmarks = bookmarkDao.getAllBookmarks()
-            return bookmarks.size != currentBookmarks.size
-        }
+        fun needRefreshBookmarkedPictures(): Single<Boolean> =
+            bookmarkDao.getAllBookmarks().map { it.size != currentBookmarks.size }
 
         fun stop() = Unit
     }

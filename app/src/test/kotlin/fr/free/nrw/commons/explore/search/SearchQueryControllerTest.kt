@@ -15,11 +15,10 @@ import fr.free.nrw.commons.explore.categories.search.SearchCategoryFragment
 import fr.free.nrw.commons.explore.depictions.search.SearchDepictionsFragment
 import fr.free.nrw.commons.explore.media.SearchMediaFragment
 import fr.free.nrw.commons.explore.models.RecentSearch
-import fr.free.nrw.commons.explore.recentsearches.RecentSearchesDao
 import fr.free.nrw.commons.explore.recentsearches.RecentSearchesFragment
+import fr.free.nrw.commons.explore.recentsearches.RecentSearchesRoomDao
+import io.reactivex.Completable
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -41,7 +40,7 @@ class SearchQueryControllerTest {
     private lateinit var activity: SearchActivity
     private lateinit var controller: SearchQueryController
     private lateinit var binding: ActivitySearchBinding
-    private lateinit var dao: RecentSearchesDao
+    private lateinit var dao: RecentSearchesRoomDao
     private lateinit var media: SearchMediaFragment
     private lateinit var categories: SearchCategoryFragment
     private lateinit var depictions: SearchDepictionsFragment
@@ -56,6 +55,7 @@ class SearchQueryControllerTest {
         controller = Whitebox.getInternalState(activity, "searchQueryController")
         binding = Whitebox.getInternalState(activity, "binding")
         dao = mock()
+        whenever(dao.save(any())).thenReturn(Completable.complete())
         activity.recentSearchesDao = dao
         media = mock()
         categories = mock()
@@ -81,24 +81,8 @@ class SearchQueryControllerTest {
         val saved = argumentCaptor<RecentSearch>()
         verify(dao).save(saved.capture())
         assertEquals(" Sunset ", saved.firstValue.query)
-        assertNull(saved.firstValue.contentUri)
         assertTrue(saved.firstValue.lastSearched >= before)
         assertTrue(saved.firstValue.lastSearched <= Date())
-    }
-
-    /**
-     * Repeating a query updates the same record rather than inserting a duplicate history entry.
-     */
-    @Test
-    fun repeatedQueryUpdatesExistingEntry() {
-        val existing = RecentSearch(null, "cat", Date(0))
-        whenever(dao.find("cat")).thenReturn(existing)
-        val before = Date()
-        controller.handleSearch("cat")
-        val saved = argumentCaptor<RecentSearch>()
-        verify(dao).save(saved.capture())
-        assertSame(existing, saved.firstValue)
-        assertTrue(existing.lastSearched >= before)
     }
 
     /**
@@ -108,7 +92,6 @@ class SearchQueryControllerTest {
     fun emptyQueryShowsHistory() {
         controller.handleSearch("")
         verify(history).updateRecentSearches()
-        verify(dao, never()).find(any())
         verify(dao, never()).save(any())
         assertEquals(View.GONE, binding.viewPager.visibility)
         assertEquals(View.GONE, binding.tabLayout.visibility)
@@ -141,6 +124,6 @@ class SearchQueryControllerTest {
         verify(media, never()).onQueryUpdated(any())
         verify(categories, never()).onQueryUpdated(any())
         verify(depictions, never()).onQueryUpdated(any())
-        verify(dao).find("cat")
+        verify(dao).save(any())
     }
 }

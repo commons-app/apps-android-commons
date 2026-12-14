@@ -9,7 +9,7 @@ import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.auth.SessionManager
 import fr.free.nrw.commons.bookmarks.models.Bookmark
-import fr.free.nrw.commons.bookmarks.pictures.BookmarkPicturesDao
+import fr.free.nrw.commons.bookmarks.pictures.BookmarkPicturesRoomDao
 import fr.free.nrw.commons.mwapi.OkHttpJsonApiClient
 import fr.free.nrw.commons.utils.ImageUtils.setAvatarFromImageUrl
 import fr.free.nrw.commons.utils.ImageUtils.setWallpaperFromImageUrl
@@ -29,7 +29,7 @@ import javax.inject.Inject
 class MediaDetailMenuHandler
     @Inject
     constructor(
-        private val bookmarkDao: BookmarkPicturesDao,
+        private val bookmarkDao: BookmarkPicturesRoomDao,
         private val sessionManager: SessionManager,
         private val okHttpJsonApiClient: OkHttpJsonApiClient,
     ) {
@@ -119,23 +119,30 @@ class MediaDetailMenuHandler
             currentItem: Int,
             removedItems: ArrayList<Int>,
         ) {
-            val isBookmarked = bookmarkDao.findBookmark(bookmark)
-            if (isBookmarked) {
-                if (removedItems.contains(currentItem)) {
-                    removedItems.remove(currentItem)
-                }
-            } else {
-                if (!removedItems.contains(currentItem)) {
-                    removedItems.add(currentItem)
-                }
-            }
+            compositeDisposable.add(
+                bookmarkDao
+                    .findBookmark(bookmark)
+                    .subscribeOn(Schedulers.io())
+                    .observeOn(AndroidSchedulers.mainThread())
+                    .subscribe({ isBookmarked ->
+                        if (isBookmarked) {
+                            if (removedItems.contains(currentItem)) {
+                                removedItems.remove(currentItem)
+                            }
+                        } else {
+                            if (!removedItems.contains(currentItem)) {
+                                removedItems.add(currentItem)
+                            }
+                        }
 
-            item.setIcon(
-                if (isBookmarked) {
-                    R.drawable.menu_ic_round_star_filled_24px
-                } else {
-                    R.drawable.menu_ic_round_star_border_24px
-                },
+                        item.setIcon(
+                            if (isBookmarked) {
+                                R.drawable.menu_ic_round_star_filled_24px
+                            } else {
+                                R.drawable.menu_ic_round_star_border_24px
+                            },
+                        )
+                    }, Timber::e),
             )
         }
     }

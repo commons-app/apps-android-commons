@@ -1,6 +1,5 @@
 package fr.free.nrw.commons.explore.models
 
-import android.net.Uri
 import java.util.Date
 
 /**
@@ -8,12 +7,6 @@ import java.util.Date
  * Example - query = "butterfly"
  */
 class RecentSearch(
-    /**
-     * The content URI that marks this query as already saved in the database.
-     *
-     * @property contentUri the content URI
-     */
-    var contentUri: Uri?,
     /**
      * Gets query name
      * @return query name

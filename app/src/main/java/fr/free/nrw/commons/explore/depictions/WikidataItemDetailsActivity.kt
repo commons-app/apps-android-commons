@@ -13,7 +13,7 @@ import com.google.android.material.snackbar.Snackbar
 import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.ViewPagerAdapter
-import fr.free.nrw.commons.bookmarks.items.BookmarkItemsDao
+import fr.free.nrw.commons.bookmarks.items.BookmarkItemsRoomDao
 import fr.free.nrw.commons.category.CategoryImagesCallback
 import fr.free.nrw.commons.databinding.ActivityWikidataItemDetailsBinding
 import fr.free.nrw.commons.explore.depictions.media.DepictedImagesFragment
@@ -25,8 +25,10 @@ import fr.free.nrw.commons.upload.structure.depictions.DepictedItem
 import fr.free.nrw.commons.utils.applyEdgeToEdgeAllInsets
 import fr.free.nrw.commons.utils.handleWebUrl
 import fr.free.nrw.commons.wikidata.WikidataConstants
+import io.reactivex.Single
 import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.schedulers.Schedulers
+import timber.log.Timber
 import javax.inject.Inject
 
 /**
@@ -38,7 +40,7 @@ class WikidataItemDetailsActivity :
     CategoryImagesCallback {
     @JvmField
     @Inject
-    var bookmarkItemsDao: BookmarkItemsDao? = null
+    var bookmarkItemsDao: BookmarkItemsRoomDao? = null
 
     @JvmField
     @Inject
@@ -185,19 +187,21 @@ class WikidataItemDetailsActivity :
                     Snackbar.make(findViewById(R.id.toolbar_layout), message, Snackbar.LENGTH_LONG).show()
                     updateBookmarkState(item)
                 }
-                if (intent.getStringExtra("fragment") != null) {
-                    compositeDisposable!!.add(
+                val depictedItem =
+                    if (intent.getStringExtra("fragment") != null) {
                         depictModel!!
                             .getDepictions(intent.getStringExtra("entityId")!!)
-                            .subscribeOn(Schedulers.io())
-                            .observeOn(AndroidSchedulers.mainThread())
-                            .subscribe { items ->
-                                showBookmarkResult(bookmarkItemsDao!!.updateBookmarkItem(items[0]!!))
-                            },
-                    )
-                } else {
-                    showBookmarkResult(bookmarkItemsDao!!.updateBookmarkItem(wikidataItem!!))
-                }
+                            .map { items -> items[0]!! }
+                    } else {
+                        Single.just(wikidataItem!!)
+                    }
+                compositeDisposable!!.add(
+                    depictedItem
+                        .flatMap { bookmarkItemsDao!!.updateBookmarkItem(it) }
+                        .subscribeOn(Schedulers.io())
+                        .observeOn(AndroidSchedulers.mainThread())
+                        .subscribe(::showBookmarkResult, Timber::e),
+                )
                 true
             }
 
@@ -210,18 +214,26 @@ class WikidataItemDetailsActivity :
         }
 
     private fun updateBookmarkState(item: MenuItem) {
-        val isBookmarked: Boolean =
+        val itemId =
             if (intent.getStringExtra("fragment") != null) {
-                bookmarkItemsDao!!.findBookmarkItem(intent.getStringExtra("entityId"))
+                intent.getStringExtra("entityId")
             } else {
-                bookmarkItemsDao!!.findBookmarkItem(wikidataItem!!.id)
+                wikidataItem!!.id
             }
-        item.setIcon(
-            if (isBookmarked) {
-                R.drawable.menu_ic_round_star_filled_24px
-            } else {
-                R.drawable.menu_ic_round_star_border_24px
-            },
+        compositeDisposable.add(
+            bookmarkItemsDao!!
+                .findBookmark(itemId)
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe({ isBookmarked ->
+                    item.setIcon(
+                        if (isBookmarked) {
+                            R.drawable.menu_ic_round_star_filled_24px
+                        } else {
+                            R.drawable.menu_ic_round_star_border_24px
+                        },
+                    )
+                }, Timber::e),
         )
     }
 

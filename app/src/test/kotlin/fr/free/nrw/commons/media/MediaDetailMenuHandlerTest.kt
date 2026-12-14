@@ -20,8 +20,9 @@ import fr.free.nrw.commons.R
 import fr.free.nrw.commons.TestCommonsApplication
 import fr.free.nrw.commons.auth.SessionManager
 import fr.free.nrw.commons.bookmarks.models.Bookmark
-import fr.free.nrw.commons.bookmarks.pictures.BookmarkPicturesDao
+import fr.free.nrw.commons.bookmarks.pictures.BookmarkPicturesRoomDao
 import fr.free.nrw.commons.mwapi.OkHttpJsonApiClient
+import io.reactivex.Single
 import io.reactivex.android.plugins.RxAndroidPlugins
 import io.reactivex.plugins.RxJavaPlugins
 import io.reactivex.schedulers.Schedulers
@@ -42,7 +43,7 @@ import java.util.concurrent.Callable
 @Config(sdk = [21], application = TestCommonsApplication::class)
 @LooperMode(LooperMode.Mode.PAUSED)
 class MediaDetailMenuHandlerTest {
-    private lateinit var bookmarkDao: BookmarkPicturesDao
+    private lateinit var bookmarkDao: BookmarkPicturesRoomDao
     private lateinit var sessionManager: SessionManager
     private lateinit var okHttpJsonApiClient: OkHttpJsonApiClient
     private lateinit var menuHandler: MediaDetailMenuHandler
@@ -58,6 +59,7 @@ class MediaDetailMenuHandlerTest {
         RxAndroidPlugins.setMainThreadSchedulerHandler { Schedulers.trampoline() }
         RxJavaPlugins.setNewThreadSchedulerHandler { Schedulers.trampoline() }
         RxJavaPlugins.setComputationSchedulerHandler { Schedulers.trampoline() }
+        RxJavaPlugins.setIoSchedulerHandler { Schedulers.trampoline() }
 
         val context = ApplicationProvider.getApplicationContext<Context>()
         WorkManagerTestInitHelper.initializeTestWorkManager(context)
@@ -152,7 +154,7 @@ class MediaDetailMenuHandlerTest {
 
     @Test
     fun testUpdateBookmarkState_isBookmarked() {
-        whenever(bookmarkDao.findBookmark(bookmark)).thenReturn(true)
+        whenever(bookmarkDao.findBookmark(bookmark)).thenReturn(Single.just(true))
         val removedItems = arrayListOf(0, 1)
 
         menuHandler.updateBookmarkState(menuItem, bookmark, 0, removedItems)
@@ -163,7 +165,7 @@ class MediaDetailMenuHandlerTest {
 
     @Test
     fun testUpdateBookmarkState_notBookmarked() {
-        whenever(bookmarkDao.findBookmark(bookmark)).thenReturn(false)
+        whenever(bookmarkDao.findBookmark(bookmark)).thenReturn(Single.just(false))
         val removedItems = arrayListOf<Int>()
 
         menuHandler.updateBookmarkState(menuItem, bookmark, 0, removedItems)

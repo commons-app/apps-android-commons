@@ -1,92 +1,49 @@
 package fr.free.nrw.commons.bookmarks.items
 
-import android.content.ContentProviderClient
-import android.content.ContentValues
-import android.database.Cursor
-import android.database.MatrixCursor
-import android.net.Uri
-import android.os.RemoteException
 import androidx.sqlite.db.SupportSQLiteDatabase
-import com.nhaarman.mockitokotlin2.any
-import com.nhaarman.mockitokotlin2.anyOrNull
-import com.nhaarman.mockitokotlin2.argumentCaptor
-import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.inOrder
-import com.nhaarman.mockitokotlin2.isA
-import com.nhaarman.mockitokotlin2.isNull
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.verify
-import com.nhaarman.mockitokotlin2.whenever
-import fr.free.nrw.commons.TestCommonsApplication
-import fr.free.nrw.commons.bookmarks.items.BookmarkItemsTable.COLUMN_CATEGORIES_DESCRIPTION_LIST
-import fr.free.nrw.commons.bookmarks.items.BookmarkItemsTable.COLUMN_CATEGORIES_NAME_LIST
-import fr.free.nrw.commons.bookmarks.items.BookmarkItemsTable.COLUMN_CATEGORIES_THUMBNAIL_LIST
-import fr.free.nrw.commons.bookmarks.items.BookmarkItemsTable.COLUMN_DESCRIPTION
-import fr.free.nrw.commons.bookmarks.items.BookmarkItemsTable.COLUMN_ID
-import fr.free.nrw.commons.bookmarks.items.BookmarkItemsTable.COLUMN_IMAGE
-import fr.free.nrw.commons.bookmarks.items.BookmarkItemsTable.COLUMN_INSTANCE_LIST
-import fr.free.nrw.commons.bookmarks.items.BookmarkItemsTable.COLUMN_IS_SELECTED
-import fr.free.nrw.commons.bookmarks.items.BookmarkItemsTable.COLUMN_NAME
 import fr.free.nrw.commons.bookmarks.items.BookmarkItemsTable.CREATE_TABLE_STATEMENT
 import fr.free.nrw.commons.bookmarks.items.BookmarkItemsTable.DROP_TABLE_STATEMENT
 import fr.free.nrw.commons.bookmarks.items.BookmarkItemsTable.onCreate
 import fr.free.nrw.commons.bookmarks.items.BookmarkItemsTable.onDelete
 import fr.free.nrw.commons.bookmarks.items.BookmarkItemsTable.onUpdate
 import fr.free.nrw.commons.category.CategoryItem
+import fr.free.nrw.commons.db.InMemoryDatabaseTest
 import fr.free.nrw.commons.upload.structure.depictions.DepictedItem
-import org.junit.Assert
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import org.junit.runner.RunWith
 import org.mockito.Mockito.verifyNoInteractions
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
-@RunWith(RobolectricTestRunner::class)
-@Config(sdk = [21], application = TestCommonsApplication::class)
-class BookmarkItemsDaoTest {
-    private val columns =
-        arrayOf(
-            COLUMN_NAME,
-            COLUMN_DESCRIPTION,
-            COLUMN_IMAGE,
-            COLUMN_INSTANCE_LIST,
-            COLUMN_CATEGORIES_NAME_LIST,
-            COLUMN_CATEGORIES_DESCRIPTION_LIST,
-            COLUMN_CATEGORIES_THUMBNAIL_LIST,
-            COLUMN_IS_SELECTED,
-            COLUMN_ID,
-        )
-    private val client: ContentProviderClient = mock()
+class BookmarkItemsDaoTest : InMemoryDatabaseTest() {
     private val database: SupportSQLiteDatabase = mock()
-    private val captor = argumentCaptor<ContentValues>()
 
-    private lateinit var testObject: BookmarkItemsDao
-    private lateinit var exampleItemBookmark: DepictedItem
+    private lateinit var testObject: BookmarkItemsRoomDao
+    private val exampleItemBookmark =
+        DepictedItem(
+            "itemName",
+            "itemDescription",
+            "itemImageUrl",
+            listOf("instance"),
+            listOf(
+                CategoryItem(
+                    "category name",
+                    "category description",
+                    "category thumbnail",
+                    false,
+                ),
+            ),
+            false,
+            "itemID",
+        )
 
-    /**
-     * Set up Test DepictedItem and BookmarkItemsDao
-     */
     @Before
     fun setUp() {
-        exampleItemBookmark =
-            DepictedItem(
-                "itemName",
-                "itemDescription",
-                "itemImageUrl",
-                listOf("instance"),
-                listOf(
-                    CategoryItem(
-                        "category name",
-                        "category description",
-                        "category thumbnail",
-                        false,
-                    ),
-                ),
-                false,
-                "itemID",
-            )
-        testObject = BookmarkItemsDao { client }
+        testObject = roomDatabase.bookmarkItemsRoomDao()
     }
 
     @Test
@@ -105,169 +62,52 @@ class BookmarkItemsDaoTest {
     }
 
     @Test
-    fun createFromCursor() {
-        createCursor(1).let { cursor ->
-            cursor.moveToFirst()
-            testObject.fromCursor(cursor).let {
-                Assert.assertEquals("itemName", it.name)
-                Assert.assertEquals("itemDescription", it.description)
-                Assert.assertEquals("itemImageUrl", it.imageUrl)
-                Assert.assertEquals(listOf("instance"), it.instanceOfs)
-                Assert.assertEquals(
-                    listOf(
-                        CategoryItem(
-                            "category name",
-                            "category description",
-                            "category thumbnail",
-                            false,
-                        ),
-                    ),
-                    it.commonsCategories,
-                )
-                Assert.assertEquals(false, it.isSelected)
-                Assert.assertEquals("itemID", it.id)
-            }
-        }
-    }
-
-    @Test
     fun getAllItemsBookmarks() {
-        whenever(client.query(any(), any(), anyOrNull(), any(), anyOrNull()))
-            .thenReturn(createCursor(14))
+        testObject.updateBookmarkItem(exampleItemBookmark).blockingGet()
 
-        val result = testObject.getAllBookmarksItems()
+        val result = testObject.getAllBookmarksItems().blockingGet()
 
-        Assert.assertEquals(14, (result.size))
-    }
-
-    @Test(expected = IllegalStateException::class)
-    fun getAllItemsBookmarksTranslatesExceptions() {
-        whenever(client.query(any(), any(), anyOrNull(), any(), anyOrNull())).thenThrow(
-            RemoteException(""),
+        assertEquals(1, result.size)
+        val item = result[0]
+        assertEquals("itemName", item.name)
+        assertEquals("itemDescription", item.description)
+        assertEquals("itemImageUrl", item.imageUrl)
+        assertEquals(listOf("instance"), item.instanceOfs)
+        assertEquals(
+            listOf(CategoryItem("category name", "category description", "category thumbnail", false)),
+            item.commonsCategories,
         )
-        testObject.getAllBookmarksItems()
+        assertFalse(item.isSelected)
+        assertEquals("itemID", item.id)
     }
 
     @Test
-    fun getAllItemsBookmarksReturnsEmptyList_emptyCursor() {
-        whenever(client.query(any(), any(), anyOrNull(), any(), anyOrNull()))
-            .thenReturn(createCursor(0))
-        Assert.assertTrue(testObject.getAllBookmarksItems().isEmpty())
-    }
-
-    @Test
-    fun getAllItemsBookmarksReturnsEmptyList_nullCursor() {
-        whenever(client.query(any(), any(), anyOrNull(), any(), anyOrNull())).thenReturn(null)
-        Assert.assertTrue(testObject.getAllBookmarksItems().isEmpty())
-    }
-
-    @Test
-    fun cursorsAreClosedAfterGetAllItemsBookmarksQuery() {
-        val mockCursor: Cursor = mock()
-        whenever(client.query(any(), any(), anyOrNull(), any(), anyOrNull())).thenReturn(mockCursor)
-        whenever(mockCursor.moveToFirst()).thenReturn(false)
-
-        testObject.getAllBookmarksItems()
-
-        verify(mockCursor).close()
+    fun getAllItemsBookmarksWhenEmpty() {
+        assertTrue(testObject.getAllBookmarksItems().blockingGet().isEmpty())
     }
 
     @Test
     fun updateNewItemBookmark() {
-        whenever(client.insert(any(), any())).thenReturn(Uri.EMPTY)
-        whenever(client.query(any(), any(), any(), any(), anyOrNull())).thenReturn(null)
-
-        Assert.assertTrue(testObject.updateBookmarkItem(exampleItemBookmark))
-        verify(client).insert(eq(BookmarkItemsContentProvider.BASE_URI), captor.capture())
-        captor.firstValue.let { cv ->
-            Assert.assertEquals(9, cv.size())
-            Assert.assertEquals(
-                exampleItemBookmark.name,
-                cv.getAsString(COLUMN_NAME),
-            )
-            Assert.assertEquals(
-                exampleItemBookmark.description,
-                cv.getAsString(COLUMN_DESCRIPTION),
-            )
-            Assert.assertEquals(
-                exampleItemBookmark.imageUrl,
-                cv.getAsString(COLUMN_IMAGE),
-            )
-            Assert.assertEquals(
-                exampleItemBookmark.instanceOfs[0],
-                cv.getAsString(COLUMN_INSTANCE_LIST),
-            )
-            Assert.assertEquals(
-                exampleItemBookmark.commonsCategories[0].name,
-                cv.getAsString(COLUMN_CATEGORIES_NAME_LIST),
-            )
-            Assert.assertEquals(
-                exampleItemBookmark.commonsCategories[0].description,
-                cv.getAsString(COLUMN_CATEGORIES_DESCRIPTION_LIST),
-            )
-            Assert.assertEquals(
-                exampleItemBookmark.commonsCategories[0].thumbnail,
-                cv.getAsString(COLUMN_CATEGORIES_THUMBNAIL_LIST),
-            )
-            Assert.assertEquals(
-                exampleItemBookmark.isSelected,
-                cv.getAsBoolean(COLUMN_IS_SELECTED),
-            )
-            Assert.assertEquals(
-                exampleItemBookmark.id,
-                cv.getAsString(COLUMN_ID),
-            )
-        }
+        assertTrue(testObject.updateBookmarkItem(exampleItemBookmark).blockingGet())
+        assertTrue(testObject.findBookmark(exampleItemBookmark.id).blockingGet())
     }
 
     @Test
     fun updateExistingItemBookmark() {
-        whenever(client.delete(isA(), isNull(), isNull())).thenReturn(1)
-        whenever(client.query(any(), any(), any(), any(), anyOrNull())).thenReturn(createCursor(1))
+        testObject.updateBookmarkItem(exampleItemBookmark).blockingGet()
 
-        Assert.assertFalse(testObject.updateBookmarkItem(exampleItemBookmark))
-        verify(client).delete(
-            eq(BookmarkItemsContentProvider.uriForName(exampleItemBookmark.id)),
-            isNull(),
-            isNull(),
-        )
+        assertFalse(testObject.updateBookmarkItem(exampleItemBookmark).blockingGet())
+        assertFalse(testObject.findBookmark(exampleItemBookmark.id).blockingGet())
     }
 
     @Test
-    fun findExistingItemBookmark() {
-        whenever(client.query(any(), any(), any(), any(), anyOrNull())).thenReturn(createCursor(1))
-        Assert.assertTrue(testObject.findBookmarkItem(exampleItemBookmark.id))
-    }
-
-    @Test(expected = IllegalStateException::class)
-    fun findItemBookmarkTranslatesExceptions() {
-        whenever(client.query(any(), any(), anyOrNull(), any(), anyOrNull())).thenThrow(
-            RemoteException(""),
-        )
-        testObject.findBookmarkItem(exampleItemBookmark.id)
+    fun findNotExistingItemBookmark() {
+        assertFalse(testObject.findBookmark(exampleItemBookmark.id).blockingGet())
     }
 
     @Test
-    fun findNotExistingItemBookmarkReturnsNull_emptyCursor() {
-        whenever(client.query(any(), any(), any(), any(), anyOrNull())).thenReturn(createCursor(0))
-        Assert.assertFalse(testObject.findBookmarkItem(exampleItemBookmark.id))
-    }
-
-    @Test
-    fun findNotExistingItemBookmarkReturnsNull_nullCursor() {
-        whenever(client.query(any(), any(), any(), any(), anyOrNull())).thenReturn(null)
-        Assert.assertFalse(testObject.findBookmarkItem(exampleItemBookmark.id))
-    }
-
-    @Test
-    fun cursorsAreClosedAfterFindItemBookmarkQuery() {
-        val mockCursor: Cursor = mock()
-        whenever(client.query(any(), any(), any(), any(), anyOrNull())).thenReturn(mockCursor)
-        whenever(mockCursor.moveToFirst()).thenReturn(false)
-
-        testObject.findBookmarkItem(exampleItemBookmark.id)
-
-        verify(mockCursor).close()
+    fun findNullItemBookmark() {
+        assertFalse(testObject.findBookmark(null).blockingGet())
     }
 
     @Test
@@ -393,23 +233,4 @@ class BookmarkItemsDaoTest {
         onUpdate(database, 19, 19)
         verifyNoInteractions(database)
     }
-
-    private fun createCursor(rowCount: Int) =
-        MatrixCursor(columns, rowCount).apply {
-            repeat(rowCount) {
-                addRow(
-                    listOf(
-                        "itemName",
-                        "itemDescription",
-                        "itemImageUrl",
-                        "instance",
-                        "category name",
-                        "category description",
-                        "category thumbnail",
-                        false,
-                        "itemID",
-                    ),
-                )
-            }
-        }
 }

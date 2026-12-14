@@ -1,5 +1,6 @@
 package fr.free.nrw.commons.db
 
+import fr.free.nrw.commons.explore.models.RecentSearch
 import fr.free.nrw.commons.explore.recentsearches.RecentSearchRoomEntity
 import fr.free.nrw.commons.explore.recentsearches.RecentSearchesTable
 import junit.framework.TestCase.assertEquals
@@ -58,6 +59,37 @@ class RecentSearchesTableTest : InMemoryDatabaseTest() {
 
         dao.deleteTable().blockingAwait()
         assertRowCount(RecentSearchesTable.TABLE_NAME, 0)
+    }
+
+    @Test
+    fun testSaveRepeatedQueryUpdatesTheSameRow() {
+        val dao = roomDatabase.recentSearchesRoomDao()
+        dao.save(RecentSearch("cat", Date(1L))).blockingAwait()
+        dao.save(RecentSearch("cat", Date(2L))).blockingAwait()
+
+        assertRowCount(RecentSearchesTable.TABLE_NAME, 1)
+        assertEquals(2L, dao.findEntity("cat")?.lastSearched?.time)
+    }
+
+    @Test
+    fun testRecentSearchesNewestFirstAndLimited() {
+        val dao = roomDatabase.recentSearchesRoomDao()
+        dao.save(RecentSearch("old", Date(1L))).blockingAwait()
+        dao.save(RecentSearch("new", Date(3L))).blockingAwait()
+        dao.save(RecentSearch("middle", Date(2L))).blockingAwait()
+
+        assertEquals(listOf("new", "middle"), dao.recentSearches(2).blockingGet())
+    }
+
+    @Test
+    fun testDeleteRemovesOnlyThatQuery() {
+        val dao = roomDatabase.recentSearchesRoomDao()
+        dao.save(RecentSearch("cat", Date())).blockingAwait()
+        dao.save(RecentSearch("dog", Date())).blockingAwait()
+
+        dao.delete("cat").blockingAwait()
+
+        assertEquals(listOf("dog"), dao.recentSearches(10).blockingGet())
     }
 
     @Test

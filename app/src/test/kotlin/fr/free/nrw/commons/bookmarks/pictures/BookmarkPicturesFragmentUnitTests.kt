@@ -1,6 +1,5 @@
 package fr.free.nrw.commons.bookmarks.pictures
 
-import android.content.ContentProviderClient
 import android.content.Context
 import android.os.Bundle
 import android.os.Looper.getMainLooper
@@ -15,8 +14,10 @@ import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.FragmentTransaction
 import androidx.test.core.app.ApplicationProvider
 import com.nhaarman.mockitokotlin2.any
+import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.times
 import com.nhaarman.mockitokotlin2.verify
+import com.nhaarman.mockitokotlin2.whenever
 import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.OkHttpConnectionFactory
 import fr.free.nrw.commons.TestCommonsApplication
@@ -25,6 +26,7 @@ import fr.free.nrw.commons.createTestClient
 import fr.free.nrw.commons.databinding.FragmentBookmarksPicturesBinding
 import fr.free.nrw.commons.media.MediaClient
 import fr.free.nrw.commons.profile.ProfileActivity
+import io.reactivex.Single
 import media
 import org.junit.Assert
 import org.junit.Before
@@ -63,9 +65,6 @@ class BookmarkPicturesFragmentUnitTests {
     private lateinit var parentLayout: RelativeLayout
 
     @Mock
-    private lateinit var client: ContentProviderClient
-
-    @Mock
     private lateinit var savedInstanceState: Bundle
 
     private lateinit var controller: BookmarkPicturesController
@@ -90,7 +89,8 @@ class BookmarkPicturesFragmentUnitTests {
 
         binding = FragmentBookmarksPicturesBinding.inflate(LayoutInflater.from(activity))
 
-        val bookmarkDao = BookmarkPicturesDao { client }
+        val bookmarkDao = mock<BookmarkPicturesRoomDao>()
+        whenever(bookmarkDao.getAllBookmarks()).thenReturn(Single.just(emptyList()))
 
         controller = BookmarkPicturesController(mediaClient, bookmarkDao)
 

@@ -18,8 +18,9 @@ import com.nhaarman.mockitokotlin2.whenever
 import fr.free.nrw.commons.TestCommonsApplication
 import fr.free.nrw.commons.recentlanguages.Language
 import fr.free.nrw.commons.recentlanguages.RecentLanguagesAdapter
-import fr.free.nrw.commons.recentlanguages.RecentLanguagesDao
+import fr.free.nrw.commons.recentlanguages.RecentLanguagesRoomDao
 import fr.free.nrw.commons.upload.mediaDetails.UploadMediaDetailFragment
+import io.reactivex.Completable
 import org.junit.Assert
 import org.junit.Before
 import org.junit.Test
@@ -53,7 +54,7 @@ class UploadMediaDetailAdapterUnitTest {
     private lateinit var eventListener: UploadMediaDetailAdapter.EventListener
 
     @Mock
-    private lateinit var recentLanguagesDao: RecentLanguagesDao
+    private lateinit var recentLanguagesDao: RecentLanguagesRoomDao
 
     @Mock
     private lateinit var textView: TextView
@@ -76,6 +77,8 @@ class UploadMediaDetailAdapterUnitTest {
     @Before
     fun setUp() {
         MockitoAnnotations.openMocks(this)
+        whenever(recentLanguagesDao.addRecentLanguage(any())).thenReturn(Completable.complete())
+        whenever(recentLanguagesDao.deleteRecentLanguage(any())).thenReturn(Completable.complete())
         uploadMediaDetails = mutableListOf(uploadMediaDetail, uploadMediaDetail)
         activity = Robolectric.buildActivity(UploadActivity::class.java).get()
         fragment = mock(UploadMediaDetailFragment::class.java)
@@ -335,8 +338,6 @@ class UploadMediaDetailAdapterUnitTest {
     @Test
     @Throws(Exception::class)
     fun testOnRecentLanguageClicked() {
-        whenever(recentLanguagesDao.findRecentLanguage(any()))
-            .thenReturn(true)
         whenever(adapterView.adapter)
             .thenReturn(
                 RecentLanguagesAdapter(
@@ -361,7 +362,7 @@ class UploadMediaDetailAdapterUnitTest {
             0,
             Mockito.mock(UploadMediaDetail::class.java),
         )
-        verify(recentLanguagesDao, times(1)).findRecentLanguage(any())
+        verify(recentLanguagesDao, times(1)).addRecentLanguage(Language("English", "en"))
         verify(adapterView, times(3)).adapter
     }
 
