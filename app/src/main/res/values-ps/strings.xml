@@ -946,6 +946,13 @@
   <string name="format_png">پي‌اېن‌جي</string>
   <string name="format_svg">اېس‌وي‌جي</string>
   <string name="format_ogg_audio">او‌جي‌جي (غږيز)</string>
+  <string name="format_opus">اوپوس</string>
+  <string name="format_flac">پلاک</string>
+  <string name="format_wav">واو</string>
+  <string name="format_midi">ميډي</string>
+  <string name="format_ogg_video">اوگ (ويډيو)</string>
+  <string name="format_webm">وېب‌اېم</string>
+  <string name="format_mpeg">اېم‌پېگ</string>
   <string name="unsupported_format_title">نه‌ملاتړکېدونکې بڼه</string>
   <string name="unsupported_format_desc">غوره‌شوې دوتنې نشي پرانېستل کېدای. د ويکي‌رسنۍ خونديځ په کلکه لاندې بڼو ته اړتيا لري:\n\n%s</string>
   <string name="unsupported_files_skipped_title">نه‌ملاتړکېدونکې دوتنې پرېښودل شوې</string>
@@ -966,4 +973,10 @@
   <string name="license_tooltip_file">ويکي‌رسنۍ خونديځ له لارې ستاسو دوتنې هرڅوک بيا کارولی او پلي کولی شي. ايا تاسو غواړئ له خپلو ټولو رښتو تېر شئ؟ ايا تاسو غواړئ چې په دې اړه غور وکړئ؟ ايا تاسو غواړئ چې د ورته منښتليک کارولو لپاره تطبيقات ولرئ؟</string>
   <string name="suggest_unrestricted_mode_file">کله چې د بيټرۍ سمون بند وي، له ۳ څخه زیاتو دوتنو راپورته کول ډېر باوري کار کوي. مهرباني وکړئ د اسانه راپورته کولو تجربې لپاره د خونديځ کاريال د اوڼنو څخه بيټرۍ سمون بند کړئ.\n د بيټرۍ سمون بندولو لپاره شوني گامونه:\n\nلومړی گام: لاندې د \'اوڼنې\' تڼۍ کېکاږئ.\n\nدوهم گام: د \'ناسمون\' پرځای \'ټول کاريالونه\' وټاکئ.\n\nدرېم گام:  \"خونديځ\" يا \"fr.free.nrw.commons\" وپلټئ.\nڅلورم گام: پرانيزئ او \'ناسمون\' وټاکئ.\nپينځم گام: \'وشو\'کېکاږئ.</string>
   <string name="upload_limit_exceeded_file">يوازې لومړي %1$d دوتنې به راپورته شي.</string>
+  <string name="media_details_tooltip_audio">مهرباني وکړئ يو لنډ څرگنداوی وليکئ چې دا وښيي چې ستاسو دوتنه د څه په اړه ده. په څرگنداوي کې هغه څه وواياست چې دا دوتنه کوم څيز په زړه پورې، معمولي يا نادره کړې ده او د هغه شرايط که لازمي وي يا نه وي تشريح کړئ. تر شوني بريده له سمو مالوماتو کار واخلئ.</string>
+  <string name="depicts_location_tooltip_file">د دوتنې اخيستلو د ځای په توگه د يو توکي کارولو لپاره يې کېکاږلی ونيسئ.</string>
+  <string name="location_of_creation_dialog_title_file">دلته ثبت شوې؟</string>
+  <string name="location_of_creation_dialog_message_file">\"%1$s\" د هغه ځای په توگه خوندي کړي چې دا دوتنه پکې اخيستل شوې وه؟ دا له هغه سره توپير لري چې دوتنه يې ښيي؛ نو ستاسو ويي‌انځوريز استازيتوب چې څنگه وي، هماغسې پاتې کېږي.</string>
+  <string name="location_of_creation_selected_file">ثبت شوی په: %1$s</string>
+  <string name="location_of_creation_clear_file">هغه ځای لرې کړئ چېرته چې دوتنه ثبت شوې وه</string>
 </resources>

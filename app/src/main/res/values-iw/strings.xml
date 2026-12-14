@@ -22,6 +22,8 @@
 * חיים
 -->
 <resources>
+  <string name="preference_category_sync">גיבוי וסנכרון ענן</string>
+  <string name="backup_settings">הגדרות גיבוי לוויקישיתוף</string>
   <string name="commons_facebook">דף הפייסבוק של ויקישיתוף</string>
   <string name="commons_github">קוד המקור של ויקישיתוף ב־GitHub</string>
   <string name="commons_logo">סמל ויקישיתוף</string>
@@ -240,6 +242,10 @@
   <string name="media_detail_license">רישיון</string>
   <string name="media_detail_coordinates">נקודות ציון</string>
   <string name="media_detail_coordinates_empty">לא סופקו</string>
+  <string name="video_quality">איכות וידאו</string>
+  <string name="video_quality_auto">אוטומטית</string>
+  <string name="video_quality_higher">איכות תמונה גבוהה יותר</string>
+  <string name="video_quality_data_saver">חוסך בנתונים</string>
   <string name="become_a_tester_title">להפוך לבודק בטא</string>
   <string name="become_a_tester_description">להירשם לערוץ הבטא שלנו בחנות גוגל Play ולקבל גישה מוקדמת לאפשרויות חדשות ותיקוני באגים</string>
   <string name="_2fa_code">קוד אימות דו־שלבי</string>
@@ -296,6 +302,12 @@
   <string name="null_url">שגיאה! כתובת ה־URL לא נמצאה</string>
   <string name="nominate_deletion">העמדה למחיקה</string>
   <string name="nominated_for_deletion">התמונה הזאת מועמדת למחיקה.</string>
+  <string name="file_deleted_from_commons">הקובץ נמחק מוויקישיתוף.</string>
+  <string name="contribution_deleted">נמחק</string>
+  <string name="deleted_file_activity_title">הקובץ נמחק</string>
+  <string name="deleted_file_view_page">הצגת דף הקובץ</string>
+  <string name="deleted_file_view_discussion">קריאת דיון המחיקה</string>
+  <string name="deleted_file_policies">מדיניות והנחיות של ויקישיתוף</string>
   <string name="nominated_see_more">ר\' את האתר לפרטים</string>
   <string name="skip_login">לדלג</string>
   <string name="navigation_item_login">כניסה לחשבון</string>
@@ -453,6 +465,7 @@
   <string name="no_depictions_selected">לא נבחרו מוצגים</string>
   <string name="no_depictions_selected_warning_desc">קל יותר למצוא תמונות עם מוצגים ויש סיכוי גבוה יותר שמישהו ישתמש בהן. האם ברצונך באמת להמשיך בלי לבחור מוצגים?</string>
   <string name="depictions_choose_from_map">בחירה מהמפה</string>
+  <string name="location_of_creation_dialog_title">התמונה צולמה כאן?</string>
   <string name="depictions_map_confirm">אישור</string>
   <string name="depictions_map_no_photo_location">זאת תמונה ללא מיקום, המקום הנוכחי שלך מוצג</string>
   <string name="back_button_warning">ביטול ההעלאה</string>
@@ -872,6 +885,7 @@
   <string name="caption_copied_to_clipboard">הכותרת הועתקה ללוח</string>
   <string name="congratulations_all_pictures_in_this_album_have_been_either_uploaded_or_marked_as_not_for_upload">ברכותינו, כל התמונות באלבום הזה הועלו או שסומנו לא להעלאה.</string>
   <string name="show_in_explore">בתצוגת סיור</string>
+  <string name="nearby_show_all_places">הצגת כל המקומות</string>
   <string name="show_in_nearby">לעבור לתצוגת בסביבה</string>
   <string name="image_tag_line_created_and_uploaded_by">נוצר והועלה על־ידי: %1$s</string>
   <string name="image_tag_line_created_by_and_uploaded_by">נוצר על־ידי %1$s והועלה על־ידי %2$s</string>
@@ -889,4 +903,8 @@
   <string name="error_applying_blur">שגיאה בהחלת טשטוש</string>
   <string name="failed_to_apply_crop">החלת חיתוך נכשלה</string>
   <string name="failed_to_save_image">שמירת התמונה נכשלה</string>
+  <string name="format_ogg_video">OGG (וידאו)</string>
+  <string name="upload_problem_file">נמצאו בעיות בקובץ</string>
+  <string name="upload_problem_file_duplicate">הקובץ כבר נמצא בוויקישיתוף.</string>
+  <string name="upload_problem_do_you_continue_file">להעלות את הקובץ הזה בכל זאת?</string>
 </resources>

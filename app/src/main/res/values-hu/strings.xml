@@ -18,6 +18,7 @@
 * ViDam
 -->
 <resources>
+  <string name="preference_category_sync">Felhőalapú biztonsági mentés és szinkronizálás</string>
   <string name="commons_facebook">Commons Facebook-oldal</string>
   <string name="commons_github">Commons Github forráskód</string>
   <string name="commons_logo">Commons Logo</string>
@@ -218,6 +219,12 @@
   <string name="media_detail_license">Licenc</string>
   <string name="media_detail_coordinates">Koordináták</string>
   <string name="media_detail_coordinates_empty">Nincs megadva</string>
+  <string name="playback_quality">Lejátszási minőség</string>
+  <string name="original">Eredeti</string>
+  <string name="video_quality">Videóminőség</string>
+  <string name="video_quality_auto">Automatikus</string>
+  <string name="video_quality_higher">Magasabb képminőség</string>
+  <string name="video_quality_data_saver">Adattakarékos</string>
   <string name="become_a_tester_title">Béta tesztelővé válás</string>
   <string name="become_a_tester_description">Jelentkezz a béta csatornánkra a Google Playen, hogy hamarabb megkapd a hibajavításokat és az új funkciókat</string>
   <string name="_2fa_code">2LH kód</string>
@@ -274,6 +281,9 @@
   <string name="null_url">Hiba! URL nem található.</string>
   <string name="nominate_deletion">Törlésre jelölés</string>
   <string name="nominated_for_deletion">Ezt a képet törlésre jelölték.</string>
+  <string name="file_deleted_from_commons">Ez a fájl törölve lett a Commonsból.</string>
+  <string name="contribution_deleted">Törölve</string>
+  <string name="deleted_file_activity_title">Fájl törölve</string>
   <string name="nominated_see_more">Weboldal megtekintése további részletekért</string>
   <string name="skip_login">Kihagyás</string>
   <string name="navigation_item_login">Bejelentkezés</string>
@@ -287,6 +297,7 @@
   <string name="upload_location_access_denied">A helyhez való hozzáférés megtagadva. A funkció eléréséhez add meg tartózkodási helyed!</string>
   <string name="location_permission_rationale_nearby">Közeli helyek listájának megtekintéséhez engedély szükséges</string>
   <string name="location_permission_rationale_explore">A közeli képek listájának megjelenítéséhez engedély szükséges</string>
+  <string name="nearby_bookmark">Könyvjelző</string>
   <string name="nearby_directions">Irányok</string>
   <string name="nearby_wikidata">Wikidata</string>
   <string name="nearby_wikipedia">Wikipédia</string>
@@ -694,6 +705,8 @@
   <string name="custom_selector_delete">Törlés</string>
   <string name="custom_selector_cancel">Mégse</string>
   <string name="error_while_loading">Hiba a betöltés során</string>
+  <string name="play_video">Videó lejátszása</string>
+  <string name="play_audio">Hang lejátszása</string>
   <string name="usages_on_other_wikis_heading">Más wikik</string>
   <string name="file_usages_container_heading">Fájlhasználatok</string>
   <string name="account">Fiók</string>
@@ -711,4 +724,11 @@
   <string name="license_cc0_long_description">Ez a licenc lehetővé teszi az újrafelhasználók számára, hogy az anyagot bármilyen médiumban vagy formátumban terjesszék, remixeljék, átdolgozzák és továbbépítsék, feltételek nélkül.</string>
   <string name="license_cc_by_long_description">Ez a licenc lehetővé teszi az újrafelhasználók számára, hogy az anyagot bármilyen médiumban vagy formátumban terjesszék, remixeljék, átdolgozzák és továbbépítsék, akár kereskedelmi célból is, amennyiben feltüntetik az alkotót.</string>
   <string name="license_cc_by_sa_long_description">Ez a licenc lehetővé teszi az újrafelhasználók számára, hogy az anyagot bármilyen médiumban vagy formátumban terjesszék, remixeljék, átdolgozzák és továbbépítsék, akár kereskedelmi célból is, amennyiben feltüntetik az alkotót, és az új művet azonos feltételekkel licencelik.</string>
+  <string name="format_flac">FLAC</string>
+  <string name="format_wav">WAV</string>
+  <string name="format_midi">MIDI</string>
+  <string name="format_ogg_video">OGG (Videó)</string>
+  <string name="format_webm">WebM</string>
+  <string name="format_mpeg">MPEG</string>
+  <string name="unsupported_format_title">Nem támogatott formátum</string>
 </resources>
