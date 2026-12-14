@@ -15,6 +15,13 @@
 * Xabier Armendaritz
 -->
 <resources>
+  <string name="preference_category_sync">Hodeiaren babeskopia eta sinkronizazioa</string>
+  <string name="backup_settings">Commonseko babeskopiaren ezarpenak</string>
+  <string name="backup_settings_summary">Gorde aplikazioaren ezarpenak eta laster-markak zure Wikimedia Commonseko erabiltzaile orrialdera</string>
+  <string name="restore_settings">Berrezarri ezarpenak Commonsetik</string>
+  <string name="restore_settings_summary">Berrezarri aplikazioaren ezarpenak eta laster-markak Wikimedia Commonseko zure erabiltzaile-orrialdetik</string>
+  <string name="sync_backup_confirm_title">Ezarpenak erabiltzaile-orrialdean babeskopiatu?</string>
+  <string name="sync_backup_confirm_message">Honek zure aplikazioaren ezarpenak eta laster-markatutako lekuak (koordenatuak barne) erabiltzaile honetara gordeko ditu: %1$s /commons-android-app.json. Kontuan izan Wikimedia erabiltzaile orriak publikoki eskuragarri daudela.</string>
   <string name="commons_facebook">Commons-en Facebook orria</string>
   <string name="commons_github">Commons Github Iturburu Kodea</string>
   <string name="commons_logo">Commonsen logoa</string>
