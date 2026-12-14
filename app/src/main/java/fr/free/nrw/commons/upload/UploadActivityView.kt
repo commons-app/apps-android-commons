@@ -51,6 +51,7 @@ internal class UploadActivityView(
     @JvmField
     var uploadableFiles: MutableList<UploadableFile> = mutableListOf()
     var skippedSharedFilesCount = 0
+    var tooLargeSharedFilesCount = 0
     var currentSelectedPosition = 0
 
     /**

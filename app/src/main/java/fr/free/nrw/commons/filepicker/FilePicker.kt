@@ -11,6 +11,7 @@ import androidx.activity.result.ActivityResult
 import androidx.activity.result.ActivityResultLauncher
 import fr.free.nrw.commons.filepicker.PickedFilesResolver.getFilesFromUris
 import fr.free.nrw.commons.filepicker.PickedFilesResolver.getUrisFromIntent
+import fr.free.nrw.commons.upload.FileSize
 import fr.free.nrw.commons.upload.FileUtils
 import timber.log.Timber
 import java.io.File
@@ -171,8 +172,8 @@ object FilePicker : Constants {
 
     /**
      * Copies the files shared from another app so that they can be uploaded. Files in a format
-     * that Commons does not accept, such as RAW photos shared along with their JPEG versions, are
-     * skipped before they are copied.
+     * that Commons does not accept, such as RAW photos shared along with their JPEG versions, and
+     * files larger than Commons accepts are skipped before they are copied.
      *
      * @param data The share intent
      * @param activity The activity that received the share
@@ -188,7 +189,15 @@ object FilePicker : Constants {
                 getUrisFromIntent(data).partition { uri ->
                     FileUtils.isSupportedFileType(activity, uri)
                 }
-            ExternalImagesResult(getFilesFromUris(supportedUris, activity), unsupportedUris.size)
+            val (tooLargeUris, uploadableUris) =
+                supportedUris.partition { uri ->
+                    FileSize.isTooLargeToUpload(activity, uri)
+                }
+            ExternalImagesResult(
+                getFilesFromUris(uploadableUris, activity),
+                unsupportedUris.size,
+                tooLargeUris.size,
+            )
         } catch (e: IOException) {
             Timber.e(e, "Could not read externally shared images")
             ExternalImagesResult(emptyList(), 0)
