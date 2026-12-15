@@ -18,6 +18,8 @@ class FakeSharedFilesProvider : ContentProvider() {
         when (uri.lastPathSegment?.substringAfterLast('.')) {
             "jpg" -> "image/jpeg"
             "dng" -> "image/x-adobe-dng"
+            "mp4" -> "video/mp4"
+            "m4a" -> "audio/mp4"
             else -> null
         }
 
