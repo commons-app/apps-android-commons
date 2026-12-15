@@ -80,7 +80,8 @@ internal fun formatFileCardDetails(
 
 /**
  * Shows an icon, the file name, the length and the size instead of the picture preview, which
- * stays blank for audio and video.
+ * stays blank for audio and video. For videos, a frame from the video replaces the icon when
+ * Android can read one.
  */
 internal fun FragmentUploadMediaDetailFragmentBinding.showFileCard(
     path: String,
@@ -97,7 +98,19 @@ internal fun FragmentUploadMediaDetailFragmentBinding.showFileCard(
                 readFileCardInfo(context, path, contentUri) to isAudioFile(mimeType, path)
             }
         ivFileType.setImageResource(if (isAudio) R.drawable.ic_audio_file else R.drawable.ic_video_file)
+        ivFileType.visibility = View.VISIBLE
+        ivVideoFrame.visibility = View.GONE
         tvFileName.text = info.name
         tvFileDetails.text = formatFileCardDetails(context, info)
+        if (!isAudio) {
+            val screen = context.resources.displayMetrics
+            val maxSizePx = maxOf(screen.widthPixels, screen.heightPixels)
+            val frame = withContext(Dispatchers.IO) { readVideoFrame(path, maxSizePx) }
+            if (frame != null) {
+                ivVideoFrame.setImageBitmap(frame)
+                ivVideoFrame.visibility = View.VISIBLE
+                ivFileType.visibility = View.GONE
+            }
+        }
     }
 }
