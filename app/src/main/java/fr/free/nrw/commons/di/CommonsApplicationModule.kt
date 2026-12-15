@@ -53,9 +53,12 @@ import javax.inject.Singleton
  * Provides all sorts of ContentProviderClients used by the app
  * along with the Liscences, AccountUtility, UploadController, Logged User,
  * Location manager etc
+ *
+ * TooManyFunctions is suppressed: every member function is an independent Dagger @Provides
+ * method for one app-wide dependency, so splitting the module would only add wiring.
  */
 @Module
-@Suppress("unused")
+@Suppress("unused", "TooManyFunctions")
 open class CommonsApplicationModule(
     private val applicationContext: Context,
 ) {
