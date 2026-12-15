@@ -52,6 +52,7 @@ internal class UploadActivityView(
     var uploadableFiles: MutableList<UploadableFile> = mutableListOf()
     var skippedSharedFilesCount = 0
     var tooLargeSharedFilesCount = 0
+    var skippedMp4FilesCount = 0
     var currentSelectedPosition = 0
 
     /**
@@ -100,19 +101,25 @@ internal class UploadActivityView(
 
     /** Removes the deleted image page and its thumbnail. */
     override fun onUploadMediaDeleted(index: Int) {
+        val currentPage = binding.vpUpload.currentItem
+        val wasOnFile = currentPage < uploadableFiles.size
+
         fragments!!.removeAt(index) // Remove the corresponding fragment
         uploadableFiles.removeAt(index) // Remove the files from the list
 
-        val isMediaDetailFragment =
-            fragments!!.getOrNull(currentSelectedPosition)?.let {
-                it is UploadMediaDetailFragment
-            } ?: false
-        if (!isMediaDetailFragment) {
-            // Should hide the top card current fragment is not the media detail fragment
-            showHideTopCard(false)
+        var targetPage = if (index < currentPage) currentPage - 1 else currentPage
+        if (wasOnFile) {
+            // Deleting the last file while viewing it must not land on Depicts
+            targetPage = targetPage.coerceAtMost(uploadableFiles.lastIndex)
         }
+
         thumbnailsAdapter!!.notifyItemRemoved(index) // Notify the thumbnails adapter
         uploadImagesAdapter!!.notifyDataSetChanged() // Notify the ViewPager
+        binding.vpUpload.setCurrentItem(targetPage, false)
+
+        if (fragments!!.getOrNull(targetPage) !is UploadMediaDetailFragment) {
+            showHideTopCard(false)
+        }
     }
 
     /** Updates the title with the current upload count. */

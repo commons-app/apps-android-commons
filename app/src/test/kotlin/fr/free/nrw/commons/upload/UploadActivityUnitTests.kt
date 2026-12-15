@@ -360,6 +360,69 @@ class UploadActivityUnitTests {
     }
 
     @Test
+    fun testMp4DialogShownAndUploadContinuesWhenSomeSharedFilesAreMp4() {
+        Robolectric.setupContentProvider(FakeSharedFilesProvider::class.java, FakeSharedFilesProvider.AUTHORITY)
+        val jpeg = UploadableFile(FakeSharedFilesProvider.uriFor("PXL_1.jpg"), File("PXL_1.jpg"))
+        `when`(contributionController.handleExternalImagesPicked(activity, activity.intent))
+            .thenReturn(ExternalImagesResult(listOf(jpeg), 0, mp4Count = 1))
+
+        receiveExternalAndSharedItems()
+
+        val dialog = ShadowAlertDialog.getLatestAlertDialog()
+        Assert.assertEquals(
+            activity.getString(R.string.upload_mp4_not_accepted_title),
+            shadowOf(dialog).title.toString(),
+        )
+        dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        Assert.assertFalse(activity.isFinishing)
+        Assert.assertEquals(listOf(jpeg), uploadView.uploadableFiles)
+    }
+
+    @Test
+    fun testUploadScreenClosesWhenAllSharedFilesAreMp4() {
+        `when`(contributionController.handleExternalImagesPicked(activity, activity.intent))
+            .thenReturn(ExternalImagesResult(emptyList(), 0, mp4Count = 2))
+
+        receiveExternalAndSharedItems()
+
+        val dialog = ShadowAlertDialog.getLatestAlertDialog()
+        Assert.assertEquals(
+            activity.getString(R.string.upload_mp4_not_accepted_title),
+            shadowOf(dialog).title.toString(),
+        )
+        dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        Assert.assertTrue(activity.isFinishing)
+    }
+
+    @Test
+    fun testTooLargeDialogThenMp4DialogWhenSharedFilesAreBoth() {
+        `when`(contributionController.handleExternalImagesPicked(activity, activity.intent))
+            .thenReturn(ExternalImagesResult(emptyList(), 0, tooLargeCount = 1, mp4Count = 1))
+
+        receiveExternalAndSharedItems()
+
+        val tooLargeDialog = ShadowAlertDialog.getLatestAlertDialog()
+        Assert.assertEquals(
+            activity.getString(R.string.upload_file_too_large_title),
+            shadowOf(tooLargeDialog).title.toString(),
+        )
+        tooLargeDialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        Assert.assertFalse(activity.isFinishing)
+
+        val mp4Dialog = ShadowAlertDialog.getLatestAlertDialog()
+        Assert.assertEquals(
+            activity.getString(R.string.upload_mp4_not_accepted_title),
+            shadowOf(mp4Dialog).title.toString(),
+        )
+        mp4Dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        Assert.assertTrue(activity.isFinishing)
+    }
+
+    @Test
     fun needsMediaLocationPermissionIsFalseBeforeAndroid10() {
         Assert.assertFalse(uploadView.input.needsMediaLocationPermission())
     }

@@ -53,26 +53,55 @@ internal class UploadStepSetup {
             view.input.receiveInternalSharedItems()
         }
 
-        // Files larger than Commons accepts were already skipped before being copied.
-        // Tell the user about them first, then go on with the other files.
-        if (view.tooLargeSharedFilesCount > 0) {
-            view.tooLargeSharedFilesCount = 0
-            showAlertDialog(
-                activity,
-                activity.getString(R.string.upload_file_too_large_title),
-                activity.getString(R.string.upload_file_too_large_desc),
-                activity.getString(R.string.ok),
-            ) {
-                if (view.uploadableFiles.isEmpty() && view.skippedSharedFilesCount == 0) {
-                    activity.finish()
-                } else {
-                    filterSupportedFiles()
-                }
-            }
-            return
-        }
+        showSkippedSharedFilesDialogs()
+    }
 
-        filterSupportedFiles()
+    /**
+     * Tells the user about shared files that were skipped before being copied: first files larger
+     * than Commons accepts, then MP4 and M4A files. Each dialog is shown once, then the upload goes
+     * on with the other files, or the upload screen closes if no files are left.
+     */
+    private fun showSkippedSharedFilesDialogs() {
+        when {
+            view.tooLargeSharedFilesCount > 0 -> {
+                view.tooLargeSharedFilesCount = 0
+                showSkippedSharedFilesDialog(
+                    R.string.upload_file_too_large_title,
+                    R.string.upload_file_too_large_desc,
+                )
+            }
+            view.skippedMp4FilesCount > 0 -> {
+                view.skippedMp4FilesCount = 0
+                showSkippedSharedFilesDialog(
+                    R.string.upload_mp4_not_accepted_title,
+                    R.string.upload_mp4_not_accepted_desc,
+                )
+            }
+            else -> filterSupportedFiles()
+        }
+    }
+
+    private fun showSkippedSharedFilesDialog(
+        titleRes: Int,
+        descRes: Int,
+    ) {
+        showAlertDialog(
+            activity,
+            activity.getString(titleRes),
+            activity.getString(descRes),
+            activity.getString(R.string.ok),
+        ) {
+            val nothingLeft =
+                view.uploadableFiles.isEmpty() &&
+                    view.skippedSharedFilesCount == 0 &&
+                    view.tooLargeSharedFilesCount == 0 &&
+                    view.skippedMp4FilesCount == 0
+            if (nothingLeft) {
+                activity.finish()
+            } else {
+                showSkippedSharedFilesDialogs()
+            }
+        }
     }
 
     /** Leaves out files in a format Commons does not accept, then prepares the upload steps. */
