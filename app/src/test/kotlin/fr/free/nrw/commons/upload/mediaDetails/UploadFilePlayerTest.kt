@@ -1,0 +1,121 @@
+package fr.free.nrw.commons.upload.mediaDetails
+
+import android.content.Context
+import android.view.ContextThemeWrapper
+import android.view.Gravity
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.test.core.app.ApplicationProvider
+import fr.free.nrw.commons.R
+import fr.free.nrw.commons.TestCommonsApplication
+import fr.free.nrw.commons.databinding.FragmentUploadMediaDetailFragmentBinding
+import okhttp3.OkHttpClient
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [21], application = TestCommonsApplication::class)
+class UploadFilePlayerTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    private lateinit var context: Context
+    private lateinit var binding: FragmentUploadMediaDetailFragmentBinding
+    private lateinit var filePlayer: UploadFilePlayer
+
+    @Before
+    fun setUp() {
+        context = ContextThemeWrapper(ApplicationProvider.getApplicationContext<Context>(), R.style.LightAppTheme)
+        binding = FragmentUploadMediaDetailFragmentBinding.inflate(LayoutInflater.from(context))
+        filePlayer = UploadFilePlayer({ context }, { binding }, { OkHttpClient() })
+    }
+
+    @After
+    fun tearDown() {
+        filePlayer.release()
+    }
+
+    @Test
+    fun playShowsThePlayerInPlaceOfTheIconAndPlayButton() {
+        binding.ivFileType.visibility = View.VISIBLE
+        binding.btnPlayFile.visibility = View.VISIBLE
+        val file = folder.newFile("talk.webm")
+
+        filePlayer.play(file.path, "video/webm")
+
+        assertEquals(View.VISIBLE, binding.pvFilePlayer.visibility)
+        assertEquals(View.GONE, binding.ivFileType.visibility)
+        assertEquals(View.GONE, binding.ivVideoFrame.visibility)
+        assertEquals(View.GONE, binding.btnPlayFile.visibility)
+        assertNotNull(binding.pvFilePlayer.player)
+    }
+
+    @Test
+    fun releaseDetachesThePlayer() {
+        filePlayer.play(folder.newFile("talk.webm").path, "video/webm")
+
+        filePlayer.release()
+
+        assertNull(binding.pvFilePlayer.player)
+    }
+
+    @Test
+    fun closingTheScreenReleasesThePlayer() {
+        filePlayer.play(folder.newFile("talk.webm").path, "video/webm")
+        val screen =
+            object : LifecycleOwner {
+                override val lifecycle = LifecycleRegistry(this)
+            }
+
+        filePlayer.onDestroy(screen)
+
+        assertNull(binding.pvFilePlayer.player)
+    }
+
+    @Test
+    fun pauseAndReleaseBeforePlayDoNothing() {
+        filePlayer.pause()
+        filePlayer.release()
+
+        assertNull(binding.pvFilePlayer.player)
+    }
+
+    @Test
+    fun fillingTheSpacePutsThePlayButtonInTheMiddle() {
+        binding.fillFilePreviewSpace(true)
+
+        val preview = binding.flFilePreview.layoutParams as LinearLayout.LayoutParams
+        assertEquals(0, preview.height)
+        assertEquals(1f, preview.weight)
+        assertEquals(Gravity.CENTER, (binding.btnPlayFile.layoutParams as FrameLayout.LayoutParams).gravity)
+    }
+
+    @Test
+    fun notFillingTheSpacePutsThePlayButtonUnderTheIcon() {
+        binding.fillFilePreviewSpace(true)
+
+        binding.fillFilePreviewSpace(false)
+
+        val preview = binding.flFilePreview.layoutParams as LinearLayout.LayoutParams
+        assertEquals(ViewGroup.LayoutParams.WRAP_CONTENT, preview.height)
+        assertEquals(0f, preview.weight)
+        assertEquals(
+            Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL,
+            (binding.btnPlayFile.layoutParams as FrameLayout.LayoutParams).gravity,
+        )
+    }
+}
