@@ -195,28 +195,6 @@ internal class UploadStepSetup {
         }
     }
 
-    internal fun createMediaDetailFragment(
-        uploadableFile: UploadableFile,
-        callback: UploadMediaDetailFragmentCallback = createMediaCallback(),
-    ): UploadMediaDetailFragment {
-        if (view.uploadImagesAdapter == null) {
-            view.navigation.initViewPager()
-        }
-        val activityView = view
-        return UploadMediaDetailFragment().apply {
-            this.uploadableFile = uploadableFile
-            this.place = activityView.place
-            this.inAppPictureLocation =
-                if (!uploadIsOfAPlace) {
-                    activityView.input.handleLocation()
-                    activityView.currLocation
-                } else {
-                    activityView.currLocation
-                }
-            this.fragmentCallback = callback
-        }
-    }
-
     /** Adds the shared depictions, categories, and license pages. */
     private fun addCommonSteps() {
         view.uploadCategoriesFragment = UploadCategoriesFragment()
@@ -243,7 +221,7 @@ internal class UploadStepSetup {
     }
 
     /** Routes image edits and deletions back to the host. */
-    private fun createMediaCallback(): UploadMediaDetailFragmentCallback =
+    internal fun createMediaCallback(): UploadMediaDetailFragmentCallback =
         object : UploadMediaDetailFragmentCallback, UploadBaseFragment.Callback by activity {
             /** Handles the corresponding upload page event. */
             override fun deletePictureAtIndex(index: Int) {
@@ -380,3 +358,25 @@ private fun UploadStepSetup.isSupportedUploadFile(file: UploadableFile): Boolean
     file.contentUri?.let { uri ->
         FileUtils.isSupportedFileType(view.activity, uri)
     } ?: false
+
+private fun UploadStepSetup.createMediaDetailFragment(
+    uploadableFile: UploadableFile,
+    callback: UploadMediaDetailFragmentCallback = createMediaCallback(),
+): UploadMediaDetailFragment {
+    if (view.uploadImagesAdapter == null) {
+        view.navigation.initViewPager()
+    }
+    val activityView = view
+    return UploadMediaDetailFragment().apply {
+        this.uploadableFile = uploadableFile
+        this.place = activityView.place
+        this.inAppPictureLocation =
+            if (!uploadIsOfAPlace) {
+                activityView.input.handleLocation()
+                activityView.currLocation
+            } else {
+                activityView.currLocation
+            }
+        this.fragmentCallback = callback
+    }
+}

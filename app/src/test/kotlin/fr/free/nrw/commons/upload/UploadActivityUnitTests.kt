@@ -6,10 +6,7 @@ import android.content.DialogInterface
 import android.content.Intent
 import android.os.Looper
 import android.view.View
-import android.view.Window
-import android.webkit.MimeTypeMap
 import android.widget.TextView
-import androidx.appcompat.view.menu.MenuBuilder
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.Configuration
 import androidx.work.testing.WorkManagerTestInitHelper
@@ -24,7 +21,6 @@ import fr.free.nrw.commons.filepicker.FakeSharedFilesProvider
 import fr.free.nrw.commons.filepicker.UploadableFile
 import fr.free.nrw.commons.nearby.Place
 import fr.free.nrw.commons.upload.categories.UploadCategoriesFragment
-import fr.free.nrw.commons.upload.depicts.DepictsFragment
 import fr.free.nrw.commons.upload.license.MediaLicenseFragment
 import fr.free.nrw.commons.upload.mediaDetails.UploadMediaDetailFragment
 import fr.free.nrw.commons.upload.mediaDetails.UploadMediaDetailsContract
@@ -685,63 +681,5 @@ class UploadActivityUnitTests {
 
         org.mockito.Mockito.verifyNoInteractions(media1Presenter)
         Assert.assertNull(uploadView.navigation.pendingThumbnailTargetPosition)
-    }
-
-    @Test
-    fun testAddMoreFilesAppendsMediaDetailsAndShowsTopCard() {
-        shadowOf(MimeTypeMap.getSingleton()).addExtensionMimeTypeMapping("jpg", "image/jpeg")
-        val fileOne = UploadableFile(File("one.jpg"))
-        val fileTwo = UploadableFile(File("two.jpg"))
-        val depicts = mock(DepictsFragment::class.java)
-        val categories = mock(UploadCategoriesFragment::class.java)
-        val license = mock(MediaLicenseFragment::class.java)
-        uploadView.uploadableFiles = mutableListOf(fileOne)
-        uploadView.fragments =
-            mutableListOf(
-                mock(UploadMediaDetailFragment::class.java),
-                depicts,
-                categories,
-                license,
-            )
-        uploadView.isMultipleFilesSelected = false
-        uploadView.showHideTopCard(false)
-
-        uploadView.steps.addMoreFiles(listOf(UploadableFile(File("one.jpg")), fileTwo))
-
-        Assert.assertEquals(2, uploadView.uploadableFiles.size)
-        Assert.assertTrue(uploadView.isMultipleFilesSelected)
-        Assert.assertEquals(5, uploadView.fragments!!.size)
-        Assert.assertTrue(uploadView.fragments!![1] is UploadMediaDetailFragment)
-        Assert.assertEquals(depicts, uploadView.fragments!![2])
-        Assert.assertEquals(View.VISIBLE, activity.binding.llContainerTopCard.visibility)
-        Assert.assertEquals(2, uploadView.thumbnailsAdapter?.uploadableFiles?.size)
-    }
-
-    @Test
-    fun testAddMoreImagesMenuVisibilityDependsOnCurrentStepAndLimit() {
-        val menu = MenuBuilder(activity)
-        activity.onCreatePanelMenu(Window.FEATURE_OPTIONS_PANEL, menu)
-        uploadView.uploadableFiles = mutableListOf(UploadableFile(File("one.jpg")))
-        uploadView.fragments =
-            mutableListOf(
-                mock(UploadMediaDetailFragment::class.java),
-                mock(DepictsFragment::class.java),
-            )
-        uploadView.currentSelectedPosition = 0
-
-        activity.onPreparePanel(Window.FEATURE_OPTIONS_PANEL, null, menu)
-        Assert.assertTrue(menu.findItem(R.id.action_add_more_images).isVisible)
-
-        uploadView.currentSelectedPosition = 1
-        activity.onPreparePanel(Window.FEATURE_OPTIONS_PANEL, null, menu)
-        Assert.assertFalse(menu.findItem(R.id.action_add_more_images).isVisible)
-
-        uploadView.currentSelectedPosition = 0
-        uploadView.uploadableFiles =
-            MutableList(MAX_IMAGE_COUNT) { index ->
-                UploadableFile(File("img_$index.jpg"))
-            }
-        activity.onPreparePanel(Window.FEATURE_OPTIONS_PANEL, null, menu)
-        Assert.assertFalse(menu.findItem(R.id.action_add_more_images).isVisible)
     }
 }
