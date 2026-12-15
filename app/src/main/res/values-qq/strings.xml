@@ -975,4 +975,5 @@
   <string name="location_of_creation_dialog_message_file">Same as {{msg-wm|Commons-android-strings-location of creation dialog message}}, but shown when the file is audio or video instead of a picture. %1$s is the name of the selected place.</string>
   <string name="location_of_creation_selected_file">Same as {{msg-wm|Commons-android-strings-location of creation selected}}, but shown when the file is audio or video instead of a picture. %1$s is the name of the selected place.</string>
   <string name="location_of_creation_clear_file">Same as {{msg-wm|Commons-android-strings-location of creation clear}}, but shown when the file is audio or video instead of a picture.</string>
+  <string name="add_more_images">Toolbar action label and content description for selecting additional images during the upload steps.</string>
 </resources>
