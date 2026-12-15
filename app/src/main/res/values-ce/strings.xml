@@ -175,6 +175,7 @@
   <string name="navigation_item_info">Куьйгалла дар</string>
   <string name="navigation_item_notification">ДӀахаийтарш</string>
   <string name="navigation_item_review">Таллар</string>
+  <string name="nominate_deletion">ДӀайаккха кховдор</string>
   <string name="nearby_directions">Некъ</string>
   <string name="nearby_wikidata">Викихаамаш</string>
   <string name="nearby_wikipedia">Википеди</string>
@@ -225,6 +226,7 @@
   <string name="quiz_screenshot_question">ХӀара скриншот Викилармин чуйаккха йогӀий?</string>
   <string name="share_app_title">Апп декъа</string>
   <string name="rotate">ДӀадерзаде</string>
+  <string name="nominate_delete">ДӀайаккха кховдор</string>
   <string name="delete">ДӀайаккхар</string>
   <string name="Achievements">Кхиамаш</string>
   <string name="Profile">Профиль</string>

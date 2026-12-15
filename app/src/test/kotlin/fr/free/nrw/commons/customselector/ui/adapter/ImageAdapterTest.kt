@@ -330,4 +330,127 @@ class ImageAdapterTest {
         imageAdapter.init(listOf(image), listOf(image), TreeMap())
         Assertions.assertEquals(1, imageAdapter.imageIds[0])
     }
+
+    @Test
+    fun `onBindViewHolder binds selection, duplicate check, and long click when showAlreadyActionedImages is true`() {
+        val prefs =
+            activity.getSharedPreferences(
+                fr.free.nrw.commons.customselector.helper.ImageHelper.CUSTOM_SELECTOR_PREFERENCE_KEY,
+                0,
+            )
+        prefs
+            .edit()
+            .putBoolean(
+                fr.free.nrw.commons.customselector.helper.ImageHelper.SHOW_ALREADY_ACTIONED_IMAGES_PREFERENCE_KEY,
+                true,
+            ).commit()
+        val existingUri = Uri.parse("content://media/external/images/media/10")
+        val existingImage = Image(10, "existing", existingUri, "abc/abc", 1, "bucket1")
+        val mockResolver = Mockito.mock(ContentResolver::class.java)
+        whenever(mockResolver.getType(existingUri)).thenReturn("image/jpeg")
+        val spyContext = Mockito.spy(activity)
+        Mockito.doReturn(mockResolver).whenever(spyContext).contentResolver
+        val adapterWithResolver = ImageAdapter(spyContext, imageSelectListener, imageLoader)
+
+        val itemList = listOf(existingImage)
+        adapterWithResolver.init(itemList, itemList, TreeMap())
+        adapterWithResolver.selectionManager.setSelectedImages(ArrayList(itemList))
+
+        adapterWithResolver.onBindViewHolder(holder, 0)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val selectedGroup = holder.itemView.findViewById<View>(R.id.selected_group)
+        Assertions.assertEquals(View.VISIBLE, selectedGroup.visibility)
+        Mockito.verify(imageLoader).queryAndSetView(
+            holder,
+            existingImage,
+            Dispatchers.IO,
+            Dispatchers.Default,
+            emptyList(),
+        )
+        Mockito.verify(imageLoader).queryAndSetDuplicate(holder, existingImage, itemList, Dispatchers.IO)
+
+        holder.itemView.performLongClick()
+        Mockito.verify(imageSelectListener).onLongPress(
+            0,
+            ArrayList(itemList),
+            adapterWithResolver.selectionManager.selectedImages,
+        )
+    }
+
+    @Test
+    fun `onBindViewHolder reuses actionableImagesMap when showAlreadyActionedImages is false`() {
+        val prefs =
+            activity.getSharedPreferences(
+                fr.free.nrw.commons.customselector.helper.ImageHelper.CUSTOM_SELECTOR_PREFERENCE_KEY,
+                0,
+            )
+        prefs
+            .edit()
+            .putBoolean(
+                fr.free.nrw.commons.customselector.helper.ImageHelper.SHOW_ALREADY_ACTIONED_IMAGES_PREFERENCE_KEY,
+                false,
+            ).commit()
+        val existingUri = Uri.parse("content://media/external/images/media/11")
+        val existingImage = Image(11, "actionable", existingUri, "abc/abc", 1, "bucket1")
+        val mockResolver = Mockito.mock(ContentResolver::class.java)
+        whenever(mockResolver.getType(existingUri)).thenReturn("image/jpeg")
+        val spyContext = Mockito.spy(activity)
+        Mockito.doReturn(mockResolver).whenever(spyContext).contentResolver
+        val adapter = ImageAdapter(spyContext, imageSelectListener, imageLoader)
+
+        val actionableMap = TreeMap<Int, Image>().apply { put(0, existingImage) }
+        adapter.init(listOf(existingImage), listOf(existingImage), actionableMap)
+        Whitebox.setInternalState(adapter, "alreadyAddedPositions", arrayListOf(0))
+
+        adapter.onBindViewHolder(holder, 0)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        Mockito.verify(imageLoader).queryAndSetDuplicate(
+            holder,
+            existingImage,
+            listOf(existingImage),
+            Dispatchers.IO,
+        )
+    }
+
+    @Test
+    fun `onBindViewHolder long press uses actionableImages item when showAlreadyActionedImages is false`() {
+        val prefs =
+            activity.getSharedPreferences(
+                fr.free.nrw.commons.customselector.helper.ImageHelper.CUSTOM_SELECTOR_PREFERENCE_KEY,
+                0,
+            )
+        prefs
+            .edit()
+            .putBoolean(
+                fr.free.nrw.commons.customselector.helper.ImageHelper.SHOW_ALREADY_ACTIONED_IMAGES_PREFERENCE_KEY,
+                false,
+            ).commit()
+        val actionedUri = Uri.parse("content://media/external/images/media/12")
+        val actionableUri = Uri.parse("content://media/external/images/media/13")
+        val actionedImage = Image(12, "actioned", actionedUri, "abc/abc", 1, "bucket1")
+        val actionableImage = Image(13, "actionable", actionableUri, "abc/def", 1, "bucket1")
+        val mockResolver = Mockito.mock(ContentResolver::class.java)
+        whenever(mockResolver.getType(actionedUri)).thenReturn("image/jpeg")
+        whenever(mockResolver.getType(actionableUri)).thenReturn("image/jpeg")
+        val spyContext = Mockito.spy(activity)
+        Mockito.doReturn(mockResolver).whenever(spyContext).contentResolver
+        val adapter = ImageAdapter(spyContext, imageSelectListener, imageLoader)
+
+        val allItems = listOf(actionedImage, actionableImage)
+        val actionableMap = TreeMap<Int, Image>().apply { put(1, actionableImage) }
+        adapter.init(allItems, allItems, actionableMap)
+        Whitebox.setInternalState(adapter, "alreadyAddedPositions", arrayListOf(0))
+
+        adapter.onBindViewHolder(holder, 0)
+        testDispatcher.scheduler.advanceUntilIdle()
+        holder.itemView.performLongClick()
+
+        Mockito.verify(imageSelectListener).onLongPress(
+            1,
+            ArrayList(allItems),
+            adapter.selectionManager.selectedImages,
+        )
+    }
 }

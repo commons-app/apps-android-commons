@@ -1,5 +1,6 @@
 package fr.free.nrw.commons.wikidata.mwapi
 
+import com.google.gson.JsonElement
 import com.google.gson.annotations.SerializedName
 import fr.free.nrw.commons.wikidata.json.PostProcessingTypeAdapter.PostProcessable
 import fr.free.nrw.commons.wikidata.model.BaseModel
@@ -25,6 +26,9 @@ class MwQueryResult :
     @SerializedName("allimages")
     private val allImages: List<ImageDetails>? = null
 
+    @SerializedName("authmanagerinfo")
+    private val authManagerInfo: AuthManagerInfo? = null
+
     fun pages(): List<MwQueryPage>? = pages
 
     fun firstPage(): MwQueryPage? = pages?.firstOrNull()
@@ -36,6 +40,18 @@ class MwQueryResult :
     fun csrfToken(): String? = tokens?.csrf()
 
     fun loginToken(): String? = tokens?.login()
+
+    /** Site key of the hCaptcha the wiki wants, from an authmanagerinfo query, or null if none. */
+    fun hCaptchaSiteKey(): String? =
+        authManagerInfo?.requests?.firstNotNullOfOrNull { request ->
+            request.metadata
+                ?.takeIf { it.isJsonObject }
+                ?.asJsonObject
+                ?.takeIf { it.get("type")?.asStringOrNull() == "hcaptcha" }
+                ?.get("key")
+                ?.asStringOrNull()
+                ?.takeIf { it.isNotEmpty() }
+        }
 
     fun notifications(): NotificationList? = notifications
 
@@ -132,6 +148,15 @@ class MwQueryResult :
         fun login(): String? = login
     }
 
+    private class AuthManagerInfo {
+        val requests: List<AuthRequest>? = null
+    }
+
+    private class AuthRequest {
+        // An object for most requests, but PHP can send an empty one as []
+        val metadata: JsonElement? = null
+    }
+
     class NotificationList {
         private val list: List<Notification>? = null
 
@@ -143,3 +168,6 @@ class MwQueryResult :
         fun rawCount(): Int? = rawCount
     }
 }
+
+private fun JsonElement.asStringOrNull(): String? =
+    takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString

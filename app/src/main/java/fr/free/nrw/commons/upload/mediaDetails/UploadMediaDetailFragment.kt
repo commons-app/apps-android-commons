@@ -86,6 +86,9 @@ class UploadMediaDetailFragment private constructor(
     private var _binding: FragmentUploadMediaDetailFragmentBinding? = null
     private val binding: FragmentUploadMediaDetailFragmentBinding get() = _binding!!
 
+    /** True when the user has entered a primary caption on this media step. */
+    internal val hasPrimaryCaption: Boolean get() = _binding?.btnNext?.isEnabled == true
+
     private var basicKvStore: BasicKvStore? = null
     internal var uploadableFile: UploadableFile? = null
     internal var place: Place? = null
@@ -107,7 +110,7 @@ class UploadMediaDetailFragment private constructor(
         if (savedInstanceState != null && place == null) {
             place = savedInstanceState.getParcelable(PLACE)
         }
-        if (savedInstanceState != null) {
+        if (savedInstanceState != null && savedInstanceState.isStateOf(uploadableFile)) {
             mediaView.editedImageUri = savedInstanceState.getParcelable(EDITED_IMAGE_URI)
         }
         // Register the ActivityResultLauncher for LocationPickerActivity
@@ -165,7 +168,7 @@ class UploadMediaDetailFragment private constructor(
         basicKvStore = BasicKvStore(requireActivity(), "CurrentUploadImageQualities")
 
         // restore adapter items from savedInstanceState if available
-        if (savedInstanceState != null) {
+        if (savedInstanceState != null && savedInstanceState.isStateOf(uploadableFile)) {
             val savedItems = savedInstanceState.getParcelableArrayList<UploadMediaDetail>(UPLOAD_MEDIA_DETAILS)
             Timber.d("Restoring state: savedItems size = %s", savedItems?.size ?: "null")
             if (savedItems != null && savedItems.isNotEmpty()) {
@@ -209,6 +212,9 @@ class UploadMediaDetailFragment private constructor(
         }
     }
 
+    /** "Edit Image", "Add Location" and the picture texts are only for pictures, not for audio or video */
+    private val isImage get() = uploadableFile?.getMimeType(requireContext())?.startsWith("image/") ?: true
+
     internal fun initializeFragment() {
         if (_binding == null) return
         binding.tvTitle.text =
@@ -218,8 +224,14 @@ class UploadMediaDetailFragment private constructor(
                 fragmentCallback!!.totalNumberOfSteps,
                 getString(R.string.media_detail_step_title),
             )
+        if (!isImage) {
+            uploadMediaDetailAdapter.captionInfo = R.string.caption_info_file
+        }
         binding.tooltip.setOnClickListener {
-            mediaView.dialogs.showInfoAlert(R.string.media_detail_step_title, R.string.media_details_tooltip)
+            mediaView.dialogs.showInfoAlert(
+                R.string.media_detail_step_title,
+                mediaDetailsTooltip(uploadableFile?.getMimeType(requireContext()), uploadableFile?.getFilePath()),
+            )
         }
         presenter.onAttachView(mediaView)
         presenter.setupBasicKvStoreFactory { BasicKvStore(requireActivity(), it) }
@@ -244,7 +256,8 @@ class UploadMediaDetailFragment private constructor(
             // Jpegtran only supports lossless JPEG rotation, so we disable editing for other formats
             val filePath = uploadableFile?.getFilePath()?.toString() ?: ""
             val isJpeg = listOf(".jpeg", ".jpg").any { filePath.endsWith(it, ignoreCase = true) }
-            llEditImage.visibility = View.VISIBLE
+            // "Edit Image" and "Add Location" are only for pictures, not for audio or video
+            llContainerActions.visibility = if (isImage) View.VISIBLE else View.GONE
             llEditImage.alpha = if (isJpeg) 1.0f else 0.5f
             // update the click listener to handle the both cases
             llEditImage.setOnClickListener {
@@ -257,11 +270,8 @@ class UploadMediaDetailFragment private constructor(
             }
 
             btnNext.setOnClickListener {
-                presenter.displayLocDialog(
-                    indexOfFragment,
-                    inAppPictureLocation,
-                    hasUserRemovedLocation,
-                )
+                fragmentCallback?.clearPendingThumbnailNavigation()
+                validateForNavigation()
             }
             btnPrevious.setOnClickListener { fragmentCallback?.onPreviousButtonClicked(indexOfFragment) }
             llContainerTitle.setOnClickListener { mediaView.metadata.expandCollapseLlMediaDetail(!isExpanded) }
@@ -379,3 +389,17 @@ class UploadMediaDetailFragment private constructor(
         private const val EDITED_IMAGE_URI: String = "edited_image_uri"
     }
 }
+
+/** Runs the same validation checks as pressing Next before leaving this media step. */
+internal fun UploadMediaDetailFragment.validateForNavigation() {
+    presenter.displayLocDialog(
+        indexOfFragment,
+        inAppPictureLocation,
+        hasUserRemovedLocation,
+    )
+}
+
+/** True when this saved state was written by the fragment that shows [file]. */
+private fun Bundle.isStateOf(file: UploadableFile?): Boolean =
+    getParcelable<UploadableFile>(UploadMediaDetailFragment.UPLOADABLE_FILE)?.getFilePath() ==
+        file?.getFilePath()

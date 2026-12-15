@@ -1,6 +1,7 @@
 package fr.free.nrw.commons.auth.login
 
 import com.google.gson.annotations.SerializedName
+import fr.free.nrw.commons.auth.login.LoginResult.CaptchaResult
 import fr.free.nrw.commons.auth.login.LoginResult.EmailAuthResult
 import fr.free.nrw.commons.auth.login.LoginResult.OAuthResult
 import fr.free.nrw.commons.auth.login.LoginResult.ResetPasswordResult
@@ -33,10 +34,16 @@ internal class ClientLogin {
     private val requests: List<Request>? = null
     private val message: String? = null
 
+    @SerializedName("messagecode")
+    private val messageCode: String? = null
+
     @SerializedName("username")
     private val userName: String? = null
 
     fun toLoginResult(password: String): LoginResult {
+        if ("FAIL" == status && CAPTCHA_REQUIRED == messageCode) {
+            return CaptchaResult(status, userName, password, message)
+        }
         if ("UI" == status) {
             requests?.forEach { request ->
                 request.id()?.let {
@@ -51,6 +58,11 @@ internal class ClientLogin {
             }
         }
         return Result(status ?: "", userName, password, message)
+    }
+
+    private companion object {
+        // ConfirmEdit's reply when a login needs a CAPTCHA and none was sent
+        const val CAPTCHA_REQUIRED = "captcha-login-required"
     }
 }
 

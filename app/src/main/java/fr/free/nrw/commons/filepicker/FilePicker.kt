@@ -11,11 +11,13 @@ import androidx.activity.result.ActivityResult
 import androidx.activity.result.ActivityResultLauncher
 import fr.free.nrw.commons.filepicker.PickedFilesResolver.getFilesFromUris
 import fr.free.nrw.commons.filepicker.PickedFilesResolver.getUrisFromIntent
+import fr.free.nrw.commons.upload.FileSize
 import fr.free.nrw.commons.upload.FileUtils
 import timber.log.Timber
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.util.Locale
 
 // Android content providers and camera apps may fail in many ways; report all of them to the caller.
 @Suppress("TooGenericExceptionCaught")
@@ -171,12 +173,13 @@ object FilePicker : Constants {
 
     /**
      * Copies the files shared from another app so that they can be uploaded. Files in a format
-     * that Commons does not accept, such as RAW photos shared along with their JPEG versions, are
-     * skipped before they are copied.
+     * that Commons does not accept, such as RAW photos shared along with their JPEG versions, and
+     * files larger than Commons accepts are skipped before they are copied. MP4 and M4A files are
+     * counted apart, so that the user can be told to convert them.
      *
      * @param data The share intent
      * @param activity The activity that received the share
-     * @return The uploadable files and the number of skipped files
+     * @return The uploadable files and the numbers of skipped files
      */
     @JvmStatic
     fun handleExternalImagesPicked(
@@ -188,7 +191,20 @@ object FilePicker : Constants {
                 getUrisFromIntent(data).partition { uri ->
                     FileUtils.isSupportedFileType(activity, uri)
                 }
-            ExternalImagesResult(getFilesFromUris(supportedUris, activity), unsupportedUris.size)
+            val (tooLargeUris, uploadableUris) =
+                supportedUris.partition { uri ->
+                    FileSize.isTooLargeToUpload(activity, uri)
+                }
+            val (mp4Uris, otherUnsupportedUris) =
+                unsupportedUris.partition { uri ->
+                    FileUtils.getMimeType(activity, uri)?.lowercase(Locale.ROOT) in MimeTypeMapWrapper.mp4MimeTypes
+                }
+            ExternalImagesResult(
+                getFilesFromUris(uploadableUris, activity),
+                otherUnsupportedUris.size,
+                tooLargeUris.size,
+                mp4Uris.size,
+            )
         } catch (e: IOException) {
             Timber.e(e, "Could not read externally shared images")
             ExternalImagesResult(emptyList(), 0)

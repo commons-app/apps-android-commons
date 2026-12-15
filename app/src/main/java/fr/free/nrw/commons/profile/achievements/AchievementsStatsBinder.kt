@@ -132,10 +132,6 @@ class AchievementsStatsBinder(
             {},
         )
 
-//        binding.imagesUploadedProgressbar.setVisibility(View.INVISIBLE);
-//        binding.imageRevertsProgressbar.setVisibility(View.INVISIBLE);
-//        binding.imagesUsedByWikiProgressBar.setVisibility(View.INVISIBLE);
-        // binding.achievementBadgeImage.visibility = View.INVISIBLE // TODO
         binding.imagesUsedCount.setText(R.string.no_image)
         binding.imagesRevertedText.setText(R.string.no_image_reverted)
         binding.imagesUploadTextParam.setText(R.string.no_image_uploaded)

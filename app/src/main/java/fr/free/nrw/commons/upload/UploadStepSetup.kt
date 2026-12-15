@@ -33,6 +33,13 @@ internal class UploadStepSetup {
                 activity.getString(R.string.format_png),
                 activity.getString(R.string.format_svg),
                 activity.getString(R.string.format_ogg_audio),
+                activity.getString(R.string.format_opus),
+                activity.getString(R.string.format_flac),
+                activity.getString(R.string.format_wav),
+                activity.getString(R.string.format_midi),
+                activity.getString(R.string.format_ogg_video),
+                activity.getString(R.string.format_webm),
+                activity.getString(R.string.format_mpeg),
             )
         return formats.joinToString(separator = "\n") { "• $it" }
     }
@@ -44,6 +51,59 @@ internal class UploadStepSetup {
             view.input.receiveInternalSharedItems()
         }
 
+        showSkippedSharedFilesDialogs()
+    }
+
+    /**
+     * Tells the user about shared files that were skipped before being copied: first files larger
+     * than Commons accepts, then MP4 and M4A files. Each dialog is shown once, then the upload goes
+     * on with the other files, or the upload screen closes if no files are left.
+     */
+    private fun showSkippedSharedFilesDialogs() {
+        when {
+            view.tooLargeSharedFilesCount > 0 -> {
+                view.tooLargeSharedFilesCount = 0
+                showSkippedSharedFilesDialog(
+                    R.string.upload_file_too_large_title,
+                    R.string.upload_file_too_large_desc,
+                )
+            }
+            view.skippedMp4FilesCount > 0 -> {
+                view.skippedMp4FilesCount = 0
+                showSkippedSharedFilesDialog(
+                    R.string.upload_mp4_not_accepted_title,
+                    R.string.upload_mp4_not_accepted_desc,
+                )
+            }
+            else -> filterSupportedFiles()
+        }
+    }
+
+    private fun showSkippedSharedFilesDialog(
+        titleRes: Int,
+        descRes: Int,
+    ) {
+        showAlertDialog(
+            activity,
+            activity.getString(titleRes),
+            activity.getString(descRes),
+            activity.getString(R.string.ok),
+        ) {
+            val nothingLeft =
+                view.uploadableFiles.isEmpty() &&
+                    view.skippedSharedFilesCount == 0 &&
+                    view.tooLargeSharedFilesCount == 0 &&
+                    view.skippedMp4FilesCount == 0
+            if (nothingLeft) {
+                activity.finish()
+            } else {
+                showSkippedSharedFilesDialogs()
+            }
+        }
+    }
+
+    /** Leaves out files in a format Commons does not accept, then prepares the upload steps. */
+    private fun filterSupportedFiles() {
         // Filter out unsupported image types (like HEIC, WebP, GIF) to ensure we strictly accept
         // only JPEG, PNG, and SVG formats, while allowing valid audio files to pass through.
         // Files shared from other apps in such formats were already skipped before being copied.

@@ -104,15 +104,21 @@ object PermissionUtils {
         val isForPermanentlyDenied = onNegative == null
         DialogUtil.showAlertDialog(
             activity = activity,
-            title = activity.getString(rationaleTitle),
-            message = activity.getString(rationaleMessage),
-            positiveButtonText = activity.getString(
-                if (isForPermanentlyDenied) R.string.navigation_item_settings else R.string.ok
-            ),
-            negativeButtonText = onNegative?.let { activity.getString(R.string.cancel) },
-            onPositiveBtnClick = onPositive,
-            onNegativeBtnClick = onNegative,
-            cancelable = true,
+            options =
+                DialogOptions(
+                    title = activity.getString(rationaleTitle),
+                    message = activity.getString(rationaleMessage),
+                    positiveButtonText =
+                        activity.getString(
+                            if (isForPermanentlyDenied) R.string.navigation_item_settings else R.string.ok,
+                        ),
+                    negativeButtonText = onNegative?.let { activity.getString(R.string.cancel) },
+                    onPositiveBtnClick = onPositive,
+                    onNegativeBtnClick = onNegative,
+                    cancelable = true,
+                    onCancel = onNegative,
+                    canceledOnTouchOutside = true,
+                ),
         )
     }
 

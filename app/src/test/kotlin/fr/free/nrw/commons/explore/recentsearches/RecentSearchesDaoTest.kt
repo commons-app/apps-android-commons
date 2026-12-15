@@ -297,7 +297,7 @@ class RecentSearchesDaoTest {
             eq(ALL_FIELDS),
             isNull(),
             queryCaptor.capture(),
-            eq("$COLUMN_LAST_USED DESC"),
+            eq("$COLUMN_LAST_USED DESC LIMIT 10"),
         )
         assertEquals(0, queryCaptor.firstValue.size)
     }

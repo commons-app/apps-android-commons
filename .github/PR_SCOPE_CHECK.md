@@ -13,12 +13,15 @@ The workflow uses OpenRouter with the model
 `nvidia/nemotron-3-ultra-550b-a55b:free`. Provider rate limits and free-tier
 availability can change.
 
-For pull requests from forks, GitHub does not provide repository secrets to
-the workflow. When no API key is available or the provider is unavailable,
-the rule-based fallback runs. It only logs a notice about a missing title,
-missing description, or unchecked checklist item. It cannot judge whether
-changes are related, always returns `no`, and never posts a comment. Do not
-change this workflow to `pull_request_target` or run pull request code with
+GitHub does not provide repository secrets to `pull_request` workflows for
+pull requests from forks, so the check is split in two.
+`Pull Request Scope Trigger` runs on `pull_request` without secrets. When it
+completes, `Check Pull Request Scope` runs from the default branch, reads the
+title and description from the API, and comments. When no API key is available
+or the provider is unavailable, the rule-based fallback runs. It only logs a
+notice about a missing title, missing description, or unchecked checklist item.
+It cannot judge whether changes are related, always returns `no`, and never
+posts a comment. Do not use `pull_request_target` or run pull request code with
 secrets.
 
 ## Fallback and disabling AI
@@ -30,4 +33,4 @@ determine whether code changes are genuinely related to the PR, always
 returns `no`, and never posts a comment.
 
 To disable the entire workflow, disable **Check Pull Request Scope** from the
-repository's Actions settings or remove its `pull_request` trigger.
+repository's Actions settings.

@@ -1,12 +1,16 @@
 package fr.free.nrw.commons.auth.login
 
 import android.text.TextUtils
+import fr.free.nrw.commons.actions.CaptchaSolver
+import fr.free.nrw.commons.auth.login.LoginResult.CaptchaResult
 import fr.free.nrw.commons.auth.login.LoginResult.EmailAuthResult
 import fr.free.nrw.commons.auth.login.LoginResult.OAuthResult
 import fr.free.nrw.commons.auth.login.LoginResult.ResetPasswordResult
 import fr.free.nrw.commons.wikidata.WikidataConstants.WIKIPEDIA_URL
 import fr.free.nrw.commons.wikidata.mwapi.MwQueryResponse
+import io.reactivex.Single
 import io.reactivex.android.schedulers.AndroidSchedulers
+import io.reactivex.disposables.Disposable
 import io.reactivex.schedulers.Schedulers
 import retrofit2.Call
 import retrofit2.Callback
@@ -22,6 +26,7 @@ data class LoginRequest(
     val emailAuthCode: String? = null,
     val loginToken: String? = null,
     val userLanguage: String = "",
+    val captchaWord: String? = null,
 )
 
 /**
@@ -29,9 +34,11 @@ data class LoginRequest(
  */
 class LoginClient(
     private val loginInterface: LoginInterface,
+    private val captchaSolver: CaptchaSolver,
 ) {
     private var tokenCall: Call<MwQueryResponse?>? = null
     private var loginCall: Call<LoginResponse?>? = null
+    private var captchaDisposable: Disposable? = null
 
     /**
      * userLanguage
@@ -99,6 +106,7 @@ class LoginClient(
                     request.loginToken,
                     request.userLanguage,
                     WIKIPEDIA_URL,
+                    request.captchaWord,
                 )
             } else {
                 loginInterface.postLogIn(
@@ -125,6 +133,8 @@ class LoginClient(
                             // The server could do some transformations on user names, e.g. on some
                             // wikis is uppercases the first letter.
                             getExtendedInfo(loginResult.userName, loginResult, cb)
+                        } else if (loginResult is CaptchaResult && request.captchaWord == null) {
+                            solveCaptchaAndRetry(request, loginResult, cb)
                         } else if ("UI" == loginResult.status) {
                             when (loginResult) {
                                 is OAuthResult ->
@@ -143,7 +153,7 @@ class LoginClient(
 
                                 is ResetPasswordResult -> cb.passwordResetPrompt(request.loginToken)
 
-                                is LoginResult.Result ->
+                                is LoginResult.Result, is CaptchaResult ->
                                     cb.error(
                                         LoginFailedException(loginResult.message),
                                     )
@@ -298,7 +308,7 @@ class LoginClient(
         val loginToken = tokenResponse.body()?.query()?.loginToken()
         val tempLoginCall =
             if (twoFactorCode.isNullOrEmpty() && emailAuthCode.isNullOrEmpty()) {
-                loginInterface.postLogIn(userName, password, loginToken, userLanguage, WIKIPEDIA_URL)
+                loginInterface.postLogIn(userName, password, loginToken, userLanguage, WIKIPEDIA_URL, null)
             } else {
                 loginInterface.postLogIn(
                     userName,
@@ -330,6 +340,43 @@ class LoginClient(
         }
     }
 
+    /**
+     * Shows the CAPTCHA the wiki asked for, then sends the same login again with the answer.
+     * If there is no answer (closed, or a CAPTCHA type the app can't show), the wiki's
+     * message is shown as before.
+     */
+    private fun solveCaptchaAndRetry(
+        request: LoginRequest,
+        loginResult: LoginResult,
+        cb: LoginCallback,
+    ) {
+        captchaDisposable?.dispose()
+        captchaDisposable =
+            Single
+                .fromCallable {
+                    // Blocks until the user solved or closed the CAPTCHA
+                    loginInterface
+                        .getAuthManagerInfoForLogin()
+                        .execute()
+                        .body()
+                        ?.query()
+                        ?.hCaptchaSiteKey()
+                        ?.let { captchaSolver.solve(it) }
+                        .orEmpty()
+                }.subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe({ captchaWord ->
+                    if (captchaWord.isEmpty()) {
+                        cb.error(LoginFailedException(loginResult.message))
+                    } else {
+                        login(request.copy(captchaWord = captchaWord), cb)
+                    }
+                }, { caught ->
+                    Timber.e(caught, "Could not show the login CAPTCHA")
+                    cb.error(LoginFailedException(loginResult.message))
+                })
+    }
+
     private fun getExtendedInfo(
         userName: String,
         loginResult: LoginResult,
@@ -349,6 +396,9 @@ class LoginClient(
         })
 
     fun cancel() {
+        captchaDisposable?.dispose()
+        captchaDisposable = null
+
         tokenCall?.let {
             it.cancel()
             tokenCall = null

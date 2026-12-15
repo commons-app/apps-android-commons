@@ -71,7 +71,14 @@ class LoginActivity : BaseActivity() {
     internal lateinit var viewModel: LoginViewModel
     internal var binding: ActivityLoginBinding? = null
     internal var progressDialog: ProgressDialog? = null
-    internal var lastLoginResult: LoginResult? = null
+
+    // Kept in the ViewModel only, so the prompt restored after the app was killed is the
+    // same one doLogin uses to send the code.
+    internal var lastLoginResult: LoginResult?
+        get() = viewModel.lastLoginResult
+        set(value) {
+            viewModel.lastLoginResult = value
+        }
 
     private var accountAuthenticatorResponse: AccountAuthenticatorResponse? = null
     private var resultBundle: Bundle? = null
@@ -200,7 +207,7 @@ class LoginActivity : BaseActivity() {
             if (actionId == EditorInfo.IME_ACTION_NEXT && lastLoginResult != null) {
                 askUserForTwoFactorAuthWithKeyboard()
             } else {
-                performLogin()
+                performLoginFromKeyboard()
             }
             true
         } else {
@@ -220,6 +227,22 @@ class LoginActivity : BaseActivity() {
         val password = binding?.loginPassword?.text?.toString() ?: ""
         val twoFactorCode = binding?.loginTwoFactor?.text?.toString() ?: ""
         viewModel.performLogin(username, password, twoFactorCode)
+    }
+
+    /**
+     * Logs in from the keyboard Done/Enter key, but not while the code box is shown and empty:
+     * without the code this would start the login over and, for email, send a new code.
+     */
+    private fun performLoginFromKeyboard() {
+        val currentBinding = binding ?: return
+        val codeMissing =
+            currentBinding.twoFactorContainer.visibility == View.VISIBLE &&
+                currentBinding.loginTwoFactor.text.isNullOrEmpty()
+        if (codeMissing) {
+            currentBinding.loginTwoFactor.requestFocus()
+        } else {
+            performLogin()
+        }
     }
 
     @VisibleForTesting
@@ -299,7 +322,7 @@ class LoginActivity : BaseActivity() {
                             event.keyCode == KeyEvent.KEYCODE_ENTER &&
                             event.action == KeyEvent.ACTION_DOWN
                     if (actionId == EditorInfo.IME_ACTION_DONE || isEnter) {
-                        performLogin()
+                        performLoginFromKeyboard()
                         true
                     } else {
                         false
@@ -520,8 +543,9 @@ class LoginActivity : BaseActivity() {
             if (isTwoFactorVisible) {
                 val loginResultType =
                     savedInstanceState.getString(SAVE_LAST_LOGIN_RESULT_TYPE) ?: RESULT_TYPE_NONE
-                lastLoginResult =
-                    when (loginResultType) {
+                // After a rotation the ViewModel still has it, rebuild it only after the app was killed.
+                lastLoginResult = lastLoginResult
+                    ?: when (loginResultType) {
                         RESULT_TYPE_EMAIL_AUTH -> LoginResult.EmailAuthResult("", null, null, null)
                         RESULT_TYPE_2FA -> LoginResult.OAuthResult("", null, null, null)
                         else -> null
@@ -531,7 +555,6 @@ class LoginActivity : BaseActivity() {
                 it.twoFactorContainer.visibility = View.GONE
                 it.loginTwoFactor.visibility = View.GONE
                 it.loginTwoFactor.setText("")
-                lastLoginResult = null
             }
         }
         // Progress UI is driven by LoginViewModel.loginState (observed in onStart). Do not

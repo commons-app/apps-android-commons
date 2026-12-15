@@ -159,7 +159,13 @@ class UploadCategoriesFragment(
             showAlertDialog(
                 requireActivity(),
                 getString(R.string.no_categories_selected),
-                getString(R.string.no_categories_selected_warning_desc),
+                getString(
+                    if (callback?.hasNonImageFiles == true) {
+                        R.string.no_categories_selected_warning_desc_file
+                    } else {
+                        R.string.no_categories_selected_warning_desc
+                    },
+                ),
                 getString(R.string.continue_message),
                 getString(R.string.cancel),
                 { this.goToNextScreen() },

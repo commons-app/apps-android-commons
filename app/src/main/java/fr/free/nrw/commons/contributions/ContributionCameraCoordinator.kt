@@ -15,6 +15,7 @@ import fr.free.nrw.commons.location.LatLng
 import fr.free.nrw.commons.location.LocationPermissionsHelper
 import fr.free.nrw.commons.location.LocationPermissionsHelper.LocationPermissionCallback
 import fr.free.nrw.commons.location.LocationServiceManager
+import fr.free.nrw.commons.utils.DialogOptions
 import fr.free.nrw.commons.utils.DialogUtil.showAlertDialog
 import fr.free.nrw.commons.utils.PermissionUtils.PERMISSIONS_STORAGE
 import fr.free.nrw.commons.utils.PermissionUtils.checkPermissionsAndPerformActionWithPermissions
@@ -230,24 +231,26 @@ class ContributionCameraCoordinator
         ) {
             showAlertDialog(
                 activity,
-                activity.getString(R.string.in_app_camera_location_permission_title),
-                activity.getString(R.string.in_app_camera_location_access_explanation),
-                activity.getString(R.string.option_allow),
-                activity.getString(R.string.option_dismiss),
-                {
-                    defaultKvStore.inAppCameraLocationPref = true
-                    createDialogsAndHandleLocationPermissions(
-                        activity,
-                        inAppCameraLocationPermissionLauncher,
-                        resultLauncher,
-                    )
-                },
-                {
-                    showLongToast(activity, R.string.in_app_camera_location_permission_denied)
-                    defaultKvStore.inAppCameraLocationPref = false
-                    initiateCameraUpload(activity, resultLauncher)
-                },
-                null,
+                DialogOptions(
+                    title = activity.getString(R.string.in_app_camera_location_permission_title),
+                    message = activity.getString(R.string.in_app_camera_location_access_explanation),
+                    positiveButtonText = activity.getString(R.string.option_allow),
+                    negativeButtonText = activity.getString(R.string.option_dismiss),
+                    onPositiveBtnClick = {
+                        defaultKvStore.inAppCameraLocationPref = true
+                        createDialogsAndHandleLocationPermissions(
+                            activity,
+                            inAppCameraLocationPermissionLauncher,
+                            resultLauncher,
+                        )
+                    },
+                    onNegativeBtnClick = {
+                        showLongToast(activity, R.string.in_app_camera_location_permission_denied)
+                        defaultKvStore.inAppCameraLocationPref = false
+                        initiateCameraUpload(activity, resultLauncher)
+                    },
+                    onCancel = null,
+                ),
             )
         }
 

@@ -24,6 +24,7 @@ import fr.free.nrw.commons.utils.applyEdgeToEdgeBottomInsets
 import fr.free.nrw.commons.upload.UploadMediaDetail
 import fr.free.nrw.commons.upload.UploadMediaDetailAdapter
 import fr.free.nrw.commons.utils.applyEdgeToEdgeTopPaddingInsets
+import io.reactivex.Single
 import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.schedulers.Schedulers
 import timber.log.Timber
@@ -190,20 +191,21 @@ class DescriptionEditActivity :
         updatedWikiText: String,
         uploadMediaDetails: ArrayList<UploadMediaDetail>,
     ) {
+        // The description and the captions all edit the same file page, so they are sent one
+        // after the other. Sent together, the later edit can be refused as an edit conflict,
+        // which happens when they all wait for an hCaptcha and are retried at the same time.
+        val edits = mutableListOf<Single<Boolean>>()
         try {
-            // The screen closes immediately. Keeping this subscription on the activity
-            // disposable cancels the edit in onDestroy, before Commons has stored it.
-            descriptionEditHelper
-                .addDescription(
-                    applicationContext,
-                    media,
-                    updatedWikiText,
-                ).subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe(
-                    { Timber.d("Descriptions are added.") },
-                    { error -> Timber.e(error, "Description edit failed") },
-                )
+            edits +=
+                descriptionEditHelper
+                    .addDescription(
+                        applicationContext,
+                        media,
+                        updatedWikiText,
+                    ).doOnSuccess { Timber.d("Descriptions are added.") }
+                    .doOnError { error -> Timber.e(error, "Description edit failed") }
+                    // A failed edit must not stop the captions after it
+                    .onErrorReturnItem(false)
         } catch (e: InvalidLoginTokenException) {
             Timber.e(e, "Invalid login token while editing the description, logging out")
             val username: String? = sessionManager.userName
@@ -223,18 +225,16 @@ class DescriptionEditActivity :
         for (mediaDetail in uploadMediaDetails) {
             val language = mediaDetail.languageCode ?: continue
             try {
-                descriptionEditHelper
-                    .addCaption(
-                        applicationContext,
-                        media,
-                        language,
-                        mediaDetail.captionText,
-                    ).subscribeOn(Schedulers.io())
-                    .observeOn(AndroidSchedulers.mainThread())
-                    .subscribe(
-                        { Timber.d("Caption is added.") },
-                        { error -> Timber.e(error, "Caption edit failed") },
-                    )
+                edits +=
+                    descriptionEditHelper
+                        .addCaption(
+                            applicationContext,
+                            media,
+                            language,
+                            mediaDetail.captionText,
+                        ).doOnSuccess { Timber.d("Caption is added.") }
+                        .doOnError { error -> Timber.e(error, "Caption edit failed") }
+                        .onErrorReturnItem(false)
             } catch (e: InvalidLoginTokenException) {
                 Timber.e(e, "Invalid login token while editing a caption, logging out")
                 val username = sessionManager.userName
@@ -251,6 +251,7 @@ class DescriptionEditActivity :
                 }
             }
         }
+        sendOneAfterTheOther(edits)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -265,4 +266,17 @@ class DescriptionEditActivity :
         // save Media
         outState.putParcelable("media", media)
     }
+}
+
+private fun sendOneAfterTheOther(edits: List<Single<Boolean>>) {
+    // The screen closes immediately. Keeping this subscription on the activity
+    // disposable cancels the edits in onDestroy, before Commons has stored them.
+    Single
+        .concat(edits)
+        .subscribeOn(Schedulers.io())
+        .observeOn(AndroidSchedulers.mainThread())
+        .subscribe(
+            { },
+            { error -> Timber.e(error, "Description or caption edit failed") },
+        )
 }

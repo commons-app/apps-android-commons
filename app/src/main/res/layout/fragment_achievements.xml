@@ -5,10 +5,7 @@
   android:layout_width="match_parent"
   android:layout_height="match_parent"
   android:background="?attr/achievementBackground"
-  android:fillViewport="true"
-  tools:ignore="ContentDescription" >
-
-  <!-- TODO Add ContentDescription For ALL Images Added ignore to suppress Lints -->
+  android:fillViewport="true">
 
   <androidx.constraintlayout.widget.ConstraintLayout
     android:id="@+id/layout"
@@ -36,8 +33,8 @@
       app:layout_constraintEnd_toEndOf="parent"
       app:layout_constraintTop_toBottomOf="@+id/tv_achievements_of_user"
       app:srcCompat="@drawable/ic_info_outline_24dp"
-      app:tint="@color/black"
-      tools:ignore="ContentDescription" />
+      android:contentDescription="@string/achievements_info_content_description"
+      app:tint="@color/black" />
 
     <ImageView
       android:id="@+id/achievement_badge_image"
@@ -50,6 +47,7 @@
       app:layout_constraintRight_toRightOf="parent"
       app:layout_constraintTop_toTopOf="parent"
       app:layout_constraintWidth_percent="0.4"
+      android:contentDescription="@null"
       tools:layout_height="100dp"
       tools:layout_width="100dp" />
 
@@ -103,6 +101,7 @@
       app:layout_constraintEnd_toEndOf="parent"
       app:layout_constraintTop_toTopOf="@+id/images_upload_text_param"
       app:srcCompat="@drawable/ic_info_outline_24dp"
+      android:contentDescription="@string/images_uploaded_info_content_description"
       app:tint="@color/black" />
 
     <!--  Image's Uploaded Progress Bar  -->
@@ -184,6 +183,7 @@
       app:layout_constraintEnd_toEndOf="parent"
       app:layout_constraintTop_toTopOf="@+id/images_revert_limit_text"
       app:srcCompat="@drawable/ic_info_outline_24dp"
+      android:contentDescription="@string/image_reverts_info_content_description"
       app:tint="@color/black" />
 
     <!--  Image's Not Reverted Progress Bar  -->
@@ -251,6 +251,7 @@
       app:layout_constraintEnd_toEndOf="parent"
       app:layout_constraintTop_toTopOf="@+id/images_used_tv"
       app:srcCompat="@drawable/ic_info_outline_24dp"
+      android:contentDescription="@string/images_used_info_content_description"
       app:tint="@color/black" />
 
     <!--  Image's Used Progress Bar  -->
@@ -327,6 +328,7 @@
         android:layout_width="@dimen/dimen_40"
         android:layout_height="@dimen/dimen_40"
         android:layout_marginEnd="@dimen/large_gap"
+        android:contentDescription="@string/wikidata_edits_badge_content_description"
         app:srcCompat="@drawable/ic_custom_map_marker" />
 
       <!--Featured Image Statistics-->
@@ -335,6 +337,7 @@
         android:layout_width="@dimen/dimen_40"
         android:layout_height="@dimen/dimen_40"
         android:layout_marginEnd="@dimen/large_gap"
+        android:contentDescription="@string/featured_images_badge_content_description"
         app:srcCompat="@drawable/featured" />
 
       <!--Quality Image Statistics-->
@@ -343,6 +346,7 @@
         android:layout_width="@dimen/dimen_40"
         android:layout_height="@dimen/dimen_40"
         android:layout_marginEnd="@dimen/large_gap"
+        android:contentDescription="@string/quality_images_badge_content_description"
         app:srcCompat="@drawable/ic_quality_images_logo" />
 
       <!--Thank Image Statistics-->
@@ -351,6 +355,7 @@
         android:layout_width="@dimen/dimen_40"
         android:layout_height="@dimen/dimen_40"
         android:layout_marginEnd="@dimen/large_gap"
+        android:contentDescription="@string/thanks_badge_content_description"
         app:srcCompat="@drawable/ic_thanks" />
     </LinearLayout>
 

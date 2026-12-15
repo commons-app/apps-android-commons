@@ -372,18 +372,26 @@ object ImageUtils {
      * Result variable is a result of an or operation of all possible problems. Ie. if result
      * is 0001 means IMAGE_DARK
      * if result is 1100 IMAGE_DUPLICATE and IMAGE_GEOLOCATION_DIFFERENT
+     *
+     * @param isImage false for audio and video, so the message says "file" instead of "image"
      */
     @JvmStatic
     fun getErrorMessageForResult(
         context: Context,
         @Result result: Int,
+        isImage: Boolean = true,
     ): String {
         val errorMessage = StringBuilder()
         if (result <= 0) {
             Timber.d("No issues to warn user are found")
         } else {
             Timber.d("Issues found to warn user")
-            errorMessage.append(context.getString(R.string.upload_problem_exist))
+            val exist = if (isImage) R.string.upload_problem_exist else R.string.upload_problem_exist_file
+            val duplicate =
+                if (isImage) R.string.upload_problem_image_duplicate else R.string.upload_problem_file_duplicate
+            val doYouContinue =
+                if (isImage) R.string.upload_problem_do_you_continue else R.string.upload_problem_do_you_continue_file
+            errorMessage.append(context.getString(exist))
 
             if (result and IMAGE_DARK != 0) {
                 errorMessage
@@ -398,7 +406,7 @@ object ImageUtils {
             if (result and IMAGE_DUPLICATE != 0) {
                 errorMessage
                     .append("\n - ")
-                    .append(context.getString(R.string.upload_problem_image_duplicate))
+                    .append(context.getString(duplicate))
             }
             if (result and IMAGE_FORMAT_UNSUPPORTED != 0) {
                 errorMessage
@@ -422,7 +430,7 @@ object ImageUtils {
             }
             errorMessage
                 .append("\n\n")
-                .append(context.getString(R.string.upload_problem_do_you_continue))
+                .append(context.getString(doYouContinue))
         }
         return errorMessage.toString()
     }

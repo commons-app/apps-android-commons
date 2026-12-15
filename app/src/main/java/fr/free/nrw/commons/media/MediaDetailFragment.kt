@@ -5,6 +5,7 @@ import android.graphics.drawable.Animatable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.util.Size
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -67,6 +68,7 @@ import fr.free.nrw.commons.coordinates.CoordinateEditHelper
 import fr.free.nrw.commons.databinding.FragmentMediaDetailBinding
 import fr.free.nrw.commons.delete.DeleteHelper
 import fr.free.nrw.commons.delete.ReasonBuilder
+import fr.free.nrw.commons.delete.SpeedyDeletionHelper
 import fr.free.nrw.commons.description.DescriptionEditHelper
 import fr.free.nrw.commons.di.CommonsDaggerSupportFragment
 import fr.free.nrw.commons.fileusages.FileUsagesUiModel
@@ -92,6 +94,7 @@ class MediaDetailFragment :
     private var detailProvider: MediaDetailProvider? = null
     internal var index: Int = 0
     internal var isDeleted: Boolean = false
+    internal var isNominatedForDeletion: Boolean = false
     internal var fileWasDeletedFromCommons: Boolean = false
     private var isWikipediaButtonDisplayed: Boolean = false
     internal val callback: Callback? = null
@@ -123,6 +126,9 @@ class MediaDetailFragment :
 
     @Inject
     lateinit var deleteHelper: DeleteHelper
+
+    @Inject
+    lateinit var speedyDeletionHelper: SpeedyDeletionHelper
 
     @Inject
     lateinit var reviewHelper: ReviewHelper
@@ -165,6 +171,10 @@ class MediaDetailFragment :
 
     private var initialListTop: Int = 0
 
+    // True right after the screen is recreated until
+    // the details are shown once. Only then are the details loaded before the switch shown again.
+    internal var showSavedDetailsOnce: Boolean = false
+
     @Suppress("ktlint:standard:backing-property-naming")
     private var _binding: FragmentMediaDetailBinding? = null
     internal val binding get() = _binding!!
@@ -183,6 +193,11 @@ class MediaDetailFragment :
      * Ex: key: en value: monument
      */
     internal var imageInfoCache: ImageInfo? = null
+
+    // Size and file name of the picture shown before the screen was recreated, so its space can be
+    // kept while it loads again
+    internal var restoredPictureSize: Size? = null
+    internal var restoredPictureFilename: String? = null
     private var oldWidthOfImageView: Int = 0
     private var newWidthOfImageView: Int = 0
     private var heightVerifyingBoolean: Boolean = true // helps in maintaining aspect ratio
@@ -224,6 +239,7 @@ class MediaDetailFragment :
 
         scrollPosition
         outState.putInt("listTop", initialListTop)
+        savePictureSize(outState)
     }
 
     private val scrollPosition: Unit
@@ -249,6 +265,8 @@ class MediaDetailFragment :
             fileWasDeletedFromCommons = savedInstanceState.getBoolean("fileWasDeletedFromCommons")
             index = savedInstanceState.getInt("index")
             initialListTop = savedInstanceState.getInt("listTop")
+            showSavedDetailsOnce = true
+            restorePictureSize(savedInstanceState)
         } else {
             editable = requireArguments().getBoolean("editable")
             isCategoryImage = requireArguments().getBoolean("isCategoryImage")
@@ -343,6 +361,7 @@ class MediaDetailFragment :
             if (_binding == null) return@doOnNextLayout
             oldWidthOfImageView = view.width
             if (media != null) {
+                keepPictureSpace(view.width)
                 displayMediaDetails()
                 fetchFileUsages(media?.filename!!)
             }

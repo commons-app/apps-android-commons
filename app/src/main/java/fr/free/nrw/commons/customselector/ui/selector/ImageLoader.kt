@@ -256,7 +256,7 @@ class ImageLoader
                         context.contentResolver,
                     )
             return notForUploadStatusDao.find(imageSHA1) <= 0 &&
-                uploadedStatusDao.findByImageSHA1(imageSHA1, true) <= 0 &&
+                uploadedStatusDao.countUploadedBySourceSHA1(imageSHA1) <= 0 &&
                 uploadedStatusDao.findByModifiedImageSHA1(
                     getSHA1(image, defaultDispatcher),
                     true,

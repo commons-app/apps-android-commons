@@ -161,99 +161,10 @@ class CategoriesModelTest {
     @Test
     fun `searchAll with empty search terms creates results from gps, title search & recents`() {
         val gpsCategoryModel: GpsCategoryModel = mock()
-        val depictedItem =
-            depictedItem(
-                commonsCategories =
-                    listOf(
-                        CategoryItem(
-                            "depictionCategory",
-                            "",
-                            "",
-                            false,
-                        ),
-                    ),
-            )
-        val depictedItemWithoutCategories =
-            depictedItem(
-                imageUrl = "testUrl",
-            )
+        val depictedItem = depictedItem(commonsCategories = listOf(plainCategory("depictionCategory")))
+        val depictedItemWithoutCategories = depictedItem(imageUrl = "testUrl")
+        stubSuggestionSources(gpsCategoryModel)
 
-        whenever(gpsCategoryModel.categoriesFromLocation)
-            .thenReturn(
-                BehaviorSubject.createDefault(
-                    listOf(
-                        CategoryItem(
-                            "gpsCategory",
-                            "",
-                            "",
-                            false,
-                        ),
-                    ),
-                ),
-            )
-        whenever(
-            categoryClient.searchCategories(
-                ArgumentMatchers.anyString(),
-                ArgumentMatchers.anyInt(),
-                ArgumentMatchers.anyInt(),
-            ),
-        ).thenReturn(
-            Single.just(
-                listOf(
-                    CategoryItem(
-                        "titleSearch",
-                        "",
-                        "",
-                        false,
-                    ),
-                ),
-            ),
-        )
-        whenever(categoryDao.recentCategories(25)).thenReturn(
-            listOf(
-                CategoryItem(
-                    "recentCategories",
-                    "",
-                    "",
-                    false,
-                ),
-            ),
-        )
-        whenever(
-            categoryClient.getCategoriesByName(
-                "depictionCategory",
-                "depictionCategory",
-                25,
-            ),
-        ).thenReturn(
-            Single.just(
-                listOf(
-                    CategoryItem(
-                        "commonsCategories",
-                        "",
-                        "",
-                        false,
-                    ),
-                ),
-            ),
-        )
-        whenever(
-            categoryClient.getCategoriesOfImage(
-                "testUrl",
-                25,
-            ),
-        ).thenReturn(
-            Single.just(
-                listOf(
-                    CategoryItem(
-                        "categoriesOfP18",
-                        "",
-                        "",
-                        false,
-                    ),
-                ),
-            ),
-        )
         val imageTitleList = listOf("Test")
         CategoriesModel(categoryClient, categoryDao, gpsCategoryModel)
             .searchAll("", imageTitleList, listOf(depictedItem))
@@ -284,6 +195,26 @@ class CategoriesModelTest {
             verify(categoryClient).getCategoriesByName(any(), any(), any(), any())
             verify(categoryClient).getCategoriesOfImage(any(), any())
         }
+    }
+
+    private fun plainCategory(name: String) = categoryItem(name, "", "")
+
+    // One category from each source that searchAll uses when no term is typed
+    private fun stubSuggestionSources(gpsCategoryModel: GpsCategoryModel) {
+        whenever(gpsCategoryModel.categoriesFromLocation)
+            .thenReturn(BehaviorSubject.createDefault(listOf(plainCategory("gpsCategory"))))
+        whenever(
+            categoryClient.searchCategories(
+                ArgumentMatchers.anyString(),
+                ArgumentMatchers.anyInt(),
+                ArgumentMatchers.anyInt(),
+            ),
+        ).thenReturn(Single.just(listOf(plainCategory("titleSearch"))))
+        whenever(categoryDao.recentCategories(25)).thenReturn(listOf(plainCategory("recentCategories")))
+        whenever(categoryClient.getCategoriesByName("depictionCategory", "depictionCategory", 25))
+            .thenReturn(Single.just(listOf(plainCategory("commonsCategories"))))
+        whenever(categoryClient.getCategoriesOfImage("testUrl", 25))
+            .thenReturn(Single.just(listOf(plainCategory("categoriesOfP18"))))
     }
 
     @Test

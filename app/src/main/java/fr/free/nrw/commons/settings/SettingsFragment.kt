@@ -41,6 +41,7 @@ import fr.free.nrw.commons.logging.CommonsLogSender
 import fr.free.nrw.commons.recentlanguages.RecentLanguagesDao
 import fr.free.nrw.commons.settings.sync.SettingsSyncUIHandler
 import fr.free.nrw.commons.settings.sync.SyncUIContext
+import fr.free.nrw.commons.utils.DialogOptions
 import fr.free.nrw.commons.utils.DialogUtil
 import fr.free.nrw.commons.utils.PermissionUtils
 import fr.free.nrw.commons.utils.StringUtil
@@ -244,13 +245,16 @@ class SettingsFragment : PreferenceFragmentCompat() {
     private fun showLocationLossWarning() {
         DialogUtil.showAlertDialog(
             requireActivity(),
-            null,
-            getString(R.string.location_loss_warning),
-            getString(R.string.ok),
-            getString(R.string.read_help_link),
-            { },
-            { handleWebUrl(requireContext(), Uri.parse(GET_CONTENT_PICKER_HELP_URL)) },
-            null
+            DialogOptions(
+                message = getString(R.string.location_loss_warning),
+                positiveButtonText = getString(R.string.ok),
+                negativeButtonText = getString(R.string.read_help_link),
+                onPositiveBtnClick = { },
+                onNegativeBtnClick = {
+                    handleWebUrl(requireContext(), Uri.parse(GET_CONTENT_PICKER_HELP_URL))
+                },
+                onCancel = null,
+            ),
         )
     }
 

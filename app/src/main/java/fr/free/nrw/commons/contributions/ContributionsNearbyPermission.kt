@@ -11,6 +11,7 @@ import fr.free.nrw.commons.contributions.MainActivity.ActiveFragment
 import fr.free.nrw.commons.kvstore.displayLocationPermissionForCardView
 import fr.free.nrw.commons.kvstore.doNotAskForLocationPermission
 import fr.free.nrw.commons.nearby.NearbyNotificationCardView
+import fr.free.nrw.commons.utils.DialogOptions
 import fr.free.nrw.commons.utils.DialogUtil.showAlertDialog
 import fr.free.nrw.commons.utils.PermissionUtils.hasPermission
 import fr.free.nrw.commons.utils.ViewUtil.showLongToast
@@ -77,11 +78,16 @@ class ContributionsNearbyPermission(
     fun showNearbyCardPermissionRationale() {
         showAlertDialog(
             fragment.requireActivity(),
-            fragment.getString(R.string.nearby_card_permission_title),
-            fragment.getString(R.string.nearby_card_permission_explanation),
-            { this.requestLocationPermission() },
-            { this.displayYouWontSeeNearbyMessage() },
-            checkBoxView,
+            DialogOptions(
+                title = fragment.getString(R.string.nearby_card_permission_title),
+                message = fragment.getString(R.string.nearby_card_permission_explanation),
+                positiveButtonText = fragment.getString(R.string.yes),
+                negativeButtonText = fragment.getString(R.string.no),
+                onPositiveBtnClick = { this.requestLocationPermission() },
+                onNegativeBtnClick = { this.displayYouWontSeeNearbyMessage() },
+                customView = checkBoxView,
+                onCancel = null,
+            ),
         )
     }
 
