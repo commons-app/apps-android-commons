@@ -120,6 +120,9 @@
         <data android:mimeType="video/ogg" />
         <data android:mimeType="video/webm" />
         <data android:mimeType="video/mpeg" />
+        <!-- Commons does not accept MP4 and M4A, but the app is offered so that it can tell the user to convert them -->
+        <data android:mimeType="video/mp4" />
+        <data android:mimeType="audio/mp4" />
       </intent-filter>
       <intent-filter android:label="@string/intent_share_upload_label">
         <action android:name="android.intent.action.SEND_MULTIPLE" />
@@ -136,6 +139,9 @@
         <data android:mimeType="video/ogg" />
         <data android:mimeType="video/webm" />
         <data android:mimeType="video/mpeg" />
+        <!-- Commons does not accept MP4 and M4A, but the app is offered so that it can tell the user to convert them -->
+        <data android:mimeType="video/mp4" />
+        <data android:mimeType="audio/mp4" />
       </intent-filter>
     </activity>
     <activity
