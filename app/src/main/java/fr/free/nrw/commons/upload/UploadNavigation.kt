@@ -66,6 +66,7 @@ internal class UploadNavigation :
                         }
                         view.binding.cvContainerTopCard.visibility = View.VISIBLE
                     }
+                    activity.invalidateOptionsMenu()
                 }
 
                 /** Handles the corresponding upload page event. */

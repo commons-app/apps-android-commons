@@ -5,6 +5,7 @@ import android.view.View
 import androidx.recyclerview.widget.LinearLayoutManager
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.contributions.ContributionController
+import fr.free.nrw.commons.customselector.helper.CustomSelectorConstants.MAX_IMAGE_COUNT
 import fr.free.nrw.commons.filepicker.UploadableFile
 import fr.free.nrw.commons.kvstore.hasAlreadyLaunchedBigMultiupload
 import fr.free.nrw.commons.kvstore.hasAlreadyLaunchedCategoriesDialog
@@ -16,6 +17,7 @@ import fr.free.nrw.commons.upload.license.MediaLicenseFragment
 import fr.free.nrw.commons.upload.mediaDetails.UploadMediaDetailFragment
 import fr.free.nrw.commons.upload.mediaDetails.UploadMediaDetailFragment.UploadMediaDetailFragmentCallback
 import fr.free.nrw.commons.utils.DialogUtil.showAlertDialog
+import fr.free.nrw.commons.utils.ViewUtil.showLongToast
 import fr.free.nrw.commons.wikidata.WikidataConstants.SELECTED_NEARBY_PLACE
 import fr.free.nrw.commons.wikidata.WikidataConstants.SELECTED_NEARBY_PLACE_CATEGORY
 import java.io.File
@@ -82,11 +84,8 @@ internal class UploadStepSetup {
         view.skippedSharedFilesCount = 0
         view.uploadableFiles =
             view.uploadableFiles
-                .filter { file ->
-                    file.contentUri?.let { uri ->
-                        FileUtils.isSupportedFileType(activity, uri)
-                    } ?: false
-                }.toMutableList()
+                .filter { isSupportedUploadFile(it) }
+                .toMutableList()
 
         val supportedFormats = getSupportedFormatsList()
         if (view.uploadableFiles.isEmpty() && originalSize > 0) {
@@ -170,6 +169,7 @@ internal class UploadStepSetup {
 
         // Saving size of uploadableFiles
         view.store!!.putInt(KEY_FOR_CURRENT_UPLOAD_IMAGE_SIZE, view.uploadableFiles.size)
+        activity.invalidateOptionsMenu()
     }
 
     /** Creates or reattaches a media details page. */
@@ -177,19 +177,6 @@ internal class UploadStepSetup {
         index: Int,
         uploadableFile: UploadableFile,
     ) {
-        val uploadMediaDetailFragment = UploadMediaDetailFragment()
-
-        // set fragment properties but defer initialization
-        uploadMediaDetailFragment.uploadableFile = uploadableFile
-        uploadMediaDetailFragment.place = view.place
-        uploadMediaDetailFragment.inAppPictureLocation =
-            if (!uploadIsOfAPlace) {
-                view.input.handleLocation()
-                view.currLocation
-            } else {
-                view.currLocation
-            }
-
         if (view.uploadImagesAdapter == null) {
             view.navigation.initViewPager()
         }
@@ -203,8 +190,30 @@ internal class UploadStepSetup {
             fragment.fragmentCallback = uploadMediaDetailFragmentCallback
             fragment.initializeFragment()
         } else {
-            uploadMediaDetailFragment.fragmentCallback = uploadMediaDetailFragmentCallback
+            val uploadMediaDetailFragment = createMediaDetailFragment(uploadableFile, uploadMediaDetailFragmentCallback)
             view.fragments!!.add(uploadMediaDetailFragment)
+        }
+    }
+
+    internal fun createMediaDetailFragment(
+        uploadableFile: UploadableFile,
+        callback: UploadMediaDetailFragmentCallback = createMediaCallback(),
+    ): UploadMediaDetailFragment {
+        if (view.uploadImagesAdapter == null) {
+            view.navigation.initViewPager()
+        }
+        val activityView = view
+        return UploadMediaDetailFragment().apply {
+            this.uploadableFile = uploadableFile
+            this.place = activityView.place
+            this.inAppPictureLocation =
+                if (!uploadIsOfAPlace) {
+                    activityView.input.handleLocation()
+                    activityView.currLocation
+                } else {
+                    activityView.currLocation
+                }
+            this.fragmentCallback = callback
         }
     }
 
@@ -303,3 +312,71 @@ internal class UploadStepSetup {
         private const val THUMBNAIL_SCROLL_THRESHOLD = 3
     }
 }
+
+/** Appends newly selected files to an active upload session before the shared steps. */
+internal fun UploadStepSetup.addMoreFiles(selectedFiles: List<UploadableFile>) {
+    if (selectedFiles.isEmpty()) {
+        return
+    }
+    val supportedFiles = selectedFiles.filter { isSupportedUploadFile(it) }
+    if (supportedFiles.size < selectedFiles.size) {
+        showAlertDialog(
+            view.activity,
+            view.activity.getString(R.string.unsupported_files_skipped_title),
+            view.activity.getString(R.string.unsupported_files_skipped_desc, getSupportedFormatsList()),
+            view.activity.getString(R.string.ok),
+        ) {}
+    }
+
+    val existingKeys = view.uploadableFiles.mapTo(mutableSetOf()) { it.contentUri ?: it.getFilePath() }
+    val uniqueNewFiles =
+        supportedFiles.filter { file ->
+            val key = file.contentUri ?: file.getFilePath()
+            existingKeys.add(key)
+        }
+    val remainingSlots = (MAX_IMAGE_COUNT - view.uploadableFiles.size).coerceAtLeast(0)
+    val filesToAdd =
+        if (uniqueNewFiles.size > remainingSlots) {
+            showLongToast(
+                view.activity,
+                view.activity.getString(R.string.upload_limit_exceeded, MAX_IMAGE_COUNT),
+            )
+            uniqueNewFiles.take(remainingSlots)
+        } else {
+            uniqueNewFiles
+        }
+    if (filesToAdd.isEmpty()) {
+        return
+    }
+
+    val insertStartIndex = view.uploadableFiles.size
+    val fragments = view.fragments ?: mutableListOf<UploadBaseFragment>().also { view.fragments = it }
+    filesToAdd.forEachIndexed { offset, file ->
+        view.uploadableFiles.add(file)
+        val fragment = createMediaDetailFragment(file)
+        val insertIndex = (insertStartIndex + offset).coerceAtMost(fragments.size)
+        fragments.add(insertIndex, fragment)
+    }
+    if (!uploadIsOfAPlace) {
+        view.activity.locationManager?.unregisterLocationManager()
+    }
+
+    view.isMultipleFilesSelected = view.uploadableFiles.size > 1
+    if (view.uploadableFiles.size > 1) {
+        view.showHideTopCard(true)
+        view.updateTopCardTitle()
+        view.thumbnailsAdapter?.let { adapter ->
+            adapter.uploadableFiles = view.uploadableFiles
+            adapter.notifyDataSetChanged()
+        }
+    }
+    view.uploadImagesAdapter?.fragments = fragments
+    view.binding.vpUpload.offscreenPageLimit = fragments.size
+    view.store?.putInt(KEY_FOR_CURRENT_UPLOAD_IMAGE_SIZE, view.uploadableFiles.size)
+    view.activity.invalidateOptionsMenu()
+}
+
+private fun UploadStepSetup.isSupportedUploadFile(file: UploadableFile): Boolean =
+    file.contentUri?.let { uri ->
+        FileUtils.isSupportedFileType(view.activity, uri)
+    } ?: false

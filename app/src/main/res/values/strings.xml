@@ -1032,4 +1032,5 @@ Upload your first media by tapping on the add button.</string>
   <string name="location_of_creation_dialog_message_file">Save \"%1$s\" as the place where this file was recorded? This is separate from what the file is about, so your selected depictions stay as they are.</string>
   <string name="location_of_creation_selected_file">Recorded at: %1$s</string>
   <string name="location_of_creation_clear_file">Remove the place where the file was recorded</string>
+  <string name="add_more_images">Add more images</string>
 </resources>
