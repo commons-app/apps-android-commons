@@ -25,24 +25,56 @@
     android:padding="@dimen/standard_gap"
     android:visibility="gone">
 
-    <ImageView
-      android:id="@+id/iv_file_type"
-      android:layout_width="@dimen/big_height"
-      android:layout_height="@dimen/big_height"
-      android:importantForAccessibility="no"
-      app:tint="?android:attr/textColorSecondary"
-      tools:src="@drawable/ic_audio_file" />
-
-    <!-- A frame from the video, shown instead of the icon when Android can read one. It takes
-      all the space left above the file name, like the picture preview does. -->
-    <ImageView
-      android:id="@+id/iv_video_frame"
+    <!-- Holds the icon or video frame, the play button (under the icon, or in the middle of the
+      frame), and the player once Play is tapped. It takes all the space left above the file name
+      when it shows a frame or the player, like the picture preview does. -->
+    <FrameLayout
+      android:id="@+id/fl_file_preview"
       android:layout_width="match_parent"
-      android:layout_height="0dp"
-      android:layout_weight="1"
-      android:importantForAccessibility="no"
-      android:scaleType="fitCenter"
-      android:visibility="gone" />
+      android:layout_height="wrap_content">
+
+      <ImageView
+        android:id="@+id/iv_file_type"
+        android:layout_width="@dimen/big_height"
+        android:layout_height="@dimen/big_height"
+        android:layout_gravity="top|center_horizontal"
+        android:layout_marginBottom="@dimen/dimen_72"
+        android:importantForAccessibility="no"
+        app:tint="?android:attr/textColorSecondary"
+        tools:src="@drawable/ic_audio_file" />
+
+      <!-- A frame from the video, shown instead of the icon when Android can read one -->
+      <ImageView
+        android:id="@+id/iv_video_frame"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitCenter"
+        android:visibility="gone" />
+
+      <!-- Plays the file, with the same controls as the media details screen -->
+      <androidx.media3.ui.PlayerView
+        android:id="@+id/pv_file_player"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/black"
+        android:visibility="gone"
+        app:controller_layout_id="@layout/media_detail_player_control_view"
+        app:shutter_background_color="@color/black"
+        app:use_controller="true" />
+
+      <ImageButton
+        android:id="@+id/btn_play_file"
+        android:layout_width="@dimen/dimen_50"
+        android:layout_height="@dimen/dimen_50"
+        android:layout_gravity="bottom|center_horizontal"
+        android:background="@drawable/bg_upload_play_button"
+        android:contentDescription="@string/upload_play_file"
+        android:padding="@dimen/dimen_10"
+        android:src="@drawable/exo_icon_play"
+        android:visibility="gone"
+        app:tint="@color/white" />
+    </FrameLayout>
 
     <TextView
       android:id="@+id/tv_file_name"
