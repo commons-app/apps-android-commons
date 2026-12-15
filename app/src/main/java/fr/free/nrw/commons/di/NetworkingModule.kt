@@ -56,8 +56,12 @@ import java.util.concurrent.TimeUnit
 import javax.inject.Named
 import javax.inject.Singleton
 
+// TooManyFunctions is suppressed because almost every member function is an independent Dagger
+// @Provides method that supplies one app-wide networking dependency (the only exception is a
+// small private logging helper shared by two providers). Splitting this module would only
+// add wiring without making the code clearer.
 @Module
-@Suppress("unused")
+@Suppress("unused", "TooManyFunctions")
 class NetworkingModule {
     @Provides
     @Singleton

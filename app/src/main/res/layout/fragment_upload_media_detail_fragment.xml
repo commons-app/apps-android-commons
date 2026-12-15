@@ -33,6 +33,17 @@
       app:tint="?android:attr/textColorSecondary"
       tools:src="@drawable/ic_audio_file" />
 
+    <!-- A frame from the video, shown instead of the icon when Android can read one. It takes
+      all the space left above the file name, like the picture preview does. -->
+    <ImageView
+      android:id="@+id/iv_video_frame"
+      android:layout_width="match_parent"
+      android:layout_height="0dp"
+      android:layout_weight="1"
+      android:importantForAccessibility="no"
+      android:scaleType="fitCenter"
+      android:visibility="gone" />
+
     <TextView
       android:id="@+id/tv_file_name"
       android:layout_width="wrap_content"
