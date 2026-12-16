@@ -35,6 +35,24 @@ class AudioFileTest {
     }
 
     @Test
+    fun midiIsFoundByType() {
+        assertTrue(isMidiFile("audio/midi", null))
+        assertTrue(isMidiFile("audio/x-midi", "/files/song"))
+    }
+
+    @Test
+    fun midiIsFoundByExtension() {
+        assertTrue(isMidiFile("audio/mpeg", "/files/song.MID"))
+        assertTrue(isMidiFile(null, "/files/song.midi"))
+    }
+
+    @Test
+    fun recordedSoundIsNotMidi() {
+        assertFalse(isMidiFile("audio/ogg", "/files/song.ogg"))
+        assertFalse(isMidiFile(null, null))
+    }
+
+    @Test
     fun webmWithAVideoTrackIsVideo() {
         val path = "/files/video.webm"
         ShadowMediaMetadataRetriever.addMetadata(path, MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO, "yes")

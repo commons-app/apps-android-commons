@@ -3,6 +3,7 @@ package fr.free.nrw.commons.upload.mediaDetails
 import android.content.Context
 import android.net.Uri
 import android.view.View
+import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.media3.common.Player
@@ -117,16 +118,21 @@ internal class UploadFilePlayer(
         }
     }
 
-    /** Puts the frame or icon back when the phone cannot play the file, for example Theora or MIDI. */
-    private fun onCannotPlay() {
+    /**
+     * Puts the frame or icon back when the phone cannot play the file, for example Theora or MIDI.
+     * The waveform is hidden too, so nothing looks playable next to the message.
+     */
+    @VisibleForTesting
+    internal fun onCannotPlay() {
         release()
         val binding = bindingProvider() ?: return
         binding.pvFilePlayer.visibility = View.GONE
         binding.pvSoundPlayer.visibility = View.GONE
+        binding.ivAudioWaveform.visibility = View.GONE
         val hasFrame = binding.ivVideoFrame.drawable != null
         if (hasFrame) {
             binding.ivVideoFrame.visibility = View.VISIBLE
-        } else if (binding.ivAudioWaveform.visibility != View.VISIBLE) {
+        } else {
             binding.ivFileType.visibility = View.VISIBLE
         }
         binding.fillFilePreviewSpace(hasFrame)

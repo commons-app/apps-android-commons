@@ -112,7 +112,10 @@ internal fun FragmentUploadMediaDetailFragmentBinding.showFileCard(
         btnPlayFile.setOnClickListener { onPlay(isAudio) }
         btnPlayFile.visibility = View.VISIBLE
         if (isAudio) {
-            showWaveform(path)
+            // The player can't play MIDI, so a waveform would make it look playable
+            if (!isMidiFile(mimeType, path)) {
+                showWaveform(path)
+            }
         } else {
             val screen = context.resources.displayMetrics
             val maxSizePx = maxOf(screen.widthPixels, screen.heightPixels)

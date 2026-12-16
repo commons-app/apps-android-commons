@@ -83,6 +83,20 @@ class UploadFilePlayerTest {
     }
 
     @Test
+    fun aSoundThatCannotPlayGoesBackToTheIconLikeBefore() {
+        binding.ivAudioWaveform.visibility = View.VISIBLE
+        binding.btnPlayFile.visibility = View.VISIBLE
+        filePlayer.play(folder.newFile("song.ogg").path, "audio/ogg", isAudio = true)
+
+        filePlayer.onCannotPlay()
+
+        assertEquals(View.VISIBLE, binding.ivFileType.visibility)
+        assertEquals(View.GONE, binding.ivAudioWaveform.visibility)
+        assertEquals(View.GONE, binding.pvSoundPlayer.visibility)
+        assertEquals(View.GONE, binding.btnPlayFile.visibility)
+    }
+
+    @Test
     fun releaseDetachesThePlayer() {
         filePlayer.play(folder.newFile("talk.webm").path, "video/webm", isAudio = false)
 
