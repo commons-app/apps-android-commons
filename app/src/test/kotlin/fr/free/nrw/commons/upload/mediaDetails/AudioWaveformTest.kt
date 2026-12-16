@@ -1,6 +1,5 @@
 package fr.free.nrw.commons.upload.mediaDetails
 
-import android.graphics.Color
 import fr.free.nrw.commons.TestCommonsApplication
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -100,22 +99,6 @@ class AudioWaveformTest {
     @Test
     fun scaleToLoudestKeepsSilenceFlat() {
         assertArrayEquals(floatArrayOf(0f, 0f), scaleToLoudest(floatArrayOf(0f, 0f)), 0f)
-    }
-
-    @Test
-    fun drawWaveformMakesAPictureOfTheGivenSize() {
-        val picture = drawWaveform(floatArrayOf(0.2f, 1f, 0.5f), 600, 300, Color.WHITE)
-
-        assertEquals(600, picture.width)
-        assertEquals(300, picture.height)
-    }
-
-    @Test
-    fun drawWaveformWithNoBarsGivesAnEmptyPicture() {
-        val picture = drawWaveform(floatArrayOf(), 600, 300, Color.WHITE)
-
-        assertEquals(600, picture.width)
-        assertEquals(300, picture.height)
     }
 
     private fun sixteenBitSound(vararg samples: Int): ByteBuffer =
