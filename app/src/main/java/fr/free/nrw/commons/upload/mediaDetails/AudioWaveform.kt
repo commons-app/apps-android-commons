@@ -1,8 +1,5 @@
 package fr.free.nrw.commons.upload.mediaDetails
 
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Paint
 import android.media.AudioFormat
 import android.media.MediaCodec
 import android.media.MediaExtractor
@@ -27,12 +24,6 @@ private const val MAX_EMPTY_TRIES = 300
 
 // Quiet files are made bigger to show their shape, but not past this, so silence stays flat
 private const val MIN_LOUDEST = 0.1f
-
-// Space between bars, as a share of each bar's slot
-private const val BAR_GAP = 0.5f
-
-// Silence gets a thin line, as a share of the picture's height
-private const val MIN_BAR_HEIGHT = 0.08f
 
 /**
  * Reads how loud each part of a sound file is, as [barCount] values from 0 (silent) to 1
@@ -215,28 +206,4 @@ internal fun loudestSample(
 internal fun scaleToLoudest(peaks: FloatArray): FloatArray {
     val loudest = maxOf(peaks.maxOrNull() ?: 0f, MIN_LOUDEST)
     return FloatArray(peaks.size) { (peaks[it] / loudest).coerceIn(0f, 1f) }
-}
-
-/** Draws [bars] as rounded bars, centred top to bottom, on a clear background. */
-internal fun drawWaveform(
-    bars: FloatArray,
-    widthPx: Int,
-    heightPx: Int,
-    color: Int,
-): Bitmap {
-    val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
-    if (bars.isEmpty()) {
-        return bitmap
-    }
-    val canvas = Canvas(bitmap)
-    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
-    val slot = widthPx.toFloat() / bars.size
-    val barWidth = slot * (1 - BAR_GAP)
-    val middle = heightPx / 2f
-    bars.forEachIndexed { index, bar ->
-        val half = maxOf(bar, MIN_BAR_HEIGHT) * heightPx / 2
-        val left = index * slot + (slot - barWidth) / 2
-        canvas.drawRoundRect(left, middle - half, left + barWidth, middle + half, barWidth / 2, barWidth / 2, paint)
-    }
-    return bitmap
 }

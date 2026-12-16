@@ -2,7 +2,6 @@ package fr.free.nrw.commons.upload.mediaDetails
 
 import android.content.ContentResolver
 import android.content.Context
-import android.graphics.Color
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -130,18 +129,9 @@ internal fun FragmentUploadMediaDetailFragmentBinding.showFileCard(
 
 /** Shows the waveform of a sound in place of the icon, when Android can read the sound. */
 private suspend fun FragmentUploadMediaDetailFragmentBinding.showWaveform(path: String) {
-    val resources = root.resources
-    val screen = resources.displayMetrics
-    val sideMarginsPx = 2 * resources.getDimensionPixelSize(R.dimen.large_padding)
-    val widthPx = minOf(screen.widthPixels, screen.heightPixels) - sideMarginsPx
-    val heightPx = resources.getDimensionPixelSize(R.dimen.upload_waveform_height)
-    // Drawn in white, then tinted in the layout like the icon
-    val waveform =
-        withContext(Dispatchers.Default) {
-            readWaveform(path)?.let { drawWaveform(it, widthPx, heightPx, Color.WHITE) }
-        }
-    if (waveform != null) {
-        ivAudioWaveform.setImageBitmap(waveform)
+    val bars = withContext(Dispatchers.Default) { readWaveform(path) }
+    if (bars != null) {
+        ivAudioWaveform.bars = bars
         ivAudioWaveform.visibility = View.VISIBLE
         ivFileType.visibility = View.GONE
     }

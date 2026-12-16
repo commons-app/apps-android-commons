@@ -5,6 +5,7 @@ import android.net.Uri
 import android.view.View
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
+import androidx.media3.common.Player
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.databinding.FragmentUploadMediaDetailFragmentBinding
 import fr.free.nrw.commons.media.MediaDetailPlayer
@@ -12,6 +13,9 @@ import fr.free.nrw.commons.utils.ViewUtil.showLongToast
 import fr.free.nrw.commons.wikidata.model.gallery.MediaDerivative
 import okhttp3.OkHttpClient
 import java.io.File
+
+// How often the played part of the waveform is updated
+private const val PROGRESS_UPDATE_MS = 200L
 
 /**
  * Plays the audio or video file on the upload screen after the user taps Play. Reuses the player
@@ -55,7 +59,41 @@ internal class UploadFilePlayer(
             }
         playerView.visibility = View.VISIBLE
         player.play(MediaDerivative(Uri.fromFile(File(path)).toString(), mimeType), playerView)
+        if (isAudio) {
+            playerView.player?.addListener(soundProgressListener)
+        }
     }
+
+    /** Turns the played part of the waveform blue, a few times a second while the sound plays. */
+    private val showSoundProgress =
+        object : Runnable {
+            override fun run() {
+                val binding = bindingProvider() ?: return
+                val player = binding.pvSoundPlayer.player ?: return
+                if (player.duration > 0) {
+                    binding.ivAudioWaveform.playedFraction = player.currentPosition.toFloat() / player.duration
+                }
+                if (player.isPlaying) {
+                    binding.ivAudioWaveform.postDelayed(this, PROGRESS_UPDATE_MS)
+                }
+            }
+        }
+
+    /** Starts or stops [showSoundProgress], and catches the user moving the seek bar while paused */
+    private val soundProgressListener =
+        object : Player.Listener {
+            override fun onEvents(
+                player: Player,
+                events: Player.Events,
+            ) {
+                if (events.containsAny(Player.EVENT_IS_PLAYING_CHANGED, Player.EVENT_POSITION_DISCONTINUITY)) {
+                    bindingProvider()?.ivAudioWaveform?.let {
+                        it.removeCallbacks(showSoundProgress)
+                        it.post(showSoundProgress)
+                    }
+                }
+            }
+        }
 
     fun pause() {
         player?.pause()
@@ -73,6 +111,7 @@ internal class UploadFilePlayer(
         player?.release()
         player = null
         bindingProvider()?.let {
+            it.ivAudioWaveform.removeCallbacks(showSoundProgress)
             it.pvFilePlayer.player = null
             it.pvSoundPlayer.player = null
         }

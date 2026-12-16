@@ -45,7 +45,7 @@
 
       <!-- The waveform of a sound, shown instead of the icon when Android can read the sound.
            The player controls go under it while the sound plays. -->
-      <ImageView
+      <fr.free.nrw.commons.upload.mediaDetails.AudioWaveformView
         android:id="@+id/iv_audio_waveform"
         android:layout_width="match_parent"
         android:layout_height="@dimen/upload_waveform_height"
@@ -54,9 +54,7 @@
         android:layout_marginEnd="@dimen/large_padding"
         android:layout_marginBottom="@dimen/dimen_72"
         android:importantForAccessibility="no"
-        android:scaleType="fitXY"
-        android:visibility="gone"
-        app:tint="?android:attr/textColorSecondary" />
+        android:visibility="gone" />
 
       <!-- A frame from the video, shown instead of the icon when Android can read one -->
       <ImageView
