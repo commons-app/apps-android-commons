@@ -25,6 +25,7 @@ object MimeTypeMapWrapper {
             // Xiaomi File Manager shares .flac files with this type
             "application/x-flac" to "flac",
             "audio/x-wav" to "wav",
+            "audio/wav" to "wav",
             "audio/midi" to "mid",
             "video/ogg" to "ogv",
             "video/webm" to "webm",

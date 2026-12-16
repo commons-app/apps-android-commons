@@ -116,6 +116,7 @@
         <data android:mimeType="audio/flac" />
         <data android:mimeType="application/x-flac" />
         <data android:mimeType="audio/x-wav" />
+        <data android:mimeType="audio/wav" />
         <data android:mimeType="audio/midi" />
         <data android:mimeType="video/ogg" />
         <data android:mimeType="video/webm" />
@@ -135,6 +136,7 @@
         <data android:mimeType="audio/flac" />
         <data android:mimeType="application/x-flac" />
         <data android:mimeType="audio/x-wav" />
+        <data android:mimeType="audio/wav" />
         <data android:mimeType="audio/midi" />
         <data android:mimeType="video/ogg" />
         <data android:mimeType="video/webm" />

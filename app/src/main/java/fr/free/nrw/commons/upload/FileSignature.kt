@@ -45,7 +45,7 @@ object FileSignature {
         return when (mimeType) {
             "audio/ogg", "application/ogg", "video/ogg" -> start.startsWith(OGG)
             "audio/flac", "application/x-flac" -> start.startsWith(FLAC)
-            "audio/x-wav" -> start.startsWith(RIFF) && start.startsWith(WAVE, WAVE_OFFSET)
+            "audio/x-wav", "audio/wav" -> start.startsWith(RIFF) && start.startsWith(WAVE, WAVE_OFFSET)
             "audio/midi" -> start.startsWith(MIDI)
             "video/webm" -> start.startsWith(EBML) && start.contains(WEBM)
             "video/mpeg" -> start.startsWith(MPEG_PROGRAM_STREAM) || start.startsWith(MPEG_VIDEO_STREAM)
