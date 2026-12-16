@@ -748,13 +748,16 @@ class UploadActivityUnitTests {
 
     @Test
     fun testMultipleFilesSelectedWhenSeveralFilesAreShared() {
-        val files = listOf(
-            UploadableFile(FakeSharedFilesProvider.uriFor("one.jpg"), File("one.jpg")),
-            UploadableFile(FakeSharedFilesProvider.uriFor("two.jpg"), File("two.jpg")),
-        )
+        val files =
+            listOf(
+                UploadableFile(FakeSharedFilesProvider.uriFor("one.jpg"), File("one.jpg")),
+                UploadableFile(FakeSharedFilesProvider.uriFor("two.jpg"), File("two.jpg")),
+            )
         `when`(contributionController.handleExternalImagesPicked(activity, activity.intent))
             .thenReturn(ExternalImagesResult(files, 0))
+
         uploadView.input.receiveExternalSharedItems()
+
         Assert.assertTrue(uploadView.isMultipleFilesSelected)
     }
 
