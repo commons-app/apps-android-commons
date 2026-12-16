@@ -19,6 +19,9 @@ private const val MAX_SOUND_PER_BAR_US = 200_000L
 // How long to wait for the decoder each time
 private const val DECODER_WAIT_US = 10_000L
 
+// Most pieces of the file given to the decoder before taking out what it has decoded
+private const val MAX_INPUTS_AT_ONCE = 8
+
 // Stops if the decoder gives nothing back for this many tries in a row
 private const val MAX_EMPTY_TRIES = 300
 
@@ -102,9 +105,7 @@ private class PeakReader(
     fun read(): FloatArray {
         var emptyTries = 0
         while (!finished && emptyTries < MAX_EMPTY_TRIES) {
-            if (!inputDone) {
-                inputDone = queueInput()
-            }
+            queueInputs()
             val index = decoder.dequeueOutputBuffer(info, DECODER_WAIT_US)
             when {
                 index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> isFloat = isFloatSound(decoder.outputFormat)
@@ -118,13 +119,24 @@ private class PeakReader(
         return peaks
     }
 
-    /** Gives the decoder the next piece of the file. Returns true at the end of the file. */
-    private fun queueInput(): Boolean {
-        val index = decoder.dequeueInputBuffer(DECODER_WAIT_US)
-        val buffer = if (index >= 0) decoder.getInputBuffer(index) else null
-        if (buffer == null) {
-            return false
+    /**
+     * Gives the decoder a few pieces of the file if it has room, without waiting for room. This
+     * keeps it busy, so it doesn't sit idle after each jump. Some decoders take pieces as fast as
+     * they come, so there's a limit, or the whole file would go in before any sound comes out.
+     */
+    private fun queueInputs() {
+        var given = 0
+        var index = if (inputDone) -1 else decoder.dequeueInputBuffer(0)
+        while (index >= 0) {
+            inputDone = queueInput(index)
+            given++
+            index = if (inputDone || given >= MAX_INPUTS_AT_ONCE) -1 else decoder.dequeueInputBuffer(0)
         }
+    }
+
+    /** Puts the next piece of the file in the decoder's input [index]. Returns true at the end of the file. */
+    private fun queueInput(index: Int): Boolean {
+        val buffer = decoder.getInputBuffer(index) ?: return false
         val size = extractor.readSampleData(buffer, 0)
         val atEnd = size < 0
         if (atEnd) {
@@ -177,25 +189,24 @@ internal fun barAt(
 
 /**
  * The loudest sample in [buffer], from 0 to 1. Decoders give 16-bit samples, or 32-bit float
- * samples when [isFloat] is true.
+ * samples when [isFloat] is true. The samples are copied out in one go first, because reading
+ * them one by one from the buffer was the slowest part of reading a waveform.
  */
 internal fun loudestSample(
     buffer: ByteBuffer,
     isFloat: Boolean,
 ): Float {
     val sound = buffer.slice().order(ByteOrder.nativeOrder())
-    var loudest = 0f
-    if (isFloat) {
-        val samples = sound.asFloatBuffer()
-        while (samples.hasRemaining()) {
-            loudest = maxOf(loudest, abs(samples.get()))
+    val loudest =
+        if (isFloat) {
+            val samples = FloatArray(sound.remaining() / Float.SIZE_BYTES)
+            sound.asFloatBuffer().get(samples)
+            samples.fold(0f) { loudest, sample -> maxOf(loudest, abs(sample)) }
+        } else {
+            val samples = ShortArray(sound.remaining() / Short.SIZE_BYTES)
+            sound.asShortBuffer().get(samples)
+            samples.fold(0) { loudest, sample -> maxOf(loudest, abs(sample.toInt())) }.toFloat() / Short.MAX_VALUE
         }
-    } else {
-        val samples = sound.asShortBuffer()
-        while (samples.hasRemaining()) {
-            loudest = maxOf(loudest, abs(samples.get().toFloat()) / Short.MAX_VALUE)
-        }
-    }
     return loudest.coerceAtMost(1f)
 }
 
