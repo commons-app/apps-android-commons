@@ -29,6 +29,7 @@ import fr.free.nrw.commons.upload.UploadMediaDetailAdapter
 import fr.free.nrw.commons.upload.mediaDetails.UploadMediaPresenter.Companion.presenterCallback
 import fr.free.nrw.commons.utils.ActivityUtils.startActivityWithFlags
 import fr.free.nrw.commons.utils.handleKeyboardInsets
+import okhttp3.OkHttpClient
 import timber.log.Timber
 import java.io.File
 import java.util.ArrayList
@@ -71,6 +72,13 @@ class UploadMediaDetailFragment private constructor(
     @Inject
     lateinit var recentLanguagesDao: RecentLanguagesDao
 
+    @Inject
+    @field:Named("media_playback")
+    lateinit var playbackHttpClient: OkHttpClient
+
+    /** Plays audio and video files after the user taps Play. */
+    internal val filePlayer = UploadFilePlayer(::requireContext, { _binding }, { playbackHttpClient })
+
     /**
      * True when user removes location from the current image
      */
@@ -103,6 +111,7 @@ class UploadMediaDetailFragment private constructor(
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        lifecycle.addObserver(filePlayer)
 
         if (savedInstanceState != null && uploadableFile == null) {
             uploadableFile = savedInstanceState.getParcelable(UPLOADABLE_FILE)
