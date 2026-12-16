@@ -181,6 +181,13 @@ class MediaClientTest {
         mediaClient.getPreviewUrl("File:BlankMap-World.svg", 1440).test().assertError(IllegalStateException::class.java)
     }
 
+    @Test
+    fun `media params with category details requests all categories`() {
+        org.junit.Assert.assertTrue(
+            MediaInterface.MEDIA_PARAMS_WITH_CATEGORY_DETAILS.contains("cllimit=max"),
+        )
+    }
+
     private fun expectPreviewResponse(previewUrl: String): MwQueryResponse =
         mockQuery {
             val mwQueryPage = mock<MwQueryPage>()

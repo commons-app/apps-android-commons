@@ -240,7 +240,8 @@ interface MediaInterface {
          * fetches category detail(title, hidden) for each category along with File information
          */
         const val MEDIA_PARAMS_WITH_CATEGORY_DETAILS =
-            "&clprop=hidden&prop=categories|imageinfo&iiprop=url|extmetadata|user|mime|mediatype&&iiurlheight=" +
+            "&cllimit=max&clprop=hidden&prop=categories|imageinfo&iiprop=url|extmetadata|user|" +
+                "mime|mediatype&&iiurlheight=" +
                 THUMB_HEIGHT_PX +
                 "&iiextmetadatafilter=DateTime|GPSLatitude|GPSLongitude|ImageDescription|" +
                 "DateTimeOriginal|Artist|LicenseShortName|LicenseUrl"
