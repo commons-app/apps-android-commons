@@ -745,4 +745,27 @@ class UploadActivityUnitTests {
         org.mockito.Mockito.verifyNoInteractions(media1Presenter)
         Assert.assertNull(uploadView.navigation.pendingThumbnailTargetPosition)
     }
+
+    @Test
+    fun testMultipleFilesSelectedWhenSeveralFilesAreShared() {
+        val files = listOf(
+            UploadableFile(FakeSharedFilesProvider.uriFor("one.jpg"), File("one.jpg")),
+            UploadableFile(FakeSharedFilesProvider.uriFor("two.jpg"), File("two.jpg")),
+        )
+        `when`(contributionController.handleExternalImagesPicked(activity, activity.intent))
+            .thenReturn(ExternalImagesResult(files, 0))
+        uploadView.input.receiveExternalSharedItems()
+        Assert.assertTrue(uploadView.isMultipleFilesSelected)
+    }
+
+    @Test
+    fun testMultipleFilesNotSelectedWhenOneFileIsShared() {
+        val file = UploadableFile(FakeSharedFilesProvider.uriFor("one.jpg"), File("one.jpg"))
+        `when`(contributionController.handleExternalImagesPicked(activity, activity.intent))
+            .thenReturn(ExternalImagesResult(listOf(file), 0))
+
+        uploadView.input.receiveExternalSharedItems()
+
+        Assert.assertFalse(uploadView.isMultipleFilesSelected)
+    }
 }
