@@ -19,6 +19,11 @@ private const val MAX_SOUND_PER_BAR_US = 200_000L
 // How long to wait for the decoder each time
 private const val DECODER_WAIT_US = 10_000L
 
+// Used when the decoder does not say its sample rate
+private const val DEFAULT_SAMPLE_RATE = 44_100
+
+private const val MICROS_PER_SECOND = 1_000_000L
+
 // Most pieces of the file given to the decoder before taking out what it has decoded
 private const val MAX_INPUTS_AT_ONCE = 8
 
@@ -30,7 +35,7 @@ private const val MIN_LOUDEST = 0.1f
 
 /**
  * Reads how loud each part of a sound file is, as [barCount] values from 0 (silent) to 1
- * (loudest part). Returns null when Android cannot read the sound, for example from MIDI files.
+ * (loudest part). Returns null when Android cannot read the sound.
  *
  * @param path The app copy of the file
  */
@@ -51,7 +56,7 @@ internal fun readWaveform(
                 decoder = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME)!!)
                 decoder.configure(format, null, null, 0)
                 decoder.start()
-                PeakReader(extractor, decoder, durationUs, barCount).read()
+                PeakReader(extractor, decoder, durationUs, format.soundLayout(), barCount).read()
             }
         } catch (e: IOException) {
             Timber.w(e, "Could not read the sound")
@@ -91,13 +96,13 @@ private class PeakReader(
     private val extractor: MediaExtractor,
     private val decoder: MediaCodec,
     durationUs: Long,
+    private var layout: SoundLayout,
     private val barCount: Int,
 ) {
     private val peaks = FloatArray(barCount)
     private val barUs = durationUs / barCount
     private val soundPerBarUs = minOf(barUs, MAX_SOUND_PER_BAR_US)
     private val info = MediaCodec.BufferInfo()
-    private var isFloat = false
     private var inputDone = false
     private var finished = false
     private var lastJumpBar = 0
@@ -108,7 +113,7 @@ private class PeakReader(
             queueInputs()
             val index = decoder.dequeueOutputBuffer(info, DECODER_WAIT_US)
             when {
-                index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> isFloat = isFloatSound(decoder.outputFormat)
+                index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> layout = decoder.outputFormat.soundLayout()
                 index < 0 -> emptyTries++
                 else -> {
                     emptyTries = 0
@@ -154,7 +159,7 @@ private class PeakReader(
             decoder.getOutputBuffer(index)?.let { buffer ->
                 buffer.position(info.offset)
                 buffer.limit(info.offset + info.size)
-                peaks[bar] = maxOf(peaks[bar], loudestSample(buffer, isFloat))
+                addPeaks(peaks, buffer, info.presentationTimeUs, barUs, layout)
             }
         }
         decoder.releaseOutputBuffer(index, false)
@@ -176,9 +181,62 @@ private class PeakReader(
     }
 }
 
-private fun isFloatSound(format: MediaFormat): Boolean =
-    format.containsKey(MediaFormat.KEY_PCM_ENCODING) &&
-        format.getInteger(MediaFormat.KEY_PCM_ENCODING) == AudioFormat.ENCODING_PCM_FLOAT
+/** How the decoded sound is laid out, to know the time of each sample */
+internal class SoundLayout(
+    val isFloat: Boolean,
+    val channels: Int,
+    val sampleRate: Int,
+) {
+    val frameBytes = (if (isFloat) Float.SIZE_BYTES else Short.SIZE_BYTES) * channels
+}
+
+private fun MediaFormat.soundLayout(): SoundLayout {
+    val encoding = integerOr(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
+    return SoundLayout(
+        isFloat = encoding == AudioFormat.ENCODING_PCM_FLOAT,
+        channels = integerOr(MediaFormat.KEY_CHANNEL_COUNT, 1),
+        sampleRate = integerOr(MediaFormat.KEY_SAMPLE_RATE, DEFAULT_SAMPLE_RATE),
+    )
+}
+
+private fun MediaFormat.integerOr(
+    key: String,
+    default: Int,
+): Int = if (containsKey(key)) getInteger(key) else default
+
+/**
+ * Adds the loudness of a decoded piece of sound, starting at [startUs], to [peaks]. A piece can
+ * be longer than a bar, so it is split by the time of its samples. Otherwise the bars it covers
+ * after the first one would stay empty.
+ */
+internal fun addPeaks(
+    peaks: FloatArray,
+    buffer: ByteBuffer,
+    startUs: Long,
+    barUs: Long,
+    layout: SoundLayout,
+) {
+    val sampleRate = layout.sampleRate.coerceAtLeast(1).toLong()
+    val frames = buffer.remaining() / layout.frameBytes.coerceAtLeast(1)
+    var start = 0
+    while (start < frames) {
+        val timeUs = startUs + start * MICROS_PER_SECOND / sampleRate
+        val bar = barAt(timeUs, barUs, peaks.size)
+        val framesInBar =
+            if (barUs <= 0 || bar == peaks.size - 1) {
+                frames - start
+            } else {
+                val usLeftInBar = (bar + 1) * barUs - timeUs
+                ((usLeftInBar * sampleRate + MICROS_PER_SECOND - 1) / MICROS_PER_SECOND).toInt().coerceAtLeast(1)
+            }
+        val end = minOf(frames, start + framesInBar)
+        val part = buffer.duplicate()
+        part.position(buffer.position() + start * layout.frameBytes)
+        part.limit(buffer.position() + end * layout.frameBytes)
+        peaks[bar] = maxOf(peaks[bar], loudestSample(part, layout.isFloat))
+        start = end
+    }
+}
 
 /** Which bar the sound at [timeUs] belongs to */
 internal fun barAt(

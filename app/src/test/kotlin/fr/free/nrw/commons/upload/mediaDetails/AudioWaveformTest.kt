@@ -101,6 +101,53 @@ class AudioWaveformTest {
         assertArrayEquals(floatArrayOf(0f, 0f), scaleToLoudest(floatArrayOf(0f, 0f)), 0f)
     }
 
+    @Test
+    fun addPeaksSplitsAPieceThatCoversTwoBars() {
+        // 4 samples a second, so each sample is 250 ms. Bars are 500 ms, so the piece covers 2 bars.
+        val peaks = FloatArray(4)
+        val layout = SoundLayout(isFloat = false, channels = 1, sampleRate = 4)
+
+        addPeaks(peaks, sixteenBitSound(100, 200, 300, 400), startUs = 0, barUs = 500_000, layout = layout)
+
+        assertEquals(200f / Short.MAX_VALUE, peaks[0], 0.001f)
+        assertEquals(400f / Short.MAX_VALUE, peaks[1], 0.001f)
+        assertEquals(0f, peaks[2], 0f)
+    }
+
+    @Test
+    fun addPeaksStartsAtTheTimeOfThePiece() {
+        val peaks = FloatArray(4)
+        val layout = SoundLayout(isFloat = false, channels = 1, sampleRate = 4)
+
+        addPeaks(peaks, sixteenBitSound(100, 200), startUs = 1_000_000, barUs = 500_000, layout = layout)
+
+        assertEquals(0f, peaks[0], 0f)
+        assertEquals(0f, peaks[1], 0f)
+        assertEquals(200f / Short.MAX_VALUE, peaks[2], 0.001f)
+    }
+
+    @Test
+    fun addPeaksKeepsBothChannelsOfAFrameTogether() {
+        // Stereo: each frame is a left and a right sample
+        val peaks = FloatArray(2)
+        val layout = SoundLayout(isFloat = false, channels = 2, sampleRate = 2)
+
+        addPeaks(peaks, sixteenBitSound(10, 500, 20, 30), startUs = 0, barUs = 500_000, layout = layout)
+
+        assertEquals(500f / Short.MAX_VALUE, peaks[0], 0.001f)
+        assertEquals(30f / Short.MAX_VALUE, peaks[1], 0.001f)
+    }
+
+    @Test
+    fun addPeaksPutsSoundPastTheEndInTheLastBar() {
+        val peaks = FloatArray(2)
+        val layout = SoundLayout(isFloat = false, channels = 1, sampleRate = 4)
+
+        addPeaks(peaks, sixteenBitSound(100, 900), startUs = 2_000_000, barUs = 500_000, layout = layout)
+
+        assertEquals(900f / Short.MAX_VALUE, peaks[1], 0.001f)
+    }
+
     private fun sixteenBitSound(vararg samples: Int): ByteBuffer =
         ByteBuffer.allocate(samples.size * Short.SIZE_BYTES).order(ByteOrder.nativeOrder()).apply {
             samples.forEach { putShort(it.toShort()) }
