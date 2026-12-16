@@ -26,26 +26,35 @@ internal class UploadFilePlayer(
     private var player: MediaDetailPlayer? = null
 
     /**
-     * Plays the file in place of its frame or icon.
+     * Plays a video in place of its frame or icon. A sound keeps its waveform or icon, with one
+     * row of controls under it.
      *
      * @param path The app copy of the file
+     * @param isAudio True for a sound
      */
     fun play(
         path: String,
         mimeType: String,
+        isAudio: Boolean,
     ) {
         val binding = bindingProvider() ?: return
         val player =
             player ?: MediaDetailPlayer(contextProvider(), httpClientProvider(), ::onCannotPlay)
                 .also { player = it }
-        binding.ivFileType.visibility = View.GONE
-        binding.ivVideoFrame.visibility = View.GONE
         binding.btnPlayFile.visibility = View.GONE
-        binding.pvFilePlayer.visibility = View.VISIBLE
-        binding.fillFilePreviewSpace(true)
-        // There is only one source, the file itself, so there is no quality to choose
-        binding.pvFilePlayer.findViewById<View>(R.id.mediaDetailMediaQualityButton)?.visibility = View.GONE
-        player.play(MediaDerivative(Uri.fromFile(File(path)).toString(), mimeType), binding.pvFilePlayer)
+        val playerView =
+            if (isAudio) {
+                binding.pvSoundPlayer
+            } else {
+                binding.ivFileType.visibility = View.GONE
+                binding.ivVideoFrame.visibility = View.GONE
+                binding.fillFilePreviewSpace(true)
+                // There is only one source, the file itself, so there is no quality to choose
+                binding.pvFilePlayer.findViewById<View>(R.id.mediaDetailMediaQualityButton)?.visibility = View.GONE
+                binding.pvFilePlayer
+            }
+        playerView.visibility = View.VISIBLE
+        player.play(MediaDerivative(Uri.fromFile(File(path)).toString(), mimeType), playerView)
     }
 
     fun pause() {
@@ -63,7 +72,10 @@ internal class UploadFilePlayer(
     fun release() {
         player?.release()
         player = null
-        bindingProvider()?.pvFilePlayer?.player = null
+        bindingProvider()?.let {
+            it.pvFilePlayer.player = null
+            it.pvSoundPlayer.player = null
+        }
     }
 
     /** Puts the frame or icon back when the phone cannot play the file, for example Theora or MIDI. */
@@ -71,10 +83,11 @@ internal class UploadFilePlayer(
         release()
         val binding = bindingProvider() ?: return
         binding.pvFilePlayer.visibility = View.GONE
+        binding.pvSoundPlayer.visibility = View.GONE
         val hasFrame = binding.ivVideoFrame.drawable != null
         if (hasFrame) {
             binding.ivVideoFrame.visibility = View.VISIBLE
-        } else {
+        } else if (binding.ivAudioWaveform.visibility != View.VISIBLE) {
             binding.ivFileType.visibility = View.VISIBLE
         }
         binding.fillFilePreviewSpace(hasFrame)

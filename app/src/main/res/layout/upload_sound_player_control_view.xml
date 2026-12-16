@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One row of controls for a sound on the upload screen, under its waveform. Uses the standard
+     Media3 view ids, so the player wires them up the same way as the full controls. -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto">
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_gravity="center_vertical"
+    android:gravity="center_vertical"
+    android:layoutDirection="ltr"
+    android:orientation="horizontal">
+
+    <!-- Same look as the Play button shown before playing -->
+    <ImageButton
+      android:id="@id/exo_play_pause"
+      android:layout_width="@dimen/dimen_50"
+      android:layout_height="@dimen/dimen_50"
+      android:background="@drawable/bg_upload_play_button"
+      android:padding="@dimen/dimen_10"
+      android:scaleType="fitCenter"
+      app:tint="@color/white" />
+
+    <androidx.media3.ui.DefaultTimeBar
+      android:id="@id/exo_progress"
+      android:layout_width="0dp"
+      android:layout_height="@dimen/exo_styled_progress_layout_height"
+      android:layout_marginStart="@dimen/dimen_10"
+      android:layout_marginEnd="@dimen/dimen_10"
+      android:layout_weight="1" />
+
+    <TextView
+      android:id="@id/exo_position"
+      style="@style/ExoStyledControls.TimeText.Position" />
+  </LinearLayout>
+</merge>

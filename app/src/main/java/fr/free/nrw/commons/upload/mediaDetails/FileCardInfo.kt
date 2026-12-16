@@ -2,6 +2,7 @@ package fr.free.nrw.commons.upload.mediaDetails
 
 import android.content.ContentResolver
 import android.content.Context
+import android.graphics.Color
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -85,15 +86,16 @@ internal fun formatFileCardDetails(
 
 /**
  * Shows an icon, the file name, the length and the size instead of the picture preview, which
- * stays blank for audio and video. For videos, a frame from the video replaces the icon when
- * Android can read one. [onPlay] is called when the user taps Play.
+ * stays blank for audio and video. A frame from the video, or the waveform of a sound, replaces
+ * the icon when Android can read one. [onPlay] is called when the user taps Play, with true
+ * for a sound.
  */
 internal fun FragmentUploadMediaDetailFragmentBinding.showFileCard(
     path: String,
     contentUri: Uri?,
     mimeType: String,
     scope: LifecycleCoroutineScope,
-    onPlay: () -> Unit,
+    onPlay: (isAudio: Boolean) -> Unit,
 ) {
     backgroundImage.visibility = View.GONE
     llFileCard.visibility = View.VISIBLE
@@ -108,9 +110,11 @@ internal fun FragmentUploadMediaDetailFragmentBinding.showFileCard(
         ivVideoFrame.visibility = View.GONE
         tvFileName.text = info.name
         tvFileDetails.text = formatFileCardDetails(context, info)
-        btnPlayFile.setOnClickListener { onPlay() }
+        btnPlayFile.setOnClickListener { onPlay(isAudio) }
         btnPlayFile.visibility = View.VISIBLE
-        if (!isAudio) {
+        if (isAudio) {
+            showWaveform(path)
+        } else {
             val screen = context.resources.displayMetrics
             val maxSizePx = maxOf(screen.widthPixels, screen.heightPixels)
             val frame = withContext(Dispatchers.IO) { readVideoFrame(path, maxSizePx) }
@@ -121,6 +125,25 @@ internal fun FragmentUploadMediaDetailFragmentBinding.showFileCard(
                 fillFilePreviewSpace(true)
             }
         }
+    }
+}
+
+/** Shows the waveform of a sound in place of the icon, when Android can read the sound. */
+private suspend fun FragmentUploadMediaDetailFragmentBinding.showWaveform(path: String) {
+    val resources = root.resources
+    val screen = resources.displayMetrics
+    val sideMarginsPx = 2 * resources.getDimensionPixelSize(R.dimen.large_padding)
+    val widthPx = minOf(screen.widthPixels, screen.heightPixels) - sideMarginsPx
+    val heightPx = resources.getDimensionPixelSize(R.dimen.upload_waveform_height)
+    // Drawn in white, then tinted in the layout like the icon
+    val waveform =
+        withContext(Dispatchers.Default) {
+            readWaveform(path)?.let { drawWaveform(it, widthPx, heightPx, Color.WHITE) }
+        }
+    if (waveform != null) {
+        ivAudioWaveform.setImageBitmap(waveform)
+        ivAudioWaveform.visibility = View.VISIBLE
+        ivFileType.visibility = View.GONE
     }
 }
 

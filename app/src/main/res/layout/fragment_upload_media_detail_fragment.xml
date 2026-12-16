@@ -43,6 +43,21 @@
         app:tint="?android:attr/textColorSecondary"
         tools:src="@drawable/ic_audio_file" />
 
+      <!-- The waveform of a sound, shown instead of the icon when Android can read the sound.
+           The player controls go under it while the sound plays. -->
+      <ImageView
+        android:id="@+id/iv_audio_waveform"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/upload_waveform_height"
+        android:layout_gravity="top"
+        android:layout_marginStart="@dimen/large_padding"
+        android:layout_marginEnd="@dimen/large_padding"
+        android:layout_marginBottom="@dimen/dimen_72"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:visibility="gone"
+        app:tint="?android:attr/textColorSecondary" />
+
       <!-- A frame from the video, shown instead of the icon when Android can read one -->
       <ImageView
         android:id="@+id/iv_video_frame"
@@ -61,6 +76,24 @@
         android:visibility="gone"
         app:controller_layout_id="@layout/media_detail_player_control_view"
         app:shutter_background_color="@color/black"
+        app:use_controller="true" />
+
+      <!-- Plays a sound, with one row of controls under its waveform or icon -->
+      <androidx.media3.ui.PlayerView
+        android:id="@+id/pv_sound_player"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/dimen_72"
+        android:layout_gravity="top"
+        android:layout_marginStart="@dimen/large_padding"
+        android:layout_marginTop="@dimen/upload_waveform_height"
+        android:layout_marginEnd="@dimen/large_padding"
+        android:visibility="gone"
+        app:artwork_display_mode="off"
+        app:controller_layout_id="@layout/upload_sound_player_control_view"
+        app:hide_on_touch="false"
+        app:show_timeout="0"
+        app:shutter_background_color="@android:color/transparent"
+        app:surface_type="none"
         app:use_controller="true" />
 
       <ImageButton
