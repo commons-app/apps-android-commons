@@ -92,7 +92,7 @@ internal fun formatFileCardDetails(
  * Shows an icon, the file name, the length and the size instead of the picture preview, which
  * stays blank for audio and video. A frame from the video, or the waveform of a sound, replaces
  * the icon when Android can read one. [onPlay] is called when the user taps Play, with true
- * for a sound. Play is greyed out when [canPlayFile] finds that the phone can't play the file.
+ * for a sound. Play is greyed out until [canPlayFile] finds that the phone can play the file.
  */
 internal fun FragmentUploadMediaDetailFragmentBinding.showFileCard(
     path: String,
@@ -115,14 +115,18 @@ internal fun FragmentUploadMediaDetailFragmentBinding.showFileCard(
         tvFileName.text = info.name
         tvFileDetails.text = formatFileCardDetails(context, info)
         btnPlayFile.setOnClickListener { onPlay(isAudio) }
-        btnPlayFile.isEnabled = true
-        btnPlayFile.alpha = 1f
+        // Grey until the check below finds the file can play, so Play never turns grey after
+        // looking ready
+        btnPlayFile.isEnabled = false
+        btnPlayFile.alpha = DISABLED_ALPHA
         btnPlayFile.visibility = View.VISIBLE
         tvCannotPreview.visibility = View.GONE
-        // Checked while the waveform or frame is read. Play is hidden once tapped, then the player
-        // handles any failure itself.
+        // Checked while the waveform or frame is read
         scope.launch {
-            if (!canPlayFile(context, path) && btnPlayFile.visibility == View.VISIBLE) {
+            if (canPlayFile(context, path)) {
+                btnPlayFile.isEnabled = true
+                btnPlayFile.alpha = 1f
+            } else {
                 showCannotPreview()
             }
         }
