@@ -38,10 +38,13 @@ private const val MIN_LOUDEST = 0.1f
  * (loudest part). Returns null when Android cannot read the sound.
  *
  * @param path The app copy of the file
+ * @param onProgress Called on the reading thread with the bars so far and how many are read: first
+ *   with none as soon as Android can decode the sound, then each time another bar is read
  */
 internal fun readWaveform(
     path: String,
     barCount: Int = WAVEFORM_BARS,
+    onProgress: (bars: FloatArray, readCount: Int) -> Unit = { _, _ -> },
 ): FloatArray? {
     val extractor = MediaExtractor()
     var decoder: MediaCodec? = null
@@ -56,7 +59,8 @@ internal fun readWaveform(
                 decoder = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME)!!)
                 decoder.configure(format, null, null, 0)
                 decoder.start()
-                PeakReader(extractor, decoder, durationUs, format.soundLayout(), barCount).read()
+                onProgress(FloatArray(barCount), 0)
+                PeakReader(extractor, decoder, durationUs, format.soundLayout(), barCount, onProgress).read()
             }
         } catch (e: IOException) {
             Timber.w(e, "Could not read the sound")
@@ -98,8 +102,10 @@ private class PeakReader(
     durationUs: Long,
     private var layout: SoundLayout,
     private val barCount: Int,
+    private val onProgress: (bars: FloatArray, readCount: Int) -> Unit,
 ) {
     private val peaks = FloatArray(barCount)
+    private var readCount = 0
     private val barUs = durationUs / barCount
     private val soundPerBarUs = minOf(barUs, MAX_SOUND_PER_BAR_US)
     private val info = MediaCodec.BufferInfo()
@@ -163,6 +169,11 @@ private class PeakReader(
             }
         }
         decoder.releaseOutputBuffer(index, false)
+        // Sound comes in order, so the bars before this one are complete
+        if (bar > readCount) {
+            readCount = bar
+            onProgress(scaleToLoudest(peaks), readCount)
+        }
         val readEnough = soundPerBarUs < barUs && info.presentationTimeUs >= bar * barUs + soundPerBarUs
         val nextBar = bar + 1
         when {

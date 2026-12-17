@@ -17,6 +17,8 @@ import androidx.lifecycle.LifecycleCoroutineScope
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.databinding.FragmentUploadMediaDetailFragmentBinding
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -130,15 +132,34 @@ internal fun FragmentUploadMediaDetailFragmentBinding.showFileCard(
     }
 }
 
-/** Shows the waveform of a sound in place of the icon, when Android can read the sound. */
-private suspend fun FragmentUploadMediaDetailFragmentBinding.showWaveform(path: String) {
-    val bars = withContext(Dispatchers.Default) { readWaveform(path) }
-    if (bars != null) {
-        ivAudioWaveform.bars = bars
-        ivAudioWaveform.visibility = View.VISIBLE
-        ivFileType.visibility = View.GONE
+/**
+ * Shows the waveform of a sound in place of the icon, when Android can read the sound. The strip
+ * shows as soon as Android can decode the sound, and the bars fill in as they are read.
+ */
+private suspend fun FragmentUploadMediaDetailFragmentBinding.showWaveform(path: String) =
+    coroutineScope {
+        val main = this
+        val bars =
+            withContext(Dispatchers.Default) {
+                readWaveform(path) { bars, readCount ->
+                    main.launch {
+                        ivAudioWaveform.showPartialBars(bars, readCount)
+                        ivAudioWaveform.visibility = View.VISIBLE
+                        ivFileType.visibility = View.GONE
+                    }
+                }
+            }
+        // Waits for the bars already sent, so they can't come after the full waveform
+        main.coroutineContext.job.children
+            .forEach { it.join() }
+        if (bars != null) {
+            ivAudioWaveform.bars = bars
+        } else {
+            // Rare: the sound looked readable but failed part way
+            ivAudioWaveform.visibility = View.GONE
+            ivFileType.visibility = View.VISIBLE
+        }
     }
-}
 
 /**
  * Lets the frame or player take all the space above the file name, with the play button in the
