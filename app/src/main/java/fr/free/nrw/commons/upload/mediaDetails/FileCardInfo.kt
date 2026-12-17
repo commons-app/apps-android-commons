@@ -116,6 +116,9 @@ internal fun FragmentUploadMediaDetailFragmentBinding.showFileCard(
         if (isAudio) {
             // The player can't play MIDI, so a waveform would make it look playable
             if (!isMidiFile(mimeType, path)) {
+                // Keeps the icon's space empty until Android has opened the sound, so the
+                // icon never shows just before the waveform replaces it
+                ivFileType.visibility = View.INVISIBLE
                 showWaveform(path)
             }
         } else {
@@ -144,7 +147,7 @@ private suspend fun FragmentUploadMediaDetailFragmentBinding.showWaveform(path: 
                 readWaveform(path) { bars, readCount ->
                     main.launch {
                         ivAudioWaveform.showPartialBars(bars, readCount)
-                        ivAudioWaveform.visibility = View.VISIBLE
+                        flAudioWaveform.visibility = View.VISIBLE
                         ivFileType.visibility = View.GONE
                     }
                 }
@@ -155,8 +158,8 @@ private suspend fun FragmentUploadMediaDetailFragmentBinding.showWaveform(path: 
         if (bars != null) {
             ivAudioWaveform.bars = bars
         } else {
-            // Rare: the sound looked readable but failed part way
-            ivAudioWaveform.visibility = View.GONE
+            // Android can't read the sound (or, rarely, failed part way), so the icon shows
+            flAudioWaveform.visibility = View.GONE
             ivFileType.visibility = View.VISIBLE
         }
     }
