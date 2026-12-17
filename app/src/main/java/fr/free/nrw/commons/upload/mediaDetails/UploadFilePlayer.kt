@@ -3,7 +3,9 @@ package fr.free.nrw.commons.upload.mediaDetails
 import android.content.Context
 import android.net.Uri
 import android.view.View
+import android.view.ViewGroup
 import androidx.annotation.VisibleForTesting
+import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.media3.common.Player
@@ -49,6 +51,7 @@ internal class UploadFilePlayer(
         binding.btnPlayFile.visibility = View.GONE
         val playerView =
             if (isAudio) {
+                binding.putSoundControlsUnderPreview()
                 binding.pvSoundPlayer
             } else {
                 binding.ivFileType.visibility = View.GONE
@@ -62,6 +65,18 @@ internal class UploadFilePlayer(
         player.play(MediaDerivative(Uri.fromFile(File(path)).toString(), mimeType), playerView)
         if (isAudio) {
             playerView.player?.addListener(soundProgressListener)
+        }
+    }
+
+    /**
+     * Puts the row of sound controls under the waveform, or under the icon when Android could not
+     * read the waveform. The icon is taller than the waveform.
+     */
+    private fun FragmentUploadMediaDetailFragmentBinding.putSoundControlsUnderPreview() {
+        val above =
+            if (ivAudioWaveform.visibility == View.VISIBLE) R.dimen.upload_waveform_height else R.dimen.big_height
+        pvSoundPlayer.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+            topMargin = root.resources.getDimensionPixelSize(above)
         }
     }
 

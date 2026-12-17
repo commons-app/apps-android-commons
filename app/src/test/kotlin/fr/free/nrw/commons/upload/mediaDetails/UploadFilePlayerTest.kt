@@ -83,6 +83,19 @@ class UploadFilePlayerTest {
     }
 
     @Test
+    fun playingASoundWithoutAWaveformPutsTheControlsUnderTheIcon() {
+        binding.ivFileType.visibility = View.VISIBLE
+        binding.ivAudioWaveform.visibility = View.GONE
+
+        filePlayer.play(folder.newFile("song.ogg").path, "audio/ogg", isAudio = true)
+
+        assertEquals(View.VISIBLE, binding.ivFileType.visibility)
+        val params = binding.pvSoundPlayer.layoutParams as FrameLayout.LayoutParams
+        // The icon is taller than the waveform, so the controls must not start inside it
+        assertEquals(context.resources.getDimensionPixelSize(R.dimen.big_height), params.topMargin)
+    }
+
+    @Test
     fun aSoundThatCannotPlayGoesBackToTheIconLikeBefore() {
         binding.ivAudioWaveform.visibility = View.VISIBLE
         binding.btnPlayFile.visibility = View.VISIBLE
