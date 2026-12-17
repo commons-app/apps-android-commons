@@ -1036,4 +1036,15 @@ Upload your first media by tapping on the add button.</string>
   <string name="location_of_creation_dialog_message_file">Save \"%1$s\" as the place where this file was recorded? This is separate from what the file is about, so your selected depictions stay as they are.</string>
   <string name="location_of_creation_selected_file">Recorded at: %1$s</string>
   <string name="location_of_creation_clear_file">Remove the place where the file was recorded</string>
+  <string name="menu_pause_upload">Pause</string>
+  <string name="menu_resume_upload">Resume</string>
+  <string name="no_pending_uploads">You do not have any pending uploads!</string>
+  <string name="no_failed_uploads">You do not have any failed uploads!</string>
+  <string name="upload_progress_label">Progress:</string>
+  <string name="feedback_comments_hint">Comments</string>
+  <string name="feedback_send_button">Send</string>
+  <string name="show_more_licenses">(more)</string>
+  <string name="save_as_gpx_file">Save as GPX file</string>
+  <string name="save_as_kml_file">Save as KML file</string>
+  <string name="autodetect_initial_percent" translatable="false">0%</string>
 </resources>

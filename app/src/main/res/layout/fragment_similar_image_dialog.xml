@@ -43,7 +43,7 @@
             android:id="@+id/negative_button"
             android:layout_marginRight="@dimen/progressbar_stroke"
             android:layout_height="wrap_content"
-            android:text="No" />
+            android:text="@string/no" />
 
         <Button
             style="@style/Widget.AppCompat.Button.Borderless"
@@ -52,6 +52,6 @@
             android:id="@+id/postive_button"
             android:layout_gravity="right"
             android:layout_marginLeft="@dimen/progressbar_stroke"
-            android:text="Yes" />
+            android:text="@string/yes" />
     </LinearLayout>
 </LinearLayout>
