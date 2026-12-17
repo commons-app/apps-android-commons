@@ -17,6 +17,7 @@ import fr.free.nrw.commons.databinding.FragmentUploadMediaDetailFragmentBinding
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Before
@@ -97,7 +98,7 @@ class UploadFilePlayerTest {
     }
 
     @Test
-    fun aSoundThatCannotPlayGoesBackToTheIconLikeBefore() {
+    fun aSoundThatCannotPlayGoesBackToTheIconWithPlayGreyedOut() {
         binding.flAudioWaveform.visibility = View.VISIBLE
         binding.btnPlayFile.visibility = View.VISIBLE
         filePlayer.play(folder.newFile("song.ogg").path, "audio/ogg", isAudio = true)
@@ -107,7 +108,22 @@ class UploadFilePlayerTest {
         assertEquals(View.VISIBLE, binding.ivFileType.visibility)
         assertEquals(View.GONE, binding.flAudioWaveform.visibility)
         assertEquals(View.GONE, binding.pvSoundPlayer.visibility)
-        assertEquals(View.GONE, binding.btnPlayFile.visibility)
+        assertEquals(View.VISIBLE, binding.btnPlayFile.visibility)
+        assertFalse(binding.btnPlayFile.isEnabled)
+        assertEquals(View.VISIBLE, binding.tvCannotPreview.visibility)
+    }
+
+    @Test
+    fun aFileThatCannotPlayKeepsPlayButGreyedOutWithTheMessage() {
+        binding.btnPlayFile.visibility = View.VISIBLE
+
+        binding.showCannotPreview()
+
+        // Still there, so the layout is the same as for files that play
+        assertEquals(View.VISIBLE, binding.btnPlayFile.visibility)
+        assertFalse(binding.btnPlayFile.isEnabled)
+        assertEquals(DISABLED_ALPHA, binding.btnPlayFile.alpha, 0f)
+        assertEquals(View.VISIBLE, binding.tvCannotPreview.visibility)
     }
 
     @Test

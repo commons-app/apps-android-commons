@@ -25,6 +25,9 @@ import java.io.File
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
+// How visible Play is when the file can't be played, as for disabled Material buttons
+internal const val DISABLED_ALPHA = 0.38f
+
 internal data class FileCardInfo(
     val name: String,
     val durationMs: Long?,
@@ -89,7 +92,7 @@ internal fun formatFileCardDetails(
  * Shows an icon, the file name, the length and the size instead of the picture preview, which
  * stays blank for audio and video. A frame from the video, or the waveform of a sound, replaces
  * the icon when Android can read one. [onPlay] is called when the user taps Play, with true
- * for a sound.
+ * for a sound. Play is greyed out when [canPlayFile] finds that the phone can't play the file.
  */
 internal fun FragmentUploadMediaDetailFragmentBinding.showFileCard(
     path: String,
@@ -112,7 +115,17 @@ internal fun FragmentUploadMediaDetailFragmentBinding.showFileCard(
         tvFileName.text = info.name
         tvFileDetails.text = formatFileCardDetails(context, info)
         btnPlayFile.setOnClickListener { onPlay(isAudio) }
+        btnPlayFile.isEnabled = true
+        btnPlayFile.alpha = 1f
         btnPlayFile.visibility = View.VISIBLE
+        tvCannotPreview.visibility = View.GONE
+        // Checked while the waveform or frame is read. Play is hidden once tapped, then the player
+        // handles any failure itself.
+        scope.launch {
+            if (!canPlayFile(context, path) && btnPlayFile.visibility == View.VISIBLE) {
+                showCannotPreview()
+            }
+        }
         if (isAudio) {
             // The player can't play MIDI, so a waveform would make it look playable
             if (!isMidiFile(mimeType, path)) {
@@ -133,6 +146,17 @@ internal fun FragmentUploadMediaDetailFragmentBinding.showFileCard(
             }
         }
     }
+}
+
+/**
+ * Greys out Play, so the layout stays the same as for files that play, and says under the file
+ * details that the file can still be uploaded.
+ */
+internal fun FragmentUploadMediaDetailFragmentBinding.showCannotPreview() {
+    btnPlayFile.isEnabled = false
+    btnPlayFile.alpha = DISABLED_ALPHA
+    btnPlayFile.visibility = View.VISIBLE
+    tvCannotPreview.visibility = View.VISIBLE
 }
 
 /**
