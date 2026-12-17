@@ -2,6 +2,7 @@ package fr.free.nrw.commons.upload.mediaDetails
 
 import android.content.Context
 import android.view.ContextThemeWrapper
+import androidx.core.content.ContextCompat
 import androidx.test.core.app.ApplicationProvider
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.TestCommonsApplication
@@ -65,5 +66,22 @@ class AudioWaveformViewTest {
         view.playedFraction = 0.5f
 
         assertEquals(0, view.playedBarCount())
+    }
+
+    @Test
+    fun theColoursComeFromTheLightTheme() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+
+        assertEquals(ContextCompat.getColor(context, R.color.upload_sound_played_light), view.playedColor)
+        assertEquals(ContextCompat.getColor(context, R.color.upload_sound_unplayed_light), view.unplayedColor)
+    }
+
+    @Test
+    fun theColoursComeFromTheDarkTheme() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val darkView = AudioWaveformView(ContextThemeWrapper(context, R.style.DarkAppTheme))
+
+        assertEquals(ContextCompat.getColor(context, R.color.upload_sound_played_dark), darkView.playedColor)
+        assertEquals(ContextCompat.getColor(context, R.color.upload_sound_unplayed_dark), darkView.unplayedColor)
     }
 }

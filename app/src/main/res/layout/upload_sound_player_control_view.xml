@@ -28,10 +28,16 @@
       android:layout_height="@dimen/exo_styled_progress_layout_height"
       android:layout_marginStart="@dimen/dimen_10"
       android:layout_marginEnd="@dimen/dimen_10"
-      android:layout_weight="1" />
+      android:layout_weight="1"
+      app:buffered_color="?attr/uploadSoundUnplayedColor"
+      app:played_color="?attr/uploadSoundPlayedColor"
+      app:scrubber_color="?attr/uploadSoundPlayedColor"
+      app:unplayed_color="?attr/uploadSoundUnplayedColor" />
 
+    <!-- The Media3 colours are white, made for the black video player -->
     <TextView
       android:id="@id/exo_position"
-      style="@style/ExoStyledControls.TimeText.Position" />
+      style="@style/ExoStyledControls.TimeText.Position"
+      android:textColor="?android:attr/textColorPrimary" />
   </LinearLayout>
 </merge>

@@ -44,18 +44,28 @@ internal class AudioWaveformView
                 }
             }
 
+        // Same colours as the seek bar under the waveform. They change with the light or dark theme.
         private val unplayedPaint =
             Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color =
-                    context.obtainStyledAttributes(intArrayOf(android.R.attr.textColorSecondary)).use {
-                        it.getColor(0, Color.GRAY)
-                    }
+                color = themeColor(R.attr.uploadSoundUnplayedColor, Color.GRAY)
             }
 
         private val playedPaint =
             Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = ContextCompat.getColor(context, R.color.primaryLightColor)
+                val fallback = ContextCompat.getColor(context, R.color.primaryLightColor)
+                color = themeColor(R.attr.uploadSoundPlayedColor, fallback)
             }
+
+        private fun themeColor(
+            attr: Int,
+            fallback: Int,
+        ): Int = context.obtainStyledAttributes(intArrayOf(attr)).use { it.getColor(0, fallback) }
+
+        /** The colour of the bars that have played, for tests */
+        internal val playedColor: Int get() = playedPaint.color
+
+        /** The colour of the bars that have not played yet, for tests */
+        internal val unplayedColor: Int get() = unplayedPaint.color
 
         /** How many bars are blue */
         internal fun playedBarCount(): Int = (playedFraction * bars.size).toInt()
