@@ -8,18 +8,13 @@ import android.location.LocationManager
 import android.os.Build.VERSION
 import android.os.Build.VERSION_CODES
 import android.os.Bundle
-import android.view.Menu
-import android.view.MenuInflater
-import android.view.MenuItem
 import android.view.View
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
-import androidx.core.view.MenuProvider
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.auth.SessionManager
 import fr.free.nrw.commons.contributions.ContributionController
-import fr.free.nrw.commons.customselector.helper.CustomSelectorConstants.MAX_IMAGE_COUNT
 import fr.free.nrw.commons.databinding.ActivityUploadBinding
 import fr.free.nrw.commons.filepicker.Constants.RequestCodes
 import fr.free.nrw.commons.filepicker.DefaultCallback
@@ -32,7 +27,6 @@ import fr.free.nrw.commons.mwapi.UserClient
 import fr.free.nrw.commons.nearby.Place
 import fr.free.nrw.commons.theme.BaseActivity
 import fr.free.nrw.commons.upload.ThumbnailsAdapter.OnThumbnailDeletedListener
-import fr.free.nrw.commons.upload.mediaDetails.UploadMediaDetailFragment
 import fr.free.nrw.commons.utils.DialogUtil.showAlertDialog
 import fr.free.nrw.commons.utils.PermissionUtils.PERMISSIONS_STORAGE
 import fr.free.nrw.commons.utils.PermissionUtils.hasPartialAccess
@@ -196,7 +190,9 @@ class UploadActivity private constructor(
         uploadView.initProgressDialog()
         uploadView.navigation.initViewPager()
         uploadView.navigation.initThumbnailsRecyclerView()
-        setupAddMoreImagesMenu(addMoreImagesLauncher, uploadView)
+        binding.ibAddMoreImages.setOnClickListener {
+            launchAddMoreImagesPicker(addMoreImagesLauncher, uploadView)
+        }
         // And init other things you need to
         binding.rlContainerTitle.setOnClickListener { _: View? ->
             uploadView.navigation.onRlContainerTitleClicked()
@@ -385,45 +381,14 @@ class UploadActivity private constructor(
     }
 }
 
-/** Registers the toolbar action for adding more images during the upload wizard. */
-internal fun UploadActivity.setupAddMoreImagesMenu(
+/** Launches the custom image picker to add more images during the upload wizard. */
+internal fun UploadActivity.launchAddMoreImagesPicker(
     addMoreImagesLauncher: ActivityResultLauncher<Intent>,
     uploadView: UploadActivityView,
 ) {
-    addMenuProvider(
-        object : MenuProvider {
-            override fun onCreateMenu(
-                menu: Menu,
-                menuInflater: MenuInflater,
-            ) {
-                menuInflater.inflate(R.menu.menu_upload, menu)
-            }
-
-            override fun onPrepareMenu(menu: Menu) {
-                val item = menu.findItem(R.id.action_add_more_images) ?: return
-                val currentFragment = uploadView.fragments?.getOrNull(uploadView.currentSelectedPosition)
-                val isMediaStep = currentFragment is UploadMediaDetailFragment
-                item.isVisible = isMediaStep && uploadView.uploadableFiles.size < MAX_IMAGE_COUNT
-            }
-
-            override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
-                if (menuItem.itemId != R.id.action_add_more_images) {
-                    return false
-                }
-                if (hasPermission(this@setupAddMoreImagesMenu, PERMISSIONS_STORAGE) ||
-                    hasPartialAccess(this@setupAddMoreImagesMenu)
-                ) {
-                    FilePicker.openCustomSelector(
-                        this@setupAddMoreImagesMenu,
-                        addMoreImagesLauncher,
-                        0,
-                        false,
-                    )
-                } else {
-                    uploadView.input.checkStoragePermissions()
-                }
-                return true
-            }
-        },
-    )
+    if (hasPermission(this, PERMISSIONS_STORAGE) || hasPartialAccess(this)) {
+        FilePicker.openCustomSelector(this, addMoreImagesLauncher, 0, false)
+    } else {
+        uploadView.input.checkStoragePermissions()
+    }
 }

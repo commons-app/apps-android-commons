@@ -16,6 +16,7 @@ import fr.free.nrw.commons.upload.depicts.DepictsFragment
 import fr.free.nrw.commons.upload.license.MediaLicenseFragment
 import fr.free.nrw.commons.upload.mediaDetails.UploadMediaDetailFragment
 import fr.free.nrw.commons.upload.mediaDetails.UploadMediaDetailFragment.UploadMediaDetailFragmentCallback
+import fr.free.nrw.commons.upload.mediaDetails.refreshStepHeader
 import fr.free.nrw.commons.utils.DialogUtil.showAlertDialog
 import fr.free.nrw.commons.utils.ViewUtil.showLongToast
 import fr.free.nrw.commons.wikidata.WikidataConstants.SELECTED_NEARBY_PLACE
@@ -151,6 +152,7 @@ internal class UploadStepSetup {
             return
         }
 
+        view.binding.llContainerTopCard.visibility = View.VISIBLE
         if (view.uploadableFiles.size > 1) {
             if (!activity.defaultKvStore.hasAlreadyLaunchedCategoriesDialog) {
                 // If there is only file, no need to show the image thumbnails
@@ -161,10 +163,16 @@ internal class UploadStepSetup {
             ) {
                 view.dialogs.showAlertForBattery()
             }
+            view.binding.rvThumbnails.visibility = if (view.isTitleExpanded) View.VISIBLE else View.GONE
+            view.binding.ibToggleTopCard.visibility = View.VISIBLE
             view.thumbnailsAdapter!!.uploadableFiles = view.uploadableFiles
         } else {
-            view.binding.llContainerTopCard.visibility = View.GONE
+            view.binding.rvThumbnails.visibility = View.GONE
+            view.binding.ibToggleTopCard.visibility = View.GONE
         }
+        view.binding.rlContainerTitle.isClickable = view.uploadableFiles.size > 1
+        view.binding.ibAddMoreImages.visibility =
+            if (view.uploadableFiles.size < MAX_IMAGE_COUNT) View.VISIBLE else View.GONE
         view.binding.tvTopCardTitle.text =
             activity.resources
                 .getQuantityString(
@@ -198,7 +206,6 @@ internal class UploadStepSetup {
 
         // Saving size of uploadableFiles
         view.store!!.putInt(KEY_FOR_CURRENT_UPLOAD_IMAGE_SIZE, view.uploadableFiles.size)
-        activity.invalidateOptionsMenu()
     }
 
     /** Creates or reattaches a media details page. */
@@ -322,36 +329,7 @@ internal class UploadStepSetup {
 
 /** Appends newly selected files to an active upload session before the shared steps. */
 internal fun UploadStepSetup.addMoreFiles(selectedFiles: List<UploadableFile>) {
-    if (selectedFiles.isEmpty()) {
-        return
-    }
-    val supportedFiles = selectedFiles.filter { isSupportedUploadFile(it) }
-    if (supportedFiles.size < selectedFiles.size) {
-        showAlertDialog(
-            view.activity,
-            view.activity.getString(R.string.unsupported_files_skipped_title),
-            view.activity.getString(R.string.unsupported_files_skipped_desc, getSupportedFormatsList()),
-            view.activity.getString(R.string.ok),
-        ) {}
-    }
-
-    val existingKeys = view.uploadableFiles.mapTo(mutableSetOf()) { it.contentUri ?: it.getFilePath() }
-    val uniqueNewFiles =
-        supportedFiles.filter { file ->
-            val key = file.contentUri ?: file.getFilePath()
-            existingKeys.add(key)
-        }
-    val remainingSlots = (MAX_IMAGE_COUNT - view.uploadableFiles.size).coerceAtLeast(0)
-    val filesToAdd =
-        if (uniqueNewFiles.size > remainingSlots) {
-            showLongToast(
-                view.activity,
-                view.activity.getString(R.string.upload_limit_exceeded, MAX_IMAGE_COUNT),
-            )
-            uniqueNewFiles.take(remainingSlots)
-        } else {
-            uniqueNewFiles
-        }
+    val filesToAdd = filterAdditionalFiles(selectedFiles)
     if (filesToAdd.isEmpty()) {
         return
     }
@@ -367,20 +345,61 @@ internal fun UploadStepSetup.addMoreFiles(selectedFiles: List<UploadableFile>) {
     if (!uploadIsOfAPlace) {
         view.activity.locationManager?.unregisterLocationManager()
     }
+    refreshUiAfterAddingFiles(fragments)
+}
 
+private fun UploadStepSetup.filterAdditionalFiles(selectedFiles: List<UploadableFile>): List<UploadableFile> {
+    if (selectedFiles.isEmpty()) {
+        return emptyList()
+    }
+    val supportedFiles = selectedFiles.filter { isSupportedUploadFile(it) }
+    if (supportedFiles.size < selectedFiles.size) {
+        showAlertDialog(
+            view.activity,
+            view.activity.getString(R.string.unsupported_files_skipped_title),
+            view.activity.getString(R.string.unsupported_files_skipped_desc, getSupportedFormatsList()),
+            view.activity.getString(R.string.ok),
+        ) {}
+    }
+
+    val existingKeys = view.uploadableFiles.mapTo(mutableSetOf()) { it.contentUri ?: it.getFilePath() }
+    val uniqueNewFiles =
+        supportedFiles.filter { file ->
+            existingKeys.add(file.contentUri ?: file.getFilePath())
+        }
+    val remainingSlots = (MAX_IMAGE_COUNT - view.uploadableFiles.size).coerceAtLeast(0)
+    return if (uniqueNewFiles.size <= remainingSlots) {
+        uniqueNewFiles
+    } else {
+        showLongToast(
+            view.activity,
+            view.activity.getString(R.string.upload_limit_exceeded, MAX_IMAGE_COUNT),
+        )
+        uniqueNewFiles.take(remainingSlots)
+    }
+}
+
+private fun UploadStepSetup.refreshUiAfterAddingFiles(fragments: MutableList<UploadBaseFragment>) {
     view.isMultipleFilesSelected = view.uploadableFiles.size > 1
+    view.showHideTopCard(true)
+    view.updateTopCardTitle()
     if (view.uploadableFiles.size > 1) {
-        view.showHideTopCard(true)
-        view.updateTopCardTitle()
+        view.binding.rvThumbnails.visibility = if (view.isTitleExpanded) View.VISIBLE else View.GONE
+        view.binding.ibToggleTopCard.visibility = View.VISIBLE
         view.thumbnailsAdapter?.let { adapter ->
             adapter.uploadableFiles = view.uploadableFiles
             adapter.notifyDataSetChanged()
         }
     }
+    view.binding.rlContainerTitle.isClickable = view.uploadableFiles.size > 1
+    view.binding.ibAddMoreImages.visibility =
+        if (view.uploadableFiles.size < MAX_IMAGE_COUNT) View.VISIBLE else View.GONE
     view.uploadImagesAdapter?.fragments = fragments
     view.binding.vpUpload.offscreenPageLimit = fragments.size
+    fragments.filterIsInstance<UploadMediaDetailFragment>().forEach { fragment ->
+        fragment.refreshStepHeader()
+    }
     view.store?.putInt(KEY_FOR_CURRENT_UPLOAD_IMAGE_SIZE, view.uploadableFiles.size)
-    view.activity.invalidateOptionsMenu()
 }
 
 private fun UploadStepSetup.isSupportedUploadFile(file: UploadableFile): Boolean =

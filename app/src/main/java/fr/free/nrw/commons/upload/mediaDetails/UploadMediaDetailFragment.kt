@@ -88,6 +88,7 @@ class UploadMediaDetailFragment private constructor(
 
     /** True when the user has entered a primary caption on this media step. */
     internal val hasPrimaryCaption: Boolean get() = _binding?.btnNext?.isEnabled == true
+    internal val headerBinding: FragmentUploadMediaDetailFragmentBinding? get() = _binding
 
     private var basicKvStore: BasicKvStore? = null
     internal var uploadableFile: UploadableFile? = null
@@ -217,13 +218,7 @@ class UploadMediaDetailFragment private constructor(
 
     internal fun initializeFragment() {
         if (_binding == null) return
-        binding.tvTitle.text =
-            getString(
-                R.string.step_count,
-                (indexOfFragment + 1),
-                fragmentCallback!!.totalNumberOfSteps,
-                getString(R.string.media_detail_step_title),
-            )
+        refreshStepHeader()
         if (!isImage) {
             uploadMediaDetailAdapter.captionInfo = R.string.caption_info_file
         }
@@ -248,10 +243,6 @@ class UploadMediaDetailFragment private constructor(
             btnPrevious.alpha = if (indexOfFragment == 0) 0.5f else 1.0f
 
             mediaView.locationController.setupLocationStatus()
-
-            // If this is the last media, we have nothing to copy, lets not show the button
-            btnCopySubsequentMedia.visibility =
-                if (indexOfFragment == fragmentCallback!!.totalNumberOfSteps - 4) View.GONE else View.VISIBLE
 
             // Jpegtran only supports lossless JPEG rotation, so we disable editing for other formats
             val filePath = uploadableFile?.getFilePath()?.toString() ?: ""
@@ -388,6 +379,23 @@ class UploadMediaDetailFragment private constructor(
         const val UPLOAD_MEDIA_DETAILS: String = "upload_media_detail_adapter"
         private const val EDITED_IMAGE_URI: String = "edited_image_uri"
     }
+}
+
+private const val SHARED_STEP_OFFSET = 4
+
+/** Refreshes the step counter and copy button visibility when upload files change. */
+internal fun UploadMediaDetailFragment.refreshStepHeader() {
+    val currentBinding = headerBinding ?: return
+    val callback = fragmentCallback ?: return
+    currentBinding.tvTitle.text =
+        getString(
+            R.string.step_count,
+            indexOfFragment + 1,
+            callback.totalNumberOfSteps,
+            getString(R.string.media_detail_step_title),
+        )
+    currentBinding.btnCopySubsequentMedia.visibility =
+        if (indexOfFragment == callback.totalNumberOfSteps - SHARED_STEP_OFFSET) View.GONE else View.VISIBLE
 }
 
 /** Runs the same validation checks as pressing Next before leaving this media step. */
