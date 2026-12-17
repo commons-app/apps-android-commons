@@ -18,6 +18,10 @@ class NotificationController
         fun getNotifications(archived: Boolean): Single<List<Notification>> =
             notificationClient.getNotifications(archived)
 
+        /** Adds the file and its thumbnail to the thanks for an upload. */
+        fun addThankedFiles(notifications: List<Notification>): Single<List<Notification>> =
+            notificationClient.addThankedFiles(notifications)
+
         /**
          * Unread count for the contributions badge. Echo caps the value at 100.
          */

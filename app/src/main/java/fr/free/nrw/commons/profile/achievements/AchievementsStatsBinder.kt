@@ -12,6 +12,7 @@ import fr.free.nrw.commons.R
 import fr.free.nrw.commons.auth.SessionManager
 import fr.free.nrw.commons.databinding.FragmentAchievementsBinding
 import fr.free.nrw.commons.kvstore.BasicKvStore
+import fr.free.nrw.commons.kvstore.userAchievementsLevel
 import fr.free.nrw.commons.profile.achievements.LevelController.LevelInfo.Companion.from
 import fr.free.nrw.commons.utils.DialogUtil.showAlertDialog
 
@@ -131,10 +132,6 @@ class AchievementsStatsBinder(
             {},
         )
 
-//        binding.imagesUploadedProgressbar.setVisibility(View.INVISIBLE);
-//        binding.imageRevertsProgressbar.setVisibility(View.INVISIBLE);
-//        binding.imagesUsedByWikiProgressBar.setVisibility(View.INVISIBLE);
-        // binding.achievementBadgeImage.visibility = View.INVISIBLE // TODO
         binding.imagesUsedCount.setText(R.string.no_image)
         binding.imagesRevertedText.setText(R.string.no_image_reverted)
         binding.imagesUploadTextParam.setText(R.string.no_image_uploaded)
@@ -186,7 +183,7 @@ class AchievementsStatsBinder(
         )
         binding.achievementBadgeText.text = levelInfo.levelNumber.toString()
         val store = BasicKvStore(fragment.requireContext(), userName)
-        store.putString("userAchievementsLevel", levelInfo.levelNumber.toString())
+        store.userAchievementsLevel = levelInfo.levelNumber.toString()
     }
 
     private companion object {

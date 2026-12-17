@@ -1,13 +1,20 @@
 package fr.free.nrw.commons.upload
 
+import android.Manifest
 import android.content.Intent
 import android.location.Location
 import android.os.Build.VERSION
 import android.os.Build.VERSION_CODES
 import android.view.View
+import com.karumi.dexter.Dexter
+import com.karumi.dexter.MultiplePermissionsReport
+import com.karumi.dexter.PermissionToken
+import com.karumi.dexter.listener.PermissionRequest
+import com.karumi.dexter.listener.multi.MultiplePermissionsListener
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.customselector.helper.CustomSelectorConstants.MAX_IMAGE_COUNT
 import fr.free.nrw.commons.filepicker.UploadableFile
+import fr.free.nrw.commons.kvstore.inAppCameraLocationPref
 import fr.free.nrw.commons.location.LatLng
 import fr.free.nrw.commons.location.LocationPermissionsHelper
 import fr.free.nrw.commons.nearby.Place
@@ -33,9 +40,11 @@ internal class UploadInputController {
         // so we do not need to obtain storage permissions
         val action = activity.intent.action
         if (Intent.ACTION_SEND == action || Intent.ACTION_SEND_MULTIPLE == action) {
-            // Get the external items first
-            view.input.receiveExternalSharedItems()
-            view.steps.receiveSharedItems()
+            requestMediaLocationThen {
+                // Get the external items first
+                view.input.receiveExternalSharedItems()
+                view.steps.receiveSharedItems()
+            }
             return
         }
 
@@ -76,6 +85,37 @@ internal class UploadInputController {
     }
 
     /**
+     * Shared photos can be read without any storage permission, but without ACCESS_MEDIA_LOCATION
+     * Android removes their location before the app reads them. Android only grants that
+     * permission together with access to photos, so asks for the same permissions as the app's
+     * own picker if needed, then runs [onDone] whatever the answer.
+     */
+    private fun requestMediaLocationThen(onDone: () -> Unit) {
+        if (!needsMediaLocationPermission()) {
+            onDone()
+            return
+        }
+        Dexter
+            .withActivity(activity)
+            .withPermissions(PERMISSIONS_STORAGE.toList())
+            .withListener(
+                object : MultiplePermissionsListener {
+                    override fun onPermissionsChecked(report: MultiplePermissionsReport) = onDone()
+
+                    override fun onPermissionRationaleShouldBeShown(
+                        permissions: List<PermissionRequest>,
+                        token: PermissionToken,
+                    ) = token.continuePermissionRequest()
+                },
+            ).check()
+    }
+
+    /** Whether Android would remove the location from shared photos (Android 10 and later). */
+    fun needsMediaLocationPermission(): Boolean =
+        VERSION.SDK_INT >= VERSION_CODES.Q &&
+            !hasPermission(activity, arrayOf(Manifest.permission.ACCESS_MEDIA_LOCATION))
+
+    /**
      * Calculate the difference between current location and
      * location recorded before capturing the image
      *
@@ -104,6 +144,9 @@ internal class UploadInputController {
         // enforce the limit for the external sharing of the file
         view.uploadableFiles = view.input.limitToMaxImageCount(result.files)
         view.skippedSharedFilesCount = result.skippedCount
+        view.tooLargeSharedFilesCount = result.tooLargeCount
+        view.skippedMp4FilesCount = result.mp4Count
+        view.isMultipleFilesSelected = view.uploadableFiles.size > 1
     }
 
     /**
@@ -113,7 +156,10 @@ internal class UploadInputController {
         if (files.size <= MAX_IMAGE_COUNT) {
             return files.toMutableList()
         }
-        showLongToast(activity, activity.getString(R.string.upload_limit_exceeded, MAX_IMAGE_COUNT))
+        // The files are not saved in the activity yet, so check the shared ones directly
+        val hasNonImageFiles = files.any { it.getMimeType(activity)?.startsWith("image/") == false }
+        val message = if (hasNonImageFiles) R.string.upload_limit_exceeded_file else R.string.upload_limit_exceeded
+        showLongToast(activity, activity.getString(message, MAX_IMAGE_COUNT))
         return files.take(MAX_IMAGE_COUNT).toMutableList()
     }
 
@@ -205,7 +251,7 @@ internal class UploadInputController {
             val locationDifference = view.input.getLocationDifference(view.currLocation!!, view.prevLocation)
             val isLocationTagUnchecked = view.isLocationTagUncheckedInTheSettings
             val isCameraLocationEnabled =
-                activity.defaultKvStore.getBoolean("inAppCameraLocationPref") && view.isInAppCameraUpload
+                activity.defaultKvStore.inAppCameraLocationPref && view.isInAppCameraUpload
             /* Remove location if the user has unchecked the Location EXIF tag in the
                        Manage EXIF Tags setting or turned "Record location for in-app shots" off.
                        Also, location information is discarded if the difference between

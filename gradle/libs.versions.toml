@@ -31,6 +31,7 @@ fragmentTesting = "1.6.2"
 coil = "3.1.0"
 commonsLang3Version = "3.8.1"
 gson = "2.8.5"
+hcaptcha = "4.4.0"
 junit = "4.13.2"
 junitJupiter = "5.10.0"
 kotlin = "2.1.0"
@@ -73,7 +74,7 @@ rxbindingAppcompat = "3.0.0"
 slf4jApi = "1.7.25"
 timber = "4.7.1"
 uiautomator = "2.2.0"
-workManager = "2.8.1"
+workManager = "2.10.5"
 
 [libraries]
 # AndroidX Core Dependencies
@@ -134,6 +135,7 @@ coil = { module = "io.coil-kt.coil3:coil", version.ref = "coil" }
 coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil" }
 kotlinx-coroutines-rx2 = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-rx2", version.ref = "kotlinxCoroutinesRx2" }
 photoview = { module = "com.github.chrisbanes:PhotoView", version.ref = "photoviewVersion" }
+hcaptcha = { module = "com.github.hCaptcha.hcaptcha-android-sdk:sdk", version.ref = "hcaptcha" }
 
 # Media playback
 media3-exoplayer = { module = "androidx.media3:media3-exoplayer", version.ref = "media3" }

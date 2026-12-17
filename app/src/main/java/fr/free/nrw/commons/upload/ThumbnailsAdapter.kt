@@ -1,16 +1,22 @@
 package fr.free.nrw.commons.upload
 
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.net.Uri
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.RelativeLayout
+import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import coil3.load
+import coil3.request.error
+import coil3.request.placeholder
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.databinding.ItemUploadThumbnailBinding
 import fr.free.nrw.commons.filepicker.UploadableFile
+import fr.free.nrw.commons.upload.mediaDetails.isAudioFile
 import java.io.File
 
 /**
@@ -20,6 +26,8 @@ internal class ThumbnailsAdapter(
     private val callback: Callback,
 ) : RecyclerView.Adapter<ThumbnailsAdapter.ViewHolder>() {
     var onThumbnailDeletedListener: OnThumbnailDeletedListener? = null
+    var onThumbnailClickedListener: OnThumbnailClickedListener? = null
+    var furthestReachedPosition: Int = 0
     var uploadableFiles: List<UploadableFile> = emptyList()
         set(value) {
             field = value
@@ -58,22 +66,49 @@ internal class ThumbnailsAdapter(
         fun bind(position: Int) {
             val uploadableFile = uploadableFiles[position]
             val uri = uploadableFile.getMediaUri()
-            background.load(File(uri.toString()))
-            if (position == callback.getCurrentSelectedFilePosition()) {
+            val mimeType = uploadableFile.getMimeType(itemView.context)
+            if (mimeType != null && !mimeType.startsWith("image/")) {
+                val path = uploadableFile.getFilePath()
+                val icon = fileTypeIcon(mimeType, path)
+                if (isAudioFile(mimeType, path)) {
+                    // Sound has no picture to show, so show an icon instead
+                    background.setImageDrawable(icon)
+                } else {
+                    // Show a frame from the video, or the icon if none can be read
+                    background.load(Uri.fromFile(File(path))) {
+                        placeholder(icon)
+                        error(icon)
+                    }
+                }
+            } else {
+                background.load(uri)
+            }
+            val currentPosition = callback.getCurrentSelectedFilePosition()
+            val isCurrent = position == currentPosition
+            val isVisited = position <= furthestReachedPosition
+            rlContainer.isEnabled = isVisited
+            rlContainer.isClickable = isVisited
+            if (isCurrent) {
                 val border = GradientDrawable()
                 border.shape = GradientDrawable.RECTANGLE
                 border.setStroke(8, ContextCompat.getColor(itemView.context, R.color.primaryColor))
-                rlContainer.isEnabled = true
-                rlContainer.isClickable = true
                 rlContainer.alpha = 1.0f
                 rlContainer.background = border
                 rlContainer.elevation = 10f
             } else {
-                rlContainer.isEnabled = false
-                rlContainer.isClickable = false
                 rlContainer.alpha = 0.7f
                 rlContainer.background = null
                 rlContainer.elevation = 0f
+            }
+
+            rlContainer.setOnClickListener {
+                val clickedPosition = bindingAdapterPosition
+                if (clickedPosition != RecyclerView.NO_POSITION &&
+                    clickedPosition != callback.getCurrentSelectedFilePosition() &&
+                    clickedPosition <= furthestReachedPosition
+                ) {
+                    onThumbnailClickedListener?.onThumbnailClicked(clickedPosition)
+                }
             }
 
             ivCross.setOnClickListener {
@@ -81,6 +116,16 @@ internal class ThumbnailsAdapter(
                 if (currentPosition != RecyclerView.NO_POSITION) {
                     onThumbnailDeletedListener?.onThumbnailDeleted(currentPosition)
                 }
+            }
+        }
+
+        private fun fileTypeIcon(
+            mimeType: String,
+            path: String,
+        ): Drawable? {
+            val icon = if (isAudioFile(mimeType, path)) R.drawable.ic_audio_file else R.drawable.ic_video_file
+            return AppCompatResources.getDrawable(itemView.context, icon)?.mutate()?.apply {
+                setTint(ContextCompat.getColor(itemView.context, R.color.primaryColor))
             }
         }
     }
@@ -97,5 +142,12 @@ internal class ThumbnailsAdapter(
      */
     fun interface OnThumbnailDeletedListener {
         fun onThumbnailDeleted(position: Int)
+    }
+
+    /**
+     * Interface to listen to thumbnail click events
+     */
+    fun interface OnThumbnailClickedListener {
+        fun onThumbnailClicked(position: Int)
     }
 }

@@ -22,6 +22,12 @@ class UploadItem(
     val fileCreatedDateString: String?,
     val hasUnsupportedFormat: Boolean = false,
 ) {
+    /**
+     * Uri of the image as it was picked, before any in-app edit replaced [contentUri]. Its checksum
+     * is what the custom picker uses to recognise the original as already uploaded.
+     */
+    val originalContentUri: Uri? = contentUri
+
     var imageQuality: Int = ImageUtils.IMAGE_WAIT
     var uploadMediaDetails: MutableList<UploadMediaDetail> = mutableListOf(UploadMediaDetail())
     var hasInvalidLocation = false
@@ -35,7 +41,8 @@ class UploadItem(
     val filename: String
         get() =
             fixExtension(
-                uploadMediaDetails[0].captionText,
+                // Commons saves these characters as "-", so the app checks and uploads that same name
+                uploadMediaDetails[0].captionText.replace(ILLEGAL_FILE_NAME_CHARACTERS, "-"),
                 getExtensionFromMimeType(mimeType),
             )
 

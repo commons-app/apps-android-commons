@@ -1,5 +1,7 @@
 package fr.free.nrw.commons.wikidata
 
+import fr.free.nrw.commons.actions.CaptchaSolver
+import fr.free.nrw.commons.actions.postSolvingWikibaseCaptcha
 import fr.free.nrw.commons.auth.csrf.CsrfTokenClient
 import fr.free.nrw.commons.di.NetworkingModule
 import fr.free.nrw.commons.media.PAGE_ID_PREFIX
@@ -26,15 +28,17 @@ class WikiBaseClient
     constructor(
         private val wikiBaseInterface: WikiBaseInterface,
         @param:Named(NetworkingModule.NAMED_COMMONS_CSRF) private val csrfTokenClient: CsrfTokenClient,
+        // Also used by uploads in the background, so it only shows a CAPTCHA while the app is open
+        @param:Named(NetworkingModule.NAMED_CAPTCHA_WHILE_APP_OPEN) private val captchaSolver: CaptchaSolver,
     ) {
         fun postEditEntity(
             fileEntityId: String?,
             data: String?,
         ): Observable<Boolean> =
             csrfToken().switchMap { editToken ->
-                wikiBaseInterface
-                    .postEditEntity(fileEntityId!!, editToken, data!!)
-                    .map { response: MwPostResponse -> response.successVal == 1 }
+                postSolvingWikibaseCaptcha(captchaSolver) { captchaWord ->
+                    wikiBaseInterface.postEditEntity(fileEntityId!!, editToken, data!!, captchaWord)
+                }.map { response: MwPostResponse -> response.successVal == 1 }
             }
 
         /**
@@ -95,9 +99,9 @@ class WikiBaseClient
             data: String?,
         ): Observable<Boolean> =
             csrfToken().switchMap { editToken ->
-                wikiBaseInterface
-                    .postDeleteClaims(editToken, entityId, data!!)
-                    .map { response: MwPostResponse -> response.successVal == 1 }
+                postSolvingWikibaseCaptcha(captchaSolver) { captchaWord ->
+                    wikiBaseInterface.postDeleteClaims(editToken, entityId, data!!, captchaWord)
+                }.map { response: MwPostResponse -> response.successVal == 1 }
             }
 
         fun getFileEntityId(filename: String): Observable<Long> =
@@ -117,12 +121,15 @@ class WikiBaseClient
             captionValue: String?,
         ): Observable<MwPostResponse> =
             csrfToken().switchMap { editToken ->
-                wikiBaseInterface.addLabelstoWikidata(
-                    PAGE_ID_PREFIX + fileEntityId,
-                    editToken,
-                    languageCode,
-                    captionValue,
-                )
+                postSolvingWikibaseCaptcha(captchaSolver) { captchaWord ->
+                    wikiBaseInterface.addLabelstoWikidata(
+                        PAGE_ID_PREFIX + fileEntityId,
+                        editToken,
+                        languageCode,
+                        captionValue,
+                        captchaWord,
+                    )
+                }
             }
 
         private fun csrfToken(): Observable<String> =

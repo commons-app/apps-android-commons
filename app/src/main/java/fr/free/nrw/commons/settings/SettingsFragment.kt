@@ -3,20 +3,10 @@ package fr.free.nrw.commons.settings
 import android.Manifest.permission
 import android.annotation.SuppressLint
 import android.app.Activity
-import android.app.Dialog
-import android.content.Context.MODE_PRIVATE
 import android.content.Intent
-import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
-import android.text.Editable
-import android.text.TextWatcher
 import android.view.View
-import android.widget.AdapterView
-import android.widget.Button
-import android.widget.EditText
-import android.widget.ListView
-import android.widget.TextView
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
@@ -36,23 +26,28 @@ import com.karumi.dexter.listener.PermissionRequest
 import com.karumi.dexter.listener.multi.MultiplePermissionsListener
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.activity.SingleWebViewActivity
+import fr.free.nrw.commons.auth.SessionManager
 import fr.free.nrw.commons.campaigns.CampaignView
-import fr.free.nrw.commons.contributions.ContributionController
-import fr.free.nrw.commons.contributions.MainActivity
+import fr.free.nrw.commons.contributions.ContributionCameraCoordinator
+import fr.free.nrw.commons.contributions.ContributionUploadCoordinator
 import fr.free.nrw.commons.di.ApplicationlessInjection
 import fr.free.nrw.commons.filepicker.FilePicker
 import fr.free.nrw.commons.kvstore.JsonKvStore
+import fr.free.nrw.commons.kvstore.displayDeletionButton
+import fr.free.nrw.commons.kvstore.hasUserManuallyRemovedLocation
+import fr.free.nrw.commons.kvstore.loginSkipped
 import fr.free.nrw.commons.location.LocationServiceManager
 import fr.free.nrw.commons.logging.CommonsLogSender
-import fr.free.nrw.commons.recentlanguages.Language
-import fr.free.nrw.commons.recentlanguages.RecentLanguagesAdapter
 import fr.free.nrw.commons.recentlanguages.RecentLanguagesDao
-import fr.free.nrw.commons.upload.LanguagesAdapter
+import fr.free.nrw.commons.settings.sync.SettingsSyncUIHandler
+import fr.free.nrw.commons.settings.sync.SyncUIContext
+import fr.free.nrw.commons.utils.DialogOptions
 import fr.free.nrw.commons.utils.DialogUtil
 import fr.free.nrw.commons.utils.PermissionUtils
 import fr.free.nrw.commons.utils.StringUtil
 import fr.free.nrw.commons.utils.ViewUtil
 import fr.free.nrw.commons.utils.handleWebUrl
+import io.reactivex.disposables.CompositeDisposable
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Named
@@ -70,30 +65,37 @@ class SettingsFragment : PreferenceFragmentCompat() {
     lateinit var recentLanguagesDao: RecentLanguagesDao
 
     @Inject
-    lateinit var contributionController: ContributionController
+    lateinit var cameraCoordinator: ContributionCameraCoordinator
+
+    @Inject
+    lateinit var uploadCoordinator: ContributionUploadCoordinator
 
     @Inject
     lateinit var locationManager: LocationServiceManager
 
+    @Inject
+    lateinit var sessionManager: SessionManager
+
+    @Inject
+    lateinit var settingsSyncUIHandler: SettingsSyncUIHandler
+
+    private val compositeDisposable = CompositeDisposable()
+
+    internal val languageController = SettingsLanguageController(this)
+
     private var vanishAccountPreference: Preference? = null
     private var themeListPreference: ListPreference? = null
-    private var descriptionLanguageListPreference: Preference? = null
-    private var appUiLanguageListPreference: Preference? = null
     private var showDeletionButtonPreference: Preference? = null
-    private var keyLanguageListPreference: String? = null
-    private var recentLanguagesTextView: TextView? = null
-    private var separator: View? = null
-    private var languageHistoryListView: ListView? = null
 
     private lateinit var inAppCameraLocationPermissionLauncher: ActivityResultLauncher<Array<String>>
 
     private val cameraPickLauncherForResult: ActivityResultLauncher<Intent> =
         registerForActivityResult(StartActivityForResult()) { result ->
-        contributionController.handleActivityResultWithCallback(
+        uploadCoordinator.handleActivityResultWithCallback(
             requireActivity(),
             object: FilePicker.HandleActivityResult {
                 override fun onHandleActivityResult(callbacks: FilePicker.Callbacks) {
-                    contributionController.onPictureReturnedFromCamera(
+                    FilePicker.onPictureReturnedFromCamera(
                         result,
                         requireActivity(),
                         callbacks
@@ -119,163 +121,112 @@ class SettingsFragment : PreferenceFragmentCompat() {
         themeListPreference = findPreference(Prefs.KEY_THEME_VALUE)
         prepareTheme()
 
+        inAppCameraLocationPermissionLauncher =
+            registerForActivityResult(
+                RequestMultiplePermissions(),
+            ) { result ->
+                if (!result.values.all { it } &&
+                    shouldShowRequestPermissionRationale(permission.ACCESS_FINE_LOCATION)
+                ) {
+                    cameraCoordinator.handleShowRationaleFlowCameraLocation(
+                        requireActivity(),
+                        inAppCameraLocationPermissionLauncher,
+                        cameraPickLauncherForResult,
+                    )
+                }
+            }
+
+        languageController.setupLanguagePreferences()
+        setupPreferenceListeners()
+
+        settingsSyncUIHandler.setupSyncPreferences(
+            backupPref = findPreference("backupSettings"),
+            restorePref = findPreference("restoreSettings"),
+            uiContext =
+                SyncUIContext(
+                    context = requireContext(),
+                    activity = requireActivity(),
+                    layoutInflater = layoutInflater,
+                    compositeDisposable = compositeDisposable,
+                    isFragmentAdded = { isAdded },
+                ),
+        )
+
+        // Disable some settings when not logged in.
+        if (defaultKvStore.loginSkipped) {
+            LOGGED_OUT_DISABLED_KEYS.forEach { key ->
+                findPreference<Preference>(key)?.isEnabled = false
+            }
+        }
+    }
+
+    private fun setupPreferenceListeners() {
         vanishAccountPreference = findPreference(Prefs.VANISHED_ACCOUNT)
         vanishAccountPreference?.setOnPreferenceClickListener {
-            AlertDialog.Builder(requireContext())
+            AlertDialog
+                .Builder(requireContext())
                 .setTitle(R.string.account_vanish_request_confirm_title)
                 .setMessage(StringUtil.fromHtml(getString(R.string.account_vanish_request_confirm)))
-                .setNegativeButton(R.string.cancel){ dialog,_ ->
-                    dialog.dismiss()
-                }
+                .setNegativeButton(R.string.cancel) { dialog, _ -> dialog.dismiss() }
                 .setPositiveButton(R.string.vanish_account) { dialog, _ ->
                     SingleWebViewActivity.showWebView(
                         context = requireActivity(),
                         url = VANISH_ACCOUNT_URL,
-                        successUrl = VANISH_ACCOUNT_SUCCESS_URL
+                        successUrl = VANISH_ACCOUNT_SUCCESS_URL,
                     )
                     dialog.dismiss()
+                }.show()
+            true
+        }
+
+        findPreference<MultiSelectListPreference>(Prefs.MANAGED_EXIF_TAGS)
+            ?.setOnPreferenceChangeListener { _, newValue ->
+                if (newValue is HashSet<*> && !newValue.contains(getString(R.string.exif_tag_location))) {
+                    defaultKvStore.hasUserManuallyRemovedLocation = true
                 }
-                .show()
-            true
-        }
-
-        val multiSelectListPref: MultiSelectListPreference? = findPreference(
-            Prefs.MANAGED_EXIF_TAGS
-        )
-        multiSelectListPref?.setOnPreferenceChangeListener { _, newValue ->
-            if (newValue is HashSet<*> && !newValue.contains(getString(R.string.exif_tag_location)))
-            {
-                defaultKvStore.putBoolean("has_user_manually_removed_location", true)
-            }
-            true
-        }
-
-        val inAppCameraLocationPref: Preference? = findPreference("inAppCameraLocationPref")
-        inAppCameraLocationPref?.setOnPreferenceChangeListener { _, newValue ->
-            val isInAppCameraLocationTurnedOn = newValue as Boolean
-            if (isInAppCameraLocationTurnedOn) {
-                createDialogsAndHandleLocationPermissions()
-            }
-            true
-        }
-
-        inAppCameraLocationPermissionLauncher = registerForActivityResult(
-            RequestMultiplePermissions()
-        ) { result ->
-            var areAllGranted = true
-            for (b in result.values) {
-                areAllGranted = areAllGranted && b
-            }
-            if (
-                !areAllGranted
-                    &&
-                shouldShowRequestPermissionRationale(permission.ACCESS_FINE_LOCATION)
-            ) {
-                contributionController.handleShowRationaleFlowCameraLocation(
-                    requireActivity(),
-                    inAppCameraLocationPermissionLauncher,
-                    cameraPickLauncherForResult
-                )
-            }
-        }
-
-        // Gets current language code from shared preferences
-        var languageCode: String?
-
-        appUiLanguageListPreference = findPreference("appUiDefaultLanguagePref")
-        appUiLanguageListPreference?.let { appUiLanguageListPreference ->
-            keyLanguageListPreference = appUiLanguageListPreference.key
-            languageCode = getCurrentLanguageCode(keyLanguageListPreference!!)
-
-            languageCode?.let { code ->
-                if (code.isEmpty()) {
-                    // If current language code is empty, means none selected by user yet so use
-                    // phone locale
-                    appUiLanguageListPreference.summary = Locale.getDefault().displayLanguage
-                } else {
-                    // If any language is selected by user previously, use it
-                    val defLocale = createLocale(code)
-                    appUiLanguageListPreference.summary = defLocale.getDisplayLanguage(defLocale)
-                }
-            }
-
-            appUiLanguageListPreference.setOnPreferenceClickListener {
-                prepareAppLanguages(keyLanguageListPreference!!)
                 true
             }
-        }
 
-        descriptionLanguageListPreference = findPreference("descriptionDefaultLanguagePref")
-        descriptionLanguageListPreference?.let { descriptionLanguageListPreference ->
-            languageCode = getCurrentLanguageCode(descriptionLanguageListPreference.key)
-
-            languageCode?.let { code ->
-                if (code.isEmpty()) {
-                    // If current language code is empty, means none selected by user yet so use
-                    // phone locale
-                    descriptionLanguageListPreference.summary = Locale.getDefault().displayLanguage
-                } else {
-                    // If any language is selected by user previously, use it
-                    val defLocale = createLocale(code)
-                    descriptionLanguageListPreference.summary = defLocale.getDisplayLanguage(
-                        defLocale
-                    )
+        findPreference<Preference>("inAppCameraLocationPref")
+            ?.setOnPreferenceChangeListener { _, newValue ->
+                if (newValue as Boolean) {
+                    createDialogsAndHandleLocationPermissions()
                 }
-            }
-
-            descriptionLanguageListPreference.setOnPreferenceClickListener {
-                prepareAppLanguages(it.key)
                 true
             }
-        }
 
         showDeletionButtonPreference = findPreference("displayDeletionButton")
         showDeletionButtonPreference?.setOnPreferenceChangeListener { _, newValue ->
-            val isEnabled = newValue as Boolean
             // Save preference when user toggles the button
-            defaultKvStore.putBoolean("displayDeletionButton", isEnabled)
+            defaultKvStore.displayDeletionButton = newValue as Boolean
             true
         }
 
-        val betaTesterPreference: Preference? = findPreference("becomeBetaTester")
-        betaTesterPreference?.setOnPreferenceClickListener {
-            handleWebUrl(
-                requireActivity(),
-                Uri.parse(getString(R.string.beta_opt_in_link))
-            )
-            true
-        }
-
-        val sendLogsPreference: Preference? = findPreference("sendLogFile")
-        sendLogsPreference?.setOnPreferenceClickListener {
-            checkPermissionsAndSendLogs()
-            true
-        }
-
-        val documentBasedPickerPreference: Preference? = findPreference(
-            "openDocumentPhotoPickerPref"
-        )
-        documentBasedPickerPreference?.setOnPreferenceChangeListener { _, newValue ->
-            val isGetContentPickerTurnedOn = newValue as Boolean
-            if (!isGetContentPickerTurnedOn) {
-                showLocationLossWarning()
+        findPreference<Preference>("becomeBetaTester")
+            ?.setOnPreferenceClickListener {
+                handleWebUrl(requireActivity(), Uri.parse(getString(R.string.beta_opt_in_link)))
+                true
             }
-            true
-        }
 
-        // Disable some settings when not logged in.
-        if (defaultKvStore.getBoolean("login_skipped", false)) {
-            findPreference<Preference>("useExternalStorage")?.isEnabled = false
-            findPreference<Preference>("useAuthorName")?.isEnabled = false
-            findPreference<Preference>("displayNearbyCardView")?.isEnabled = false
-            findPreference<Preference>("descriptionDefaultLanguagePref")?.isEnabled = false
-            findPreference<Preference>("displayLocationPermissionForCardView")?.isEnabled = false
-            findPreference<Preference>(CampaignView.CAMPAIGNS_DEFAULT_PREFERENCE)?.isEnabled = false
-            findPreference<Preference>("managed_exif_tags")?.isEnabled = false
-            findPreference<Preference>("openDocumentPhotoPickerPref")?.isEnabled = false
-            findPreference<Preference>("inAppCameraLocationPref")?.isEnabled = false
-            findPreference<Preference>("vanishAccount")?.isEnabled = false
-        }
+        findPreference<Preference>("sendLogFile")
+            ?.setOnPreferenceClickListener {
+                checkPermissionsAndSendLogs()
+                true
+            }
+
+        findPreference<Preference>("openDocumentPhotoPickerPref")
+            ?.setOnPreferenceChangeListener { _, newValue ->
+                if (!(newValue as Boolean)) {
+                    showLocationLossWarning()
+                }
+                true
+            }
+    }
+
+    override fun onDestroyView() {
+        settingsSyncUIHandler.dismissProgressDialog()
+        compositeDisposable.clear()
+        super.onDestroyView()
     }
 
     /**
@@ -294,13 +245,16 @@ class SettingsFragment : PreferenceFragmentCompat() {
     private fun showLocationLossWarning() {
         DialogUtil.showAlertDialog(
             requireActivity(),
-            null,
-            getString(R.string.location_loss_warning),
-            getString(R.string.ok),
-            getString(R.string.read_help_link),
-            { },
-            { handleWebUrl(requireContext(), Uri.parse(GET_CONTENT_PICKER_HELP_URL)) },
-            null
+            DialogOptions(
+                message = getString(R.string.location_loss_warning),
+                positiveButtonText = getString(R.string.ok),
+                negativeButtonText = getString(R.string.read_help_link),
+                onPositiveBtnClick = { },
+                onNegativeBtnClick = {
+                    handleWebUrl(requireContext(), Uri.parse(GET_CONTENT_PICKER_HELP_URL))
+                },
+                onCancel = null,
+            ),
         )
     }
 
@@ -331,189 +285,10 @@ class SettingsFragment : PreferenceFragmentCompat() {
     }
 
     /**
-     * Prepare and Show language selection dialog box
-     * Uses previously saved language if there is any, if not uses phone locale as initial language.
-     * Disable default/already selected language from dialog box
-     * Get ListPreference key and act accordingly for each ListPreference.
-     * saves value chosen by user to shared preferences
-     * to remember later and recall MainActivity to reflect language changes
-     * @param keyListPreference
-     */
-    private fun prepareAppLanguages(keyListPreference: String) {
-        // Gets current language code from shared preferences
-        val languageCode = getCurrentLanguageCode(keyListPreference)
-        val recentLanguages = recentLanguagesDao.getRecentLanguages()
-        val selectedLanguages = hashMapOf<Int, String>()
-
-        if (keyListPreference == "appUiDefaultLanguagePref") {
-            if (languageCode.isNullOrEmpty()) {
-                selectedLanguages[0] = Locale.getDefault().language
-            } else {
-                selectedLanguages[0] = languageCode
-            }
-        } else if (keyListPreference == "descriptionDefaultLanguagePref") {
-            if (languageCode.isNullOrEmpty()) {
-                selectedLanguages[0] = Locale.getDefault().language
-            } else {
-                selectedLanguages[0] = languageCode
-            }
-        }
-
-        val languagesAdapter = LanguagesAdapter(requireActivity(), selectedLanguages)
-
-        val dialog = Dialog(requireActivity())
-        dialog.setContentView(R.layout.dialog_select_language)
-        dialog.setCancelable(false)
-        dialog.window?.setLayout(
-            (resources.displayMetrics.widthPixels * 0.90).toInt(),
-            (resources.displayMetrics.heightPixels * 0.90).toInt()
-        )
-        dialog.show()
-
-        val editText: EditText = dialog.findViewById(R.id.search_language)
-        val listView: ListView = dialog.findViewById(R.id.language_list)
-        val cancelButton = dialog.findViewById<Button>(R.id.cancel_button)
-        languageHistoryListView = dialog.findViewById(R.id.language_history_list)
-        recentLanguagesTextView = dialog.findViewById(R.id.recent_searches)
-        separator = dialog.findViewById(R.id.separator)
-
-        setUpRecentLanguagesSection(recentLanguages, selectedLanguages)
-
-        listView.adapter = languagesAdapter
-
-        cancelButton.setOnClickListener { dialog.dismiss() }
-
-        editText.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(charSequence: CharSequence, start: Int, count: Int, after: Int) {
-                hideRecentLanguagesSection()
-            }
-
-            override fun onTextChanged(charSequence: CharSequence, start: Int, before: Int, count: Int) {
-                languagesAdapter.filter.filter(charSequence)
-            }
-
-            override fun afterTextChanged(editable: Editable?) = Unit
-        })
-
-        languageHistoryListView?.setOnItemClickListener { adapterView, _, position, _ ->
-            onRecentLanguageClicked(keyListPreference, dialog, adapterView, position)
-        }
-
-        listView.setOnItemClickListener { adapterView, _, position, _ ->
-            val lCode = (adapterView.adapter as LanguagesAdapter).getLanguageCode(position)
-            val languageName = (adapterView.adapter as LanguagesAdapter).getLanguageName(position)
-            val isExists = recentLanguagesDao.findRecentLanguage(lCode)
-            if (isExists) {
-                recentLanguagesDao.deleteRecentLanguage(lCode)
-            }
-            recentLanguagesDao.addRecentLanguage(Language(languageName, lCode))
-            saveLanguageValue(lCode, keyListPreference)
-            val defLocale = createLocale(lCode)
-            if (keyListPreference == "appUiDefaultLanguagePref") {
-                appUiLanguageListPreference?.summary = defLocale.getDisplayLanguage(defLocale)
-                setLocale(requireActivity(), lCode)
-                val intent = Intent(requireActivity(), MainActivity::class.java)
-                intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                requireActivity().finish()
-                startActivity(intent)
-            }
-                else {
-                descriptionLanguageListPreference?.summary = defLocale.getDisplayLanguage(defLocale)
-            }
-            dialog.dismiss()
-        }
-
-        dialog.setOnDismissListener { languagesAdapter.filter.filter("") }
-    }
-
-    /**
-     * Set up recent languages section
-     *
-     * @param recentLanguages recently used languages
-     * @param selectedLanguages selected languages
-     */
-    private fun setUpRecentLanguagesSection(
-        recentLanguages: List<Language>,
-        selectedLanguages: HashMap<Int, String>
-    ) {
-        if (recentLanguages.isEmpty()) {
-            languageHistoryListView?.visibility = View.GONE
-            recentLanguagesTextView?.visibility = View.GONE
-            separator?.visibility = View.GONE
-        } else {
-            if (recentLanguages.size > 5) {
-                for (i in recentLanguages.size - 1 downTo 5) {
-                    recentLanguagesDao.deleteRecentLanguage(recentLanguages[i].languageCode)
-                }
-            }
-            languageHistoryListView?.visibility = View.VISIBLE
-            recentLanguagesTextView?.visibility = View.VISIBLE
-            separator?.visibility = View.VISIBLE
-            val recentLanguagesAdapter = RecentLanguagesAdapter(
-                requireActivity(),
-                recentLanguagesDao.getRecentLanguages(),
-                selectedLanguages
-            )
-            languageHistoryListView?.adapter = recentLanguagesAdapter
-        }
-    }
-
-    /**
-     * Handles click event for recent language section
-     */
-    private fun onRecentLanguageClicked(
-        keyListPreference: String,
-        dialog: Dialog,
-        adapterView: AdapterView<*>,
-        position: Int
-    ) {
-        val recentLanguageCode = (adapterView.adapter as RecentLanguagesAdapter).getLanguageCode(position)
-        val recentLanguageName = (adapterView.adapter as RecentLanguagesAdapter).getLanguageName(position)
-        val isExists = recentLanguagesDao.findRecentLanguage(recentLanguageCode)
-        if (isExists) {
-            recentLanguagesDao.deleteRecentLanguage(recentLanguageCode)
-        }
-        recentLanguagesDao.addRecentLanguage(Language(recentLanguageName, recentLanguageCode))
-        saveLanguageValue(recentLanguageCode, keyListPreference)
-        val defLocale = createLocale(recentLanguageCode)
-        if (keyListPreference == "appUiDefaultLanguagePref") {
-            appUiLanguageListPreference?.summary = defLocale.getDisplayLanguage(defLocale)
-            setLocale(requireActivity(), recentLanguageCode)
-            requireActivity().recreate()
-            val intent = Intent(requireActivity(), MainActivity::class.java)
-            startActivity(intent)
-        } else {
-            descriptionLanguageListPreference?.summary = defLocale.getDisplayLanguage(defLocale)
-        }
-        dialog.dismiss()
-    }
-
-    /**
-     * Remove the section of recent languages
-     */
-    private fun hideRecentLanguagesSection() {
-        languageHistoryListView?.visibility = View.GONE
-        recentLanguagesTextView?.visibility = View.GONE
-        separator?.visibility = View.GONE
-    }
-
-    /**
      * Changing the default app language with selected one and save it to SharedPreferences
      */
     fun setLocale(activity: Activity, userSelectedValue: String) {
-        var selectedLanguage = userSelectedValue
-        if (selectedLanguage == "") {
-            selectedLanguage = Locale.getDefault().language
-        }
-        val locale = createLocale(selectedLanguage)
-        Locale.setDefault(locale)
-        val configuration = Configuration()
-        configuration.locale = locale
-        activity.baseContext.resources.updateConfiguration(configuration, activity.baseContext.resources.displayMetrics)
-
-        val editor = activity.getSharedPreferences("Settings", MODE_PRIVATE).edit()
-        editor.putString("language", selectedLanguage)
-        editor.apply()
+        SettingsLanguageController.setLocale(activity, userSelectedValue)
     }
 
     @Suppress("LongLine")
@@ -523,49 +298,29 @@ class SettingsFragment : PreferenceFragmentCompat() {
         private const val VANISH_ACCOUNT_SUCCESS_URL =
             "https://meta.m.wikimedia.org/wiki/" +
                 "Special:GlobalVanishRequest/vanished"
+        private val LOGGED_OUT_DISABLED_KEYS =
+            listOf(
+                "useExternalStorage",
+                "useAuthorName",
+                "displayNearbyCardView",
+                "descriptionDefaultLanguagePref",
+                "displayLocationPermissionForCardView",
+                CampaignView.CAMPAIGNS_DEFAULT_PREFERENCE,
+                "managed_exif_tags",
+                "openDocumentPhotoPickerPref",
+                "inAppCameraLocationPref",
+                "vanishAccount",
+                "backupSettings",
+                "restoreSettings",
+            )
+
         /**
          * Create Locale based on different types of language codes
          * @param languageCode
          * @return Locale and throws error for invalid language codes
          */
-        fun createLocale(languageCode: String): Locale {
-            val parts = languageCode.split("-")
-            return when (parts.size) {
-                1 -> Locale(parts[0])
-                2 -> Locale(parts[0], parts[1])
-                3 -> Locale(parts[0], parts[1], parts[2])
-                else -> throw IllegalArgumentException("Invalid language code: $languageCode")
-            }
-        }
-    }
-
-    /**
-     * Save userSelected language in List Preference
-     * @param userSelectedValue
-     * @param preferenceKey
-     */
-    private fun saveLanguageValue(userSelectedValue: String, preferenceKey: String) {
-        when (preferenceKey) {
-            "appUiDefaultLanguagePref" -> defaultKvStore.putString(Prefs.APP_UI_LANGUAGE, userSelectedValue)
-            "descriptionDefaultLanguagePref" -> defaultKvStore.putString(Prefs.DESCRIPTION_LANGUAGE, userSelectedValue)
-        }
-    }
-
-    /**
-     * Gets current language code from shared preferences
-     * @param preferenceKey
-     * @return
-     */
-    private fun getCurrentLanguageCode(preferenceKey: String): String? {
-        return when (preferenceKey) {
-            "appUiDefaultLanguagePref" -> defaultKvStore.getString(
-                Prefs.APP_UI_LANGUAGE, ""
-            )
-            "descriptionDefaultLanguagePref" -> defaultKvStore.getString(
-                Prefs.DESCRIPTION_LANGUAGE, ""
-            )
-            else -> null
-        }
+        fun createLocale(languageCode: String): Locale =
+            SettingsLanguageController.createLocale(languageCode)
     }
 
     /**
@@ -590,7 +345,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
      */
     private fun requestExternalStoragePermissions() {
         Dexter.withActivity(requireActivity())
-            .withPermissions(*PermissionUtils.PERMISSIONS_STORAGE)
+            .withPermissions(PermissionUtils.PERMISSIONS_STORAGE.asList())
             .withListener(object : MultiplePermissionsListener {
                 override fun onPermissionsChecked(report: MultiplePermissionsReport) {
                     ViewUtil.showLongToast(requireActivity(), getString(R.string.log_collection_started))

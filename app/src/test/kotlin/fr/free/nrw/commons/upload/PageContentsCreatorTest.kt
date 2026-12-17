@@ -5,6 +5,7 @@ import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.TestCommonsApplication
 import fr.free.nrw.commons.contributions.Contribution
 import fr.free.nrw.commons.settings.Prefs.Licenses
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -39,5 +40,18 @@ class PageContentsCreatorTest {
         } finally {
             Locale.setDefault(defaultLocale)
         }
+    }
+
+    /**
+     * A file with no known date, like a video shared without a date taken, gets no date line
+     * instead of 1970-01-01
+     */
+    @Test
+    fun createFromWritesNoDateWhenTheDateIsUnknown() {
+        val contribution = Contribution(media = Media(license = Licenses.CC_BY_SA_4))
+
+        val pageContents = PageContentsCreator(ApplicationProvider.getApplicationContext()).createFrom(contribution)
+
+        assertFalse(pageContents, pageContents.contains("|date="))
     }
 }

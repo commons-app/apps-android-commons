@@ -22,10 +22,6 @@
     <item quantity="one">%1$d cargamento</item>
     <item quantity="other">%1$d cargamenti</item>
   </plurals>
-  <plurals name="share_license_summary">
-    <item quantity="one">Sta imajine ła vegnarà ridasada in baxe a ła liçensa %1$s</item>
-    <item quantity="other">Ste imajini łe vegnarà ridasae in baxe a ła liçensa %1$s</item>
-  </plurals>
   <plurals name="upload_count_title">
     <item quantity="one">%1$d cargamento</item>
     <item quantity="other">%1$d cargamenti</item>
@@ -58,7 +54,6 @@
   <string name="upload_completed_notification_title">%1$s cargà!</string>
   <string name="upload_completed_notification_text">Schicia par vardar i to cargamenti</string>
   <string name="upload_progress_notification_title_start" fuzzy="true">Scumisio del cargamento de %1$s</string>
-  <string name="upload_progress_notification_title_in_progress">%1$s cargà!</string>
   <string name="upload_progress_notification_title_finishing">Finio el cargamento de %1$s</string>
   <string name="upload_failed_notification_title" fuzzy="true">Cargamento de %1$s no riusio</string>
   <string name="upload_failed_notification_subtitle">Schicia par vixuałixare</string>
@@ -381,7 +376,6 @@
   <string name="review_copyright_explanation">I loghi, i screenshot e łe figurete de film i xé de sołito viołasion del copyright.\nSchicia NO par domandare l\'ełiminasion de sta imajine</string>
   <string name="review_thanks_explanation">%1$s el sarà incorajà dal to apresamento</string>
   <string name="review_no_category">Ocio, sto cuà no el xé njianca categorixà!</string>
-  <string name="review_category_explanation">Sta imajine ła xé n\'te %1$s categorie.</string>
   <string name="review_spam_report_question">No ła xé a tema parché</string>
   <string name="review_c_violation_report_question">La xé na viołasion de copyright parché</string>
   <string name="review_thanks_yes_button_text" fuzzy="true">Bona, parché no!</string>

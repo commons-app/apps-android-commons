@@ -28,20 +28,41 @@ interface CategoryInterface {
     ): Single<MwQueryResponse>
 
     /**
-     * Searches for categories starting with the specified prefix.
+     * Same search as [searchCategories], but also asks for categoryinfo so hidden categories
+     * can be dropped. Used by the upload category search.
+     *
+     * @param filter    The string to be searched
+     * @param itemLimit How many results are returned
+     * @param continuation The continuation of the previous page, empty for the first one
+     */
+    @GET(
+        "w/api.php?action=query&format=json&formatversion=2&generator=search&prop=categoryinfo|" +
+            "description|pageimages&piprop=thumbnail&pithumbsize=70&gsrnamespace=14",
+    )
+    fun searchCategoriesWithInfo(
+        @Query("gsrsearch") filter: String?,
+        @Query("gsrlimit") itemLimit: Int,
+        @QueryMap continuation: Map<String, String>,
+    ): Single<MwQueryResponse>
+
+    /**
+     * Searches for categories starting with the specified prefix. Uses the search index behind
+     * the Commons search box, which ignores case, so "supermarkets in tokyo" finds
+     * "Supermarkets in Tokyo".
      *
      * @param prefix    The string to be searched
      * @param itemLimit How many results are returned
+     * @param continuation The continuation of the previous page, empty for the first one
      * @return
      */
     @GET(
-        "w/api.php?action=query&format=json&formatversion=2&generator=allpages&gapnamespace=14&" +
+        "w/api.php?action=query&format=json&formatversion=2&generator=prefixsearch&gpsnamespace=14&" +
             "prop=categoryinfo|description|pageimages&piprop=thumbnail&pithumbsize=70",
     )
     fun searchCategoriesForPrefix(
-        @Query("gapprefix") prefix: String?,
-        @Query("gaplimit") itemLimit: Int,
-        @Query("gapoffset") offset: Int,
+        @Query("gpssearch") prefix: String?,
+        @Query("gpslimit") itemLimit: Int,
+        @QueryMap continuation: Map<String, String>,
     ): Single<MwQueryResponse>
 
     /**
@@ -55,7 +76,7 @@ interface CategoryInterface {
      */
     @GET(
         "w/api.php?action=query&format=json&formatversion=2&generator=allpages&gapnamespace=14&" +
-            "prop=categoryinfo|description|pageimages&piprop=thumbnail&pithumbsize=70",
+            "prop=description|pageimages&piprop=thumbnail&pithumbsize=70",
     )
     fun getCategoriesByName(
         @Query("gapfrom") startingCategory: String?,
@@ -94,4 +115,32 @@ interface CategoryInterface {
         @Query("titles") categoryName: String?,
         @QueryMap(encoded = true) continuation: Map<String, String>,
     ): Single<MwQueryResponse>
+
+    /**
+     * Checks whether categories are redirects. Hard redirects and normalized titles are listed in
+     * the response, and a soft redirect page is listed as a member of [redirectCategory].
+     *
+     * @param titles up to 50 category titles separated by "|", such as "Category:Cats"
+     * @param redirectCategory the category that lists soft category redirects
+     */
+    @GET(
+        "w/api.php?action=query&format=json&formatversion=2&redirects=1&prop=categories&cllimit=max",
+    )
+    fun getCategoryRedirectInfo(
+        @Query("titles") titles: String,
+        @Query("clcategories") redirectCategory: String,
+    ): Single<CategoryRedirectResponse>
+
+    /**
+     * Fetches the links to other categories of the given category pages. A soft category
+     * redirect links only to the category it redirects to.
+     *
+     * @param titles up to 50 category titles separated by "|"
+     */
+    @GET(
+        "w/api.php?action=query&format=json&formatversion=2&prop=links&plnamespace=14&pllimit=max",
+    )
+    fun getCategoryLinks(
+        @Query("titles") titles: String,
+    ): Single<CategoryRedirectResponse>
 }

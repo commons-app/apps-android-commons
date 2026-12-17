@@ -11,6 +11,7 @@ import android.view.Window
 import android.widget.Button
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.annotation.StringRes
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -176,11 +177,6 @@ class ZoomableActivity : BaseActivity() {
             ViewModelProvider(this, customSelectorViewModelFactory).get(
                 CustomSelectorViewModel::class.java,
             )
-        viewModel.fetchImages()
-        viewModel.result.observe(this) {
-            handleResult(it)
-        }
-
         val origin = intent.getStringExtra(ZoomableActivityConstants.ORIGIN)
 
         /**
@@ -209,6 +205,15 @@ class ZoomableActivity : BaseActivity() {
 
         if (backgroundColor != MediaDetailFragment.DEFAULT_IMAGE_BACKGROUND_COLOR) {
             photoBackgroundColor = backgroundColor
+        }
+
+        if (origin == "MediaDetails") {
+            intent.data?.let { init(it) }
+        } else {
+            viewModel.fetchImages()
+            viewModel.result.observe(this) {
+                handleResult(it)
+            }
         }
     }
 
@@ -294,6 +299,7 @@ class ZoomableActivity : BaseActivity() {
     /**
      * Handles down swipe action
      */
+    @Suppress("LongMethod")
     private fun onDownSwiped() {
         if (binding.zoomable.scale > 1.0f) {
             return
@@ -307,14 +313,9 @@ class ZoomableActivity : BaseActivity() {
                     fileUtilsWrapper,
                     contentResolver,
                 )
-            var isUploaded = uploadedStatusDao.findByImageSHA1(imageSHA1, true)
+            var isUploaded = uploadedStatusDao.countUploadedBySourceSHA1(imageSHA1)
             if (isUploaded > 0) {
-                Toast
-                    .makeText(
-                        this@ZoomableActivity,
-                        getString(R.string.this_image_is_already_uploaded),
-                        Toast.LENGTH_SHORT,
-                    ).show()
+                showShortToast(R.string.this_image_is_already_uploaded)
             } else {
                 val imageModifiedSHA1 =
                     CustomSelectorUtils.generateModifiedSHA1(
@@ -330,31 +331,16 @@ class ZoomableActivity : BaseActivity() {
                         true,
                     )
                 if (isUploaded > 0) {
-                    Toast
-                        .makeText(
-                            this@ZoomableActivity,
-                            getString(R.string.this_image_is_already_uploaded),
-                            Toast.LENGTH_SHORT,
-                        ).show()
+                    showShortToast(R.string.this_image_is_already_uploaded)
                 } else {
                     insertInNotForUpload(images!![position])
-                    Toast
-                        .makeText(
-                            this@ZoomableActivity,
-                            getString(R.string.image_marked_as_not_for_upload),
-                            Toast.LENGTH_SHORT,
-                        ).show()
+                    showShortToast(R.string.image_marked_as_not_for_upload)
                     shouldRefresh = true
                     if (position < images!!.size - 1) {
                         position++
                         init(images!![position].uri)
                     } else {
-                        Toast
-                            .makeText(
-                                this@ZoomableActivity,
-                                getString(R.string.no_more_images_found),
-                                Toast.LENGTH_SHORT,
-                            ).show()
+                        showShortToast(R.string.no_more_images_found)
                     }
                 }
             }
@@ -364,6 +350,7 @@ class ZoomableActivity : BaseActivity() {
     /**
      * Handles up swipe action
      */
+    @Suppress("LongMethod")
     private fun onUpSwiped() {
         if (binding.zoomable.scale > 1.0f) {
             return
@@ -379,22 +366,12 @@ class ZoomableActivity : BaseActivity() {
                 )
             var isNonActionable = notForUploadStatusDao.find(imageSHA1)
             if (isNonActionable > 0) {
-                Toast
-                    .makeText(
-                        this@ZoomableActivity,
-                        getString(R.string.can_not_select_this_image_for_upload),
-                        Toast.LENGTH_SHORT,
-                    ).show()
+                showShortToast(R.string.can_not_select_this_image_for_upload)
             } else {
                 isNonActionable =
-                    uploadedStatusDao.findByImageSHA1(imageSHA1, true)
+                    uploadedStatusDao.countUploadedBySourceSHA1(imageSHA1)
                 if (isNonActionable > 0) {
-                    Toast
-                        .makeText(
-                            this@ZoomableActivity,
-                            getString(R.string.this_image_is_already_uploaded),
-                            Toast.LENGTH_SHORT,
-                        ).show()
+                    showShortToast(R.string.this_image_is_already_uploaded)
                 } else {
                     val imageModifiedSHA1 =
                         CustomSelectorUtils.generateModifiedSHA1(
@@ -410,21 +387,11 @@ class ZoomableActivity : BaseActivity() {
                             true,
                         )
                     if (isNonActionable > 0) {
-                        Toast
-                            .makeText(
-                                this@ZoomableActivity,
-                                getString(R.string.this_image_is_already_uploaded),
-                                Toast.LENGTH_SHORT,
-                            ).show()
+                        showShortToast(R.string.this_image_is_already_uploaded)
                     } else {
                         if (!selectedImages!!.contains(images!![position])) {
                             selectedImages!!.add(images!![position])
-                            Toast
-                                .makeText(
-                                    this@ZoomableActivity,
-                                    getString(R.string.image_selected),
-                                    Toast.LENGTH_SHORT,
-                                ).show()
+                            showShortToast(R.string.image_selected)
                         }
                         position = getNextActionableImage(position + 1)
                         init(images!![position].uri)
@@ -432,6 +399,12 @@ class ZoomableActivity : BaseActivity() {
                 }
             }
         }
+    }
+
+    private fun showShortToast(
+        @StringRes messageId: Int,
+    ) {
+        Toast.makeText(this, getString(messageId), Toast.LENGTH_SHORT).show()
     }
 
     /**
@@ -518,41 +491,7 @@ class ZoomableActivity : BaseActivity() {
         var nextPosition = position
         for (i in index until images!!.size) {
             nextPosition = i
-            val imageSHA1 =
-                CustomSelectorUtils.getImageSHA1(
-                    images!![i].uri,
-                    ioDispatcher,
-                    fileUtilsWrapper,
-                    contentResolver,
-                )
-            var isNonActionable = notForUploadStatusDao.find(imageSHA1)
-            if (isNonActionable <= 0) {
-                isNonActionable = uploadedStatusDao.findByImageSHA1(imageSHA1, true)
-                if (isNonActionable <= 0) {
-                    val imageModifiedSHA1 =
-                        CustomSelectorUtils.generateModifiedSHA1(
-                            images!![i],
-                            defaultDispatcher,
-                            this@ZoomableActivity,
-                            fileProcessor,
-                            fileUtilsWrapper,
-                        )
-                    isNonActionable =
-                        uploadedStatusDao.findByModifiedImageSHA1(
-                            imageModifiedSHA1,
-                            true,
-                        )
-                    if (isNonActionable <= 0) {
-                        return i
-                    } else {
-                        continue
-                    }
-                } else {
-                    continue
-                }
-            } else {
-                continue
-            }
+            if (isActionable(i)) return i
         }
         return nextPosition
     }
@@ -567,43 +506,33 @@ class ZoomableActivity : BaseActivity() {
         var previousPosition = position
         for (i in index downTo 0) {
             previousPosition = i
-            val imageSHA1 =
-                CustomSelectorUtils.getImageSHA1(
-                    images!![i].uri,
-                    ioDispatcher,
-                    fileUtilsWrapper,
-                    contentResolver,
-                )
-            var isNonActionable = notForUploadStatusDao.find(imageSHA1)
-            if (isNonActionable <= 0) {
-                isNonActionable = uploadedStatusDao.findByImageSHA1(imageSHA1, true)
-                if (isNonActionable <= 0) {
-                    val imageModifiedSHA1 =
-                        CustomSelectorUtils.generateModifiedSHA1(
-                            images!![i],
-                            defaultDispatcher,
-                            this@ZoomableActivity,
-                            fileProcessor,
-                            fileUtilsWrapper,
-                        )
-                    isNonActionable =
-                        uploadedStatusDao.findByModifiedImageSHA1(
-                            imageModifiedSHA1,
-                            true,
-                        )
-                    if (isNonActionable <= 0) {
-                        return i
-                    } else {
-                        continue
-                    }
-                } else {
-                    continue
-                }
-            } else {
-                continue
-            }
+            if (isActionable(i)) return i
         }
         return previousPosition
+    }
+
+    private suspend fun isActionable(index: Int): Boolean {
+        val imageSHA1 =
+            CustomSelectorUtils.getImageSHA1(
+                images!![index].uri,
+                ioDispatcher,
+                fileUtilsWrapper,
+                contentResolver,
+            )
+        if (notForUploadStatusDao.find(imageSHA1) > 0 ||
+            uploadedStatusDao.countUploadedBySourceSHA1(imageSHA1) > 0
+        ) {
+            return false
+        }
+        val imageModifiedSHA1 =
+            CustomSelectorUtils.generateModifiedSHA1(
+                images!![index],
+                defaultDispatcher,
+                this@ZoomableActivity,
+                fileProcessor,
+                fileUtilsWrapper,
+            )
+        return uploadedStatusDao.findByModifiedImageSHA1(imageModifiedSHA1, true) <= 0
     }
 
     /**
@@ -711,5 +640,7 @@ class ZoomableActivity : BaseActivity() {
         const val ORIGIN = "Origin"
 
         const val PHOTO_BACKGROUND_COLOR = "photo_background_color"
+
+        const val SVG_FILE_NAME = "svg_file_name"
     }
 }

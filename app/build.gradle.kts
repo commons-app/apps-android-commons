@@ -68,12 +68,15 @@ android {
     }
 
     sourceSets {
+        getByName("main") {
+            assets.srcDir("schemas")
+        }
         getByName("test") {
             // Use kotlin only in tests (for now)
             java.srcDirs("src/test/kotlin")
 
             // Use main assets and resources in test
-            assets.srcDirs("src/main/assets")
+            assets.srcDirs("src/main/assets", "schemas")
             resources.srcDirs("src/main/resources")
         }
     }
@@ -210,6 +213,7 @@ android {
             buildConfigField("String", "TEST_PASSWORD", "\"" + getTestPassword() + "\"")
             buildConfigField("String", "DEPICTS_PROPERTY", "\"P180\"")
             buildConfigField("String", "CREATOR_PROPERTY", "\"P170\"")
+            buildConfigField("String", "LOCATION_OF_CREATION_PROPERTY", "\"P1071\"")
         }
 
         create("beta") {
@@ -300,6 +304,7 @@ android {
             buildConfigField("String", "TEST_PASSWORD", "\"" + getTestPassword() + "\"")
             buildConfigField("String", "DEPICTS_PROPERTY", "\"P245962\"")
             buildConfigField("String", "CREATOR_PROPERTY", "\"P253075\"")
+            buildConfigField("String", "LOCATION_OF_CREATION_PROPERTY", "\"P1071\"")
         }
     }
     compileOptions {
@@ -337,6 +342,7 @@ android {
         }
         unitTests.all {
             it.jvmArgs("-noverify")
+            it.maxHeapSize = "2g"
         }
     }
     lint {
@@ -371,6 +377,7 @@ dependencies {
     implementation(libs.photoview)
     implementation(libs.android.sdk)
     implementation(libs.android.plugin.scalebar)
+    implementation(libs.hcaptcha)
 
     implementation(libs.timber)
     implementation(libs.android.material)

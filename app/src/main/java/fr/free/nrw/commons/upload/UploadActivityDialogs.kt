@@ -10,6 +10,9 @@ import androidx.appcompat.app.AlertDialog
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.auth.LoginActivity
 import fr.free.nrw.commons.kvstore.BasicKvStore
+import fr.free.nrw.commons.kvstore.hasAlreadyLaunchedBigMultiupload
+import fr.free.nrw.commons.kvstore.hasAlreadyLaunchedCategoriesDialog
+import fr.free.nrw.commons.kvstore.isAnyImageCancelled
 import fr.free.nrw.commons.upload.mediaDetails.UploadMediaPresenter
 import fr.free.nrw.commons.utils.DialogUtil.showAlertDialog
 import fr.free.nrw.commons.utils.ViewUtil.showLongToast
@@ -72,7 +75,7 @@ internal class UploadActivityDialogs : UploadContract.Feedback {
      */
     override fun setImageCancelled(isCancelled: Boolean) {
         val basicKvStore = BasicKvStore(activity, "IsAnyImageCancelled")
-        basicKvStore.putBoolean("IsAnyImageCancelled", isCancelled)
+        basicKvStore.isAnyImageCancelled = isCancelled
     }
 
     /** Displays an upload alert and runs its acknowledgement action. */
@@ -101,17 +104,20 @@ internal class UploadActivityDialogs : UploadContract.Feedback {
         val inflater = activity.layoutInflater
         val view = inflater.inflate(R.layout.activity_upload_categories_dialog, null)
         val checkBox = view.findViewById<CheckBox>(R.id.categories_checkbox)
+        // Say "files" instead of "pictures" when audio or video is in the set
+        val message =
+            if (activity.hasNonImageFiles) R.string.multiple_files_depiction_file else R.string.multiple_files_depiction
         // Create the alert dialog
         val alertDialog =
             AlertDialog
                 .Builder(activity)
                 .setView(view)
                 .setTitle(activity.getString(R.string.multiple_files_depiction_header))
-                .setMessage(activity.getString(R.string.multiple_files_depiction))
+                .setMessage(activity.getString(message))
                 .setPositiveButton("OK") { _: DialogInterface?, _: Int ->
                     if (checkBox.isChecked) {
                         // Save the user's choice to not show the dialog again
-                        activity.defaultKvStore.putBoolean("hasAlreadyLaunchedCategoriesDialog", true)
+                        activity.defaultKvStore.hasAlreadyLaunchedCategoriesDialog = true
                     }
                     activity.presenter!!.checkImageQuality(0)
                     UploadMediaPresenter.isCategoriesDialogShowing = false
@@ -131,10 +137,17 @@ internal class UploadActivityDialogs : UploadContract.Feedback {
         if (VERSION.SDK_INT >= VERSION_CODES.M) {
             // When battery-optimisation dialog is shown don't show the image quality dialog
             UploadMediaPresenter.isBatteryDialogShowing = true
+            // Say "files" instead of "images" when audio or video is in the set
+            val message =
+                if (activity.hasNonImageFiles) {
+                    R.string.suggest_unrestricted_mode_file
+                } else {
+                    R.string.suggest_unrestricted_mode
+                }
             showAlertDialog(
                 activity,
                 activity.getString(R.string.unrestricted_battery_mode),
-                activity.getString(R.string.suggest_unrestricted_mode),
+                activity.getString(message),
                 activity.getString(R.string.title_activity_settings),
                 activity.getString(R.string.cancel),
                 {
@@ -161,7 +174,7 @@ internal class UploadActivityDialogs : UploadContract.Feedback {
                     UploadMediaPresenter.isBatteryDialogShowing = false
                 },
             )
-            activity.defaultKvStore.putBoolean("hasAlreadyLaunchedBigMultiupload", true)
+            activity.defaultKvStore.hasAlreadyLaunchedBigMultiupload = true
         }
     }
 }

@@ -47,10 +47,6 @@
     <item quantity="one">%1$d отпремање</item>
     <item quantity="other">%1$d отпремања</item>
   </plurals>
-  <plurals name="share_license_summary">
-    <item quantity="one">Слика ће се водити под лиценцом %1$s</item>
-    <item quantity="other">Слике ће се водити под лиценцом %1$s</item>
-  </plurals>
   <plurals name="upload_count_title">
     <item quantity="one">%1$d отпремање</item>
     <item quantity="other">%1$d отпремања</item>
@@ -90,7 +86,6 @@
   <string name="upload_completed_notification_title">Датотека „%1$s” је отпремљена.</string>
   <string name="upload_completed_notification_text">Додирните да бисте видели отпремање</string>
   <string name="upload_progress_notification_title_start">Отпремање датотеке: %1$s</string>
-  <string name="upload_progress_notification_title_in_progress">Отпремање датотеке „%1$s”</string>
   <string name="upload_progress_notification_title_finishing">Завршавање отпремања датотеке „%1$s”</string>
   <string name="upload_failed_notification_title">Отпремање датотеке „%1$s” није успело</string>
   <string name="upload_paused_notification_title">Отпремање %1$s паузирано</string>
@@ -472,7 +467,6 @@
   <string name="review_copyright_explanation">Логотипи, снимци екрана, филмски постери често представљају кршење ауторских права. Кликните НЕ како би сте номиновали ову слику за брисање</string>
   <string name="review_thanks_explanation">%1$s ће бити охрабљен Вашом захвалношћу</string>
   <string name="review_no_category">Ох, ово чак није категоризовано!</string>
-  <string name="review_category_explanation">Ова слика је под %1$s категорије.</string>
   <string name="review_spam_report_question">Није за Оставу зато што</string>
   <string name="review_c_violation_report_question">Крши ауторска права зато што</string>
   <string name="review_thanks_yes_button_text">Следећа слика</string>
@@ -741,6 +735,7 @@
   <string name="failed_to_save_gpx_file">Чување GPX датотеке није успело.</string>
   <string name="saving_kml_file">Чување KML датотеке...</string>
   <string name="saving_gpx_file">Чување GPX датотеке...</string>
+  <string name="saving_in_progress">Чување у току...</string>
   <plurals name="custom_picker_images_selected_title_appendix">
     <item quantity="one">%1$d слика је одабрана</item>
     <item quantity="other">%1$d слика је одабрано</item>

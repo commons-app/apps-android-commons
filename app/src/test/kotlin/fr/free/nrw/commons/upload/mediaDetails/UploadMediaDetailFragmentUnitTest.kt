@@ -4,11 +4,13 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.Rect
 import android.net.Uri
 import android.os.Bundle
 import android.os.Looper
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -38,7 +40,9 @@ import fr.free.nrw.commons.upload.UploadActivity
 import fr.free.nrw.commons.upload.UploadItem
 import fr.free.nrw.commons.upload.UploadMediaDetail
 import fr.free.nrw.commons.upload.UploadMediaDetailAdapter
+import fr.free.nrw.commons.upload.mediaDetails.UploadMediaDetailFragment.Companion.LAST_LOCATION
 import fr.free.nrw.commons.upload.mediaDetails.UploadMediaDetailFragment.Companion.LAST_ZOOM
+import fr.free.nrw.commons.upload.mediaDetails.UploadMediaDetailFragment.Companion.PLACE
 import org.junit.Assert
 import org.junit.Before
 import org.junit.Test
@@ -54,8 +58,10 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.LooperMode
 import org.robolectric.shadows.ShadowActivity
+import org.robolectric.shadows.ShadowAlertDialog
 import org.robolectric.shadows.ShadowIntent
 import java.io.File
 import java.lang.reflect.Method
@@ -205,6 +211,56 @@ class UploadMediaDetailFragmentUnitTest {
         val tallBounds = checkNotNull(preview.displayRect)
         Assert.assertEquals(50f, tallBounds.left, 0.01f)
         Assert.assertEquals(350f, tallBounds.right, 0.01f)
+    }
+
+    @Test
+    @Config(sdk = [33], qualifiers = "ja-rJP-w360dp-h640dp-mdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun japaneseTitleKeepsInfoIconVisibleAndUsable() {
+        shadowOf(Looper.getMainLooper()).idle()
+        fragment.recentLanguagesDao = mock()
+        fragment.presenter = presenter
+        Whitebox.setInternalState(fragment, "fragmentCallback", callback)
+        `when`(callback.totalNumberOfSteps).thenReturn(4)
+
+        val content = fragment.onCreateView(layoutInflater, null, null)
+        fragment.initializeFragment()
+        val width = View.MeasureSpec.makeMeasureSpec(360, View.MeasureSpec.EXACTLY)
+        val height = View.MeasureSpec.makeMeasureSpec(640, View.MeasureSpec.EXACTLY)
+        content.measure(width, height)
+        content.layout(0, 0, content.measuredWidth, content.measuredHeight)
+
+        val header = content.findViewById<ViewGroup>(R.id.ll_container_title)
+        val title = header.findViewById<TextView>(R.id.tv_title)
+        val info = header.findViewById<ImageView>(R.id.tooltip)
+        val expand = header.findViewById<AppCompatImageButton>(R.id.ib_expand_collapse)
+        val titleBounds = Rect(0, 0, title.width, title.height)
+        val infoBounds = Rect(0, 0, info.width, info.height)
+        val expandBounds = Rect(0, 0, expand.width, expand.height)
+        header.offsetDescendantRectToMyCoords(title, titleBounds)
+        header.offsetDescendantRectToMyCoords(info, infoBounds)
+        header.offsetDescendantRectToMyCoords(expand, expandBounds)
+
+        val visibleInfoBounds = Rect()
+        Assert.assertTrue(
+            "Info icon should be fully visible (title=$titleBounds, info=$infoBounds, expand=$expandBounds)",
+            info.getLocalVisibleRect(visibleInfoBounds) && visibleInfoBounds.width() == info.width,
+        )
+        Assert.assertTrue(Rect(0, 0, header.width, header.height).contains(infoBounds))
+        Assert.assertTrue(titleBounds.right <= infoBounds.left)
+        Assert.assertTrue(infoBounds.right <= expandBounds.left)
+        Assert.assertTrue(title.layout.height <= title.height)
+
+        Assert.assertTrue(info.performClick())
+        val dialog = ShadowAlertDialog.getLatestAlertDialog()
+        Assert.assertEquals(activity.getString(R.string.media_details_tooltip), shadowOf(dialog).message)
+        Assert.assertTrue(fragment.isExpanded)
+        dialog.dismiss()
+
+        Assert.assertTrue(header.performClick())
+        Assert.assertFalse(fragment.isExpanded)
+        Assert.assertTrue(header.performClick())
+        Assert.assertTrue(fragment.isExpanded)
     }
 
     @Test
@@ -454,6 +510,48 @@ class UploadMediaDetailFragmentUnitTest {
         fragment.updateMediaDetails(mock())
     }
 
+    /**
+     * Refreshing a recreated upload page must enable navigation from its saved primary caption,
+     * even before RecyclerView has bound its caption field.
+     */
+    @Test
+    fun testRefreshAfterViewRecreationEnablesNextForSavedCaption() {
+        `when`(defaultKvStore.getString(Prefs.DESCRIPTION_LANGUAGE, "")).thenReturn("en")
+        fragment.recentLanguagesDao = mock()
+        Whitebox.setInternalState(fragment, "voiceInputResultLauncher", mock<ActivityResultLauncher<Intent>>())
+        val firstView = fragment.onCreateView(layoutInflater, null, null)
+        fragment.onPrimaryCaptionTextChange(true)
+        Assert.assertTrue(firstView.findViewById<View>(R.id.btn_next).isEnabled)
+
+        val recreatedView = fragment.onCreateView(layoutInflater, null, null)
+        fragment.updateMediaDetails(listOf(UploadMediaDetail(captionText = "Saved caption")))
+
+        Assert.assertTrue(recreatedView.findViewById<View>(R.id.btn_next).isEnabled)
+        Assert.assertTrue(recreatedView.findViewById<View>(R.id.btn_copy_subsequent_media).isEnabled)
+    }
+
+    /**
+     * An empty primary caption must disable navigation even if another language has a caption.
+     */
+    @Test
+    fun testRefreshWithEmptyPrimaryCaptionDisablesNext() {
+        `when`(defaultKvStore.getString(Prefs.DESCRIPTION_LANGUAGE, "")).thenReturn("en")
+        fragment.recentLanguagesDao = mock()
+        Whitebox.setInternalState(fragment, "voiceInputResultLauncher", mock<ActivityResultLauncher<Intent>>())
+        val currentView = fragment.onCreateView(layoutInflater, null, null)
+        fragment.onPrimaryCaptionTextChange(true)
+
+        fragment.updateMediaDetails(
+            listOf(
+                UploadMediaDetail(),
+                UploadMediaDetail(captionText = "Secondary caption"),
+            ),
+        )
+
+        Assert.assertFalse(currentView.findViewById<View>(R.id.btn_next).isEnabled)
+        Assert.assertFalse(currentView.findViewById<View>(R.id.btn_copy_subsequent_media).isEnabled)
+    }
+
     @Test
     @Throws(Exception::class)
     fun testUpdateMediaDetailsWithCaptionOnlyClearsShowNearbyFound() {
@@ -573,6 +671,30 @@ class UploadMediaDetailFragmentUnitTest {
         Assert.assertEquals(shadowIntent.intentClass, LocationPickerActivity::class.java)
     }
 
+    @Test
+    fun testExternalMapOpensAtLastPickedLocationForImageWithoutLocation() {
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        Whitebox.setInternalState(fragment, "defaultKvStore", defaultKvStore)
+        `when`(uploadItem.gpsCoords).thenReturn(null)
+        `when`(defaultKvStore.getString(LAST_LOCATION)).thenReturn("35.683,139.76")
+        fragment.showExternalMap(uploadItem)
+        val startedIntent = shadowOf(activity).nextStartedActivity
+        val position = LocationPicker.getCameraPosition(startedIntent)!!
+        Assert.assertEquals(35.683, position.latitude, 0.0)
+        Assert.assertEquals(139.76, position.longitude, 0.0)
+    }
+
+    @Test
+    fun testExternalMapSendsNoPositionWhenNoLocationWasPickedBefore() {
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        Whitebox.setInternalState(fragment, "defaultKvStore", defaultKvStore)
+        `when`(uploadItem.gpsCoords).thenReturn(null)
+        `when`(defaultKvStore.getString(LAST_LOCATION)).thenReturn(null)
+        fragment.showExternalMap(uploadItem)
+        val startedIntent = shadowOf(activity).nextStartedActivity
+        Assert.assertNull(LocationPicker.getCameraPosition(startedIntent))
+    }
+
     /** Verifies that location edits preserve precision and do not depend on the device locale. */
     @Test
     fun testLocationControllerRoundsCoordinatesWithNonEnglishLocale() {
@@ -634,5 +756,24 @@ class UploadMediaDetailFragmentUnitTest {
 
         Mockito.verify(uploadMediaDetailAdapter).items = details
         Mockito.verify(presenter).onUserConfirmedUploadIsOfPlace(place, 1)
+    }
+
+    @Test
+    fun testNearbyPlaceSurvivesSaveAndRestore() {
+        val nearbyPlace =
+            Place("name", "long description", LatLng(12.0, 34.0, 1f), "category", null, "", "", "Q1")
+        `when`(uploadMediaDetailAdapter.items).thenReturn(mutableListOf())
+        fragment.place = nearbyPlace
+
+        val savedState = Bundle()
+        fragment.onSaveInstanceState(savedState)
+
+        Assert.assertNotNull(savedState.getParcelable(PLACE))
+
+        val restoredFragment = UploadMediaDetailFragment()
+        Whitebox.setInternalState(restoredFragment, "mSavedFragmentState", savedState)
+        fragmentManager.beginTransaction().add(restoredFragment, "restoredFragment").commitNow()
+
+        Assert.assertEquals("Q1", restoredFragment.place?.entityID)
     }
 }

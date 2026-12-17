@@ -12,9 +12,13 @@ import android.widget.TextView
 import androidx.paging.PagedListAdapter
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
+import coil3.load
+import coil3.request.error
+import coil3.request.placeholder
 import com.google.android.material.snackbar.Snackbar
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.contributions.Contribution
+import fr.free.nrw.commons.upload.worker.uploadErrorMessage
 
 /**
  * Adapter for displaying failed uploads in a paginated list in FailedUploadsFragment. This adapter
@@ -73,15 +77,15 @@ class FailedUploadsAdapter(
         if (item != null) {
             holder.titleTextView.setText(item.media.displayTitle)
         }
-        holder.itemImage.loadUploadItemImage(
-            item?.localUri?.toString(),
-            R.drawable.ic_image_black_24dp,
-        )
+        holder.itemImage.load(item?.localUri) {
+            placeholder(R.drawable.image_placeholder)
+            error(R.drawable.image_placeholder)
+        }
 
         if (item != null) {
             if (item.state == Contribution.STATE_FAILED) {
                 if (item.errorInfo != null) {
-                    holder.errorTextView.setText(item.errorInfo)
+                    holder.errorTextView.setText(uploadErrorMessage(holder.itemView.context, item.errorInfo))
                 } else {
                     holder.errorTextView.setText("Failed")
                 }
@@ -103,8 +107,7 @@ class FailedUploadsAdapter(
     class ViewHolder(
         itemView: View,
     ) : RecyclerView.ViewHolder(itemView) {
-        var itemImage: ImageView =
-            itemView.findViewById(R.id.itemImage)
+        var itemImage: ImageView = itemView.findViewById(R.id.itemImage)
         var titleTextView: TextView = itemView.findViewById<TextView>(R.id.titleTextView)
         var itemProgress: ProgressBar = itemView.findViewById<ProgressBar>(R.id.itemProgress)
         var errorTextView: TextView = itemView.findViewById<TextView>(R.id.errorTextView)

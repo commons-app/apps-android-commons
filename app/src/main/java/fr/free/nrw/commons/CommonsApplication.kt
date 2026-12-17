@@ -9,7 +9,9 @@ import android.content.Intent
 import android.database.sqlite.SQLiteException
 import android.os.Build
 import android.os.Process
+import android.util.AndroidRuntimeException
 import android.util.Log
+import android.webkit.CookieManager
 import androidx.multidex.MultiDexApplication
 import androidx.work.WorkManager
 import coil3.ImageLoader
@@ -18,6 +20,7 @@ import coil3.disk.DiskCache
 import coil3.memory.MemoryCache
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
+import fr.free.nrw.commons.actions.HCaptchaSolver
 import fr.free.nrw.commons.auth.LoginActivity
 import fr.free.nrw.commons.auth.SessionManager
 import fr.free.nrw.commons.bookmarks.items.BookmarkItemsTable
@@ -29,8 +32,13 @@ import fr.free.nrw.commons.data.DBOpenHelper
 import fr.free.nrw.commons.db.AppDatabase
 import fr.free.nrw.commons.di.ApplicationlessInjection
 import fr.free.nrw.commons.explore.recentsearches.RecentSearchesTable
+import fr.free.nrw.commons.kvstore.BasicKvStore
 import fr.free.nrw.commons.kvstore.JsonKvStore
+import fr.free.nrw.commons.kvstore.PreferenceKeys
+import fr.free.nrw.commons.kvstore.firstRun
+import fr.free.nrw.commons.kvstore.hasUserManuallyRemovedLocation
 import fr.free.nrw.commons.language.AppLanguageLookUpTable
+import fr.free.nrw.commons.logging.CrashLoggingExceptionHandler
 import fr.free.nrw.commons.logging.FileLoggingTree
 import fr.free.nrw.commons.logging.LogUtils
 import fr.free.nrw.commons.recentlanguages.RecentLanguagesTable
@@ -43,7 +51,6 @@ import fr.free.nrw.commons.utils.ConfigUtils.isBetaFlavour
 import fr.free.nrw.commons.wikidata.cookies.CommonsCookieJar
 import io.reactivex.Completable
 import io.reactivex.android.schedulers.AndroidSchedulers
-import io.reactivex.internal.functions.Functions
 import io.reactivex.plugins.RxJavaPlugins
 import io.reactivex.schedulers.Schedulers
 import okhttp3.OkHttpClient
@@ -106,9 +113,13 @@ class CommonsApplication : MultiDexApplication() {
     @Inject
     lateinit var appDatabase: AppDatabase
 
+    @Inject
+    lateinit var captchaSolver: HCaptchaSolver
+
     /**
      * Used to declare and initialize various components and dependencies
      */
+    @Suppress("TooGenericExceptionCaught")
     override fun onCreate() {
         super.onCreate()
 
@@ -120,9 +131,11 @@ class CommonsApplication : MultiDexApplication() {
             .commonsApplicationComponent
             .inject(this)
 
+        registerActivityLifecycleCallbacks(captchaSolver)
+
         initTimber()
 
-        if (!defaultPrefs.getBoolean("has_user_manually_removed_location")) {
+        if (!defaultPrefs.hasUserManuallyRemovedLocation) {
             var defaultExifTagsSet = defaultPrefs.getStringSet(Prefs.MANAGED_EXIF_TAGS)
             if (null == defaultExifTagsSet) {
                 defaultExifTagsSet = HashSet()
@@ -159,7 +172,9 @@ class CommonsApplication : MultiDexApplication() {
 
         // This handler will catch exceptions thrown from Observables after they are disposed,
         // or from Observables that are (deliberately or not) missing an onError handler.
-        RxJavaPlugins.setErrorHandler(Functions.emptyConsumer())
+        // Log rather than silently discard - these are real bugs (crashes that would
+        // otherwise have surfaced) and silently swallowing them hides that fact entirely.
+        RxJavaPlugins.setErrorHandler { Timber.e(it, "Undeliverable RxJava exception") }
 
         // Fire progress callbacks for every 3% of uploaded content
         System.setProperty("in.yuvi.http.fluent.PROGRESS_TRIGGER_THRESHOLD", "3.0")
@@ -187,6 +202,11 @@ class CommonsApplication : MultiDexApplication() {
 
         Timber.plant(tree)
         Timber.plant(DebugTree())
+
+        // Must run after ACRA is set up, so that ACRA still gets the crash
+        Thread.setDefaultUncaughtExceptionHandler(
+            CrashLoggingExceptionHandler(tree::logCrash, Thread.getDefaultUncaughtExceptionHandler()),
+        )
     }
 
     /**
@@ -205,7 +225,7 @@ class CommonsApplication : MultiDexApplication() {
             if (file.exists() && file.totalSpace > 1000000) { // In Kbs
                 file.delete()
             }
-        } catch (e: Exception) {
+        } catch (e: SecurityException) {
             Timber.e(e)
         }
     }
@@ -241,12 +261,13 @@ class CommonsApplication : MultiDexApplication() {
         // Reset the flag in case the worker never started and its finally block wasn't called.
         WorkRequestHelper.markUploadWorkerAsStopped()
 
+        val userName = sessionManager.userName
         val cacheDirectory = context.cacheDir
         val applicationDirectory = File(cacheDirectory.parent)
         // lib/ holds the app native libraries, databases/ and no_backup/ hold
-        // databases that are still open (Room, WorkManager). Deleting them breaks
-        // later queries, so their contents are cleared in code instead.
-        val foldersKept = setOf("lib", "databases", "no_backup")
+        // databases that are still open (Room, WorkManager), and shared_prefs/
+        // holds SharedPreferences files that are cleared selectively in code.
+        val foldersKept = setOf("lib", "databases", "no_backup", "shared_prefs")
         if (applicationDirectory.exists()) {
             val fileNames = applicationDirectory.list()
             for (fileName in fileNames) {
@@ -258,19 +279,39 @@ class CommonsApplication : MultiDexApplication() {
 
         sessionManager
             .logout()
-            .andThen(Completable.fromAction { cookieJar.clear() })
             .andThen(
+                Completable.fromAction {
+                    cookieJar.clear()
+                    clearWebViewCookies()
+                },
+            ).andThen(
                 Completable.fromAction {
                     Timber.d("All accounts have been removed")
                     clearImageCache()
-                    // TODO: fix preference manager
-                    defaultPrefs.clearAll()
-                    defaultPrefs.putBoolean("firstrun", false)
+                    defaultPrefs.remove(PreferenceKeys.IS_USER_LOGGED_IN)
+                    defaultPrefs.remove(PreferenceKeys.USE_AUTHOR_NAME)
+                    defaultPrefs.remove(PreferenceKeys.AUTHOR_NAME)
+                    defaultPrefs.remove(PreferenceKeys.REVERT_COUNT)
+                    defaultPrefs.remove(PreferenceKeys.UPLOAD_COUNT)
+                    if (!userName.isNullOrBlank()) {
+                        BasicKvStore(context, userName).clearAll()
+                    }
+                    defaultPrefs.firstRun = false
                     updateAllDatabases()
                 },
             ).subscribeOn(Schedulers.io())
             .observeOn(AndroidSchedulers.mainThread())
             .subscribe({ logoutListener.onLogoutComplete() }, { t: Throwable? -> Timber.e(t) })
+    }
+
+    private fun clearWebViewCookies() {
+        try {
+            val cookieManager = CookieManager.getInstance()
+            cookieManager.removeAllCookies(null)
+            cookieManager.flush()
+        } catch (e: AndroidRuntimeException) {
+            Timber.w(e, "Unable to clear WebView cookies")
+        }
     }
 
     /**

@@ -51,7 +51,7 @@ class MwQueryPage : BaseModel() {
 
     fun categories(): List<Category>? = categories
 
-    // TODO: Handle null values in lists during deserialization, perhaps with a new
+    // Null values are filtered out here. They could instead be handled during deserialization, perhaps with a new
     // @RequiredElements annotation and corresponding TypeAdapter
     fun coordinates(): List<Coordinates?>? = coordinates?.filterNotNull()
 
@@ -89,6 +89,9 @@ class MwQueryPage : BaseModel() {
     class Revision {
         @SerializedName("revid")
         private val revisionId: Long = 0
+
+        @SerializedName("parentid")
+        private val parentId: Long? = null
         private val user: String? = null
 
         @SerializedName("contentformat")
@@ -102,6 +105,9 @@ class MwQueryPage : BaseModel() {
         private val content: String? = null
 
         fun revisionId(): Long = revisionId
+
+        /** Whether this revision created the page, which for a file is its first upload. */
+        fun isPageCreation(): Boolean = parentId == 0L
 
         fun user(): String = user ?: ""
 
@@ -121,8 +127,9 @@ class MwQueryPage : BaseModel() {
 
     @Suppress("UnusedPrivateProperty") // Fields deserialized by Gson via reflection
     class CategoryInfo {
+        @SerializedName("hidden")
         val isHidden: Boolean = false
-        private val size = 0
+        val size = 0
         private val pages = 0
         private val files = 0
         private val subcats = 0

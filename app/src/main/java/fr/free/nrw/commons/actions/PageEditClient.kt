@@ -1,10 +1,15 @@
 package fr.free.nrw.commons.actions
 
+import com.google.gson.JsonParseException
 import fr.free.nrw.commons.auth.csrf.CsrfTokenClient
 import fr.free.nrw.commons.auth.csrf.InvalidLoginTokenException
+import fr.free.nrw.commons.wikidata.model.edit.Edit
+import fr.free.nrw.commons.wikidata.mwapi.MwException
 import io.reactivex.Observable
 import io.reactivex.Single
 import timber.log.Timber
+import java.io.IOException
+import java.util.concurrent.ExecutionException
 
 /**
  * This class acts as a Client to facilitate wiki page editing
@@ -16,6 +21,7 @@ import timber.log.Timber
 class PageEditClient(
     private val csrfTokenClient: CsrfTokenClient,
     private val pageEditInterface: PageEditInterface,
+    private val captchaSolver: CaptchaSolver,
 ) {
     /**
      * Replace the content of a wiki page
@@ -29,17 +35,12 @@ class PageEditClient(
         text: String,
         summary: String,
     ): Observable<Boolean> =
-        try {
-            pageEditInterface
-                .postEdit(pageTitle, summary, text, csrfTokenClient.getTokenBlocking())
-                .map { editResponse ->
-                    editResponse.getEditResult()!!.editSucceeded()
-                }
-        } catch (throwable: InvalidLoginTokenException) {
-            throw throwable
-        } catch (throwable: Throwable) {
-            Timber.e(throwable, "Failed to edit the page")
-            Observable.just(false)
+        executeEdit("Failed to edit the page", false) { token ->
+            postSolvingCaptcha { captchaWord ->
+                pageEditInterface.postEdit(pageTitle, summary, text, captchaWord, token)
+            }.map { editResponse ->
+                editResponse.getEditResult()!!.editSucceeded()
+            }
         }
 
     /**
@@ -56,9 +57,9 @@ class PageEditClient(
         text: String,
         summary: String,
     ): Observable<Boolean> =
-        try {
-            pageEditInterface
-                .postCreate(
+        executeEdit("Failed to create the page", false) { token ->
+            postSolvingCaptcha { captchaWord ->
+                pageEditInterface.postCreate(
                     pageTitle,
                     summary,
                     text,
@@ -66,15 +67,12 @@ class PageEditClient(
                     "wikitext",
                     true,
                     true,
-                    csrfTokenClient.getTokenBlocking(),
-                ).map { editResponse ->
-                    editResponse.getEditResult()!!.editSucceeded()
-                }
-        } catch (throwable: InvalidLoginTokenException) {
-            throw throwable
-        } catch (throwable: Throwable) {
-            Timber.e(throwable, "Failed to create the page")
-            Observable.just(false)
+                    captchaWord,
+                    token,
+                )
+            }.map { editResponse ->
+                editResponse.getEditResult()!!.editSucceeded()
+            }
         }
 
     /**
@@ -89,15 +87,10 @@ class PageEditClient(
         appendText: String,
         summary: String,
     ): Observable<Boolean> =
-        try {
-            pageEditInterface
-                .postAppendEdit(pageTitle, summary, appendText, csrfTokenClient.getTokenBlocking())
-                .map { editResponse -> editResponse.getEditResult()!!.editSucceeded() }
-        } catch (throwable: InvalidLoginTokenException) {
-            throw throwable
-        } catch (throwable: Throwable) {
-            Timber.e(throwable, "Failed to append the page")
-            Observable.just(false)
+        executeEdit("Failed to append the page", false) { token ->
+            postSolvingCaptcha { captchaWord ->
+                pageEditInterface.postAppendEdit(pageTitle, summary, appendText, captchaWord, token)
+            }.map { editResponse -> editResponse.getEditResult()!!.editSucceeded() }
         }
 
     /**
@@ -112,15 +105,10 @@ class PageEditClient(
         prependText: String,
         summary: String,
     ): Observable<Boolean> =
-        try {
-            pageEditInterface
-                .postPrependEdit(pageTitle, summary, prependText, csrfTokenClient.getTokenBlocking())
-                .map { editResponse -> editResponse.getEditResult()?.editSucceeded() ?: false }
-        } catch (throwable: InvalidLoginTokenException) {
-            throw throwable
-        } catch (throwable: Throwable) {
-            Timber.e(throwable, "Failed to prepend the page")
-            Observable.just(false)
+        executeEdit("Failed to prepend the page", false) { token ->
+            postSolvingCaptcha { captchaWord ->
+                pageEditInterface.postPrependEdit(pageTitle, summary, prependText, captchaWord, token)
+            }.map { editResponse -> editResponse.getEditResult()?.editSucceeded() ?: false }
         }
 
     /**
@@ -137,15 +125,10 @@ class PageEditClient(
         sectionText: String,
         summary: String,
     ): Observable<Boolean> =
-        try {
-            pageEditInterface
-                .postNewSection(pageTitle, summary, sectionTitle, sectionText, csrfTokenClient.getTokenBlocking())
-                .map { editResponse -> editResponse.getEditResult()!!.editSucceeded() }
-        } catch (throwable: InvalidLoginTokenException) {
-            throw throwable
-        } catch (throwable: Throwable) {
-            Timber.e(throwable, "Failed to create the new section")
-            Observable.just(false)
+        executeEdit("Failed to create the new section", false) { token ->
+            postSolvingCaptcha { captchaWord ->
+                pageEditInterface.postNewSection(pageTitle, summary, sectionTitle, sectionText, captchaWord, token)
+            }.map { editResponse -> editResponse.getEditResult()!!.editSucceeded() }
         }
 
     /**
@@ -174,35 +157,72 @@ class PageEditClient(
         value: String,
         entityId: String?,
     ): Observable<Int> =
-        try {
-            val token = csrfTokenClient.getTokenBlocking()
-            val response =
+        executeEdit("Failed to set the captions", 0) { token ->
+            postSolvingWikibaseCaptcha(captchaSolver) { captchaWord ->
                 if (entityId != null) {
-                    pageEditInterface.postCaptionsByEntityId(summary, entityId, language, value, token)
+                    pageEditInterface.postCaptionsByEntityId(summary, entityId, language, value, captchaWord, token)
                 } else {
-                    pageEditInterface.postCaptions(summary, title, language, value, token)
+                    pageEditInterface.postCaptions(summary, title, language, value, captchaWord, token)
                 }
-            response.map { it.success }
-        } catch (throwable: InvalidLoginTokenException) {
-            throw throwable
-        } catch (throwable: Throwable) {
-            Timber.e(throwable, "Failed to set the captions")
-            Observable.just(0)
+            }.map { it.successVal }
+                // A refused caption, for example when the CAPTCHA was closed, is a failed edit as before
+                .onErrorReturn { error -> if (error is MwException) 0 else throw error }
         }
 
     /**
      * Get whole WikiText of required file
      * @param title : Name of the file
-     * @return Observable<MwQueryResult>
+     * @return Single<String> emitting wiki text or empty string if not found
      */
-    fun getCurrentWikiText(title: String): Single<String?> =
+    fun getCurrentWikiText(title: String): Single<String> =
         pageEditInterface.getWikiText(title).map {
             it
                 .query()
                 ?.pages()
-                ?.get(0)
+                ?.getOrNull(0)
                 ?.revisions()
-                ?.get(0)
-                ?.content()
+                ?.getOrNull(0)
+                ?.content() ?: ""
+        }
+
+    /**
+     * Sends the edit, and if the wiki asks for an hCaptcha first (new accounts since
+     * December 2026), shows it and sends the same edit once more with the solved token.
+     */
+    private fun postSolvingCaptcha(post: (captchaWord: String?) -> Observable<Edit>): Observable<Edit> =
+        post(null).flatMap { edit ->
+            val siteKey = edit.getEditResult()?.hCaptchaSiteKey()
+            val captchaWord = siteKey?.let { captchaSolver.solve(it) }
+            if (captchaWord == null) Observable.just(edit) else post(captchaWord)
+        }
+
+    private fun <T> executeEdit(
+        errorMessage: String,
+        fallback: T,
+        block: (String) -> Observable<T>,
+    ): Observable<T> =
+        try {
+            block(csrfTokenClient.getTokenBlocking())
+        } catch (e: InvalidLoginTokenException) {
+            throw e
+        } catch (e: IOException) {
+            Timber.e(e, errorMessage)
+            Observable.just(fallback)
+        } catch (e: JsonParseException) {
+            Timber.e(e, errorMessage)
+            Observable.just(fallback)
+        } catch (e: ExecutionException) {
+            Timber.e(e, errorMessage)
+            Observable.just(fallback)
+        } catch (e: InterruptedException) {
+            Thread.currentThread().interrupt()
+            Timber.e(e, errorMessage)
+            Observable.just(fallback)
+        } catch (e: IllegalArgumentException) {
+            Timber.e(e, errorMessage)
+            Observable.just(fallback)
+        } catch (e: IllegalStateException) {
+            Timber.e(e, errorMessage)
+            Observable.just(fallback)
         }
 }

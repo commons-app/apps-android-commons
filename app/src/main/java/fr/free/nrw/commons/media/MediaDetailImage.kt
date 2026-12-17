@@ -15,7 +15,9 @@ import coil3.request.placeholder
 import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.MediaType
 import fr.free.nrw.commons.R
+import fr.free.nrw.commons.detailImageUrl
 import fr.free.nrw.commons.media.MediaDetailFragment.Companion.DEFAULT_IMAGE_BACKGROUND_COLOR
+import fr.free.nrw.commons.utils.handleWebUrl
 
 private const val IMAGE_BACKGROUND_COLOR_KEY = "image_background_color"
 
@@ -24,11 +26,18 @@ internal fun MediaDetailFragment.launchZoomActivity(view: View) {
     if (media!!.imageUrl != null) {
         val ctx: Context = view.context
         val zoomableIntent = Intent(ctx, ZoomableActivity::class.java)
-        zoomableIntent.setData(Uri.parse(media!!.imageUrl))
+        val isSvg = media!!.mimeType == "image/svg+xml"
+        zoomableIntent.setData(Uri.parse(if (isSvg) media!!.thumbUrl else media!!.imageUrl))
         zoomableIntent.putExtra(
             ZoomableActivity.ZoomableActivityConstants.ORIGIN,
             "MediaDetails",
         )
+        if (isSvg) {
+            zoomableIntent.putExtra(
+                ZoomableActivity.ZoomableActivityConstants.SVG_FILE_NAME,
+                media!!.filename,
+            )
+        }
 
         val backgroundColor: Int = imageBackgroundColor
         if (backgroundColor != DEFAULT_IMAGE_BACKGROUND_COLOR) {
@@ -57,8 +66,16 @@ internal fun MediaDetailFragment.launchZoomActivity(view: View) {
  * @param scrollWidth the current width of the scrollView
  */
 internal fun MediaDetailFragment.updateAspectRatio(scrollWidth: Int) {
-    val width = mediaDetailPlayer.selected?.width() ?: cachedImageWidth
-    val height = mediaDetailPlayer.selected?.height() ?: cachedImageHeight
+    val width =
+        mediaDetailPlayer.selected?.width()
+            ?: cachedImageWidth.takeIf { it > 0 }
+            ?: restoredPictureSize?.width
+            ?: 0
+    val height =
+        mediaDetailPlayer.selected?.height()
+            ?: cachedImageHeight.takeIf { it > 0 }
+            ?: restoredPictureSize?.height
+            ?: 0
     if (width > 0 && height > 0) {
         var finalHeight: Int = (scrollWidth * height) / width
         val params: ViewGroup.LayoutParams = binding.mediaDetailMediaContainer.layoutParams
@@ -93,14 +110,7 @@ internal fun MediaDetailFragment.setupImageView(media: Media? = this.media) {
     binding.mediaDetailImageView.dispose()
     binding.mediaDetailImageProgressBar.visibility = View.VISIBLE
 
-    val fullImageUrl =
-        if (media?.mediaType == MediaType.VIDEO ||
-            media?.mediaType == MediaType.AUDIO
-        ) {
-            media.thumbUrl
-        } else {
-            media?.imageUrl
-        }
+    val fullImageUrl = media?.detailImageUrl()
     val thumbnailUrl = media?.thumbUrl
     if (!thumbnailUrl.isNullOrBlank() && thumbnailUrl != fullImageUrl) {
         binding.mediaDetailImageView.load(thumbnailUrl) {
@@ -169,7 +179,7 @@ internal fun MediaDetailFragment.onMediaClicked() {
         MediaType.AUDIO,
         -> prepareMedia()
         MediaType.IMAGE -> launchZoomActivity(binding.mediaDetailImageView)
-        MediaType.OTHER -> Unit
+        MediaType.OTHER -> media.imageUrl?.let { handleWebUrl(requireContext(), Uri.parse(it)) }
     }
 }
 

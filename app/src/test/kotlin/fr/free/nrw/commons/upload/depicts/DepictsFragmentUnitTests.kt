@@ -18,6 +18,7 @@ import fr.free.nrw.commons.createTestClient
 import fr.free.nrw.commons.kvstore.JsonKvStore
 import fr.free.nrw.commons.upload.UploadActivity
 import fr.free.nrw.commons.upload.UploadBaseFragment
+import fr.free.nrw.commons.upload.structure.depictions.DepictedItem
 import io.reactivex.disposables.Disposable
 import org.junit.Assert
 import org.junit.Before
@@ -28,8 +29,10 @@ import org.mockito.MockitoAnnotations
 import org.powermock.reflect.Whitebox
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
+import org.robolectric.shadows.ShadowAlertDialog
 import java.lang.reflect.Method
 
 @RunWith(RobolectricTestRunner::class)
@@ -103,24 +106,20 @@ class DepictsFragmentUnitTests {
     @Test
     @Throws(Exception::class)
     fun testInit() {
-        val method: Method =
-            DepictsFragment::class.java.getDeclaredMethod(
-                "init",
-            )
+        val uiHandler = Whitebox.getInternalState<Any>(fragment, "uiHandler")
+        val method = uiHandler.javaClass.getDeclaredMethod("init")
         method.isAccessible = true
-        method.invoke(fragment)
+        method.invoke(uiHandler)
     }
 
     @Test
     @Throws(Exception::class)
     fun `Test init when media is not null`() {
         Whitebox.setInternalState(fragment, "media", media)
-        val method: Method =
-            DepictsFragment::class.java.getDeclaredMethod(
-                "init",
-            )
+        val uiHandler = Whitebox.getInternalState<Any>(fragment, "uiHandler")
+        val method = uiHandler.javaClass.getDeclaredMethod("init")
         method.isAccessible = true
-        method.invoke(fragment)
+        method.invoke(uiHandler)
     }
 
     @Test
@@ -150,6 +149,87 @@ class DepictsFragmentUnitTests {
     @Throws(Exception::class)
     fun testNoDepictionSelected() {
         fragment.noDepictionSelected()
+    }
+
+    @Test
+    fun testNoDepictionSelectedSaysFilesForAudio() {
+        whenever(callback.hasNonImageFiles).thenReturn(true)
+        fragment.noDepictionSelected()
+        Assert.assertEquals(
+            context.getString(R.string.no_depictions_selected_warning_desc_file),
+            shadowOf(ShadowAlertDialog.getLatestAlertDialog()).message,
+        )
+    }
+
+    @Test
+    fun testLocationTooltipSaysRecordedForAudio() {
+        whenever(callback.hasNonImageFiles).thenReturn(true)
+        fragment.onCreateView(layoutInflater, null, savedInstanceState)
+        val uiHandler = Whitebox.getInternalState<Any>(fragment, "uiHandler")
+        val init = uiHandler.javaClass.getDeclaredMethod("init")
+        init.isAccessible = true
+        init.invoke(uiHandler)
+
+        fragment.binding.tooltip.performClick()
+
+        val message = shadowOf(ShadowAlertDialog.getLatestAlertDialog()).message.toString()
+        Assert.assertTrue(message.endsWith(context.getString(R.string.depicts_location_tooltip_file)))
+    }
+
+    @Test
+    fun testLocationPopupSaysPhotoForPictures() {
+        whenever(callback.hasNonImageFiles).thenReturn(false)
+
+        confirmLocationOfCreation(depictedItem(name = "Lagos"))
+
+        val dialog = shadowOf(ShadowAlertDialog.getLatestAlertDialog())
+        Assert.assertEquals(context.getString(R.string.location_of_creation_dialog_title), dialog.title.toString())
+        Assert.assertEquals(
+            context.getString(R.string.location_of_creation_dialog_message, "Lagos"),
+            dialog.message.toString(),
+        )
+    }
+
+    @Test
+    fun testLocationPopupSaysRecordedForAudio() {
+        whenever(callback.hasNonImageFiles).thenReturn(true)
+
+        confirmLocationOfCreation(depictedItem(name = "Lagos"))
+
+        val dialog = shadowOf(ShadowAlertDialog.getLatestAlertDialog())
+        Assert.assertEquals(
+            context.getString(R.string.location_of_creation_dialog_title_file),
+            dialog.title.toString(),
+        )
+        Assert.assertEquals(
+            context.getString(R.string.location_of_creation_dialog_message_file, "Lagos"),
+            dialog.message.toString(),
+        )
+    }
+
+    @Test
+    fun testChosenLocationSaysRecordedForAudio() {
+        whenever(callback.hasNonImageFiles).thenReturn(true)
+        fragment.onCreateView(layoutInflater, null, savedInstanceState)
+
+        fragment.showLocationOfCreation(depictedItem(name = "Lagos"))
+
+        val label = fragment.binding.locationOfCreationText
+        Assert.assertEquals(
+            context.getString(R.string.location_of_creation_selected_file, "Lagos"),
+            label.text.toString(),
+        )
+        Assert.assertEquals(
+            context.getString(R.string.location_of_creation_clear_file),
+            fragment.binding.locationOfCreationClear.contentDescription,
+        )
+    }
+
+    private fun confirmLocationOfCreation(item: DepictedItem) {
+        val uiHandler = Whitebox.getInternalState<Any>(fragment, "uiHandler")
+        val method = uiHandler.javaClass.getDeclaredMethod("confirmLocationOfCreation", DepictedItem::class.java)
+        method.isAccessible = true
+        method.invoke(uiHandler, item)
     }
 
     @Test
@@ -192,7 +272,7 @@ class DepictsFragmentUnitTests {
     @Throws(Exception::class)
     fun `Test setDepictsList when applicationKvStore returns true`() {
         Whitebox.setInternalState(fragment, "applicationKvStore", applicationKvStore)
-        whenever(applicationKvStore.getBoolean("first_edit_depict")).thenReturn(true)
+        whenever(applicationKvStore.getBoolean("first_edit_depict", false)).thenReturn(true)
         fragment.setDepictsList(listOf(depictedItem()))
     }
 
@@ -211,13 +291,15 @@ class DepictsFragmentUnitTests {
     @Test
     @Throws(Exception::class)
     fun testSearchForDepictions() {
-        val method: Method =
-            DepictsFragment::class.java.getDeclaredMethod(
+        val searchViewHandler =
+            Whitebox.getInternalState<Any>(fragment, "searchViewHandler")
+        val method =
+            searchViewHandler.javaClass.getDeclaredMethod(
                 "searchForDepictions",
                 String::class.java,
             )
         method.isAccessible = true
-        method.invoke(fragment, "")
+        method.invoke(searchViewHandler, "")
     }
 
     @Test
@@ -235,24 +317,20 @@ class DepictsFragmentUnitTests {
     @Test
     @Throws(Exception::class)
     fun testInitRecyclerView() {
-        val method: Method =
-            DepictsFragment::class.java.getDeclaredMethod(
-                "initRecyclerView",
-            )
+        val uiHandler = Whitebox.getInternalState<Any>(fragment, "uiHandler")
+        val method = uiHandler.javaClass.getDeclaredMethod("initRecyclerView")
         method.isAccessible = true
-        method.invoke(fragment)
+        method.invoke(uiHandler)
     }
 
     @Test
     @Throws(Exception::class)
     fun `Test initRecyclerView when media is not null`() {
         Whitebox.setInternalState(fragment, "media", media)
-        val method: Method =
-            DepictsFragment::class.java.getDeclaredMethod(
-                "initRecyclerView",
-            )
+        val uiHandler = Whitebox.getInternalState<Any>(fragment, "uiHandler")
+        val method = uiHandler.javaClass.getDeclaredMethod("initRecyclerView")
         method.isAccessible = true
-        method.invoke(fragment)
+        method.invoke(uiHandler)
     }
 
     @Test

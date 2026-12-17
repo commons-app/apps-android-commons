@@ -1,6 +1,7 @@
 package fr.free.nrw.commons.auth.login
 
 import com.google.gson.annotations.SerializedName
+import fr.free.nrw.commons.auth.login.LoginResult.CaptchaResult
 import fr.free.nrw.commons.auth.login.LoginResult.EmailAuthResult
 import fr.free.nrw.commons.auth.login.LoginResult.OAuthResult
 import fr.free.nrw.commons.auth.login.LoginResult.ResetPasswordResult
@@ -11,8 +12,19 @@ class LoginResponse {
     @SerializedName("error")
     val error: MwServiceError? = null
 
+    /** API errors sent with `errorformat=plaintext`, e.g. `badtoken`. */
+    @SerializedName("errors")
+    val errors: List<MwServiceError>? = null
+
     @SerializedName("clientlogin")
     private val clientLogin: ClientLogin? = null
+
+    /**
+     * Returns the text of the first API error (or its code when the text is empty), looking at
+     * [errors] first and then the legacy [error]. Returns null when there is no API error.
+     */
+    fun errorMessage(): String? =
+        (errors?.firstOrNull() ?: error)?.let { e -> e.details.ifBlank { e.title }.ifBlank { null } }
 
     fun toLoginResult(password: String): LoginResult? = clientLogin?.toLoginResult(password)
 }
@@ -22,10 +34,16 @@ internal class ClientLogin {
     private val requests: List<Request>? = null
     private val message: String? = null
 
+    @SerializedName("messagecode")
+    private val messageCode: String? = null
+
     @SerializedName("username")
     private val userName: String? = null
 
     fun toLoginResult(password: String): LoginResult {
+        if ("FAIL" == status && CAPTCHA_REQUIRED == messageCode) {
+            return CaptchaResult(status, userName, password, message)
+        }
         if ("UI" == status) {
             requests?.forEach { request ->
                 request.id()?.let {
@@ -40,6 +58,11 @@ internal class ClientLogin {
             }
         }
         return Result(status ?: "", userName, password, message)
+    }
+
+    private companion object {
+        // ConfirmEdit's reply when a login needs a CAPTCHA and none was sent
+        const val CAPTCHA_REQUIRED = "captcha-login-required"
     }
 }
 

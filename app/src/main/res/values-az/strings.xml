@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Authors:
 * Dağlı95
+* Hüseynzadə
 * Khan27
 * MuratTheTurkish
 * Mushviq Abdulla
@@ -48,10 +49,6 @@
     <item quantity="one">%1$d yükləmə</item>
     <item quantity="other">%1$d yükləmə</item>
   </plurals>
-  <plurals name="share_license_summary">
-    <item quantity="one">Bu şəkil %1$s lisenziyası altında yayımlanacaq</item>
-    <item quantity="other">Bu şəkillər %1$s lisenziyası altında yayımlanacaq</item>
-  </plurals>
   <plurals name="upload_count_title">
     <item quantity="one">%1$d yükləmə</item>
     <item quantity="other">%1$d yükləmə</item>
@@ -91,9 +88,10 @@
   <string name="upload_completed_notification_title">%1$s yükləndi!</string>
   <string name="upload_completed_notification_text">Yükləmənizə baxmaq üçün toxunun</string>
   <string name="upload_progress_notification_title_start">Fayl yüklənir: %1$s</string>
-  <string name="upload_progress_notification_title_in_progress">%1$s yüklənir</string>
   <string name="upload_progress_notification_title_finishing">%1$s yüklənməsi başa çatdı</string>
   <string name="upload_failed_notification_title">%1$s yükləmək alınmadı</string>
+  <string name="upload_metadata_pending_notification_title">%1$s yükləndi, lakin başlıqları və təsvirləri hələ yadda saxlanılmayıb</string>
+  <string name="upload_metadata_pending">Yükləndi, başlıqlar və təsvirlər hələ yadda saxlanılmayıb</string>
   <string name="upload_paused_notification_title">%1$s yüklənməsi dayandırıldı</string>
   <string name="upload_failed_notification_subtitle">Baxmaq üçün toxun</string>
   <string name="upload_paused_notification_subtitle">Baxmaq üçün toxun</string>
@@ -308,6 +306,7 @@
   <string name="upload_location_access_denied">Məkan girişi rədd edildi. Bu funksiyadan istifadə etmək üçün yerinizi manual təyin edin.</string>
   <string name="location_permission_rationale_nearby">Yaxınlıqdakı yerlərin siyahısını göstərmək üçün icazə tələb olunur</string>
   <string name="location_permission_rationale_explore">Yaxınlıqdakı şəkillərin siyahısını göstərmək üçün icazə tələb olunur</string>
+  <string name="nearby_bookmark">Əlfəcin</string>
   <string name="nearby_directions">İstiqamətlər</string>
   <string name="nearby_wikidata">Vikidata</string>
   <string name="nearby_wikipedia">Vikipediya</string>
@@ -509,7 +508,6 @@
   <string name="review_copyright_explanation">Loqolar, skrinşotlar, film afişaları çox vaxt müəllif hüquqları pozuntusudur.\nBu şəklin silinməsinə namizəd göstərmək üçün NO düyməsini basın</string>
   <string name="review_thanks_explanation">%1$s təşəkkürlərinizlə həvəsləndiriləcək</string>
   <string name="review_no_category">Ah, bu heç kateqoriyalaşdırılmayıb!</string>
-  <string name="review_category_explanation">Bu şəkil %1$s kateqoriyasındadır.</string>
   <string name="review_spam_report_question">Əhatə dairəsindən kənardadır, çünki</string>
   <string name="review_c_violation_report_question">Müəllif hüququ pozuntusudur, çünki</string>
   <string name="review_thanks_yes_button_text">Növbəti şəkil</string>
@@ -690,6 +688,7 @@
   <string name="cancelling_upload">Yükləmə ləğv edilir…</string>
   <string name="retrying_upload">Yükləməyə yenidən cəhd edilir…</string>
   <string name="retrying_failed_uploads">Bütün uğursuz yükləmələr yenidən cəhd edilir…</string>
+  <string name="upload_failed_server_error">Commons hazırda sorğunu icra edə bilmədi. Zəhmət olmasa, bir az sonra yenidən cəhd edin. (HTTP %1$d)</string>
   <string name="cancel_upload">Yükləməni ləğv et</string>
   <string name="limited_connection_explanation">Siz məhdud bağlantı rejimini aktiv etmisiniz. Bütün yükləmələr dayandırılıb və siz bu rejimi söndürdükdən sonra davam edəcək.</string>
   <string name="limited_connection_is_on">Məhdud bağlantı rejimi aktivdir.</string>
@@ -827,6 +826,7 @@
   <string name="multiple_files_depiction">Xahiş edirik unutmayın ki, çoxlu yükləmədəki bütün şəkillər eyni kateqoriyalara və təsvirlərə sahib olacaq. Şəkillər təsvirləri və kateqoriyaları paylaşmırsa, zəhmət olmasa, bir neçə ayrı yükləmə həyata keçirin.</string>
   <string name="multiple_files_depiction_header">Çoxlu yükləmələr haqqında qeyd</string>
   <string name="nearby_report_problem">Bu elementlə bağlı problemi Vikidataya bildir</string>
+  <string name="nearby_report_problem_short">Xətanı bildir</string>
   <string name="please_enter_some_comments">Zəhmət olmasa, şərh yazın.</string>
   <string name="talk">Müzakirə</string>
   <string name="write_something_about_the_item">\'%1$s\' elementi haqqında nəsə yazın. O, hamıya görünəcək.</string>
@@ -889,8 +889,16 @@
   <string name="error_applying_blur">Bulanıqlaşdırma tətbiq edərkən xəta</string>
   <string name="failed_to_apply_crop">Kəsmə tətbiq edilə bilmədi</string>
   <string name="failed_to_save_image">Şəkli yadda saxlamaq alınmadı</string>
+  <string name="format_flac">FLAC</string>
+  <string name="format_wav">WAV</string>
+  <string name="format_ogg_video">OGG (Video)</string>
+  <string name="format_mpeg">MPEG</string>
   <string name="unsupported_format_title">Dəstəklənməyən format</string>
   <string name="unsupported_format_desc">Seçilmiş fayllar açıla bilmədi. Vikianbar aşağıdakı formatları ciddi şəkildə tələb edir:\n\n%s</string>
   <string name="unsupported_files_skipped_title">Dəstəklənməyən fayllar ötürüldü</string>
   <string name="unsupported_files_skipped_desc">Dəstəklənməyən formata görə bəzi fayllar ötürüldü. Tətbiq aşağıdakı dəstəklənən formatlara uyğun qalan faylları yükləməyə davam edəcək:\n\n%s</string>
+  <string name="upload_file_too_large_title">Fayl həddindən artıq böyükdür</string>
+  <string name="upload_file_too_large_desc">Vikianbar 5 GiB-dan böyük faylları qəbul etmir. Bu ölçüdən böyük fayllar ötürüldü.</string>
+  <string name="upload_mp4_not_accepted_title">MP4 və M4A qəbul edilmədi</string>
+  <string name="upload_mp4_not_accepted_desc">Vikianbar MP4 və M4A fayllarını qəbul etmir, buna görə də bu fayllar ötürüldü. Zəhmət olmasa, videoları WebM, səs fayllarını isə Ogg formatına çevirin və yenidən paylaşın.</string>
 </resources>

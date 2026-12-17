@@ -13,6 +13,7 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.databinding.FragmentExploreMapBinding
 import fr.free.nrw.commons.kvstore.JsonKvStore
+import fr.free.nrw.commons.kvstore.lastLocation
 import fr.free.nrw.commons.location.LatLng
 import fr.free.nrw.commons.location.LocationPermissionsHelper
 import fr.free.nrw.commons.utils.MapUtils.ZOOM_LEVEL
@@ -96,7 +97,7 @@ class ExploreMapViewportHelper : ExploreMapContract.Viewport {
         if (mapCenter != null) {
             LatLng(mapCenter!!.latitude, mapCenter!!.longitude, DEFAULT_MAP_FOCUS_ACCURACY)
         } else {
-            val lastLocationStr = applicationKvStore?.getString("LastLocation")
+            val lastLocationStr = applicationKvStore?.lastLocation
             if (lastLocationStr != null) {
                 val locationLatLng =
                     lastLocationStr

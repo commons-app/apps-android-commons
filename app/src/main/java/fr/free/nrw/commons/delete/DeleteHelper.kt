@@ -87,6 +87,25 @@ class DeleteHelper
         }
 
         /**
+         * Build the file-page tag using the nomination date and an English month name.
+         */
+        private fun deletionTemplate(
+            filename: String?,
+            reason: String,
+            calendar: Calendar,
+        ): String =
+            """
+            {{delete|reason=$reason|subpage=$filename|day=
+            ${calendar.get(Calendar.DAY_OF_MONTH)}|month=${
+                calendar.getDisplayName(
+                    Calendar.MONTH,
+                    Calendar.LONG,
+                    Locale.ENGLISH,
+                )
+            }|year=${calendar.get(Calendar.YEAR)}}}
+            """.trimIndent()
+
+        /**
          * Makes several API calls to nominate the file for deletion
          * @param media
          * @param reason
@@ -98,17 +117,7 @@ class DeleteHelper
         ): Observable<Boolean> {
             val summary = "Nominating ${media.filename} for deletion."
             val calendar = Calendar.getInstance()
-            val fileDeleteString =
-                """
-                {{delete|reason=$reason|subpage=${media.filename}|day=
-                ${calendar.get(Calendar.DAY_OF_MONTH)}|month=${
-                    calendar.getDisplayName(
-                        Calendar.MONTH,
-                        Calendar.LONG,
-                        Locale.ENGLISH,
-                    )
-                }|year=${calendar.get(Calendar.YEAR)}}}
-                """.trimIndent()
+            val fileDeleteString = deletionTemplate(media.filename, reason, calendar)
 
             val subpageString =
                 """
@@ -223,59 +232,9 @@ class DeleteHelper
 
             val mUserReason = arrayListOf<Int>()
 
-            val reasonList: Array<String>
-            val reasonListEnglish: Array<String>
-
-            when (problem) {
-                ReviewController.DeleteReason.SPAM -> {
-                    reasonList =
-                        arrayOf(
-                            context.getString(R.string.delete_helper_ask_spam_selfie),
-                            context.getString(R.string.delete_helper_ask_spam_blurry),
-                            context.getString(R.string.delete_helper_ask_spam_nonsense),
-                            context.getString(R.string.delete_helper_ask_spam_other),
-                        )
-                    reasonListEnglish =
-                        arrayOf(
-                            getLocalizedResources(context, Locale.ENGLISH)
-                                .getString(R.string.delete_helper_ask_spam_selfie),
-                            getLocalizedResources(context, Locale.ENGLISH)
-                                .getString(R.string.delete_helper_ask_spam_blurry),
-                            getLocalizedResources(context, Locale.ENGLISH)
-                                .getString(R.string.delete_helper_ask_spam_nonsense),
-                            getLocalizedResources(context, Locale.ENGLISH)
-                                .getString(R.string.delete_helper_ask_spam_other),
-                        )
-                }
-                ReviewController.DeleteReason.COPYRIGHT_VIOLATION -> {
-                    reasonList =
-                        arrayOf(
-                            context.getString(R.string.delete_helper_ask_reason_copyright_press_photo),
-                            context.getString(R.string.delete_helper_ask_reason_copyright_internet_photo),
-                            context.getString(R.string.delete_helper_ask_reason_copyright_logo),
-                            context.getString(
-                                R.string.delete_helper_ask_reason_copyright_no_freedom_of_panorama,
-                            ),
-                        )
-                    reasonListEnglish =
-                        arrayOf(
-                            getLocalizedResources(context, Locale.ENGLISH)
-                                .getString(R.string.delete_helper_ask_reason_copyright_press_photo),
-                            getLocalizedResources(context, Locale.ENGLISH)
-                                .getString(R.string.delete_helper_ask_reason_copyright_internet_photo),
-                            getLocalizedResources(context, Locale.ENGLISH)
-                                .getString(R.string.delete_helper_ask_reason_copyright_logo),
-                            getLocalizedResources(context, Locale.ENGLISH)
-                                .getString(
-                                    R.string.delete_helper_ask_reason_copyright_no_freedom_of_panorama,
-                                ),
-                        )
-                }
-                else -> {
-                    reasonList = emptyArray()
-                    reasonListEnglish = emptyArray()
-                }
-            }
+            val reasonIds = deletionReasonIds(problem)
+            val reasonList = reasonIds.map(context::getString)
+            val reasonListEnglish = reasonIds.map { getLocalizedResources(context, Locale.ENGLISH).getString(it) }
 
             // Inflate custom layout
             val inflater = LayoutInflater.from(context)
@@ -291,22 +250,7 @@ class DeleteHelper
                 d?.getButton(AlertDialog.BUTTON_POSITIVE)?.isEnabled = hasSelection && hasText
             }
 
-            // Create checkboxes dynamically
-            val checkBoxes = mutableListOf<CheckBox>()
-            reasonList.forEachIndexed { index, reason ->
-                val checkBox = CheckBox(context)
-                checkBox.text = reason
-                checkBox.setOnCheckedChangeListener { _, isChecked ->
-                    if (isChecked) {
-                        mUserReason.add(index)
-                    } else {
-                        mUserReason.remove(index)
-                    }
-                    updateOkButtonState()
-                }
-                checkBoxes.add(checkBox)
-                checkboxContainer.addView(checkBox)
-            }
+            addReasonCheckboxes(context, checkboxContainer, reasonList, mUserReason, ::updateOkButtonState)
 
             // Add text watcher for other notes field
             otherNotesEditText?.addTextChangedListener(
@@ -337,29 +281,12 @@ class DeleteHelper
                 reviewCallback.disableButtons()
 
                 val reason =
-                    buildString {
-                        append(
-                            getLocalizedResources(context, Locale.ENGLISH)
-                                .getString(R.string.delete_helper_ask_alert_set_positive_button_reason),
-                        )
-                        append(" ")
-
-                        mUserReason.sorted().forEachIndexed { index, position ->
-                            append(reasonListEnglish[position])
-                            if (index != mUserReason.lastIndex) {
-                                append(", ")
-                            }
-                        }
-
-                        // Add other notes if provided
-                        val otherNotes = otherNotesEditText?.text?.toString()?.trim()
-                        if (!otherNotes.isNullOrBlank()) {
-                            if (mUserReason.isNotEmpty()) {
-                                append(". ")
-                            }
-                            append(otherNotes)
-                        }
-                    }
+                    formatReason(
+                        context,
+                        reasonListEnglish,
+                        mUserReason,
+                        otherNotesEditText?.text?.toString()?.trim(),
+                    )
 
                 Timber.d("thread is askReasonAndExecute %s", Thread.currentThread().name)
 
@@ -389,6 +316,88 @@ class DeleteHelper
             }
             d?.show()
         }
+
+        /**
+         * Use the same option order in the dialog and in the English nomination.
+         */
+        private fun deletionReasonIds(problem: ReviewController.DeleteReason): List<Int> =
+            when (problem) {
+                ReviewController.DeleteReason.SPAM ->
+                    listOf(
+                        R.string.delete_helper_ask_spam_selfie,
+                        R.string.delete_helper_ask_spam_blurry,
+                        R.string.delete_helper_ask_spam_nonsense,
+                        R.string.delete_helper_ask_spam_other,
+                    )
+
+                ReviewController.DeleteReason.COPYRIGHT_VIOLATION ->
+                    listOf(
+                        R.string.delete_helper_ask_reason_copyright_press_photo,
+                        R.string.delete_helper_ask_reason_copyright_internet_photo,
+                        R.string.delete_helper_ask_reason_copyright_logo,
+                        R.string.delete_helper_ask_reason_copyright_no_freedom_of_panorama,
+                    )
+
+                else -> emptyList()
+            }
+
+        /**
+         * Keep the selected indexes aligned with the order of the displayed reason choices.
+         */
+        private fun addReasonCheckboxes(
+            context: Context,
+            checkboxContainer: LinearLayout,
+            reasonList: List<String>,
+            selectedReasons: MutableList<Int>,
+            onSelectionChanged: () -> Unit,
+        ) {
+            // Create checkboxes dynamically
+            reasonList.forEachIndexed { index, reason ->
+                val checkBox = CheckBox(context)
+                checkBox.text = reason
+                checkBox.setOnCheckedChangeListener { _, isChecked ->
+                    if (isChecked) {
+                        selectedReasons.add(index)
+                    } else {
+                        selectedReasons.remove(index)
+                    }
+                    onSelectionChanged()
+                }
+                checkboxContainer.addView(checkBox)
+            }
+        }
+
+        /**
+         * Use English reason labels in display order and append the user's notes.
+         */
+        private fun formatReason(
+            context: Context,
+            englishReasons: List<String>,
+            selectedReasons: List<Int>,
+            otherNotes: String?,
+        ): String =
+            buildString {
+                append(
+                    getLocalizedResources(context, Locale.ENGLISH)
+                        .getString(R.string.delete_helper_ask_alert_set_positive_button_reason),
+                )
+                append(" ")
+
+                selectedReasons.sorted().forEachIndexed { index, position ->
+                    append(englishReasons[position])
+                    if (index != selectedReasons.lastIndex) {
+                        append(", ")
+                    }
+                }
+
+                // Add other notes if provided
+                if (!otherNotes.isNullOrBlank()) {
+                    if (selectedReasons.isNotEmpty()) {
+                        append(". ")
+                    }
+                    append(otherNotes)
+                }
+            }
 
         /**
          * returns the instance of shown AlertDialog,

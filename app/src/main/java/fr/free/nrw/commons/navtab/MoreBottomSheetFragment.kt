@@ -23,6 +23,7 @@ import fr.free.nrw.commons.feedback.OnFeedbackSubmitCallback
 import fr.free.nrw.commons.feedback.model.Feedback
 import fr.free.nrw.commons.kvstore.BasicKvStore
 import fr.free.nrw.commons.kvstore.JsonKvStore
+import fr.free.nrw.commons.kvstore.userAchievementsLevel
 import fr.free.nrw.commons.logging.CommonsLogSender
 import io.reactivex.Single
 import io.reactivex.android.schedulers.AndroidSchedulers
@@ -91,7 +92,7 @@ class MoreBottomSheetFragment : BottomSheetDialogFragment() {
      */
     private fun setUserName() {
         val store = BasicKvStore(requireContext(), getUserName())
-        val level = store.getString("userAchievementsLevel", "0")
+        val level = store.userAchievementsLevel
         if (level == "0") {
             binding?.moreProfile?.text =
                 getString(
@@ -159,19 +160,17 @@ class MoreBottomSheetFragment : BottomSheetDialogFragment() {
     fun uploadFeedback(feedback: Feedback) {
         val feedbackContentCreator = FeedbackContentCreator(requireContext(), feedback)
 
-        val single =
-            pageEditClient
-                .createNewSection(
-                    "Commons:Mobile_app/Feedback",
-                    feedbackContentCreator.getSectionTitle(),
-                    feedbackContentCreator.getSectionText(),
-                    "New feedback on version ${feedback.version} of the app",
-                ).flatMapSingle { Single.just(it) }
-                .firstOrError()
-
         Single
-            .defer { single }
-            .subscribeOn(Schedulers.io())
+            .defer {
+                pageEditClient
+                    .createNewSection(
+                        "Commons:Mobile_app/Feedback",
+                        feedbackContentCreator.getSectionTitle(),
+                        feedbackContentCreator.getSectionText(),
+                        "New feedback on version ${feedback.version} of the app",
+                    ).flatMapSingle { Single.just(it) }
+                    .firstOrError()
+            }.subscribeOn(Schedulers.io())
             .observeOn(AndroidSchedulers.mainThread())
             .subscribe({ success ->
                 val messageResId =

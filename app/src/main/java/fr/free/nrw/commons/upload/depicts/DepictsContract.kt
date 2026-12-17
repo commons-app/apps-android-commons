@@ -12,7 +12,29 @@ import fr.free.nrw.commons.upload.structure.depictions.DepictedItem
  * The contract with which DepictsFragment and its presenter would talk to each other
  */
 interface DepictsContract {
-    interface View {
+    interface ProgressView {
+        /**
+         * Show progress/Hide progress depending on the boolean value
+         */
+        fun showProgress(shouldShow: Boolean)
+
+        /**
+         * decides whether to show error values or not depending on the boolean value
+         */
+        fun showError(value: Boolean)
+
+        /**
+         * Shows the progress dialog
+         */
+        fun showProgressDialog()
+
+        /**
+         * Hides the progress dialog
+         */
+        fun dismissProgressDialog()
+    }
+
+    interface NavigationView {
         /**
          * Go to category screen
          */
@@ -29,15 +51,17 @@ interface DepictsContract {
         fun noDepictionSelected()
 
         /**
-         * Show progress/Hide progress depending on the boolean value
+         * Returns to previous fragment
          */
-        fun showProgress(shouldShow: Boolean)
+        fun goBackToPreviousScreen()
 
         /**
-         * decides whether to show error values or not depending on the boolean value
+         * Navigate the user to Login Activity
          */
-        fun showError(value: Boolean)
+        fun navigateToLoginScreen()
+    }
 
+    interface DataView {
         /**
          * add depictions to list
          */
@@ -49,24 +73,9 @@ interface DepictsContract {
         fun getFragmentContext(): Context
 
         /**
-         * Returns to previous fragment
-         */
-        fun goBackToPreviousScreen()
-
-        /**
          * Gets existing depictions IDs from media
          */
         fun getExistingDepictions(): List<String>?
-
-        /**
-         * Shows the progress dialog
-         */
-        fun showProgressDialog()
-
-        /**
-         * Hides the progress dialog
-         */
-        fun dismissProgressDialog()
 
         /**
          * Update the depictions
@@ -74,11 +83,34 @@ interface DepictsContract {
         fun updateDepicts()
 
         /**
-         * Navigate the user to Login Activity
+         * Shows the place where the picture was taken, or hides it when [location] is null
          */
-        fun navigateToLoginScreen()
+        fun showLocationOfCreation(location: DepictedItem?)
     }
 
+    interface View :
+        ProgressView,
+        NavigationView,
+        DataView
+
+    interface SelectionActions {
+        fun selectPlaceDepictions()
+
+        fun clearPreviousSelection()
+
+        fun onPlaceSelectedFromMap(place: Place)
+
+        fun onDepictItemClicked(depictedItem: DepictedItem)
+
+        fun getDepictedItems(): LiveData<List<DepictedItem>>
+
+        /** Gets the place where the picture was taken, if the user chose one. */
+        fun getLocationOfCreation(): DepictedItem?
+    }
+
+    // Suppress TooManyFunctions: These methods form the cohesive MVP presenter
+    // contract for this screen and stay together to maintain contract integrity.
+    @Suppress("TooManyFunctions")
     interface UserActionListener : BasePresenter<View> {
         /**
          * Takes to previous screen
@@ -111,6 +143,22 @@ interface DepictsContract {
          * Clears previous selections
          */
         fun clearPreviousSelection()
+
+        /**
+         * Uses an item as the place where the picture was taken. This is independent of the
+         * depictions: the item stays selected as a depiction if it already was.
+         */
+        fun onSetAsLocationOfCreation(depictedItem: DepictedItem)
+
+        /**
+         * Removes the place where the picture was taken
+         */
+        fun onClearLocationOfCreation()
+
+        /**
+         * Gets the place where the picture was taken, if the user chose one
+         */
+        fun getLocationOfCreation(): DepictedItem?
 
         /**
          * Handle selected place from the map picker

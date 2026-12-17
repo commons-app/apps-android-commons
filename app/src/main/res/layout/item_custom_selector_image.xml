@@ -26,6 +26,13 @@
         android:scaleType="centerCrop"/>
 
       <View
+        android:id="@+id/duplicate_overlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:alpha="0.25"
+        android:background="@color/divider_grey"/>
+
+      <View
         android:id="@+id/selected_overlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -118,6 +125,24 @@
         android:layout_height="wrap_content"
         android:visibility="gone"
         app:constraint_referenced_ids="selected_overlay,not_for_upload_overlay_icon"/>
+
+      <ImageView
+        android:id="@+id/duplicate_overlay_icon"
+        android:layout_width="@dimen/dimen_50"
+        android:layout_height="@dimen/dimen_50"
+        android:paddingBottom="@dimen/dimen_20"
+        android:paddingEnd="@dimen/dimen_20"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:srcCompat="@drawable/duplicate"
+        />
+
+      <androidx.constraintlayout.widget.Group
+        android:id="@+id/duplicate_group"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:visibility="gone"
+        app:constraint_referenced_ids="duplicate_overlay,duplicate_overlay_icon"/>
 
     </androidx.constraintlayout.widget.ConstraintLayout>
   </androidx.cardview.widget.CardView>

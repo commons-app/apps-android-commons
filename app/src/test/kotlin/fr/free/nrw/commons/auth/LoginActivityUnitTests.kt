@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
 import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import fr.free.nrw.commons.OkHttpConnectionFactory
@@ -21,6 +22,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mock
+import org.mockito.Mockito.doThrow
 import org.mockito.Mockito.`when`
 import org.mockito.MockitoAnnotations
 import org.powermock.reflect.Whitebox
@@ -29,6 +31,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.fakes.RoboMenuItem
 import java.io.IOException
+import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Method
 
 @RunWith(RobolectricTestRunner::class)
@@ -132,8 +135,25 @@ class LoginActivityUnitTests {
 
     @Test
     @Throws(Exception::class)
-    fun testOnDestroyWithException() {
-        `when`(progressDialog.isShowing).thenThrow(NullPointerException())
+    fun testOnDestroyPropagatesUnexpectedException() {
+        `when`(progressDialog.isShowing).thenThrow(IllegalStateException())
+        val method: Method =
+            LoginActivity::class.java.getDeclaredMethod(
+                "onDestroy",
+            )
+        method.isAccessible = true
+        val exception =
+            Assert.assertThrows(InvocationTargetException::class.java) {
+                method.invoke(activity)
+            }
+        Assert.assertTrue(exception.cause is IllegalStateException)
+    }
+
+    @Test
+    @Throws(Exception::class)
+    fun testOnDestroyWithIllegalArgumentException() {
+        `when`(progressDialog.isShowing).thenReturn(true)
+        doThrow(IllegalArgumentException()).`when`(progressDialog).dismiss()
         val method: Method =
             LoginActivity::class.java.getDeclaredMethod(
                 "onDestroy",
@@ -296,5 +316,55 @@ class LoginActivityUnitTests {
     @Throws(Exception::class)
     fun testSetContentView() {
         activity.setContentView(view, params)
+    }
+
+    @Test
+    fun testEmailCodePromptIsKeptAfterTheAppIsRestarted() {
+        val first = Robolectric.buildActivity(LoginActivity::class.java).setup()
+        val emailPrompt = LoginResult.EmailAuthResult("UI", "user", "pass", "code sent")
+        // what the email prompt state sets on the screen and in the ViewModel
+        first.get().viewModel.lastLoginResult = emailPrompt
+        first.get().lastLoginResult = emailPrompt
+        first.get().askUserForTwoFactorAuthWithKeyboard()
+
+        // the app is killed in the background, then opened again with a new ViewModel
+        val saved = Bundle()
+        first.pause().stop().saveInstanceState(saved)
+        val restored = Robolectric.buildActivity(LoginActivity::class.java).setup(saved).get()
+
+        Assert.assertEquals(View.VISIBLE, restored.binding!!.twoFactorContainer.visibility)
+        Assert.assertTrue(restored.viewModel.lastLoginResult is LoginResult.EmailAuthResult)
+    }
+
+    @Test
+    fun testEmailCodePromptIsKeptAfterRotation() {
+        val controller = Robolectric.buildActivity(LoginActivity::class.java).setup()
+        val emailPrompt = LoginResult.EmailAuthResult("UI", "user", "pass", "code sent")
+        controller.get().viewModel.lastLoginResult = emailPrompt
+        controller.get().lastLoginResult = emailPrompt
+        controller.get().askUserForTwoFactorAuthWithKeyboard()
+
+        val rotated = controller.recreate().get()
+
+        Assert.assertEquals(View.VISIBLE, rotated.binding!!.twoFactorContainer.visibility)
+        Assert.assertSame(emailPrompt, rotated.viewModel.lastLoginResult)
+    }
+
+    @Test
+    fun testKeyboardDoneDoesNotLogInWithEmptyCode() {
+        val screen = Robolectric.buildActivity(LoginActivity::class.java).setup().get()
+        val emailPrompt = LoginResult.EmailAuthResult("UI", "user", "pass", "code sent")
+        screen.viewModel.lastLoginResult = emailPrompt
+        screen.lastLoginResult = emailPrompt
+        screen.askUserForTwoFactorAuthWithKeyboard()
+
+        screen.binding!!.loginTwoFactor.onEditorAction(EditorInfo.IME_ACTION_DONE)
+        Assert.assertNotEquals(LoginState.Loading, screen.viewModel.loginState.value)
+        screen.binding!!.loginPassword.onEditorAction(EditorInfo.IME_ACTION_DONE)
+        Assert.assertNotEquals(LoginState.Loading, screen.viewModel.loginState.value)
+
+        screen.binding!!.loginTwoFactor.setText("123456")
+        screen.binding!!.loginTwoFactor.onEditorAction(EditorInfo.IME_ACTION_DONE)
+        Assert.assertEquals(LoginState.Loading, screen.viewModel.loginState.value)
     }
 }

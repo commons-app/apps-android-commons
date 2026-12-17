@@ -10,6 +10,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
 import coil3.load
 import coil3.request.error
+import coil3.request.placeholder
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.databinding.ActivityQuizBinding
 import fr.free.nrw.commons.utils.applyEdgeToEdgeAllInsets
@@ -92,6 +93,7 @@ class QuizActivity : AppCompatActivity() {
         binding.questionTitle.text = getString(R.string.question) + quiz[questionIndex].questionNumber
 
         binding.question.questionImage.load(quiz[questionIndex].getUrl()) {
+            placeholder(R.drawable.loading_icon)
             error(R.drawable.ic_error_outline_black_24dp)
         }
         isPositiveAnswerChecked = false
@@ -111,9 +113,11 @@ class QuizActivity : AppCompatActivity() {
      * To evaluate score and check whether answer is correct or wrong
      */
     fun evaluateScore() {
-        if (
-            (quiz[questionIndex].isAnswer && isPositiveAnswerChecked) ||
-            (!quiz[questionIndex].isAnswer && isNegativeAnswerChecked)
+        if (isAnswerCorrect(
+                quiz[questionIndex].isAnswer,
+                isPositiveAnswerChecked,
+                isNegativeAnswerChecked,
+            )
         ) {
             customAlert(
                 getString(R.string.correct),
@@ -155,5 +159,17 @@ class QuizActivity : AppCompatActivity() {
                 }
             }.create()
             .show()
+    }
+
+    companion object {
+        /**
+         * Returns true if the user picked a positive answer for a question whose answer is
+         * positive, or a negative answer for a question whose answer is negative
+         */
+        internal fun isAnswerCorrect(
+            isAnswer: Boolean,
+            isPositiveAnswerChecked: Boolean,
+            isNegativeAnswerChecked: Boolean,
+        ): Boolean = if (isAnswer) isPositiveAnswerChecked else isNegativeAnswerChecked
     }
 }

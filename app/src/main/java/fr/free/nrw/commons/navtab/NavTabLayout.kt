@@ -5,6 +5,7 @@ import android.util.AttributeSet
 import android.view.Menu
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import fr.free.nrw.commons.contributions.MainActivity
+import fr.free.nrw.commons.kvstore.loginSkipped
 
 class NavTabLayout : BottomNavigationView {
     constructor(context: Context) : super(context) {
@@ -30,7 +31,7 @@ class NavTabLayout : BottomNavigationView {
         val isLoginSkipped =
             (context as MainActivity)
                 .applicationKvStore
-                ?.getBoolean("login_skipped")
+                ?.loginSkipped
         if (isLoginSkipped == true) {
             for (i in 0 until NavTabLoggedOut.size()) {
                 val navTab = NavTabLoggedOut.of(i)

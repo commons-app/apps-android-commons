@@ -2,16 +2,20 @@ package fr.free.nrw.commons.upload
 
 import android.app.Activity
 import android.view.View
+import android.webkit.MimeTypeMap
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import fr.free.nrw.commons.TestCommonsApplication
 import fr.free.nrw.commons.filepicker.UploadableFile
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.io.File
 
@@ -59,6 +63,49 @@ class ThumbnailsAdapterTest {
         viewHolder.binding.icCross.performClick()
 
         assertEquals(1, deletedPosition)
+    }
+
+    @Test
+    fun testAudioThumbnailShowsIconAndPictureDoesNot() {
+        shadowOf(MimeTypeMap.getSingleton()).addExtensionMimeTypeMapping("ogg", "audio/ogg")
+        uploadableFiles.add(UploadableFile(File("recording.ogg")))
+        adapter.notifyItemInserted(3)
+        layoutRecyclerView()
+
+        val picture = recyclerView.findViewHolderForAdapterPosition(0) as ThumbnailsAdapter.ViewHolder
+        val audio = recyclerView.findViewHolderForAdapterPosition(3) as ThumbnailsAdapter.ViewHolder
+        val pictureThumbnail = picture.binding.ivThumbnail
+        val audioThumbnail = audio.binding.ivThumbnail
+        assertTrue(pictureThumbnail.drawable == null)
+        assertTrue(audioThumbnail.drawable != null)
+    }
+
+    @Test
+    fun testVisitedThumbnailsAreClickableAndLockedThumbnailsStayDisabled() {
+        var clickedPosition = -1
+        adapter.onThumbnailClickedListener =
+            ThumbnailsAdapter.OnThumbnailClickedListener { clickedPosition = it }
+        adapter.furthestReachedPosition = 1
+        adapter.notifyDataSetChanged()
+        layoutRecyclerView()
+
+        val firstHolder = recyclerView.findViewHolderForAdapterPosition(0) as ThumbnailsAdapter.ViewHolder
+        val secondHolder = recyclerView.findViewHolderForAdapterPosition(1) as ThumbnailsAdapter.ViewHolder
+        val thirdHolder = recyclerView.findViewHolderForAdapterPosition(2) as ThumbnailsAdapter.ViewHolder
+
+        assertTrue(firstHolder.binding.rlContainer.isEnabled)
+        assertTrue(secondHolder.binding.rlContainer.isEnabled)
+        assertFalse(thirdHolder.binding.rlContainer.isEnabled)
+
+        // Clicking current position (0) or locked position (2) must not trigger navigation
+        firstHolder.binding.rlContainer.performClick()
+        assertEquals(-1, clickedPosition)
+        thirdHolder.binding.rlContainer.performClick()
+        assertEquals(-1, clickedPosition)
+
+        // Clicking visited position (1) triggers the click callback
+        secondHolder.binding.rlContainer.performClick()
+        assertEquals(1, clickedPosition)
     }
 
     private fun layoutRecyclerView() {

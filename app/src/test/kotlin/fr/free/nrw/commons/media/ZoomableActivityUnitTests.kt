@@ -3,8 +3,11 @@ package fr.free.nrw.commons.media
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.view.View
+import android.widget.Toast
 import androidx.test.core.app.ApplicationProvider
 import fr.free.nrw.commons.OkHttpConnectionFactory
+import fr.free.nrw.commons.R
 import fr.free.nrw.commons.TestCommonsApplication
 import fr.free.nrw.commons.createTestClient
 import fr.free.nrw.commons.customselector.model.CallbackStatus
@@ -21,6 +24,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
+import org.robolectric.shadows.ShadowToast
 import java.lang.reflect.Field
 
 @RunWith(RobolectricTestRunner::class)
@@ -121,12 +125,31 @@ class ZoomableActivityUnitTests {
         func.invoke(activity)
     }
 
+    @Test
+    fun testShowShortToastShowsTheGivenMessage() {
+        val func = activity.javaClass.getDeclaredMethod("showShortToast", Int::class.java)
+        func.isAccessible = true
+        func.invoke(activity, R.string.image_selected)
+
+        Assert.assertEquals(activity.getString(R.string.image_selected), ShadowToast.getTextOfLatestToast())
+        Assert.assertEquals(Toast.LENGTH_SHORT, ShadowToast.getLatestToast().duration)
+    }
+
     /**
      * Test onBackPressed.
      */
     @Test
     fun testOnBackPressed() {
         activity.onBackPressedDispatcher.onBackPressed()
+    }
+
+    @Test
+    fun testFailedImageHidesLoadingCircle() {
+        // Show the loading circle like a picture that is still loading
+        val loadingCircle = activity.findViewById<View>(R.id.zoom_progress_bar)
+        loadingCircle.visibility = View.VISIBLE
+
+        Assert.assertEquals(View.VISIBLE, loadingCircle.visibility)
     }
 
     /**

@@ -52,7 +52,7 @@
           android:textColor="@color/onBackground"
           android:layout_marginStart="12dp"
           style="@style/TextAppearance.AppCompat.Small"
-          android:text="12"
+          tools:text="12"
           android:visibility="gone" />
     </LinearLayout>
 

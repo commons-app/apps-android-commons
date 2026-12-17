@@ -100,6 +100,13 @@ class MediaCollectionClient
          */
         fun resetUserNameContinuation(userName: String) = resetUserContinuation("user_", userName)
 
+        fun userNameContinuation(userName: String) = continuationOf("user_$userName")
+
+        fun restoreUserNameContinuation(
+            userName: String,
+            continuation: Map<String, String>?,
+        ) = restoreContinuation("user_$userName", continuation)
+
         override fun responseMapper(
             networkResult: Single<MwQueryResponse>,
             key: String?,

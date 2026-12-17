@@ -112,6 +112,18 @@
 
         <data android:mimeType="image/*" />
         <data android:mimeType="audio/ogg" />
+        <data android:mimeType="application/ogg" />
+        <data android:mimeType="audio/flac" />
+        <data android:mimeType="application/x-flac" />
+        <data android:mimeType="audio/x-wav" />
+        <data android:mimeType="audio/wav" />
+        <data android:mimeType="audio/midi" />
+        <data android:mimeType="video/ogg" />
+        <data android:mimeType="video/webm" />
+        <data android:mimeType="video/mpeg" />
+        <!-- Commons does not accept MP4 and M4A, but the app is offered so that it can tell the user to convert them -->
+        <data android:mimeType="video/mp4" />
+        <data android:mimeType="audio/mp4" />
       </intent-filter>
       <intent-filter android:label="@string/intent_share_upload_label">
         <action android:name="android.intent.action.SEND_MULTIPLE" />
@@ -120,13 +132,25 @@
 
         <data android:mimeType="image/*" />
         <data android:mimeType="audio/ogg" />
+        <data android:mimeType="application/ogg" />
+        <data android:mimeType="audio/flac" />
+        <data android:mimeType="application/x-flac" />
+        <data android:mimeType="audio/x-wav" />
+        <data android:mimeType="audio/wav" />
+        <data android:mimeType="audio/midi" />
+        <data android:mimeType="video/ogg" />
+        <data android:mimeType="video/webm" />
+        <data android:mimeType="video/mpeg" />
+        <!-- Commons does not accept MP4 and M4A, but the app is offered so that it can tell the user to convert them -->
+        <data android:mimeType="video/mp4" />
+        <data android:mimeType="audio/mp4" />
       </intent-filter>
     </activity>
     <activity
       android:name=".contributions.MainActivity"
       android:configChanges="screenSize|keyboard|orientation"
       android:icon="@mipmap/ic_launcher"
-      />
+      android:windowSoftInputMode="adjustResize" />
     <activity
       android:name=".settings.SettingsActivity"
       android:label="@string/title_activity_settings" />

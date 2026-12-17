@@ -38,10 +38,6 @@
     <item quantity="one">%1$d innsending</item>
     <item quantity="other">%1$d innsendingar</item>
   </plurals>
-  <plurals name="share_license_summary">
-    <item quantity="one">Þessi mynd verður birt með %1$s notkunarleyfi</item>
-    <item quantity="other">Þessar myndir verða birtar með %1$s notkunarleyfi</item>
-  </plurals>
   <plurals name="upload_count_title">
     <item quantity="one">%1$d innsending</item>
     <item quantity="other">%1$d innsendingar</item>
@@ -77,7 +73,6 @@
   <string name="upload_completed_notification_title">%1$s var sent inn!</string>
   <string name="upload_completed_notification_text">Bankaðu til að skoða sem þú ert að senda inn</string>
   <string name="upload_progress_notification_title_start">Sendi inn skrá: %1$s</string>
-  <string name="upload_progress_notification_title_in_progress">Verið er að senda %1$s inn</string>
   <string name="upload_progress_notification_title_finishing">Lýk innsendingu á %1$s</string>
   <string name="upload_failed_notification_title">Mistókst að senda inn %1$s</string>
   <string name="upload_paused_notification_title">Innsending %1$s er í bið</string>
@@ -435,7 +430,6 @@
   <string name="review_copyright_explanation">Táknmerki, skjámyndir eða kvikmyndaplaköt eru oft brot á höfundarrétti.\nSmelltu á NEI til að tilnefna þessa mynd til eyðingar</string>
   <string name="review_thanks_explanation">%1$s mun fá hvatningu við þakklætisvott frá þér</string>
   <string name="review_no_category">Ó, þetta er ekki einusinni flokkað!</string>
-  <string name="review_category_explanation">Þessi mynd er í %1$s flokkum.</string>
   <string name="review_spam_report_question">Það er utan umfjöllunarefnis því það er</string>
   <string name="review_c_violation_report_question">Það brýtur á móti höfundarrétti því það er</string>
   <string name="review_thanks_yes_button_text">Næsta mynd</string>

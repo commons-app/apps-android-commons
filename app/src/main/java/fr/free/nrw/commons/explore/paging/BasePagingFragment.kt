@@ -1,12 +1,12 @@
 package fr.free.nrw.commons.explore.paging
 
-import android.content.Context
 import android.content.res.Configuration
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
 import androidx.lifecycle.Observer
 import androidx.paging.PagedListAdapter
 import androidx.recyclerview.widget.ConcatAdapter
@@ -24,8 +24,19 @@ abstract class BasePagingFragment<T> private constructor(
     abstract val pagedListAdapter: PagedListAdapter<T, *>
     abstract val injectedPresenter: PagingContract.Presenter<T>
     abstract val errorTextId: Int
-    private val loadingAdapter by lazy { FooterAdapter { injectedPresenter.retryFailedRequest() } }
+    private val loadingAdapter by lazy { FooterAdapter { listPresenter.retryFailedRequest() } }
     private val concatAdapter by lazy { ConcatAdapter(pagedListAdapter, loadingAdapter) }
+    private val presenterHolder: PagingPresenterHolder by viewModels()
+
+    /**
+     * The presenter of this list. After a dark/light mode switch, this is still the presenter
+     * from before, with the pictures it already loaded, not a new empty one.
+     */
+    @Suppress("UNCHECKED_CAST") // The holder belongs to this fragment, so it only has its own presenter
+    internal val listPresenter: PagingContract.Presenter<T>
+        get() =
+            (presenterHolder.presenter ?: injectedPresenter.also { presenterHolder.presenter = it })
+                as PagingContract.Presenter<T>
 
     protected lateinit var binding: FragmentSearchPaginatedBinding
 
@@ -52,10 +63,13 @@ abstract class BasePagingFragment<T> private constructor(
             layoutManager = GridLayoutManager(context, if (isPortrait) 1 else 2)
             adapter = concatAdapter
         }
-        injectedPresenter.listFooterData.observe(
+        listPresenter.listFooterData.observe(
             viewLifecycleOwner,
             Observer(loadingAdapter::submitList),
         )
+        // Connect the presenter here, not in onAttach(). It shows its results in this fragment's
+        // views, and those don't exist yet in onAttach()
+        listPresenter.onAttachView(this)
     }
 
     /**
@@ -63,23 +77,19 @@ abstract class BasePagingFragment<T> private constructor(
      */
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        binding.paginatedSearchResultsList.apply {
-            layoutManager = GridLayoutManager(context, if (isPortrait) 1 else 2)
-        }
+        // Only change the number of columns. A new layout manager would start again at the top
+        (binding.paginatedSearchResultsList.layoutManager as? GridLayoutManager)?.spanCount =
+            if (isPortrait) 1 else 2
     }
 
-    override fun onAttach(context: Context) {
-        super.onAttach(context)
-        injectedPresenter.onAttachView(this)
-    }
-
-    override fun onDetach() {
-        super.onDetach()
-        injectedPresenter.onDetachView()
+    override fun onDestroyView() {
+        super.onDestroyView()
+        // Disconnect when the views are destroyed, so the presenter never updates views that are gone
+        listPresenter.onDetachView()
     }
 
     fun onQueryUpdated(query: String) {
-        injectedPresenter.onQueryUpdated(query)
+        listPresenter.onQueryUpdated(query)
     }
 
     abstract fun getEmptyText(query: String): String

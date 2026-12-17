@@ -5,6 +5,7 @@ import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
 import fr.free.nrw.commons.TestCommonsApplication
+import fr.free.nrw.commons.upload.FileSize
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -30,6 +31,48 @@ class FilePickerSharedFilesTest {
     fun setUp() {
         activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         Robolectric.setupContentProvider(FakeSharedFilesProvider::class.java, FakeSharedFilesProvider.AUTHORITY)
+        FakeSharedFilesProvider.sizes.clear()
+    }
+
+    @Test
+    fun filesLargerThan5GiBAreSkippedBeforeBeingCopied() {
+        val small = FakeSharedFilesProvider.uriFor("small.jpg")
+        val big = FakeSharedFilesProvider.uriFor("big.jpg")
+        FakeSharedFilesProvider.sizes["small.jpg"] = 1024
+        FakeSharedFilesProvider.sizes["big.jpg"] = FileSize.MAX_UPLOAD_SIZE_BYTES + 1
+        val smallContent = share(small)
+        val bigContent = share(big)
+
+        val result = FilePicker.handleExternalImagesPicked(sendMultipleIntent(listOf(small, big)), activity)
+
+        assertEquals(listOf(small), result.files.map { it.contentUri })
+        assertEquals(1, result.tooLargeCount)
+        assertEquals(0, result.skippedCount)
+        assertTrue(smallContent.wasRead)
+        assertFalse(bigContent.wasRead)
+    }
+
+    @Test
+    fun fileOfExactly5GiBIsKept() {
+        val uri = FakeSharedFilesProvider.uriFor("PXL_1.jpg")
+        FakeSharedFilesProvider.sizes["PXL_1.jpg"] = FileSize.MAX_UPLOAD_SIZE_BYTES
+        share(uri)
+
+        val result = FilePicker.handleExternalImagesPicked(sendMultipleIntent(listOf(uri)), activity)
+
+        assertEquals(listOf(uri), result.files.map { it.contentUri })
+        assertEquals(0, result.tooLargeCount)
+    }
+
+    @Test
+    fun fileOfUnknownSizeIsKept() {
+        val uri = FakeSharedFilesProvider.uriFor("PXL_1.jpg")
+        share(uri)
+
+        val result = FilePicker.handleExternalImagesPicked(sendMultipleIntent(listOf(uri)), activity)
+
+        assertEquals(listOf(uri), result.files.map { it.contentUri })
+        assertEquals(0, result.tooLargeCount)
     }
 
     @Test
@@ -61,6 +104,27 @@ class FilePickerSharedFilesTest {
         assertTrue(result.files.isEmpty())
         assertEquals(1, result.skippedCount)
         assertFalse(rawContent.wasRead)
+    }
+
+    @Test
+    fun mp4AndM4aFilesAreCountedApartAndNotCopied() {
+        val jpeg = FakeSharedFilesProvider.uriFor("PXL_1.jpg")
+        val raw = FakeSharedFilesProvider.uriFor("PXL_1.dng")
+        val mp4 = FakeSharedFilesProvider.uriFor("video.mp4")
+        val m4a = FakeSharedFilesProvider.uriFor("sound.m4a")
+        share(jpeg)
+        share(raw)
+        val mp4Content = share(mp4)
+        val m4aContent = share(m4a)
+
+        val result =
+            FilePicker.handleExternalImagesPicked(sendMultipleIntent(listOf(jpeg, raw, mp4, m4a)), activity)
+
+        assertEquals(listOf(jpeg), result.files.map { it.contentUri })
+        assertEquals(1, result.skippedCount)
+        assertEquals(2, result.mp4Count)
+        assertFalse(mp4Content.wasRead)
+        assertFalse(m4aContent.wasRead)
     }
 
     private fun share(uri: Uri): TrackedContent =
