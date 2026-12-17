@@ -983,10 +983,10 @@
   <string name="menu_resume_upload">Button in the top bar of the upload progress screen. Continues paused uploads. Verb.</string>
   <string name="no_pending_uploads">Shown on the upload progress screen when no uploads are waiting.</string>
   <string name="no_failed_uploads">Shown on the upload progress screen when no uploads have failed.</string>
+  <string name="upload_progress_label">Label on the upload progress screen, followed by the number of uploads left. Noun.</string>
   <string name="feedback_comments_hint">Placeholder in the text box of the form for reporting a problem with a Nearby place. Noun, plural.</string>
   <string name="feedback_send_button">Button that submits the form for reporting a problem with a Nearby place. Verb.</string>
   <string name="show_more_licenses">Link on the license step of the upload. Shows more license options.</string>
   <string name="save_as_gpx_file">Menu item on the Nearby screen. Exports places to a GPX file. GPX is a file format name.</string>
   <string name="save_as_kml_file">Menu item on the Nearby screen. Exports places to a KML file. KML is a file format name.</string>
-  <string name="upload_progress_label">Label on the upload progress screen, followed by the number of uploads left. Noun.</string>
 </resources>
