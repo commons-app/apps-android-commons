@@ -58,8 +58,8 @@ internal class UploadMediaDetailView(
         val mimeType = uploadItem.mimeType
         val path = uploadItem.mediaUri?.toString()
         if (mimeType != null && !mimeType.startsWith("image/") && path != null) {
-            binding.showFileCard(path, uploadItem.contentUri, mimeType, fragment.lifecycleScope) {
-                fragment.filePlayer.play(path, mimeType)
+            binding.showFileCard(path, uploadItem.contentUri, mimeType, fragment.lifecycleScope) { isAudio ->
+                fragment.filePlayer.play(path, mimeType, isAudio)
             }
             return
         }

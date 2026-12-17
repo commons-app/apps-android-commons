@@ -85,15 +85,16 @@ internal fun formatFileCardDetails(
 
 /**
  * Shows an icon, the file name, the length and the size instead of the picture preview, which
- * stays blank for audio and video. For videos, a frame from the video replaces the icon when
- * Android can read one. [onPlay] is called when the user taps Play.
+ * stays blank for audio and video. A frame from the video, or the waveform of a sound, replaces
+ * the icon when Android can read one. [onPlay] is called when the user taps Play, with true
+ * for a sound.
  */
 internal fun FragmentUploadMediaDetailFragmentBinding.showFileCard(
     path: String,
     contentUri: Uri?,
     mimeType: String,
     scope: LifecycleCoroutineScope,
-    onPlay: () -> Unit,
+    onPlay: (isAudio: Boolean) -> Unit,
 ) {
     backgroundImage.visibility = View.GONE
     llFileCard.visibility = View.VISIBLE
@@ -108,9 +109,14 @@ internal fun FragmentUploadMediaDetailFragmentBinding.showFileCard(
         ivVideoFrame.visibility = View.GONE
         tvFileName.text = info.name
         tvFileDetails.text = formatFileCardDetails(context, info)
-        btnPlayFile.setOnClickListener { onPlay() }
+        btnPlayFile.setOnClickListener { onPlay(isAudio) }
         btnPlayFile.visibility = View.VISIBLE
-        if (!isAudio) {
+        if (isAudio) {
+            // The player can't play MIDI, so a waveform would make it look playable
+            if (!isMidiFile(mimeType, path)) {
+                showWaveform(path)
+            }
+        } else {
             val screen = context.resources.displayMetrics
             val maxSizePx = maxOf(screen.widthPixels, screen.heightPixels)
             val frame = withContext(Dispatchers.IO) { readVideoFrame(path, maxSizePx) }
@@ -121,6 +127,16 @@ internal fun FragmentUploadMediaDetailFragmentBinding.showFileCard(
                 fillFilePreviewSpace(true)
             }
         }
+    }
+}
+
+/** Shows the waveform of a sound in place of the icon, when Android can read the sound. */
+private suspend fun FragmentUploadMediaDetailFragmentBinding.showWaveform(path: String) {
+    val bars = withContext(Dispatchers.Default) { readWaveform(path) }
+    if (bars != null) {
+        ivAudioWaveform.bars = bars
+        ivAudioWaveform.visibility = View.VISIBLE
+        ivFileType.visibility = View.GONE
     }
 }
 
