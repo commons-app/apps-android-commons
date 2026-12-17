@@ -18,6 +18,12 @@ class FileSignatureTest {
     }
 
     @Test
+    fun validatesAudioWavByItsHeader() {
+        assertTrue(FileSignature.matches("audio/wav", WAV_START))
+        assertFalse(FileSignature.matches("audio/wav", "not a WAV".toByteArray()))
+    }
+
+    @Test
     fun doesNotMatchMp4RenamedToWebm() {
         assertFalse(FileSignature.matches("video/webm", MP4_START))
     }
@@ -60,6 +66,7 @@ class FileSignatureTest {
                 "audio/flac" to FLAC_START,
                 "application/x-flac" to FLAC_START,
                 "audio/x-wav" to WAV_START,
+                "audio/wav" to WAV_START,
                 "audio/midi" to MIDI_START,
                 "video/webm" to WEBM_START,
                 "video/mpeg" to MPEG_START,
