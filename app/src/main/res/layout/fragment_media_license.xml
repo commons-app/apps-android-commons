@@ -91,7 +91,7 @@
       android:layout_gravity="center_horizontal"
       android:layout_marginTop="8dp"
       android:padding="8dp"
-      android:text="(more)"
+      android:text="@string/show_more_licenses"
       android:textColor="@color/button_blue"
       android:textSize="14sp"
       android:linksClickable="true"
