@@ -863,4 +863,11 @@
   <string name="format_jpeg">JPEG</string>
   <string name="format_png">PNG</string>
   <string name="format_svg">SVG</string>
+  <string name="menu_pause_upload">اجھکو</string>
+  <string name="menu_resume_upload">ولدا شروع کرو</string>
+  <string name="upload_progress_label">ترقی:</string>
+  <string name="feedback_comments_hint">تبصرے</string>
+  <string name="feedback_send_button">بھیڄو</string>
+  <string name="show_more_licenses">(ٻیا)</string>
+  <string name="autodetect_initial_percent">0%</string>
 </resources>

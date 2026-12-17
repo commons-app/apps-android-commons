@@ -17,6 +17,8 @@ import androidx.lifecycle.LifecycleCoroutineScope
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.databinding.FragmentUploadMediaDetailFragmentBinding
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -85,15 +87,16 @@ internal fun formatFileCardDetails(
 
 /**
  * Shows an icon, the file name, the length and the size instead of the picture preview, which
- * stays blank for audio and video. For videos, a frame from the video replaces the icon when
- * Android can read one. [onPlay] is called when the user taps Play.
+ * stays blank for audio and video. A frame from the video, or the waveform of a sound, replaces
+ * the icon when Android can read one. [onPlay] is called when the user taps Play, with true
+ * for a sound.
  */
 internal fun FragmentUploadMediaDetailFragmentBinding.showFileCard(
     path: String,
     contentUri: Uri?,
     mimeType: String,
     scope: LifecycleCoroutineScope,
-    onPlay: () -> Unit,
+    onPlay: (isAudio: Boolean) -> Unit,
 ) {
     backgroundImage.visibility = View.GONE
     llFileCard.visibility = View.VISIBLE
@@ -108,9 +111,17 @@ internal fun FragmentUploadMediaDetailFragmentBinding.showFileCard(
         ivVideoFrame.visibility = View.GONE
         tvFileName.text = info.name
         tvFileDetails.text = formatFileCardDetails(context, info)
-        btnPlayFile.setOnClickListener { onPlay() }
+        btnPlayFile.setOnClickListener { onPlay(isAudio) }
         btnPlayFile.visibility = View.VISIBLE
-        if (!isAudio) {
+        if (isAudio) {
+            // The player can't play MIDI, so a waveform would make it look playable
+            if (!isMidiFile(mimeType, path)) {
+                // Keeps the icon's space empty until Android has opened the sound, so the
+                // icon never shows just before the waveform replaces it
+                ivFileType.visibility = View.INVISIBLE
+                showWaveform(path)
+            }
+        } else {
             val screen = context.resources.displayMetrics
             val maxSizePx = maxOf(screen.widthPixels, screen.heightPixels)
             val frame = withContext(Dispatchers.IO) { readVideoFrame(path, maxSizePx) }
@@ -123,6 +134,35 @@ internal fun FragmentUploadMediaDetailFragmentBinding.showFileCard(
         }
     }
 }
+
+/**
+ * Shows the waveform of a sound in place of the icon, when Android can read the sound. The strip
+ * shows as soon as Android can decode the sound, and the bars fill in as they are read.
+ */
+private suspend fun FragmentUploadMediaDetailFragmentBinding.showWaveform(path: String) =
+    coroutineScope {
+        val main = this
+        val bars =
+            withContext(Dispatchers.Default) {
+                readWaveform(path) { bars, readCount ->
+                    main.launch {
+                        ivAudioWaveform.showPartialBars(bars, readCount)
+                        flAudioWaveform.visibility = View.VISIBLE
+                        ivFileType.visibility = View.GONE
+                    }
+                }
+            }
+        // Waits for the bars already sent, so they can't come after the full waveform
+        main.coroutineContext.job.children
+            .forEach { it.join() }
+        if (bars != null) {
+            ivAudioWaveform.bars = bars
+        } else {
+            // Android can't read the sound (or, rarely, failed part way), so the icon shows
+            flAudioWaveform.visibility = View.GONE
+            ivFileType.visibility = View.VISIBLE
+        }
+    }
 
 /**
  * Lets the frame or player take all the space above the file name, with the play button in the

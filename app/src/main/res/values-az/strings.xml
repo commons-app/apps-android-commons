@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Authors:
 * Dağlı95
+* Hüseynzadə
 * Khan27
 * MuratTheTurkish
 * Mushviq Abdulla
@@ -888,8 +889,16 @@
   <string name="error_applying_blur">Bulanıqlaşdırma tətbiq edərkən xəta</string>
   <string name="failed_to_apply_crop">Kəsmə tətbiq edilə bilmədi</string>
   <string name="failed_to_save_image">Şəkli yadda saxlamaq alınmadı</string>
+  <string name="format_flac">FLAC</string>
+  <string name="format_wav">WAV</string>
+  <string name="format_ogg_video">OGG (Video)</string>
+  <string name="format_mpeg">MPEG</string>
   <string name="unsupported_format_title">Dəstəklənməyən format</string>
   <string name="unsupported_format_desc">Seçilmiş fayllar açıla bilmədi. Vikianbar aşağıdakı formatları ciddi şəkildə tələb edir:\n\n%s</string>
   <string name="unsupported_files_skipped_title">Dəstəklənməyən fayllar ötürüldü</string>
   <string name="unsupported_files_skipped_desc">Dəstəklənməyən formata görə bəzi fayllar ötürüldü. Tətbiq aşağıdakı dəstəklənən formatlara uyğun qalan faylları yükləməyə davam edəcək:\n\n%s</string>
+  <string name="upload_file_too_large_title">Fayl həddindən artıq böyükdür</string>
+  <string name="upload_file_too_large_desc">Vikianbar 5 GiB-dan böyük faylları qəbul etmir. Bu ölçüdən böyük fayllar ötürüldü.</string>
+  <string name="upload_mp4_not_accepted_title">MP4 və M4A qəbul edilmədi</string>
+  <string name="upload_mp4_not_accepted_desc">Vikianbar MP4 və M4A fayllarını qəbul etmir, buna görə də bu fayllar ötürüldü. Zəhmət olmasa, videoları WebM, səs fayllarını isə Ogg formatına çevirin və yenidən paylaşın.</string>
 </resources>

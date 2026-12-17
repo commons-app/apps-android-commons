@@ -55,7 +55,7 @@ class UploadFilePlayerTest {
         binding.btnPlayFile.visibility = View.VISIBLE
         val file = folder.newFile("talk.webm")
 
-        filePlayer.play(file.path, "video/webm")
+        filePlayer.play(file.path, "video/webm", isAudio = false)
 
         assertEquals(View.VISIBLE, binding.pvFilePlayer.visibility)
         assertEquals(View.GONE, binding.ivFileType.visibility)
@@ -65,8 +65,54 @@ class UploadFilePlayerTest {
     }
 
     @Test
+    fun playingASoundPutsTheControlsUnderTheWaveform() {
+        binding.flAudioWaveform.visibility = View.VISIBLE
+        binding.btnPlayFile.visibility = View.VISIBLE
+
+        filePlayer.play(folder.newFile("song.ogg").path, "audio/ogg", isAudio = true)
+
+        assertEquals(View.VISIBLE, binding.flAudioWaveform.visibility)
+        assertEquals(View.VISIBLE, binding.pvSoundPlayer.visibility)
+        assertEquals(View.GONE, binding.pvFilePlayer.visibility)
+        assertEquals(View.GONE, binding.btnPlayFile.visibility)
+        assertNotNull(binding.pvSoundPlayer.player)
+        val params = binding.pvSoundPlayer.layoutParams as FrameLayout.LayoutParams
+        // The waveform takes the icon's height, so the controls go under either at the same place
+        assertEquals(context.resources.getDimensionPixelSize(R.dimen.big_height), params.topMargin)
+        // Nothing to cover, so the controls stay
+        assertEquals(0, binding.pvSoundPlayer.controllerShowTimeoutMs)
+    }
+
+    @Test
+    fun playingASoundWithoutAWaveformPutsTheControlsUnderTheIcon() {
+        binding.ivFileType.visibility = View.VISIBLE
+        binding.flAudioWaveform.visibility = View.GONE
+
+        filePlayer.play(folder.newFile("song.ogg").path, "audio/ogg", isAudio = true)
+
+        assertEquals(View.VISIBLE, binding.ivFileType.visibility)
+        val params = binding.pvSoundPlayer.layoutParams as FrameLayout.LayoutParams
+        // The controls must not start inside the icon
+        assertEquals(context.resources.getDimensionPixelSize(R.dimen.big_height), params.topMargin)
+    }
+
+    @Test
+    fun aSoundThatCannotPlayGoesBackToTheIconLikeBefore() {
+        binding.flAudioWaveform.visibility = View.VISIBLE
+        binding.btnPlayFile.visibility = View.VISIBLE
+        filePlayer.play(folder.newFile("song.ogg").path, "audio/ogg", isAudio = true)
+
+        filePlayer.onCannotPlay()
+
+        assertEquals(View.VISIBLE, binding.ivFileType.visibility)
+        assertEquals(View.GONE, binding.flAudioWaveform.visibility)
+        assertEquals(View.GONE, binding.pvSoundPlayer.visibility)
+        assertEquals(View.GONE, binding.btnPlayFile.visibility)
+    }
+
+    @Test
     fun releaseDetachesThePlayer() {
-        filePlayer.play(folder.newFile("talk.webm").path, "video/webm")
+        filePlayer.play(folder.newFile("talk.webm").path, "video/webm", isAudio = false)
 
         filePlayer.release()
 
@@ -74,8 +120,17 @@ class UploadFilePlayerTest {
     }
 
     @Test
+    fun releaseDetachesTheSoundPlayer() {
+        filePlayer.play(folder.newFile("song.ogg").path, "audio/ogg", isAudio = true)
+
+        filePlayer.release()
+
+        assertNull(binding.pvSoundPlayer.player)
+    }
+
+    @Test
     fun closingTheScreenReleasesThePlayer() {
-        filePlayer.play(folder.newFile("talk.webm").path, "video/webm")
+        filePlayer.play(folder.newFile("talk.webm").path, "video/webm", isAudio = false)
         val screen =
             object : LifecycleOwner {
                 override val lifecycle = LifecycleRegistry(this)

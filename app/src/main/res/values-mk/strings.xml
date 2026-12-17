@@ -946,6 +946,12 @@
   <string name="unsupported_format_desc">Избраните податотеки не можеа да се отворат. Ризницата ги бара строго овие формати:\n\n%s</string>
   <string name="unsupported_files_skipped_title">Неподдржаните податотеки се прескокнати</string>
   <string name="unsupported_files_skipped_desc">Некои податотеки беа прескокнати поради неподдржан формат. Прилогот ќе продолжи да ги подига останатите податотеки што одговараат на следниве поддржани формати:\n\n%s</string>
+  <string name="upload_file_too_large_title">Податотеката е преголема</string>
+  <string name="upload_file_too_large_desc">Ризницата не прифаќа податотеки поголеми од 5 ГиБ. Оние што ја надминуваат оваа граница ќе бидат изоставени.</string>
+  <string name="upload_mp4_not_accepted_title">MP4 и M4A не се прифаќаат</string>
+  <string name="upload_mp4_not_accepted_desc">Ризницата не прифаќа податотеки од типовите MP4 и M4A, па затоа тие беа изоставени. Претворете ги видеоснимките во WebM, а звучните во Ogg, па подигнете ги повторно.</string>
+  <string name="upload_play_file">Пушти</string>
+  <string name="upload_cannot_play_file">Оваа податотека не може да се пушти на овој телефон. Сепак, можете да ја подигнете.</string>
   <string name="custom_selector_folder_handled">Сите слики во оваа папка се подигнати или означени дека не се за подигање</string>
   <string name="no_depictions_selected_warning_desc_file">Податотеките со прикажувања се полесни за наоѓање, со што е поголема веројатноста дека ќе бидат искористени. Дали сигурно сакате да продолжите без да изберете прикажувања?</string>
   <string name="no_categories_selected_warning_desc_file">Некатегоризираните податотеки ретко се употребливи. Дали сигурно сакате да продолжите без да изберете категории?</string>
@@ -968,4 +974,15 @@
   <string name="location_of_creation_dialog_message_file">Да се зачува „%1$s“ како место кајшто е снимена податотеката? Ова е одделно од она што го прикажува фотографијата, па затоа избраните прикази остануваат какви што се.</string>
   <string name="location_of_creation_selected_file">Снимено во: %1$s</string>
   <string name="location_of_creation_clear_file">Отстрани го местото на снимање на податотеката</string>
+  <string name="menu_pause_upload">Паузирај</string>
+  <string name="menu_resume_upload">Продолжи</string>
+  <string name="no_pending_uploads">Немате подигања на чекање!</string>
+  <string name="no_failed_uploads">Немате неуспешни подигања!</string>
+  <string name="upload_progress_label">Напредок:</string>
+  <string name="feedback_comments_hint">Коментари</string>
+  <string name="feedback_send_button">Испрати</string>
+  <string name="show_more_licenses">(уште)</string>
+  <string name="save_as_gpx_file">Зачувај како GPX-податотека</string>
+  <string name="save_as_kml_file">Зачувај како KML-податотека</string>
+  <string name="autodetect_initial_percent">0 %</string>
 </resources>
