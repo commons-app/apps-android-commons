@@ -7,7 +7,7 @@
     android:icon="@drawable/ic_nearby_all_pins" />
 
   <item android:id="@+id/item_refresh"
-    android:title="Refresh"
+    android:title="@string/menu_refresh"
     app:showAsAction="always"
     android:icon="@drawable/ic_refresh_24dp_nearby" />
 
@@ -26,11 +26,11 @@
   <item android:id="@+id/list_item_gpx"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:title="Save as GPX file" />
+    android:title="@string/save_as_gpx_file" />
 
   <item android:id="@+id/list_item_kml"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:title="Save as KML file" />
+    android:title="@string/save_as_kml_file" />
 
 </menu>

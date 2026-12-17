@@ -955,6 +955,8 @@
   <string name="upload_file_too_large_desc">Text of the dialog {{msg-wm|Commons-android-strings-upload file too large title}}.\n\nGiB is gibibyte (1024 × 1024 × 1024 bytes).</string>
   <string name="upload_mp4_not_accepted_title">Title of the dialog shown when the user shares MP4 video or M4A sound files, which Wikimedia Commons does not accept. Those files are skipped. After the user taps OK, the upload continues with the other files, or the upload screen closes if no files are left.</string>
   <string name="upload_mp4_not_accepted_desc">Text of the dialog {{msg-wm|Commons-android-strings-upload mp4 not accepted title}}.\n\nMP4, M4A, WebM and Ogg are file format names.</string>
+  <string name="upload_play_file">Label of the button on the upload screen that plays the audio or video file the user is about to upload.\n{{Identical|Play}}</string>
+  <string name="upload_cannot_play_file">Message shown after the user taps {{msg-wm|Commons-android-strings-upload play file}} when the phone cannot play the file, for example a Theora video or a MIDI file. The file can still be uploaded.</string>
   <string name="custom_selector_folder_handled">Description, read by screen readers, of the Commons logo shown on a folder of the custom picture picker when every picture in that folder has already been uploaded to Commons or marked as not for upload. The folder is also greyed out.</string>
   <string name="no_depictions_selected_warning_desc_file">Same as {{msg-wm|Commons-android-strings-no depictions selected warning desc}}, but shown when the user uploads audio or video files instead of pictures.</string>
   <string name="no_categories_selected_warning_desc_file">Same as {{msg-wm|Commons-android-strings-no categories selected warning desc}}, but shown when the user uploads audio or video files instead of pictures.</string>
@@ -977,5 +979,15 @@
   <string name="location_of_creation_dialog_message_file">Same as {{msg-wm|Commons-android-strings-location of creation dialog message}}, but shown when the file is audio or video instead of a picture. %1$s is the name of the selected place.</string>
   <string name="location_of_creation_selected_file">Same as {{msg-wm|Commons-android-strings-location of creation selected}}, but shown when the file is audio or video instead of a picture. %1$s is the name of the selected place.</string>
   <string name="location_of_creation_clear_file">Same as {{msg-wm|Commons-android-strings-location of creation clear}}, but shown when the file is audio or video instead of a picture.</string>
-  <string name="add_more_images">Toolbar action label and content description for selecting additional images during the upload steps.</string>
+  <string name="menu_pause_upload">Button in the top bar of the upload progress screen. Pauses uploading. Verb.</string>
+  <string name="menu_resume_upload">Button in the top bar of the upload progress screen. Continues paused uploads. Verb.</string>
+  <string name="no_pending_uploads">Shown on the upload progress screen when no uploads are waiting.</string>
+  <string name="no_failed_uploads">Shown on the upload progress screen when no uploads have failed.</string>
+  <string name="upload_progress_label">Label on the upload progress screen, followed by the number of uploads left. Noun.</string>
+  <string name="feedback_comments_hint">Placeholder in the text box of the form for reporting a problem with a Nearby place. Noun, plural.</string>
+  <string name="feedback_send_button">Button that submits the form for reporting a problem with a Nearby place. Verb.</string>
+  <string name="show_more_licenses">Link on the license step of the upload. Shows more license options.</string>
+  <string name="save_as_gpx_file">Menu item on the Nearby screen. Exports places to a GPX file. GPX is a file format name.</string>
+  <string name="save_as_kml_file">Menu item on the Nearby screen. Exports places to a KML file. KML is a file format name.</string>
+  <string name="add_more_images">Button label and content description for selecting additional images during the upload steps.</string>
 </resources>

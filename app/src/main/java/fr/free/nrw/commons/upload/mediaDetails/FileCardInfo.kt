@@ -7,7 +7,12 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import android.text.format.DateUtils
 import android.text.format.Formatter
+import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.LifecycleCoroutineScope
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.databinding.FragmentUploadMediaDetailFragmentBinding
@@ -80,14 +85,16 @@ internal fun formatFileCardDetails(
 
 /**
  * Shows an icon, the file name, the length and the size instead of the picture preview, which
- * stays blank for audio and video. For videos, a frame from the video replaces the icon when
- * Android can read one.
+ * stays blank for audio and video. A frame from the video, or the waveform of a sound, replaces
+ * the icon when Android can read one. [onPlay] is called when the user taps Play, with true
+ * for a sound.
  */
 internal fun FragmentUploadMediaDetailFragmentBinding.showFileCard(
     path: String,
     contentUri: Uri?,
     mimeType: String,
     scope: LifecycleCoroutineScope,
+    onPlay: (isAudio: Boolean) -> Unit,
 ) {
     backgroundImage.visibility = View.GONE
     llFileCard.visibility = View.VISIBLE
@@ -102,7 +109,14 @@ internal fun FragmentUploadMediaDetailFragmentBinding.showFileCard(
         ivVideoFrame.visibility = View.GONE
         tvFileName.text = info.name
         tvFileDetails.text = formatFileCardDetails(context, info)
-        if (!isAudio) {
+        btnPlayFile.setOnClickListener { onPlay(isAudio) }
+        btnPlayFile.visibility = View.VISIBLE
+        if (isAudio) {
+            // The player can't play MIDI, so a waveform would make it look playable
+            if (!isMidiFile(mimeType, path)) {
+                showWaveform(path)
+            }
+        } else {
             val screen = context.resources.displayMetrics
             val maxSizePx = maxOf(screen.widthPixels, screen.heightPixels)
             val frame = withContext(Dispatchers.IO) { readVideoFrame(path, maxSizePx) }
@@ -110,7 +124,33 @@ internal fun FragmentUploadMediaDetailFragmentBinding.showFileCard(
                 ivVideoFrame.setImageBitmap(frame)
                 ivVideoFrame.visibility = View.VISIBLE
                 ivFileType.visibility = View.GONE
+                fillFilePreviewSpace(true)
             }
         }
+    }
+}
+
+/** Shows the waveform of a sound in place of the icon, when Android can read the sound. */
+private suspend fun FragmentUploadMediaDetailFragmentBinding.showWaveform(path: String) {
+    val bars = withContext(Dispatchers.Default) { readWaveform(path) }
+    if (bars != null) {
+        ivAudioWaveform.bars = bars
+        ivAudioWaveform.visibility = View.VISIBLE
+        ivFileType.visibility = View.GONE
+    }
+}
+
+/**
+ * Lets the frame or player take all the space above the file name, with the play button in the
+ * middle of the frame. Otherwise shrinks the preview to the icon, with the play button under it,
+ * so the icon stays next to the file name.
+ */
+internal fun FragmentUploadMediaDetailFragmentBinding.fillFilePreviewSpace(fill: Boolean) {
+    flFilePreview.updateLayoutParams<LinearLayout.LayoutParams> {
+        height = if (fill) 0 else ViewGroup.LayoutParams.WRAP_CONTENT
+        weight = if (fill) 1f else 0f
+    }
+    btnPlayFile.updateLayoutParams<FrameLayout.LayoutParams> {
+        gravity = if (fill) Gravity.CENTER else Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
     }
 }

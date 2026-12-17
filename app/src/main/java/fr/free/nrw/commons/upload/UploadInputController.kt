@@ -146,6 +146,7 @@ internal class UploadInputController {
         view.skippedSharedFilesCount = result.skippedCount
         view.tooLargeSharedFilesCount = result.tooLargeCount
         view.skippedMp4FilesCount = result.mp4Count
+        view.isMultipleFilesSelected = view.uploadableFiles.size > 1
     }
 
     /**

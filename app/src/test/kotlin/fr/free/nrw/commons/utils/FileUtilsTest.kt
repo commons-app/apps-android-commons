@@ -80,6 +80,7 @@ class FileUtilsTest {
                 "audio/flac",
                 "application/x-flac",
                 "audio/x-wav",
+                "audio/wav",
                 "audio/midi",
                 "video/ogg",
                 "video/webm",

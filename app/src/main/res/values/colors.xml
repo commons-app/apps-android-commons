@@ -48,6 +48,11 @@
     <color name="button_background_light">#B0000000</color>
     <color name="upload_overlay_background_dark">#77000000</color>
     <color name="upload_overlay_background_light">#44000000</color>
+    <!-- Sound on the upload screen. Chosen to stay readable on achievement_background_light/dark -->
+    <color name="upload_sound_played_light">#0C609C</color>
+    <color name="upload_sound_played_dark">#90CAF9</color>
+    <color name="upload_sound_unplayed_light">#8A000000</color>
+    <color name="upload_sound_unplayed_dark">#B3FFFFFF</color>
     <color name="overflow_custom_picker_menu">#000</color>
 
     <color name="pressed_button_light">#64999999</color>
