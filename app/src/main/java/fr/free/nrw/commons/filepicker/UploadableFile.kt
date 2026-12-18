@@ -46,10 +46,13 @@ class UploadableFile : Parcelable {
     override fun describeContents(): Int = 0
 
     /**
-     * First try to get the file creation date from EXIF, else fall back to Content Provider (CP)
+     * First try to get the file creation date from EXIF, then the recording date kept inside a
+     * sound or video, else fall back to Content Provider (CP)
      */
     fun getFileCreatedDate(context: Context): DateTimeWithSource? =
-        getDateTimeFromExif() ?: getFileCreatedDateFromCP(context)
+        getDateTimeFromExif()
+            ?: (if (isAudioOrVideo(getMimeType(context))) readRecordingDate(file.path) else null)
+            ?: getFileCreatedDateFromCP(context)
 
     /**
      * Get filePath creation date from URI using all possible content providers
@@ -142,6 +145,7 @@ class UploadableFile : Parcelable {
         companion object {
             const val CP_SOURCE = "contentProvider"
             const val EXIF_SOURCE = "exif"
+            const val RECORDING_SOURCE = "recording"
         }
 
         val epochDate: Long
