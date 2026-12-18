@@ -133,6 +133,17 @@
       android:gravity="center"
       android:textColor="?android:attr/textColorSecondary"
       tools:text="03:12 · 4.2 MB" />
+
+    <!-- Shown with a greyed out Play when the phone can't play the file -->
+    <TextView
+      android:id="@+id/tv_cannot_preview"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/dimen_10"
+      android:gravity="center"
+      android:text="@string/upload_cannot_play_file"
+      android:textColor="?android:attr/textColorSecondary"
+      android:visibility="gone" />
   </LinearLayout>
 
   <androidx.cardview.widget.CardView

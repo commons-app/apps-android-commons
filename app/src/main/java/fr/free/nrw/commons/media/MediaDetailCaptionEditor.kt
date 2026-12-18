@@ -55,6 +55,14 @@ private fun MediaDetailFragment.onDescriptionLoadFailed(t: Throwable) {
  * @param s wikitext
  */
 internal fun MediaDetailFragment.extractCaptionDescription(s: String) {
+    // A blank wikitext means the page content failed to load (the API mapping
+    // falls back to an empty string). Opening the editor anyway would show the
+    // captions with no description, and saving would post the empty text back
+    // as the whole file page, wiping description, location and categories.
+    if (s.isBlank()) {
+        onDescriptionLoadFailed(IllegalStateException("Loaded wikitext is blank"))
+        return
+    }
     val descriptions: LinkedHashMap<String, String> = MediaDetailDescriptionParser.parse(s)
     val captions: LinkedHashMap<String, String> = captionsList
 
