@@ -1222,14 +1222,14 @@ class NearbyParentFragment :
                 override fun onSlide(bottomSheet: View, slideOffset: Float) = Unit
             },
         )
+        // NestedScrollView never calls performClick(), so listen on its child instead
+        binding!!.bottomSheetDetails.detailsContainer.setOnClickListener {
+            when (bottomSheetDetailsBehavior!!.state) {
+                BottomSheetBehavior.STATE_COLLAPSED ->
+                    bottomSheetDetailsBehavior!!.state = BottomSheetBehavior.STATE_EXPANDED
 
-        binding!!.bottomSheetDetails.root.setOnClickListener { v ->
-            if (bottomSheetDetailsBehavior!!.state == BottomSheetBehavior.STATE_COLLAPSED) {
-                bottomSheetDetailsBehavior!!.setState(BottomSheetBehavior.STATE_EXPANDED)
-            } else if (bottomSheetDetailsBehavior!!.state
-                == BottomSheetBehavior.STATE_EXPANDED
-            ) {
-                bottomSheetDetailsBehavior!!.setState(BottomSheetBehavior.STATE_COLLAPSED)
+                BottomSheetBehavior.STATE_EXPANDED ->
+                    bottomSheetDetailsBehavior!!.state = BottomSheetBehavior.STATE_COLLAPSED
             }
         }
 

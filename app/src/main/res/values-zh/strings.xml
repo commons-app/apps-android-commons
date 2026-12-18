@@ -1001,6 +1001,12 @@
   <string name="unsupported_format_desc">所选文件无法打开。维基共享资源严格要求以下格式：\n\n%s</string>
   <string name="unsupported_files_skipped_title">已跳过不支持的文件</string>
   <string name="unsupported_files_skipped_desc">由于格式不支持，已跳过部分文件。应用将继续上传符合以下受支持格式的剩余文件：\n\n%s</string>
+  <string name="upload_file_too_large_title">文件过大</string>
+  <string name="upload_file_too_large_desc">维基共享资源不接受大于5 GiB的文件。超过此大小的文件已被跳过。</string>
+  <string name="upload_mp4_not_accepted_title">不接受MP4和M4A</string>
+  <string name="upload_mp4_not_accepted_desc">维基共享资源不接受MP4和M4A文件，因此这些文件已被跳过。请将视频转换为WebM格式，音频转换为Ogg格式，然后重新分享。</string>
+  <string name="upload_play_file">播放</string>
+  <string name="upload_cannot_play_file">此文件无法在此手机上播放。但您仍可以上传它。</string>
   <string name="custom_selector_folder_handled">此文件夹中的所有图片均已上传，或已标记为不需上传</string>
   <string name="no_depictions_selected_warning_desc_file">带有描述的文件更容易被发现并且更可能被使用。您确定不选择描述继续吗？</string>
   <string name="no_categories_selected_warning_desc_file">不带分类的文件很难有机会被利用到，您确定您要不选择分类来继续吗？</string>
@@ -1023,4 +1029,14 @@
   <string name="location_of_creation_dialog_message_file">要将“%1$s”保存为文件录制地点吗？这与照片实际显示的内容无关，因此您所选的描述将会保持不变。</string>
   <string name="location_of_creation_selected_file">录制于：%1$s</string>
   <string name="location_of_creation_clear_file">移除文件录制地点</string>
+  <string name="menu_pause_upload">暂停</string>
+  <string name="menu_resume_upload">继续</string>
+  <string name="no_pending_uploads">您没有任何待进行的上传！</string>
+  <string name="no_failed_uploads">您没有任何失败的上传！</string>
+  <string name="upload_progress_label">进度：</string>
+  <string name="feedback_comments_hint">备注</string>
+  <string name="feedback_send_button">发送</string>
+  <string name="show_more_licenses">（更多）</string>
+  <string name="save_as_gpx_file">另存为GPX文件</string>
+  <string name="save_as_kml_file">另存为KML文件</string>
 </resources>

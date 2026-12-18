@@ -957,6 +957,12 @@
   <string name="unsupported_format_desc">غوره‌شوې دوتنې نشي پرانېستل کېدای. د ويکي‌رسنۍ خونديځ په کلکه لاندې بڼو ته اړتيا لري:\n\n%s</string>
   <string name="unsupported_files_skipped_title">نه‌ملاتړکېدونکې دوتنې پرېښودل شوې</string>
   <string name="unsupported_files_skipped_desc">ځينې دوتنې د نه‌ملاتړکېدونکې بڼې له کبله پرېښودل شوې. کاريال به پاتې دوتنو راپورته کولو ته دوام ورکړي چې لاندې بڼو سره سمون خوري:\n\n%s</string>
+  <string name="upload_file_too_large_title">دوتنه ډېره لويه ده</string>
+  <string name="upload_file_too_large_desc">ويکي‌رسنۍ ټولگړی‌خونديځ له ۵ گيبي‌بايټ څخه لويې دوتنې نه مني. له دې کچې اوښتې دوتنې له پامه غورځول شوې وې.</string>
+  <string name="upload_mp4_not_accepted_title">اېم‌پي‌۴ او اېم‌۴ای نه منل کېږي</string>
+  <string name="upload_mp4_not_accepted_desc">ويکي‌رسنۍ ټولگړی خونديځ اېم‌پي‌۴ او اېم‌۴ای دوتنې نه مني؛ نو ځکه له پامه غورځول شوې دي. مهرباني وکړئ ويډيوگانې وېب‌اېم او غږونه اوگ ته واړوئ، بيا يې شريک کړئ.</string>
+  <string name="upload_play_file">غږول</string>
+  <string name="upload_cannot_play_file">دا دوتنه دې فون کې نشي غږېدای. تاسو لا هم کولی شئ دا راپورته کړئ.</string>
   <string name="custom_selector_folder_handled">دې پوښۍ کې دننه ټول انځورونه راپورته شوې دي يا د بايد راپورته نشي، په توگه په نښه شوې دي</string>
   <string name="no_depictions_selected_warning_desc_file">هغه دوتنې چې ويي‌انځوريز استازيتوب لري په اسانۍ سره موندل کېږي او د کارولو احتمال يې ډېر دی. ايا تاسو ډاډه ياست چې له دا ويي‌انځوريز استازيتوب غوره کړئ او دوام ورکړئ؟</string>
   <string name="no_categories_selected_warning_desc_file">پرته له وېشنيزو ادوتنې ډېر لږ کارول کېږي. ايا تاسو ډاډه ياست چې پرته د وېشنيزو له ټاکلو دوام ورکړئ؟</string>
@@ -979,4 +985,15 @@
   <string name="location_of_creation_dialog_message_file">\"%1$s\" د هغه ځای په توگه خوندي کړي چې دا دوتنه پکې اخيستل شوې وه؟ دا له هغه سره توپير لري چې دوتنه يې ښيي؛ نو ستاسو ويي‌انځوريز استازيتوب چې څنگه وي، هماغسې پاتې کېږي.</string>
   <string name="location_of_creation_selected_file">ثبت شوی په: %1$s</string>
   <string name="location_of_creation_clear_file">هغه ځای لرې کړئ چېرته چې دوتنه ثبت شوې وه</string>
+  <string name="menu_pause_upload">درول‌</string>
+  <string name="menu_resume_upload">روانول</string>
+  <string name="no_pending_uploads">تاسو هېڅ په تمه راپورته‌کېدنې نه لرئ!</string>
+  <string name="no_failed_uploads">تاسو هېڅ نابرياله راپورته‌کېدنې نه لرئ!</string>
+  <string name="upload_progress_label">پرمختگ:</string>
+  <string name="feedback_comments_hint">څرگندونې</string>
+  <string name="feedback_send_button">لېږل</string>
+  <string name="show_more_licenses">(نور)</string>
+  <string name="save_as_gpx_file">د جي‌پي‌اېکس دوتنې په بڼه يې خوندي کړئ</string>
+  <string name="save_as_kml_file">د کی‌اېم‌اېل دوتنې په بڼه يې خوندي کړئ</string>
+  <string name="autodetect_initial_percent">۰٪</string>
 </resources>
