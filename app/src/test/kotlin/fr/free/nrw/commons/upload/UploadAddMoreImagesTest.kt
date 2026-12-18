@@ -151,4 +151,59 @@ class UploadAddMoreImagesTest {
         verify(tvTitle).text = "Step 1 of 5: Media details"
         verify(copyButton).visibility = View.VISIBLE
     }
+
+    @Test
+    fun testOnUploadMediaDeletedBackToSingleImageKeepsAddButtonVisible() {
+        val media0 = mock(UploadMediaDetailFragment::class.java)
+        val media1 = mock(UploadMediaDetailFragment::class.java)
+        uploadView.uploadableFiles =
+            mutableListOf(
+                UploadableFile(File("one.jpg")),
+                UploadableFile(File("two.jpg")),
+            )
+        uploadView.fragments =
+            mutableListOf(
+                media0,
+                media1,
+                mock(DepictsFragment::class.java),
+                mock(UploadCategoriesFragment::class.java),
+                mock(MediaLicenseFragment::class.java),
+            )
+        uploadView.currentSelectedPosition = 0
+        uploadView.syncTopCardState()
+
+        uploadView.onUploadMediaDeleted(1)
+
+        Assert.assertEquals(1, uploadView.uploadableFiles.size)
+        Assert.assertFalse(uploadView.isMultipleFilesSelected)
+        Assert.assertEquals(View.VISIBLE, activity.binding.llContainerTopCard.visibility)
+        Assert.assertEquals(View.VISIBLE, activity.binding.ibAddMoreImages.visibility)
+        Assert.assertEquals(View.GONE, activity.binding.rvThumbnails.visibility)
+        Assert.assertEquals(View.GONE, activity.binding.ibToggleTopCard.visibility)
+        Assert.assertFalse(activity.binding.rlContainerTitle.isClickable)
+    }
+
+    @Test
+    fun testOnUploadMediaDeletedAtMaxLimitReShowsAddButton() {
+        uploadView.uploadableFiles =
+            MutableList(MAX_IMAGE_COUNT) { index ->
+                UploadableFile(File("img_$index.jpg"))
+            }
+        uploadView.fragments =
+            MutableList(MAX_IMAGE_COUNT) {
+                mock(UploadMediaDetailFragment::class.java) as UploadBaseFragment
+            }.apply {
+                add(mock(DepictsFragment::class.java))
+                add(mock(UploadCategoriesFragment::class.java))
+                add(mock(MediaLicenseFragment::class.java))
+            }
+        uploadView.currentSelectedPosition = 0
+        uploadView.syncTopCardState()
+        Assert.assertEquals(View.GONE, activity.binding.ibAddMoreImages.visibility)
+
+        uploadView.onUploadMediaDeleted(1)
+
+        Assert.assertEquals(MAX_IMAGE_COUNT - 1, uploadView.uploadableFiles.size)
+        Assert.assertEquals(View.VISIBLE, activity.binding.ibAddMoreImages.visibility)
+    }
 }

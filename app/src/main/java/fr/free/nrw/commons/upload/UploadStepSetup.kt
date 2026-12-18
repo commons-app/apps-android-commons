@@ -1,7 +1,6 @@
 package fr.free.nrw.commons.upload
 
 import android.os.Bundle
-import android.view.View
 import androidx.recyclerview.widget.LinearLayoutManager
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.contributions.ContributionController
@@ -152,7 +151,6 @@ internal class UploadStepSetup {
             return
         }
 
-        view.binding.llContainerTopCard.visibility = View.VISIBLE
         if (view.uploadableFiles.size > 1) {
             if (!activity.defaultKvStore.hasAlreadyLaunchedCategoriesDialog) {
                 // If there is only file, no need to show the image thumbnails
@@ -163,16 +161,12 @@ internal class UploadStepSetup {
             ) {
                 view.dialogs.showAlertForBattery()
             }
-            view.binding.rvThumbnails.visibility = if (view.isTitleExpanded) View.VISIBLE else View.GONE
-            view.binding.ibToggleTopCard.visibility = View.VISIBLE
             view.thumbnailsAdapter!!.uploadableFiles = view.uploadableFiles
-        } else {
-            view.binding.rvThumbnails.visibility = View.GONE
-            view.binding.ibToggleTopCard.visibility = View.GONE
         }
-        view.binding.rlContainerTitle.isClickable = view.uploadableFiles.size > 1
-        view.binding.ibAddMoreImages.visibility =
-            if (view.uploadableFiles.size < MAX_IMAGE_COUNT) View.VISIBLE else View.GONE
+        view.syncTopCardState()
+        if (view.fragments == null) {
+            view.fragments = mutableListOf()
+        }
         view.binding.tvTopCardTitle.text =
             activity.resources
                 .getQuantityString(
@@ -203,6 +197,7 @@ internal class UploadStepSetup {
 
         view.uploadImagesAdapter!!.fragments = view.fragments!!
         view.binding.vpUpload.offscreenPageLimit = view.fragments!!.size
+        view.syncTopCardState()
 
         // Saving size of uploadableFiles
         view.store!!.putInt(KEY_FOR_CURRENT_UPLOAD_IMAGE_SIZE, view.uploadableFiles.size)
@@ -380,20 +375,14 @@ private fun UploadStepSetup.filterAdditionalFiles(selectedFiles: List<Uploadable
 }
 
 private fun UploadStepSetup.refreshUiAfterAddingFiles(fragments: MutableList<UploadBaseFragment>) {
-    view.isMultipleFilesSelected = view.uploadableFiles.size > 1
-    view.showHideTopCard(true)
+    view.syncTopCardState()
     view.updateTopCardTitle()
     if (view.uploadableFiles.size > 1) {
-        view.binding.rvThumbnails.visibility = if (view.isTitleExpanded) View.VISIBLE else View.GONE
-        view.binding.ibToggleTopCard.visibility = View.VISIBLE
         view.thumbnailsAdapter?.let { adapter ->
             adapter.uploadableFiles = view.uploadableFiles
             adapter.notifyDataSetChanged()
         }
     }
-    view.binding.rlContainerTitle.isClickable = view.uploadableFiles.size > 1
-    view.binding.ibAddMoreImages.visibility =
-        if (view.uploadableFiles.size < MAX_IMAGE_COUNT) View.VISIBLE else View.GONE
     view.uploadImagesAdapter?.fragments = fragments
     view.binding.vpUpload.offscreenPageLimit = fragments.size
     fragments.filterIsInstance<UploadMediaDetailFragment>().forEach { fragment ->
