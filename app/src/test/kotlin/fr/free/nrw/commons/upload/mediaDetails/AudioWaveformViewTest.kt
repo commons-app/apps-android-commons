@@ -84,4 +84,23 @@ class AudioWaveformViewTest {
         assertEquals(ContextCompat.getColor(context, R.color.upload_sound_played_dark), darkView.playedColor)
         assertEquals(ContextCompat.getColor(context, R.color.upload_sound_unplayed_dark), darkView.unplayedColor)
     }
+
+    @Test
+    fun aFullWaveformHasEveryBarRead() {
+        assertEquals(10, view.readBarCount)
+    }
+
+    @Test
+    fun barsReadSoFarAreCountedWhileReading() {
+        view.showPartialBars(FloatArray(10), readCount = 4)
+
+        assertEquals(4, view.readBarCount)
+    }
+
+    @Test
+    fun theReadCountStaysWithinTheBars() {
+        view.showPartialBars(FloatArray(10), readCount = 15)
+
+        assertEquals(10, view.readBarCount)
+    }
 }

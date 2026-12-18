@@ -3,16 +3,13 @@ package fr.free.nrw.commons.upload.mediaDetails
 import android.content.Context
 import android.net.Uri
 import android.view.View
-import android.view.ViewGroup
 import androidx.annotation.VisibleForTesting
-import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.media3.common.Player
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.databinding.FragmentUploadMediaDetailFragmentBinding
 import fr.free.nrw.commons.media.MediaDetailPlayer
-import fr.free.nrw.commons.utils.ViewUtil.showLongToast
 import fr.free.nrw.commons.wikidata.model.gallery.MediaDerivative
 import okhttp3.OkHttpClient
 import java.io.File
@@ -51,7 +48,6 @@ internal class UploadFilePlayer(
         binding.btnPlayFile.visibility = View.GONE
         val playerView =
             if (isAudio) {
-                binding.putSoundControlsUnderPreview()
                 binding.pvSoundPlayer
             } else {
                 binding.ivFileType.visibility = View.GONE
@@ -65,18 +61,6 @@ internal class UploadFilePlayer(
         player.play(MediaDerivative(Uri.fromFile(File(path)).toString(), mimeType), playerView)
         if (isAudio) {
             playerView.player?.addListener(soundProgressListener)
-        }
-    }
-
-    /**
-     * Puts the row of sound controls under the waveform, or under the icon when Android could not
-     * read the waveform. The icon is taller than the waveform.
-     */
-    private fun FragmentUploadMediaDetailFragmentBinding.putSoundControlsUnderPreview() {
-        val above =
-            if (ivAudioWaveform.visibility == View.VISIBLE) R.dimen.upload_waveform_height else R.dimen.big_height
-        pvSoundPlayer.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-            topMargin = root.resources.getDimensionPixelSize(above)
         }
     }
 
@@ -134,7 +118,8 @@ internal class UploadFilePlayer(
     }
 
     /**
-     * Puts the frame or icon back when the phone cannot play the file, for example Theora or MIDI.
+     * Puts the frame or icon back when the phone cannot play the file, for example Theora or MIDI,
+     * with Play greyed out. This happens when the file looked playable before Play was tapped.
      * The waveform is hidden too, so nothing looks playable next to the message.
      */
     @VisibleForTesting
@@ -143,7 +128,7 @@ internal class UploadFilePlayer(
         val binding = bindingProvider() ?: return
         binding.pvFilePlayer.visibility = View.GONE
         binding.pvSoundPlayer.visibility = View.GONE
-        binding.ivAudioWaveform.visibility = View.GONE
+        binding.flAudioWaveform.visibility = View.GONE
         val hasFrame = binding.ivVideoFrame.drawable != null
         if (hasFrame) {
             binding.ivVideoFrame.visibility = View.VISIBLE
@@ -151,6 +136,6 @@ internal class UploadFilePlayer(
             binding.ivFileType.visibility = View.VISIBLE
         }
         binding.fillFilePreviewSpace(hasFrame)
-        showLongToast(contextProvider(), R.string.upload_cannot_play_file)
+        binding.showCannotPreview()
     }
 }

@@ -16,6 +16,9 @@ private const val BAR_GAP = 0.5f
 // Even silence gets a thin line, as a share of the view's height
 private const val MIN_BAR_HEIGHT = 0.08f
 
+// How visible the bars not read yet are, compared with the grey bars
+private const val UNREAD_ALPHA = 0.5f
+
 /**
  * Draws the waveform of a sound as rounded bars, centred top to bottom. The part that has
  * played is blue, the rest is grey like the file icon.
@@ -30,8 +33,22 @@ internal class AudioWaveformView
         var bars: FloatArray = FloatArray(0)
             set(value) {
                 field = value
+                readBarCount = value.size
                 invalidate()
             }
+
+        /** How many bars are read. The rest are drawn faintly while the sound is still being read. */
+        var readBarCount: Int = 0
+            private set
+
+        /** Shows the bars read so far, with [readCount] of them complete. */
+        fun showPartialBars(
+            bars: FloatArray,
+            readCount: Int,
+        ) {
+            this.bars = bars
+            readBarCount = readCount.coerceIn(0, bars.size)
+        }
 
         /** How much of the sound has played, from 0 to 1 */
         var playedFraction: Float = 0f
@@ -55,6 +72,10 @@ internal class AudioWaveformView
                 val fallback = ContextCompat.getColor(context, R.color.primaryLightColor)
                 color = themeColor(R.attr.uploadSoundPlayedColor, fallback)
             }
+
+        // Bars not read yet: faint dots, so the strip is there from the start
+        private val unreadPaint =
+            Paint(unplayedPaint).apply { alpha = (alpha * UNREAD_ALPHA).toInt() }
 
         private fun themeColor(
             attr: Int,
@@ -80,9 +101,15 @@ internal class AudioWaveformView
             val middle = height / 2f
             val playedCount = playedBarCount()
             bars.forEachIndexed { index, bar ->
-                val half = maxOf(bar, MIN_BAR_HEIGHT) * height / 2
+                val isRead = index < readBarCount
+                val half = (if (isRead) maxOf(bar, MIN_BAR_HEIGHT) else MIN_BAR_HEIGHT) * height / 2
                 val left = index * slot + (slot - barWidth) / 2
-                val paint = if (index < playedCount) playedPaint else unplayedPaint
+                val paint =
+                    when {
+                        !isRead -> unreadPaint
+                        index < playedCount -> playedPaint
+                        else -> unplayedPaint
+                    }
                 val corner = barWidth / 2
                 canvas.drawRoundRect(left, middle - half, left + barWidth, middle + half, corner, corner, paint)
             }

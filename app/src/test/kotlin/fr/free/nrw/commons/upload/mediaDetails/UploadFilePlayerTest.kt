@@ -17,6 +17,7 @@ import fr.free.nrw.commons.databinding.FragmentUploadMediaDetailFragmentBinding
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Before
@@ -66,18 +67,19 @@ class UploadFilePlayerTest {
 
     @Test
     fun playingASoundPutsTheControlsUnderTheWaveform() {
-        binding.ivAudioWaveform.visibility = View.VISIBLE
+        binding.flAudioWaveform.visibility = View.VISIBLE
         binding.btnPlayFile.visibility = View.VISIBLE
 
         filePlayer.play(folder.newFile("song.ogg").path, "audio/ogg", isAudio = true)
 
-        assertEquals(View.VISIBLE, binding.ivAudioWaveform.visibility)
+        assertEquals(View.VISIBLE, binding.flAudioWaveform.visibility)
         assertEquals(View.VISIBLE, binding.pvSoundPlayer.visibility)
         assertEquals(View.GONE, binding.pvFilePlayer.visibility)
         assertEquals(View.GONE, binding.btnPlayFile.visibility)
         assertNotNull(binding.pvSoundPlayer.player)
         val params = binding.pvSoundPlayer.layoutParams as FrameLayout.LayoutParams
-        assertEquals(context.resources.getDimensionPixelSize(R.dimen.upload_waveform_height), params.topMargin)
+        // The waveform takes the icon's height, so the controls go under either at the same place
+        assertEquals(context.resources.getDimensionPixelSize(R.dimen.big_height), params.topMargin)
         // Nothing to cover, so the controls stay
         assertEquals(0, binding.pvSoundPlayer.controllerShowTimeoutMs)
     }
@@ -85,28 +87,43 @@ class UploadFilePlayerTest {
     @Test
     fun playingASoundWithoutAWaveformPutsTheControlsUnderTheIcon() {
         binding.ivFileType.visibility = View.VISIBLE
-        binding.ivAudioWaveform.visibility = View.GONE
+        binding.flAudioWaveform.visibility = View.GONE
 
         filePlayer.play(folder.newFile("song.ogg").path, "audio/ogg", isAudio = true)
 
         assertEquals(View.VISIBLE, binding.ivFileType.visibility)
         val params = binding.pvSoundPlayer.layoutParams as FrameLayout.LayoutParams
-        // The icon is taller than the waveform, so the controls must not start inside it
+        // The controls must not start inside the icon
         assertEquals(context.resources.getDimensionPixelSize(R.dimen.big_height), params.topMargin)
     }
 
     @Test
-    fun aSoundThatCannotPlayGoesBackToTheIconLikeBefore() {
-        binding.ivAudioWaveform.visibility = View.VISIBLE
+    fun aSoundThatCannotPlayGoesBackToTheIconWithPlayGreyedOut() {
+        binding.flAudioWaveform.visibility = View.VISIBLE
         binding.btnPlayFile.visibility = View.VISIBLE
         filePlayer.play(folder.newFile("song.ogg").path, "audio/ogg", isAudio = true)
 
         filePlayer.onCannotPlay()
 
         assertEquals(View.VISIBLE, binding.ivFileType.visibility)
-        assertEquals(View.GONE, binding.ivAudioWaveform.visibility)
+        assertEquals(View.GONE, binding.flAudioWaveform.visibility)
         assertEquals(View.GONE, binding.pvSoundPlayer.visibility)
-        assertEquals(View.GONE, binding.btnPlayFile.visibility)
+        assertEquals(View.VISIBLE, binding.btnPlayFile.visibility)
+        assertFalse(binding.btnPlayFile.isEnabled)
+        assertEquals(View.VISIBLE, binding.tvCannotPreview.visibility)
+    }
+
+    @Test
+    fun aFileThatCannotPlayKeepsPlayButGreyedOutWithTheMessage() {
+        binding.btnPlayFile.visibility = View.VISIBLE
+
+        binding.showCannotPreview()
+
+        // Still there, so the layout is the same as for files that play
+        assertEquals(View.VISIBLE, binding.btnPlayFile.visibility)
+        assertFalse(binding.btnPlayFile.isEnabled)
+        assertEquals(DISABLED_ALPHA, binding.btnPlayFile.alpha, 0f)
+        assertEquals(View.VISIBLE, binding.tvCannotPreview.visibility)
     }
 
     @Test

@@ -44,17 +44,25 @@
         tools:src="@drawable/ic_audio_file" />
 
       <!-- The waveform of a sound, shown instead of the icon when Android can read the sound.
+           It takes the same height as the icon, so nothing moves when one replaces the other.
            The player controls go under it while the sound plays. -->
-      <fr.free.nrw.commons.upload.mediaDetails.AudioWaveformView
-        android:id="@+id/iv_audio_waveform"
+      <FrameLayout
+        android:id="@+id/fl_audio_waveform"
         android:layout_width="match_parent"
-        android:layout_height="@dimen/upload_waveform_height"
+        android:layout_height="@dimen/big_height"
         android:layout_gravity="top"
         android:layout_marginStart="@dimen/large_padding"
         android:layout_marginEnd="@dimen/large_padding"
         android:layout_marginBottom="@dimen/dimen_72"
-        android:importantForAccessibility="no"
-        android:visibility="gone" />
+        android:visibility="gone">
+
+        <fr.free.nrw.commons.upload.mediaDetails.AudioWaveformView
+          android:id="@+id/iv_audio_waveform"
+          android:layout_width="match_parent"
+          android:layout_height="@dimen/upload_waveform_height"
+          android:layout_gravity="center_vertical"
+          android:importantForAccessibility="no" />
+      </FrameLayout>
 
       <!-- A frame from the video, shown instead of the icon when Android can read one -->
       <ImageView
@@ -83,7 +91,7 @@
         android:layout_height="@dimen/dimen_72"
         android:layout_gravity="top"
         android:layout_marginStart="@dimen/large_padding"
-        android:layout_marginTop="@dimen/upload_waveform_height"
+        android:layout_marginTop="@dimen/big_height"
         android:layout_marginEnd="@dimen/large_padding"
         android:visibility="gone"
         app:artwork_display_mode="off"
@@ -125,6 +133,17 @@
       android:gravity="center"
       android:textColor="?android:attr/textColorSecondary"
       tools:text="03:12 · 4.2 MB" />
+
+    <!-- Shown with a greyed out Play when the phone can't play the file -->
+    <TextView
+      android:id="@+id/tv_cannot_preview"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/dimen_10"
+      android:gravity="center"
+      android:text="@string/upload_cannot_play_file"
+      android:textColor="?android:attr/textColorSecondary"
+      android:visibility="gone" />
   </LinearLayout>
 
   <androidx.cardview.widget.CardView
