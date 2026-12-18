@@ -239,7 +239,7 @@ class LocationPickerActivity : BaseActivity() {
         showInMapButton = findViewById(R.id.show_in_map)
         showInMapButton.text = getString(R.string.show_in_map_app).uppercase(Locale.ROOT)
         shadow = findViewById(R.id.location_picker_image_view_shadow)
-        findViewById<ImageView>(R.id.maplibre_place_picker_toolbar_back_button)
+        findViewById<ImageView>(R.id.location_picker_toolbar_back_button)
             .setOnClickListener { finish() }
 
         tvAttribution.text =
