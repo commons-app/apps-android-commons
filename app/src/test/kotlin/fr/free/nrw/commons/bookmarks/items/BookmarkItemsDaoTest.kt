@@ -221,6 +221,37 @@ class BookmarkItemsDaoTest {
     }
 
     @Test
+    fun updateBookmarkWithMissingCategoryMetadata_preservesEmptyFieldsAndCategoryOrder() {
+        val bookmark =
+            exampleItemBookmark.copy(
+                commonsCategories =
+                    listOf(
+                        CategoryItem("First category", null, null, false),
+                        CategoryItem("Second category", "Description", "Thumbnail", false),
+                        CategoryItem("Third category", null, null, false),
+                    ),
+            )
+        whenever(client.insert(any(), any())).thenReturn(Uri.EMPTY)
+        whenever(client.query(any(), any(), any(), any(), anyOrNull())).thenReturn(null)
+
+        Assert.assertTrue(testObject.updateBookmarkItem(bookmark))
+        verify(client).insert(eq(BookmarkItemsContentProvider.BASE_URI), captor.capture())
+        val values = captor.firstValue
+        Assert.assertEquals(",Description,", values.getAsString(COLUMN_CATEGORIES_DESCRIPTION_LIST))
+        Assert.assertEquals(",Thumbnail,", values.getAsString(COLUMN_CATEGORIES_THUMBNAIL_LIST))
+
+        MatrixCursor(columns).use { cursor ->
+            cursor.addRow(columns.map { values.getAsString(it) })
+            Assert.assertTrue(cursor.moveToFirst())
+            val restoredCategories = testObject.fromCursor(cursor).commonsCategories
+
+            Assert.assertEquals(bookmark.commonsCategories.map { it.name }, restoredCategories.map { it.name })
+            Assert.assertEquals(listOf("", "Description", ""), restoredCategories.map { it.description.orEmpty() })
+            Assert.assertEquals(listOf("", "Thumbnail", ""), restoredCategories.map { it.thumbnail.orEmpty() })
+        }
+    }
+
+    @Test
     fun updateExistingItemBookmark() {
         whenever(client.delete(isA(), isNull(), isNull())).thenReturn(1)
         whenever(client.query(any(), any(), any(), any(), anyOrNull())).thenReturn(createCursor(1))
