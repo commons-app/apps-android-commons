@@ -10,7 +10,6 @@ import androidx.media3.common.Player
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.databinding.FragmentUploadMediaDetailFragmentBinding
 import fr.free.nrw.commons.media.MediaDetailPlayer
-import fr.free.nrw.commons.utils.ViewUtil.showLongToast
 import fr.free.nrw.commons.wikidata.model.gallery.MediaDerivative
 import okhttp3.OkHttpClient
 import java.io.File
@@ -119,7 +118,8 @@ internal class UploadFilePlayer(
     }
 
     /**
-     * Puts the frame or icon back when the phone cannot play the file, for example Theora or MIDI.
+     * Puts the frame or icon back when the phone cannot play the file, for example Theora or MIDI,
+     * with Play greyed out. This happens when the file looked playable before Play was tapped.
      * The waveform is hidden too, so nothing looks playable next to the message.
      */
     @VisibleForTesting
@@ -136,6 +136,6 @@ internal class UploadFilePlayer(
             binding.ivFileType.visibility = View.VISIBLE
         }
         binding.fillFilePreviewSpace(hasFrame)
-        showLongToast(contextProvider(), R.string.upload_cannot_play_file)
+        binding.showCannotPreview()
     }
 }
