@@ -37,6 +37,7 @@ class MainActivityTest {
     var mGrantPermissionRule: GrantPermissionRule =
         GrantPermissionRule.grant(
             "android.permission.ACCESS_FINE_LOCATION",
+            "android.permission.ACCESS_COARSE_LOCATION",
         )
 
     private val device: UiDevice =

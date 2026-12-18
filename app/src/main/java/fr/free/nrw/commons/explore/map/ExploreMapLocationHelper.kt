@@ -189,7 +189,12 @@ fun ExploreMapLocationHelper.attachLocationHelper(fragment: ExploreMapFragment) 
     isResumedProvider = { fragment.isResumed }
     onMapReadyActions = { fragment.performMapReadyActions() }
     onAskForLocationPermission = {
-        fragment.activityResultLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+        fragment.activityResultLauncher.launch(
+            arrayOf(
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION,
+            ),
+        )
     }
     onDrawMyLocationMarker = {
         fragment.markerOverlayHelper.drawMyLocationMarker(fragment.locationManager.getLastLocation())

@@ -213,7 +213,10 @@ class ContributionCameraCoordinator
                     locationPermissionCallback,
                 )
             inAppCameraLocationPermissionLauncher?.launch(
-                arrayOf(permission.ACCESS_FINE_LOCATION),
+                arrayOf(
+                    permission.ACCESS_FINE_LOCATION,
+                    permission.ACCESS_COARSE_LOCATION,
+                ),
             )
         }
 
