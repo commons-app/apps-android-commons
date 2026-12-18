@@ -52,6 +52,20 @@ class FilenameDateTest {
     }
 
     @Test
+    fun aDayFromAResetClockGivesNothing() {
+        // The same 1970 date that #7585 keeps off file pages
+        assertNull(dayOf("VID_19700101_000000.webm"))
+        assertNull(dayOf("IMG_19991231_235959.jpg"))
+        assertEquals("2000-01-01", dayOf("IMG_20000101_000000.jpg"))
+    }
+
+    @Test
+    fun aLeapDayIsReadOnlyInALeapYear() {
+        assertEquals("2024-02-29", dayOf("VID_20240229_100000.webm"))
+        assertNull(dayOf("VID_20230229_100000.webm"))
+    }
+
+    @Test
     fun noNameGivesNothing() {
         assertNull(dayOf(null))
         assertNull(dayOf(""))

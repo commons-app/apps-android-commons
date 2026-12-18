@@ -24,6 +24,12 @@ private val DATED_FILENAME =
     )
 
 /**
+ * Phones only started naming files with the date in the 2000s. An earlier day, such as
+ * VID_19700101_000000 from a phone whose clock was reset, is not the real date.
+ */
+private const val FIRST_POSSIBLE_DAY = "20000101"
+
+/**
  * Reads the day from a file name given by a phone camera or recorder, or null for any other name.
  * Used last, after EXIF, the date inside the file and the phone's media list.
  */
@@ -32,7 +38,11 @@ internal fun parseFilenameDate(
     now: Date = Date(),
 ): DateTimeWithSource? {
     val day = fileName?.let { DATED_FILENAME.find(it.trim()) }?.groupValues?.get(1)
-    val date = day?.let { parseFilenameDay(it) }?.takeIf { !it.after(now) }
+    val date =
+        day
+            ?.takeIf { it >= FIRST_POSSIBLE_DAY }
+            ?.let { parseFilenameDay(it) }
+            ?.takeIf { !it.after(now) }
     return date?.let {
         val dateString = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(it)
         DateTimeWithSource(it, dateString, DateTimeWithSource.FILENAME_SOURCE)
