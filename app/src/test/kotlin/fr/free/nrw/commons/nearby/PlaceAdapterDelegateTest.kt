@@ -6,8 +6,6 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.facebook.drawee.backends.pipeline.Fresco
-import com.facebook.soloader.SoLoader
 import com.hannesdorfmann.adapterdelegates4.AdapterDelegatesManager
 import com.nhaarman.mockitokotlin2.mock
 import fr.free.nrw.commons.TestCommonsApplication
@@ -24,8 +22,6 @@ class PlaceAdapterDelegateTest {
     @Test
     fun clickReportsThePlaceCurrentlyBoundToTheRow() {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
-        SoLoader.setInTestMode()
-        Fresco.initialize(activity.applicationContext)
         val firstPlace = place("Q1")
         val secondPlace = place("Q2")
         val clickedPlaces = mutableListOf<Place>()

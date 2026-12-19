@@ -2,18 +2,15 @@ package fr.free.nrw.commons.nearby.fragments
 
 import android.content.res.Configuration
 import android.content.res.Resources
-import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.view.View
 import android.view.animation.AnimationUtils
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.GridLayoutManager
-import com.bumptech.glide.Glide
-import com.bumptech.glide.load.DataSource
-import com.bumptech.glide.load.engine.GlideException
-import com.bumptech.glide.request.RequestListener
-import com.bumptech.glide.request.target.Target
+import coil3.load
+import coil3.request.error
+import coil3.request.placeholder
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.databinding.BottomSheetDetailsBinding
 import fr.free.nrw.commons.nearby.BottomSheetAdapter
@@ -154,48 +151,22 @@ internal class NearbyPlaceSheet(
 
         val iconView = sheetBinding.icon
         val context = iconView.context
-        Glide.with(context).clear(iconView)
+        iconView.setImageDrawable(null)
+        iconView.clearAnimation()
 
         val loadingDrawable = ContextCompat.getDrawable(context, R.drawable.loading_icon)
         val animation = AnimationUtils.loadAnimation(context, R.anim.rotate)
 
-        Glide
-            .with(context)
-            .load("https://commons.wikimedia.org/wiki/Special:Redirect/file/$imageName?width=25")
-            .placeholder(loadingDrawable)
-            .error(place.label.icon)
-            .listener(
-                object : RequestListener<Drawable> {
-                    override fun onLoadFailed(
-                        e: GlideException?,
-                        model: Any?,
-                        target: Target<Drawable>,
-                        isFirstResource: Boolean,
-                    ): Boolean {
-                        iconView.clearAnimation()
-                        return false
-                    }
-
-                    override fun onResourceReady(
-                        resource: Drawable,
-                        model: Any,
-                        target: Target<Drawable>?,
-                        dataSource: DataSource,
-                        isFirstResource: Boolean,
-                    ): Boolean {
-                        iconView.clearAnimation()
-                        return false
-                    }
-                },
-            ).into(iconView)
-
-        if (iconView.drawable != null &&
-            iconView.drawable.constantState == loadingDrawable?.constantState
-        ) {
-            iconView.startAnimation(animation)
-        } else {
-            iconView.clearAnimation()
+        iconView.load("https://commons.wikimedia.org/wiki/Special:Redirect/file/$imageName?width=25") {
+            placeholder(loadingDrawable)
+            error(place.label.icon)
+            listener(
+                onSuccess = { _, _ -> iconView.clearAnimation() },
+                onError = { _, _ -> iconView.clearAnimation() },
+            )
         }
+
+        iconView.startAnimation(animation)
 
         iconView.setOnClickListener {
             callbacks.onMediaClicked(imageName)

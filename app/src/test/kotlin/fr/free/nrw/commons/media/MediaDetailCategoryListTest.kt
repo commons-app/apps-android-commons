@@ -3,9 +3,6 @@ package fr.free.nrw.commons.media
 import android.view.LayoutInflater
 import android.widget.TextView
 import androidx.fragment.app.FragmentTransaction
-import androidx.test.core.app.ApplicationProvider
-import com.facebook.drawee.backends.pipeline.Fresco
-import com.facebook.soloader.SoLoader
 import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.OkHttpConnectionFactory
 import fr.free.nrw.commons.R
@@ -41,8 +38,6 @@ class MediaDetailCategoryListTest {
     @Before
     fun setUp() {
         OkHttpConnectionFactory.CLIENT = createTestClient()
-        SoLoader.setInTestMode()
-        Fresco.initialize(ApplicationProvider.getApplicationContext())
 
         val activity = Robolectric.buildActivity(SearchActivity::class.java).create().get()
         fragment = MediaDetailFragment()

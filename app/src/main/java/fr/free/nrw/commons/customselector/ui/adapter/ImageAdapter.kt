@@ -10,7 +10,8 @@ import android.widget.TextView
 import androidx.constraintlayout.widget.Group
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
-import com.bumptech.glide.Glide
+import coil3.load
+import coil3.request.crossfade
 import com.simplecityapps.recyclerview_fastscroll.views.FastScrollRecyclerView
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.contributions.Contribution
@@ -280,11 +281,10 @@ class ImageAdapter(
             holder: ImageViewHolder,
             uri: Uri,
         ) {
-            Glide
-                .with(holder.image)
-                .load(uri)
-                .thumbnail(THUMBNAIL_SIZE_MULTIPLIER)
-                .into(holder.image)
+            holder.image.load(uri) {
+                crossfade(true)
+                size(coil3.size.Size.ORIGINAL)
+            }
         }
     }
 
@@ -578,8 +578,4 @@ class ImageAdapter(
      * Returns the text for showing inside the bubble during bubble scroll.
      */
     override fun getSectionName(position: Int): String = images[position].date
-
-    companion object {
-        private const val THUMBNAIL_SIZE_MULTIPLIER = 0.3f
-    }
 }

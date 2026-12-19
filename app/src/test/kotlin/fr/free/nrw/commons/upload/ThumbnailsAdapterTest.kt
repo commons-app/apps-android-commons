@@ -5,7 +5,6 @@ import android.view.View
 import android.webkit.MimeTypeMap
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.facebook.drawee.backends.pipeline.Fresco
 import fr.free.nrw.commons.TestCommonsApplication
 import fr.free.nrw.commons.filepicker.UploadableFile
 import org.junit.Assert.assertEquals
@@ -35,8 +34,6 @@ class ThumbnailsAdapterTest {
     @Before
     fun setUp() {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
-        Fresco.initialize(activity)
-
         adapter = ThumbnailsAdapter { 0 }
         adapter.uploadableFiles = uploadableFiles
 
@@ -79,8 +76,8 @@ class ThumbnailsAdapterTest {
         val audio = recyclerView.findViewHolderForAdapterPosition(3) as ThumbnailsAdapter.ViewHolder
         val pictureThumbnail = picture.binding.ivThumbnail
         val audioThumbnail = audio.binding.ivThumbnail
-        assertFalse(pictureThumbnail.hierarchy.hasPlaceholderImage())
-        assertTrue(audioThumbnail.hierarchy.hasPlaceholderImage())
+        assertTrue(pictureThumbnail.drawable == null)
+        assertTrue(audioThumbnail.drawable != null)
     }
 
     @Test

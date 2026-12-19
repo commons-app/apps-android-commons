@@ -4,7 +4,6 @@ import android.app.Activity
 import android.app.Dialog
 import android.content.Intent
 import android.content.SharedPreferences
-import android.graphics.drawable.Animatable
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
@@ -17,15 +16,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.ViewModelProvider
-import com.facebook.drawee.backends.pipeline.Fresco
-import com.facebook.drawee.controller.BaseControllerListener
-import com.facebook.drawee.controller.ControllerListener
-import com.facebook.drawee.drawable.ProgressBarDrawable
-import com.facebook.drawee.drawable.ScalingUtils
-import com.facebook.drawee.generic.GenericDraweeHierarchyBuilder
-import com.facebook.drawee.interfaces.DraweeController
-import com.facebook.imagepipeline.image.ImageInfo
-import com.facebook.imagepipeline.request.ImageRequest
+import coil3.load
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.customselector.database.NotForUploadStatus
 import fr.free.nrw.commons.customselector.database.NotForUploadStatusDao
@@ -40,15 +31,11 @@ import fr.free.nrw.commons.customselector.model.Result
 import fr.free.nrw.commons.customselector.ui.selector.CustomSelectorViewModel
 import fr.free.nrw.commons.customselector.ui.selector.CustomSelectorViewModelFactory
 import fr.free.nrw.commons.databinding.ActivityZoomableBinding
-import fr.free.nrw.commons.media.zoomControllers.zoomable.DefaultZoomableController
-import fr.free.nrw.commons.media.zoomControllers.zoomable.DoubleTapGestureListener
 import fr.free.nrw.commons.theme.BaseActivity
 import fr.free.nrw.commons.upload.FileProcessor
 import fr.free.nrw.commons.upload.FileUtilsWrapper
 import fr.free.nrw.commons.utils.CustomSelectorUtils
 import fr.free.nrw.commons.utils.applyEdgeToEdgeTopPaddingInsets
-import io.reactivex.android.schedulers.AndroidSchedulers
-import io.reactivex.schedulers.Schedulers
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -104,12 +91,6 @@ class ZoomableActivity : BaseActivity() {
      * Determines whether the adapter should refresh
      */
     private var shouldRefresh = false
-
-    /**
-     * Asks Commons for a sharper preview of an SVG.
-     */
-    @Inject
-    lateinit var mediaClient: MediaClient
 
     /**
      * FileUtilsWrapper class to get imageSHA1 from uri
@@ -196,7 +177,6 @@ class ZoomableActivity : BaseActivity() {
             ViewModelProvider(this, customSelectorViewModelFactory).get(
                 CustomSelectorViewModel::class.java,
             )
-
         val origin = intent.getStringExtra(ZoomableActivityConstants.ORIGIN)
 
         /**
@@ -227,10 +207,8 @@ class ZoomableActivity : BaseActivity() {
             photoBackgroundColor = backgroundColor
         }
 
-        // Media details already pass the file URL. Scanning the device gallery would delay the image.
         if (origin == "MediaDetails") {
             intent.data?.let { init(it) }
-            loadSharperSvgPreviewIfSvg()
         } else {
             viewModel.fetchImages()
             viewModel.result.observe(this) {
@@ -259,15 +237,12 @@ class ZoomableActivity : BaseActivity() {
             val images = result.images
             if (images.isNotEmpty()) {
                 this@ZoomableActivity.images = ImageHelper.filterImages(images, bucketId)
-                if (this@ZoomableActivity.images.isNullOrEmpty()) {
-                    // The folder no longer contains any image, nothing to display.
-                    finish()
-                    return
-                }
-                // The requested image may have been deleted from the device while the
-                // picker still showed it, making the passed position out of bounds.
-                position = position.coerceIn(0, this@ZoomableActivity.images!!.size - 1)
-                imageUri = this@ZoomableActivity.images!![position].uri
+                imageUri =
+                    if (this@ZoomableActivity.images.isNullOrEmpty()) {
+                        intent.data as Uri
+                    } else {
+                        this@ZoomableActivity.images!![position].uri
+                    }
                 Timber.d("URL = $imageUri")
                 init(imageUri)
                 onSwipe()
@@ -324,8 +299,9 @@ class ZoomableActivity : BaseActivity() {
     /**
      * Handles down swipe action
      */
+    @Suppress("LongMethod")
     private fun onDownSwiped() {
-        if (!binding.zoomable.getZoomableController().isIdentity()) {
+        if (binding.zoomable.scale > 1.0f) {
             return
         }
 
@@ -374,8 +350,9 @@ class ZoomableActivity : BaseActivity() {
     /**
      * Handles up swipe action
      */
+    @Suppress("LongMethod")
     private fun onUpSwiped() {
-        if (!binding.zoomable.getZoomableController().isIdentity()) {
+        if (binding.zoomable.scale > 1.0f) {
             return
         }
 
@@ -434,7 +411,7 @@ class ZoomableActivity : BaseActivity() {
      * Handles right swipe action
      */
     private fun onRightSwiped(showAlreadyActionedImages: Boolean) {
-        if (!binding.zoomable.getZoomableController().isIdentity()) {
+        if (binding.zoomable.scale > 1.0f) {
             return
         }
 
@@ -471,7 +448,7 @@ class ZoomableActivity : BaseActivity() {
      * Handles left swipe action
      */
     private fun onLeftSwiped(showAlreadyActionedImages: Boolean) {
-        if (!binding.zoomable.getZoomableController().isIdentity()) {
+        if (binding.zoomable.scale > 1.0f) {
             return
         }
 
@@ -514,40 +491,9 @@ class ZoomableActivity : BaseActivity() {
         var nextPosition = position
         for (i in index until images!!.size) {
             nextPosition = i
-            if (isActionableImage(images!![i])) {
-                return i
-            }
+            if (isActionable(i)) return i
         }
         return nextPosition
-    }
-
-    /**
-     * Checks whether the image is neither marked as not for upload or already uploaded,
-     * looking up both its SHA1 and its modified SHA1.
-     */
-    private suspend fun isActionableImage(image: Image): Boolean {
-        val imageSHA1 =
-            CustomSelectorUtils.getImageSHA1(
-                image.uri,
-                ioDispatcher,
-                fileUtilsWrapper,
-                contentResolver,
-            )
-        return notForUploadStatusDao.find(imageSHA1) <= 0 &&
-            uploadedStatusDao.countUploadedBySourceSHA1(imageSHA1) <= 0 &&
-            !isModifiedImageUploaded(image)
-    }
-
-    private suspend fun isModifiedImageUploaded(image: Image): Boolean {
-        val imageModifiedSHA1 =
-            CustomSelectorUtils.generateModifiedSHA1(
-                image,
-                defaultDispatcher,
-                this@ZoomableActivity,
-                fileProcessor,
-                fileUtilsWrapper,
-            )
-        return uploadedStatusDao.findByModifiedImageSHA1(imageModifiedSHA1, true) > 0
     }
 
     /**
@@ -560,11 +506,33 @@ class ZoomableActivity : BaseActivity() {
         var previousPosition = position
         for (i in index downTo 0) {
             previousPosition = i
-            if (isActionableImage(images!![i])) {
-                return i
-            }
+            if (isActionable(i)) return i
         }
         return previousPosition
+    }
+
+    private suspend fun isActionable(index: Int): Boolean {
+        val imageSHA1 =
+            CustomSelectorUtils.getImageSHA1(
+                images!![index].uri,
+                ioDispatcher,
+                fileUtilsWrapper,
+                contentResolver,
+            )
+        if (notForUploadStatusDao.find(imageSHA1) > 0 ||
+            uploadedStatusDao.countUploadedBySourceSHA1(imageSHA1) > 0
+        ) {
+            return false
+        }
+        val imageModifiedSHA1 =
+            CustomSelectorUtils.generateModifiedSHA1(
+                images!![index],
+                defaultDispatcher,
+                this@ZoomableActivity,
+                fileProcessor,
+                fileUtilsWrapper,
+            )
+        return uploadedStatusDao.findByModifiedImageSHA1(imageModifiedSHA1, true) <= 0
     }
 
     /**
@@ -590,109 +558,25 @@ class ZoomableActivity : BaseActivity() {
         image: Image,
     ): Int = list!!.indexOf(image)
 
-    /**
-     * Two types of loading indicators have been added to the zoom activity:
-     * 1.  An Indeterminate spinner for showing the time lapsed between dispatch of the image request
-     * and starting to receiving the image.
-     * 2.  ProgressBarDrawable that reflects how much image has been downloaded
-     */
-    private val loadingListener: ControllerListener<ImageInfo?> =
-        object : BaseControllerListener<ImageInfo?>() {
-            override fun onSubmit(
-                id: String,
-                callerContext: Any,
-            ) {
-                // Sometimes the spinner doesn't appear when rapidly switching between images, this fixes that
-                binding.zoomProgressBar.visibility = View.VISIBLE
-            }
-
-            override fun onIntermediateImageSet(
-                id: String,
-                imageInfo: ImageInfo?,
-            ) {
-                binding.zoomProgressBar.visibility = View.GONE
-            }
-
-            override fun onFinalImageSet(
-                id: String,
-                imageInfo: ImageInfo?,
-                animatable: Animatable?,
-            ) {
-                binding.zoomProgressBar.visibility = View.GONE
-            }
-
-            // Without this, a picture that can't be loaded leaves the loading circle spinning forever
-            override fun onFailure(
-                id: String,
-                throwable: Throwable,
-            ) {
-                binding.zoomProgressBar.visibility = View.GONE
-                Toast.makeText(this@ZoomableActivity, R.string.error_loading_images, Toast.LENGTH_SHORT).show()
-            }
-        }
-
-    /**
-     * An SVG is first shown with the small PNG preview that the file page already had, which is
-     * blurry when zoomed in. This asks Commons for a PNG wide enough to stay sharp at the
-     * largest zoom (screen width times the maximum zoom) and shows it once it arrives.
-     * Commons picks the exact width. If that fails, the small preview stays.
-     * Does nothing for files that are not SVGs.
-     */
-    private fun loadSharperSvgPreviewIfSvg() {
-        val svgFileName = intent.getStringExtra(ZoomableActivityConstants.SVG_FILE_NAME) ?: return
-        val smallPreview = intent.data ?: return
-        val maxZoom =
-            (binding.zoomable.getZoomableController() as? DefaultZoomableController)
-                ?.getMaxScaleFactor() ?: 1f
-        val sharpWidth = (resources.displayMetrics.widthPixels * maxZoom).toInt()
-        compositeDisposable.add(
-            mediaClient
-                .getPreviewUrl(svgFileName, sharpWidth)
-                .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe(
-                    { sharperPreview ->
-                        binding.zoomable.controller =
-                            Fresco
-                                .newDraweeControllerBuilder()
-                                .setLowResImageRequest(ImageRequest.fromUri(smallPreview))
-                                .setImageRequest(ImageRequest.fromUri(sharperPreview))
-                                .setRetainImageOnFailure(true)
-                                .setOldController(binding.zoomable.controller)
-                                .setControllerListener(loadingListener)
-                                .build()
-                    },
-                    { Timber.w(it, "Could not get a sharper preview of %s", svgFileName) },
-                ),
-        )
-    }
-
     private fun init(imageUri: Uri?) {
         if (imageUri != null) {
-            val hierarchy =
-                GenericDraweeHierarchyBuilder
-                    .newInstance(resources)
-                    .setActualImageScaleType(ScalingUtils.ScaleType.FIT_CENTER)
-                    .setProgressBarImage(ProgressBarDrawable())
-                    .setProgressBarImageScaleType(ScalingUtils.ScaleType.FIT_CENTER)
-                    .build()
-            with(binding.zoomable) {
-                setHierarchy(hierarchy)
-                setAllowTouchInterceptionWhileZoomed(true)
-                setIsLongpressEnabled(false)
-                setTapListener(
-                    DoubleTapGestureListener(this) {
-                        toggleSystemBars()
+            binding.zoomProgressBar.visibility = View.VISIBLE
+
+            // PhotoView provides built-in zoom/pan
+            binding.zoomable.setOnPhotoTapListener { _, _, _ ->
+                toggleSystemBars()
+            }
+
+            binding.zoomable.load(imageUri) {
+                listener(
+                    onSuccess = { _, _ ->
+                        binding.zoomProgressBar.visibility = View.GONE
+                    },
+                    onError = { _, _ ->
+                        binding.zoomProgressBar.visibility = View.GONE
                     },
                 )
             }
-            val controller: DraweeController =
-                Fresco
-                    .newDraweeControllerBuilder()
-                    .setUri(imageUri)
-                    .setControllerListener(loadingListener)
-                    .build()
-            binding.zoomable.controller = controller
 
             if (photoBackgroundColor != null) {
                 binding.zoomable.setBackgroundColor(photoBackgroundColor!!)
@@ -757,10 +641,6 @@ class ZoomableActivity : BaseActivity() {
 
         const val PHOTO_BACKGROUND_COLOR = "photo_background_color"
 
-        /**
-         * Key for the file name (for example "File:Map.svg") of an SVG opened from media details.
-         * Its small PNG preview is passed as the data, and a sharper one is asked from Commons.
-         */
         const val SVG_FILE_NAME = "svg_file_name"
     }
 }

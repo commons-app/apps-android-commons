@@ -7,8 +7,6 @@ import android.view.MenuItem
 import android.view.View
 import androidx.core.view.isVisible
 import androidx.test.core.app.ApplicationProvider
-import com.facebook.drawee.backends.pipeline.Fresco
-import com.facebook.soloader.SoLoader
 import fr.free.nrw.commons.OkHttpConnectionFactory
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.ShadowActionBar
@@ -373,8 +371,6 @@ class NotificationActivityUnitTests {
     @Test
     fun testThankedFileStaysShownAfterRecreatingTheScreen() {
         useTrampolineSchedulers()
-        SoLoader.setInTestMode()
-        Fresco.initialize(context)
         val screen = Robolectric.buildActivity(NotificationActivity::class.java).create().start()
         val mediaClient = mock(MediaClient::class.java)
         `when`(mediaClient.getMedia("File:A.jpg")).thenReturn(Single.just(media(filename = "File:A.jpg")))

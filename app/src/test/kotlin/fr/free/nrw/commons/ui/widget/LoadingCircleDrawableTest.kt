@@ -9,8 +9,6 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ProgressBar
 import androidx.test.core.app.ApplicationProvider
-import com.facebook.drawee.backends.pipeline.Fresco
-import com.facebook.soloader.SoLoader
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.TestCommonsApplication
 import org.junit.After
@@ -112,9 +110,6 @@ class LoadingCircleDrawableTest {
                 R.layout.upload_depicts_fragment to 1,
             )
         val context = ContextThemeWrapper(ApplicationProvider.getApplicationContext(), R.style.LightAppTheme)
-        // Many of these layouts show pictures with Fresco, which must be started first
-        SoLoader.setInTestMode()
-        Fresco.initialize(context)
         val inflater = LayoutInflater.from(context)
 
         val notFixed = mutableListOf<String>()

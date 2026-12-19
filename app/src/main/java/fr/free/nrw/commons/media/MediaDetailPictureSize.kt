@@ -10,7 +10,12 @@ private const val PICTURE_FILENAME_KEY = "pictureFilename"
 /** Saves the size of the picture shown, for [restorePictureSize] after a recreate. */
 internal fun MediaDetailFragment.savePictureSize(outState: Bundle) {
     // The picture may not have loaded again since the last recreate
-    val size = imageInfoCache?.let { Size(it.width, it.height) } ?: restoredPictureSize ?: return
+    val size =
+        if (cachedImageWidth > 0 && cachedImageHeight > 0) {
+            Size(cachedImageWidth, cachedImageHeight)
+        } else {
+            restoredPictureSize
+        } ?: return
     outState.putSize(PICTURE_SIZE_KEY, size)
     outState.putString(PICTURE_FILENAME_KEY, media?.filename ?: restoredPictureFilename)
 }

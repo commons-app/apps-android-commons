@@ -4,9 +4,6 @@ import android.net.Uri
 import android.os.Looper
 import android.view.LayoutInflater
 import android.view.View
-import androidx.test.core.app.ApplicationProvider
-import com.facebook.drawee.backends.pipeline.Fresco
-import com.facebook.soloader.SoLoader
 import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.MediaDataExtractor
 import fr.free.nrw.commons.R
@@ -51,9 +48,6 @@ class ContributionViewHolderUnitTests {
     private lateinit var mediaDataExtractor: MediaDataExtractor
 
     @Mock
-    private lateinit var uri: Uri
-
-    @Mock
     private lateinit var contribution: Contribution
 
     @Mock
@@ -67,8 +61,6 @@ class ContributionViewHolderUnitTests {
     @Before
     fun setUp() {
         MockitoAnnotations.initMocks(this)
-        SoLoader.setInTestMode()
-        Fresco.initialize(ApplicationProvider.getApplicationContext())
         activity = Robolectric.buildActivity(ProfileActivity::class.java).create().get()
         compositeDisposable = CompositeDisposable()
         parent = LayoutInflater.from(activity).inflate(R.layout.layout_contribution, null)
@@ -114,7 +106,16 @@ class ContributionViewHolderUnitTests {
                 Uri::class.java,
             )
         method.isAccessible = true
-        method.invoke(contributionViewHolder, "", uri)
+        val localUri = Uri.parse("file:///data/android/demo.png")
+        Assert.assertEquals(
+            "https://demo/sample.png",
+            method.invoke(contributionViewHolder, "https://demo/sample.png", localUri),
+        )
+        Assert.assertEquals(
+            localUri.toString(),
+            method.invoke(contributionViewHolder, null, localUri),
+        )
+        Assert.assertNull(method.invoke(contributionViewHolder, null, null))
     }
 
     @Test
@@ -214,7 +215,7 @@ class ContributionViewHolderUnitTests {
         `when`(contribution.media.thumbUrl).thenReturn("https://demo/sample.png")
         `when`(contribution.localUri).thenReturn(null)
         contributionViewHolder.init(0, contribution)
-        Assert.assertNotNull(contributionViewHolder.imageRequest)
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
     }
 
     @Test
@@ -225,7 +226,6 @@ class ContributionViewHolderUnitTests {
         `when`(contribution.media.thumbUrl).thenReturn(null)
         `when`(contribution.localUri).thenReturn(null)
         contributionViewHolder.init(0, contribution)
-        Assert.assertNull(contributionViewHolder.imageRequest)
     }
 
     @Test
@@ -236,6 +236,6 @@ class ContributionViewHolderUnitTests {
         `when`(contribution.media.thumbUrl).thenReturn(null)
         `when`(contribution.localUri).thenReturn(Uri.parse("/data/android/demo.png"))
         contributionViewHolder.init(0, contribution)
-        Assert.assertNotNull(contributionViewHolder.imageRequest)
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
     }
 }

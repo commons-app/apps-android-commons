@@ -4,10 +4,6 @@ import android.os.Bundle
 import android.util.Size
 import android.view.LayoutInflater
 import android.view.View
-import androidx.test.core.app.ApplicationProvider
-import com.facebook.drawee.backends.pipeline.Fresco
-import com.facebook.imagepipeline.image.ImageInfo
-import com.facebook.soloader.SoLoader
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.times
 import com.nhaarman.mockitokotlin2.verify
@@ -51,8 +47,6 @@ class MediaDetailLoadingTest {
     @Before
     fun setUp() {
         OkHttpConnectionFactory.CLIENT = createTestClient()
-        SoLoader.setInTestMode()
-        Fresco.initialize(ApplicationProvider.getApplicationContext())
         RxJavaPlugins.setIoSchedulerHandler { Schedulers.trampoline() }
         RxAndroidPlugins.setMainThreadSchedulerHandler { Schedulers.trampoline() }
         RxJavaPlugins.setErrorHandler { rxErrors.add(it) }
@@ -120,13 +114,13 @@ class MediaDetailLoadingTest {
     fun pictureSpaceIsKeptAfterARecreate() {
         // A 4:3 picture was shown before the dark/light mode switch
         val savedState = Bundle()
-        fragment.imageInfoCache = mock<ImageInfo>()
-        whenever(fragment.imageInfoCache!!.width).thenReturn(400)
-        whenever(fragment.imageInfoCache!!.height).thenReturn(300)
+        fragment.cachedImageWidth = 400
+        fragment.cachedImageHeight = 300
         fragment.savePictureSize(savedState)
 
         // After the switch the picture hasn't loaded yet
-        fragment.imageInfoCache = null
+        fragment.cachedImageWidth = 0
+        fragment.cachedImageHeight = 0
         fragment.restorePictureSize(savedState)
         layOutPage()
         fragment.keepPictureSpace(scrollWidth = 800)

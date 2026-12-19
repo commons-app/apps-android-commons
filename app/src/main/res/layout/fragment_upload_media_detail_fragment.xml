@@ -11,7 +11,7 @@
     android:id="@+id/backgroundImage"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    app:actualImageScaleType="fitXY" />
+    android:scaleType="fitXY" />
 
   <!-- Shown instead of the picture preview for audio and video -->
   <LinearLayout

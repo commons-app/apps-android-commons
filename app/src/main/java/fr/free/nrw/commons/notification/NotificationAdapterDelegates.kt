@@ -1,5 +1,6 @@
 package fr.free.nrw.commons.notification
 
+import android.net.Uri
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import com.hannesdorfmann.adapterdelegates4.dsl.adapterDelegateViewBinding
@@ -19,7 +20,7 @@ fun notificationDelegate(onNotificationClicked: (Notification) -> Unit) =
             binding.icon.isInvisible = hasThumbnail
             binding.thumbnail.isVisible = hasThumbnail
             if (hasThumbnail) {
-                binding.thumbnail.setImageURI(item.iconUrl)
+                binding.thumbnail.setImageURI(Uri.parse(item.iconUrl))
             }
         }
     }

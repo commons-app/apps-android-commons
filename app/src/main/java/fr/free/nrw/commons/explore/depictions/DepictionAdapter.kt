@@ -1,18 +1,16 @@
 package fr.free.nrw.commons.explore.depictions
 
-import android.net.Uri
 import android.view.LayoutInflater
 import android.view.ViewGroup
-import android.webkit.URLUtil
 import androidx.paging.PagedListAdapter
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
-import com.facebook.imagepipeline.request.ImageRequest
-import com.facebook.imagepipeline.request.ImageRequestBuilder
+import coil3.load
+import coil3.request.error
+import coil3.request.placeholder
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.databinding.ItemDepictionsBinding
 import fr.free.nrw.commons.upload.structure.depictions.DepictedItem
-import java.io.File
 
 class DepictionAdapter(
     private val onDepictionClicked: (DepictedItem) -> Unit,
@@ -43,26 +41,12 @@ class DepictedItemViewHolder(
         depictsLabel.text = item.name
         description.text = item.description
         if (item.thumbnailUrl?.isNotBlank() == true) {
-            val imageSource = item.thumbnailUrl
-            var imageRequest: ImageRequest? = null
-            if (URLUtil.isHttpsUrl(imageSource)) {
-                imageRequest =
-                    ImageRequestBuilder
-                        .newBuilderWithSource(Uri.parse(imageSource))
-                        .setProgressiveRenderingEnabled(true)
-                        .build()
-            } else if (URLUtil.isFileUrl(imageSource)) {
-                imageRequest = ImageRequest.fromUri(Uri.parse(imageSource))
-            } else if (imageSource != null) {
-                val file = File(imageSource)
-                imageRequest = ImageRequest.fromFile(file)
-            }
-
-            if (imageRequest != null) {
-                depictsImage.setImageRequest(imageRequest)
+            depictsImage.load(item.thumbnailUrl) {
+                placeholder(R.drawable.ic_wikidata_logo_24dp)
+                error(R.drawable.ic_wikidata_logo_24dp)
             }
         } else {
-            depictsImage.setActualImageResource(R.drawable.ic_wikidata_logo_24dp)
+            depictsImage.setImageResource(R.drawable.ic_wikidata_logo_24dp)
         }
     }
 }

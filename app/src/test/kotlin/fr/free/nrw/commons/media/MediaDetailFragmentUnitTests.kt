@@ -21,13 +21,7 @@ import android.widget.Spinner
 import android.widget.TextView
 import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.FragmentTransaction
-import androidx.activity.ComponentActivity
 import androidx.test.core.app.ApplicationProvider
-import com.facebook.drawee.backends.pipeline.Fresco
-import com.facebook.drawee.controller.ControllerListener
-import com.facebook.drawee.generic.GenericDraweeHierarchy
-import com.facebook.drawee.view.SimpleDraweeView
-import com.facebook.soloader.SoLoader
 import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.whenever
 import fr.free.nrw.commons.BuildConfig
@@ -49,7 +43,6 @@ import fr.free.nrw.commons.location.LocationServiceManager
 import fr.free.nrw.commons.locationpicker.LocationPickerActivity
 import fr.free.nrw.commons.ui.widget.HtmlTextView
 import fr.free.nrw.commons.upload.UploadMediaDetail
-import com.facebook.imagepipeline.image.ImageInfo
 import io.reactivex.Single
 import io.reactivex.android.plugins.RxAndroidPlugins
 import io.reactivex.plugins.RxJavaPlugins
@@ -130,7 +123,7 @@ class MediaDetailFragmentUnitTests {
     private lateinit var media: Media
 
     @Mock
-    private lateinit var simpleDraweeView: SimpleDraweeView
+    private lateinit var imageView: android.widget.ImageView
 
     @Mock
     private lateinit var textView: TextView
@@ -138,9 +131,6 @@ class MediaDetailFragmentUnitTests {
 
     @Mock
     private lateinit var linearLayout: LinearLayout
-
-    @Mock
-    private lateinit var genericDraweeHierarchy: GenericDraweeHierarchy
 
     @Mock
     private lateinit var button: Button
@@ -177,10 +167,6 @@ class MediaDetailFragmentUnitTests {
         context = ApplicationProvider.getApplicationContext()
         OkHttpConnectionFactory.CLIENT = createTestClient()
 
-        SoLoader.setInTestMode()
-
-        Fresco.initialize(ApplicationProvider.getApplicationContext())
-
         activity = Robolectric.buildActivity(SearchActivity::class.java).create().get()
 
         fragment = MediaDetailFragment()
@@ -206,14 +192,13 @@ class MediaDetailFragmentUnitTests {
         Whitebox.setInternalState(fragment, "deleteHelper", deleteHelper)
         Whitebox.setInternalState(fragment, "_binding", binding)
         Whitebox.setInternalState(fragment, "detailProvider", detailProvider)
-        Whitebox.setInternalState(binding, "mediaDetailImageView", simpleDraweeView)
+        Whitebox.setInternalState(binding, "mediaDetailImageView", imageView)
         Whitebox.setInternalState(binding, "mediaDetailTitle", textView)
         Whitebox.setInternalState(binding, "mediaDetailDepictionContainer", linearLayout)
         Whitebox.setInternalState(binding, "dummyCaptionDescriptionContainer", linearLayout)
         Whitebox.setInternalState(binding, "depictionsEditButton", button)
         Whitebox.setInternalState(fragment, "locationManager", locationManager)
 
-        `when`(simpleDraweeView.hierarchy).thenReturn(genericDraweeHierarchy)
         val map = HashMap<String, String>()
         map[Locale.getDefault().language] = ""
         `when`(media.descriptions).thenReturn(map)
@@ -714,7 +699,7 @@ class MediaDetailFragmentUnitTests {
 
         spyFragment.onImageBackgroundChanged(color)
 
-        verify(simpleDraweeView, times(1)).setBackgroundColor(color)
+        verify(imageView, times(1)).setBackgroundColor(color)
         verify(mockSharedPreferencesEditor, times(1)).putInt(anyString(), anyInt())
     }
 
@@ -726,52 +711,8 @@ class MediaDetailFragmentUnitTests {
         doReturn(color).`when`(mockSharedPreferences).getInt(anyString(), anyInt())
 
         spyFragment.onImageBackgroundChanged(color)
-        verify(simpleDraweeView, never()).setBackgroundColor(anyInt())
+        verify(imageView, never()).setBackgroundColor(anyInt())
         verify(mockSharedPreferencesEditor, never()).putInt(anyString(), anyInt())
     }
 
-    @Test
-    fun testOnAspectRatioListenerHidesProgressBar() {
-        val listener = Whitebox.getInternalState(fragment, "aspectRatioListener")
-            as ControllerListener<ImageInfo?>
-        listener.onIntermediateImageSet("id", null)
-        assertEquals(View.GONE, binding.mediaDetailImageProgressBar.visibility)
-    }
-
-    @Test
-    fun testFailedFullImageKeepsTheShapeOfTheLowResolutionImage() {
-        val listener = attachAndLayOut()
-        val lowResolution = mock(ImageInfo::class.java)
-        `when`(lowResolution.width).thenReturn(400)
-        `when`(lowResolution.height).thenReturn(600)
-
-        listener.onIntermediateImageSet("id", lowResolution)
-        listener.onFailure("id", Throwable("unknown image format"))
-
-        val width = binding.mediaDetailScrollView.width
-        assertEquals(width, binding.mediaDetailMediaContainer.layoutParams.width)
-        assertEquals(width * 600 / 400, binding.mediaDetailMediaContainer.layoutParams.height)
-    }
-
-    @Test
-    fun testFailureWithoutAnyImageUsesTheFixedHeight() {
-        val listener = attachAndLayOut()
-
-        listener.onFailure("id", Throwable("not found"))
-
-        assertEquals(
-            activity.resources.getDimensionPixelSize(R.dimen.dimen_250),
-            binding.mediaDetailMediaContainer.layoutParams.height,
-        )
-    }
-
-    /** Shows the binding in a visible activity, lays it out and returns the image listener. */
-    private fun attachAndLayOut(): ControllerListener<ImageInfo?> {
-        Robolectric.buildActivity(ComponentActivity::class.java).setup().get().setContentView(binding.root)
-        shadowOf(Looper.getMainLooper()).idle()
-        // Tall enough that the image is never reduced to leave room for the metadata.
-        fragment.frameLayoutHeight = Int.MAX_VALUE / 2
-        @Suppress("UNCHECKED_CAST")
-        return Whitebox.getInternalState(fragment, "aspectRatioListener") as ControllerListener<ImageInfo?>
-    }
 }

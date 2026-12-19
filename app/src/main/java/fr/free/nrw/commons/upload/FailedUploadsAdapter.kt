@@ -3,24 +3,22 @@ package fr.free.nrw.commons.upload
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context.CLIPBOARD_SERVICE
-import android.net.Uri
-import android.text.TextUtils
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.webkit.URLUtil
 import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.paging.PagedListAdapter
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
-import com.facebook.imagepipeline.request.ImageRequest
+import coil3.load
+import coil3.request.error
+import coil3.request.placeholder
 import com.google.android.material.snackbar.Snackbar
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.contributions.Contribution
 import fr.free.nrw.commons.upload.worker.uploadErrorMessage
-import java.io.File
 
 /**
  * Adapter for displaying failed uploads in a paginated list in FailedUploadsFragment. This adapter
@@ -79,20 +77,9 @@ class FailedUploadsAdapter(
         if (item != null) {
             holder.titleTextView.setText(item.media.displayTitle)
         }
-        var imageRequest: ImageRequest? = null
-        val imageSource: String = item?.localUri.toString()
-
-        if (!TextUtils.isEmpty(imageSource)) {
-            if (URLUtil.isFileUrl(imageSource)) {
-                imageRequest = ImageRequest.fromUri(Uri.parse(imageSource))!!
-            } else if (imageSource != null) {
-                val file = File(imageSource)
-                imageRequest = ImageRequest.fromFile(file)!!
-            }
-
-            if (imageRequest != null) {
-                holder.itemImage.setImageRequest(imageRequest)
-            }
+        holder.itemImage.load(item?.localUri) {
+            placeholder(R.drawable.image_placeholder)
+            error(R.drawable.image_placeholder)
         }
 
         if (item != null) {
@@ -112,7 +99,6 @@ class FailedUploadsAdapter(
         holder.retryButton.setOnClickListener {
             callback.restartUpload(item)
         }
-        holder.itemImage.setImageRequest(imageRequest)
     }
 
     /**
@@ -121,8 +107,7 @@ class FailedUploadsAdapter(
     class ViewHolder(
         itemView: View,
     ) : RecyclerView.ViewHolder(itemView) {
-        var itemImage: com.facebook.drawee.view.SimpleDraweeView =
-            itemView.findViewById(R.id.itemImage)
+        var itemImage: ImageView = itemView.findViewById(R.id.itemImage)
         var titleTextView: TextView = itemView.findViewById<TextView>(R.id.titleTextView)
         var itemProgress: ProgressBar = itemView.findViewById<ProgressBar>(R.id.itemProgress)
         var errorTextView: TextView = itemView.findViewById<TextView>(R.id.errorTextView)

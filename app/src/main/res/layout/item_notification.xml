@@ -19,7 +19,7 @@
         app:tint="@color/primaryDarkColor"
         />
 
-    <com.facebook.drawee.view.SimpleDraweeView
+    <androidx.appcompat.widget.AppCompatImageView
         android:id="@+id/thumbnail"
         android:layout_width="@dimen/dimen_40"
         android:layout_height="@dimen/dimen_40"
@@ -27,7 +27,7 @@
         android:layout_alignTop="@id/icon"
         android:importantForAccessibility="no"
         android:visibility="gone"
-        app:placeholderImage="@drawable/image_placeholder_96"
+        app:srcCompat="@drawable/image_placeholder_96"
         />
 
     <TextView

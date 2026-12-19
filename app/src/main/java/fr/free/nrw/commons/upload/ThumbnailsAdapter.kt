@@ -10,7 +10,9 @@ import android.widget.RelativeLayout
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
-import com.facebook.drawee.view.SimpleDraweeView
+import coil3.load
+import coil3.request.error
+import coil3.request.placeholder
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.databinding.ItemUploadThumbnailBinding
 import fr.free.nrw.commons.filepicker.UploadableFile
@@ -54,7 +56,7 @@ internal class ThumbnailsAdapter(
         val binding: ItemUploadThumbnailBinding,
     ) : RecyclerView.ViewHolder(binding.root) {
         private val rlContainer: RelativeLayout = binding.rlContainer
-        private val background: SimpleDraweeView = binding.ivThumbnail
+        private val background: ImageView = binding.ivThumbnail
         private val ivError: ImageView = binding.ivError
         private val ivCross: ImageView = binding.icCross
 
@@ -68,19 +70,18 @@ internal class ThumbnailsAdapter(
             if (mimeType != null && !mimeType.startsWith("image/")) {
                 val path = uploadableFile.getFilePath()
                 val icon = fileTypeIcon(mimeType, path)
-                background.hierarchy.setPlaceholderImage(icon)
-                background.hierarchy.setFailureImage(icon)
                 if (isAudioFile(mimeType, path)) {
                     // Sound has no picture to show, so show an icon instead
-                    background.setImageURI(null as Uri?)
+                    background.setImageDrawable(icon)
                 } else {
                     // Show a frame from the video, or the icon if none can be read
-                    background.setImageURI(Uri.fromFile(File(path)))
+                    background.load(Uri.fromFile(File(path))) {
+                        placeholder(icon)
+                        error(icon)
+                    }
                 }
             } else {
-                background.hierarchy.setPlaceholderImage(null)
-                background.hierarchy.setFailureImage(null)
-                background.setImageURI(Uri.fromFile(File(uri.toString())))
+                background.load(uri)
             }
             val currentPosition = callback.getCurrentSelectedFilePosition()
             val isCurrent = position == currentPosition

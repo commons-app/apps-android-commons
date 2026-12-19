@@ -2,9 +2,6 @@ package fr.free.nrw.commons.media
 
 import android.view.LayoutInflater
 import android.view.View
-import androidx.test.core.app.ApplicationProvider
-import com.facebook.drawee.backends.pipeline.Fresco
-import com.facebook.soloader.SoLoader
 import fr.free.nrw.commons.OkHttpConnectionFactory
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.TestCommonsApplication
@@ -43,8 +40,6 @@ class MediaDetailFragmentSetupUnitTests {
     @Before
     fun setUp() {
         OkHttpConnectionFactory.CLIENT = createTestClient()
-        SoLoader.setInTestMode()
-        Fresco.initialize(ApplicationProvider.getApplicationContext())
         activity = Robolectric.buildActivity(SearchActivity::class.java).create().get()
         fragment = MediaDetailFragment()
         activity.supportFragmentManager
