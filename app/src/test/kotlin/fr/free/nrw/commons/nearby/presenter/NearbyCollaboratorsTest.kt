@@ -1,10 +1,12 @@
 package fr.free.nrw.commons.nearby.presenter
 
 import android.view.View
+import androidx.lifecycle.LifecycleCoroutineScope
 import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.argumentCaptor
 import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.isNull
+import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.never
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
@@ -14,6 +16,7 @@ import fr.free.nrw.commons.location.LatLng
 import fr.free.nrw.commons.nearby.CheckBoxTriStates
 import fr.free.nrw.commons.nearby.Label
 import fr.free.nrw.commons.nearby.MarkerPlaceGroup
+import fr.free.nrw.commons.nearby.NearbyController
 import fr.free.nrw.commons.nearby.Place
 import fr.free.nrw.commons.nearby.PlacesRepository
 import fr.free.nrw.commons.nearby.contract.NearbyParentFragmentContract
@@ -21,6 +24,7 @@ import fr.free.nrw.commons.wikidata.WikidataConstants.PLACE_OBJECT
 import io.reactivex.Completable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -33,6 +37,7 @@ import org.junit.Test
 import org.mockito.Mock
 import org.mockito.MockitoAnnotations
 import java.util.TimeZone
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
 
 /**
@@ -62,10 +67,12 @@ class NearbyCollaboratorsTest {
     fun setUp() {
         MockitoAnnotations.openMocks(this)
         Dispatchers.setMain(testDispatcher)
+        NearbyController.markerLabelList.clear()
     }
 
     @After
     fun tearDown() {
+        NearbyController.markerLabelList.clear()
         Dispatchers.resetMain()
     }
 
@@ -412,4 +419,120 @@ class NearbyCollaboratorsTest {
         assertEquals("Museum", filtered[0].place.name)
         assertEquals("Bookmarked", filtered[1].place.name)
     }
+
+    @Test
+    fun testBookmarkCacheHandlerToggleBookmarkedStatusUpdatesMatchingMarker() {
+        val place =
+            Place().apply {
+                name = "Museum"
+                location = LatLng(10.0, 20.0, 0f)
+            }
+        val changedPlaces = CopyOnWriteArrayList<Place>()
+        NearbyController.markerLabelList.add(MarkerPlaceGroup(true, place))
+        whenever(placeDetailsLoader.bookmarkChangedPlaces).thenReturn(changedPlaces)
+        runBlocking {
+            whenever(bookmarkLocationDao.updateBookmarkLocation(place)).thenReturn(false)
+        }
+        val bookmarkCacheHandler =
+            NearbyBookmarkCacheHandler(
+                bookmarkLocationDao,
+                placesRepository,
+                placeDetailsLoader,
+                { view },
+            )
+
+        bookmarkCacheHandler.toggleBookmarkedStatus(place, mockLifecycleScope())
+
+        assertFalse(NearbyController.markerLabelList[0].isBookmarked)
+        assertTrue(changedPlaces.contains(place))
+        verify(view).setFilterState()
+    }
+
+    @Test
+    fun testBookmarkCacheHandlerToggleBookmarkedStatusWhenPlaceNotInMarkerList() {
+        val visiblePlace =
+            Place().apply {
+                name = "Visible"
+                location = LatLng(1.0, 2.0, 0f)
+            }
+        val unlistedPlace =
+            Place().apply {
+                name = "Unlisted"
+                location = LatLng(10.0, 20.0, 0f)
+            }
+        val changedPlaces = CopyOnWriteArrayList<Place>()
+        NearbyController.markerLabelList.add(MarkerPlaceGroup(true, visiblePlace))
+        whenever(placeDetailsLoader.bookmarkChangedPlaces).thenReturn(changedPlaces)
+        runBlocking {
+            whenever(bookmarkLocationDao.updateBookmarkLocation(unlistedPlace)).thenReturn(false)
+        }
+        val bookmarkCacheHandler =
+            NearbyBookmarkCacheHandler(
+                bookmarkLocationDao,
+                placesRepository,
+                placeDetailsLoader,
+                { view },
+            )
+
+        bookmarkCacheHandler.toggleBookmarkedStatus(unlistedPlace, mockLifecycleScope())
+
+        assertEquals(1, NearbyController.markerLabelList.size)
+        assertTrue(NearbyController.markerLabelList[0].isBookmarked)
+        assertTrue(changedPlaces.contains(unlistedPlace))
+        verify(view).setFilterState()
+    }
+
+    @Test
+    fun testBookmarkCacheHandlerToggleBookmarkedStatusWhenPlaceLocationIsNull() {
+        val existingNullLocationPlace =
+            Place().apply {
+                name = "Existing"
+                location = null
+            }
+        val toggledNullLocationPlace =
+            Place().apply {
+                name = "Toggled"
+                location = null
+            }
+        val changedPlaces = CopyOnWriteArrayList<Place>()
+        NearbyController.markerLabelList.add(MarkerPlaceGroup(true, existingNullLocationPlace))
+        whenever(placeDetailsLoader.bookmarkChangedPlaces).thenReturn(changedPlaces)
+        runBlocking {
+            whenever(bookmarkLocationDao.updateBookmarkLocation(toggledNullLocationPlace)).thenReturn(false)
+        }
+        val bookmarkCacheHandler =
+            NearbyBookmarkCacheHandler(
+                bookmarkLocationDao,
+                placesRepository,
+                placeDetailsLoader,
+                { view },
+            )
+
+        bookmarkCacheHandler.toggleBookmarkedStatus(toggledNullLocationPlace, mockLifecycleScope())
+
+        assertEquals(1, NearbyController.markerLabelList.size)
+        assertTrue(NearbyController.markerLabelList[0].isBookmarked)
+        assertTrue(changedPlaces.contains(toggledNullLocationPlace))
+        verify(view).setFilterState()
+    }
+
+    @Test
+    fun testBookmarkCacheHandlerToggleBookmarkedStatusNullPlace() {
+        val bookmarkCacheHandler =
+            NearbyBookmarkCacheHandler(
+                bookmarkLocationDao,
+                placesRepository,
+                placeDetailsLoader,
+                { view },
+            )
+
+        bookmarkCacheHandler.toggleBookmarkedStatus(null, mockLifecycleScope())
+
+        verify(view, never()).setFilterState()
+    }
+
+    private fun mockLifecycleScope(): LifecycleCoroutineScope =
+        mock<LifecycleCoroutineScope>().also {
+            whenever(it.coroutineContext).thenReturn(testDispatcher)
+        }
 }
