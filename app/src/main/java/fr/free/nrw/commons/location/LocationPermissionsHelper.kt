@@ -68,10 +68,7 @@ class LocationPermissionsHelper(
                     {
                         ActivityCompat.requestPermissions(
                             activity,
-                            arrayOf(
-                                permission.ACCESS_FINE_LOCATION,
-                                permission.ACCESS_COARSE_LOCATION,
-                            ),
+                            arrayOf(permission.ACCESS_FINE_LOCATION),
                             1,
                         )
                     },
@@ -85,10 +82,7 @@ class LocationPermissionsHelper(
             } else {
                 ActivityCompat.requestPermissions(
                     activity,
-                    arrayOf(
-                        permission.ACCESS_FINE_LOCATION,
-                        permission.ACCESS_COARSE_LOCATION,
-                    ),
+                    arrayOf(permission.ACCESS_FINE_LOCATION),
                     RequestCodes.LOCATION,
                 )
             }

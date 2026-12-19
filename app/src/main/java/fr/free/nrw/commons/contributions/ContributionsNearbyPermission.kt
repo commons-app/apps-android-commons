@@ -64,12 +64,7 @@ class ContributionsNearbyPermission(
 
     /** Launches the nearby card location permission request. */
     private fun requestLocationPermission() {
-        nearbyLocationPermissionLauncher.launch(
-            arrayOf(
-                permission.ACCESS_FINE_LOCATION,
-                permission.ACCESS_COARSE_LOCATION,
-            ),
-        )
+        nearbyLocationPermissionLauncher.launch(arrayOf(permission.ACCESS_FINE_LOCATION))
     }
 
     /** Enables nearby location updates after permission is granted. */

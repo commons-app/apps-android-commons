@@ -233,12 +233,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
      * Asks users to provide location access.
      */
     private fun createDialogsAndHandleLocationPermissions() {
-        inAppCameraLocationPermissionLauncher.launch(
-            arrayOf(
-                permission.ACCESS_FINE_LOCATION,
-                permission.ACCESS_COARSE_LOCATION,
-            ),
-        )
+        inAppCameraLocationPermissionLauncher.launch(arrayOf(permission.ACCESS_FINE_LOCATION))
     }
 
     /**

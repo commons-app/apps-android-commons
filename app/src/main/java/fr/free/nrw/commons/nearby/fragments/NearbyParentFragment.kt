@@ -350,9 +350,9 @@ class NearbyParentFragment :
 
     private lateinit var inAppCameraLocationPermissionLauncher: ActivityResultLauncher<Array<String>>
 
-    private val locationPermissionLauncher: ActivityResultLauncher<Array<String>> =
-        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
-            if (results.values.all { it }) {
+    private val locationPermissionLauncher: ActivityResultLauncher<String> =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
+            if (isGranted) {
                 locationPermissionGranted()
             } else {
                 if (shouldShowRequestPermissionRationale(permission.ACCESS_FINE_LOCATION)) {
@@ -846,12 +846,7 @@ class NearbyParentFragment :
 
     override fun askForLocationPermission() {
         Timber.d("Asking for location permission")
-        locationPermissionLauncher.launch(
-            arrayOf(
-                permission.ACCESS_FINE_LOCATION,
-                permission.ACCESS_COARSE_LOCATION,
-            ),
-        )
+        locationPermissionLauncher.launch(permission.ACCESS_FINE_LOCATION)
     }
 
     private fun locationPermissionGranted(shouldRecenter: Boolean = true) {
