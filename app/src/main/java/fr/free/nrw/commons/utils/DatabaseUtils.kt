@@ -37,8 +37,8 @@ fun stringToArray(listString: String?): List<String> {
 }
 
 /**
- * Converts string to List
+ * Converts a list to a comma-separated string, preserving null elements as empty fields.
  * @param list list of items
  * @return string comma separated single string of items
  */
-fun arrayToString(list: List<String?>?): String? = list?.joinToString(",")
+fun arrayToString(list: List<String?>?): String? = list?.joinToString(",") { it.orEmpty() }
