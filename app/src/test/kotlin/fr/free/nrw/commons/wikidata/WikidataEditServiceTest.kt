@@ -16,7 +16,9 @@ import fr.free.nrw.commons.wikidata.model.Entities
 import io.reactivex.Observable
 import media
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.mockito.InjectMocks
@@ -57,7 +59,7 @@ class WikidataEditServiceTest {
 
     @Test
     fun noClaimsWhenEntityIdIsNull() {
-        wikidataEditService.createClaim(mock(), "Test.jpg", hashMapOf())
+        wikidataEditService.createClaim(mock(), "Test.jpg", hashMapOf(), "image/jpeg")
         verifyNoInteractions(wikidataClient)
     }
 
@@ -216,11 +218,11 @@ class WikidataEditServiceTest {
 
         assertEquals(
             ImageClaimResult(revisionId = 43L),
-            wikidataEditService.createClaim(wikidataPlace, "First.jpg", mapOf("en" to "Caption")),
+            wikidataEditService.createClaim(wikidataPlace, "First.jpg", mapOf("en" to "Caption"), "image/jpeg"),
         )
         assertEquals(
             ImageClaimResult(skipped = true),
-            wikidataEditService.createClaim(wikidataPlace, "Second.jpg", emptyMap()),
+            wikidataEditService.createClaim(wikidataPlace, "Second.jpg", emptyMap(), "image/jpeg"),
         )
         verify(wikidataClient).setClaim(any(), any(), eq(42L))
         verify(wikidataClient, times(2)).getItemForImageEdit("Q42")
@@ -236,9 +238,37 @@ class WikidataEditServiceTest {
         whenever(wikidataClient.getItemForImageEdit("Q42")).thenThrow(IllegalStateException("No entity"))
 
         assertThrows(IllegalStateException::class.java) {
-            wikidataEditService.createClaim(place, "Second.jpg", emptyMap())
+            wikidataEditService.createClaim(place, "Second.jpg", emptyMap(), "image/jpeg")
         }
         verify(wikidataClient, never()).setClaim(any(), any(), any())
+    }
+
+    /** A sound or video is not a picture, so it must not become the item's image (P18). */
+    @Test
+    fun soundAndVideoAreNotSetAsTheImageOfTheItem() {
+        whenever(directKvStore.getBoolean("Picture_Has_Correct_Location", true)).thenReturn(true)
+        val place: WikidataPlace = mock()
+        whenever(place.id).thenReturn("Q42")
+
+        for (mimeType in listOf("audio/ogg", "audio/x-wav", "video/webm", "application/ogg")) {
+            assertEquals(
+                ImageClaimResult(skipped = true),
+                wikidataEditService.createClaim(place, "Recording.ogg", mapOf("en" to "Caption"), mimeType),
+            )
+        }
+        verifyNoInteractions(wikidataClient)
+    }
+
+    /** Pictures, and files whose type is unknown, are checked for an image claim as before. */
+    @Test
+    fun onlyPicturesAndUnknownTypesCanBeTheImageOfTheItem() {
+        assertTrue(isPicture("image/jpeg"))
+        assertTrue(isPicture("image/svg+xml"))
+        assertTrue(isPicture(null))
+        assertTrue(isPicture(""))
+        assertFalse(isPicture("audio/ogg"))
+        assertFalse(isPicture("video/webm"))
+        assertFalse(isPicture("application/ogg"))
     }
 
     /** Deserializes the claims and revision fields as returned by Wikidata. */
