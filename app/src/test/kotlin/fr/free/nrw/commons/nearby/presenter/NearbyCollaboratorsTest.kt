@@ -512,7 +512,8 @@ class NearbyCollaboratorsTest {
 
         assertEquals(1, NearbyController.markerLabelList.size)
         assertTrue(NearbyController.markerLabelList[0].isBookmarked)
-        assertTrue(changedPlaces.contains(toggledNullLocationPlace))
+        assertEquals(1, changedPlaces.size)
+        assertTrue(changedPlaces[0] === toggledNullLocationPlace)
         verify(view).setFilterState()
     }
 
