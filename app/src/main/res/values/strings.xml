@@ -1047,4 +1047,5 @@ Upload your first media by tapping on the add button.</string>
   <string name="save_as_gpx_file">Save as GPX file</string>
   <string name="save_as_kml_file">Save as KML file</string>
   <string name="autodetect_initial_percent" translatable="false">0%</string>
+  <string name="add_more_images">Add more images</string>
 </resources>

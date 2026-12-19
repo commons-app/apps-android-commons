@@ -989,4 +989,5 @@
   <string name="show_more_licenses">Link on the license step of the upload. Shows more license options.</string>
   <string name="save_as_gpx_file">Menu item on the Nearby screen. Exports places to a GPX file. GPX is a file format name.</string>
   <string name="save_as_kml_file">Menu item on the Nearby screen. Exports places to a KML file. KML is a file format name.</string>
+  <string name="add_more_images">Button label and content description for selecting additional images during the upload steps.</string>
 </resources>
