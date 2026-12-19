@@ -22,18 +22,16 @@ internal fun isAudioOrVideo(mimeType: String?): Boolean =
  */
 internal fun readRecordingDate(path: String): DateTimeWithSource? {
     val retriever = MediaMetadataRetriever()
-    return try {
-        retriever.setDataSource(path)
-        parseRecordingDate(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DATE))
-    } catch (e: IllegalArgumentException) {
-        Timber.d(e)
-        null
-    } catch (e: IllegalStateException) {
-        Timber.d(e)
-        null
-    } finally {
-        retriever.release()
-    }
+    // A broken file can make Android throw any RuntimeException here, so it is read like in
+    // AudioFile.kt: a file that can't be read has no date, and the upload goes on.
+    val date =
+        runCatching {
+            retriever.setDataSource(path)
+            parseRecordingDate(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DATE))
+        }.onFailure { Timber.d(it) }
+            .getOrNull()
+    runCatching { retriever.release() }
+    return date
 }
 
 /**

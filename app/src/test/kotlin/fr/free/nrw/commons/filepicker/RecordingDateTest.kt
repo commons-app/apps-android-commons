@@ -1,13 +1,39 @@
 package fr.free.nrw.commons.filepicker
 
+import android.media.MediaMetadataRetriever
+import fr.free.nrw.commons.TestCommonsApplication
 import fr.free.nrw.commons.filepicker.UploadableFile.DateTimeWithSource
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowMediaMetadataRetriever
+import org.robolectric.shadows.util.DataSource
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [21], application = TestCommonsApplication::class)
 class RecordingDateTest {
+    @Test
+    fun theDateInsideASoundIsRead() {
+        val path = "/storage/emulated/0/Download/tagged.ogg"
+        ShadowMediaMetadataRetriever.addMetadata(path, MediaMetadataRetriever.METADATA_KEY_DATE, "2025-03-01")
+
+        assertEquals("2025-03-01", readRecordingDate(path)?.dateString)
+    }
+
+    @Test
+    fun aBrokenFileGivesNoDateInsteadOfACrash() {
+        // A broken .wav made Android throw "setDataSource failed" and crashed the upload screen
+        val path = "/storage/emulated/0/Download/broken.wav"
+        ShadowMediaMetadataRetriever.addException(DataSource.toDataSource(path), RuntimeException())
+
+        assertNull(readRecordingDate(path))
+    }
+
     @Test
     fun aDateTagGivesTheDay() {
         val date = parseRecordingDate("2025-03-01")
