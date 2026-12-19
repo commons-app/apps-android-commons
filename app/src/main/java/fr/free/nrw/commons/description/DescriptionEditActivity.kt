@@ -195,7 +195,12 @@ class DescriptionEditActivity :
         // after the other. Sent together, the later edit can be refused as an edit conflict,
         // which happens when they all wait for an hCaptcha and are retried at the same time.
         val edits = mutableListOf<Single<Boolean>>()
-        try {
+        // Never post a blank page: if the wikitext failed to load, saving a
+        // caption edit must not wipe the file page. Captions are edited through
+        // a separate API call below and can still be saved.
+        if (updatedWikiText.isBlank()) {
+            Timber.e("Skipping description edit: updated wikitext is blank")
+        } else try {
             edits +=
                 descriptionEditHelper
                     .addDescription(

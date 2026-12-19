@@ -2,6 +2,7 @@ package fr.free.nrw.commons.upload
 
 import android.Manifest
 import android.content.Context
+import android.content.DialogInterface
 import android.content.Intent
 import android.os.Looper
 import android.view.View
@@ -22,14 +23,18 @@ import fr.free.nrw.commons.nearby.Place
 import fr.free.nrw.commons.upload.categories.UploadCategoriesFragment
 import fr.free.nrw.commons.upload.license.MediaLicenseFragment
 import fr.free.nrw.commons.upload.mediaDetails.UploadMediaDetailFragment
+import fr.free.nrw.commons.upload.mediaDetails.UploadMediaDetailsContract
 import fr.free.nrw.commons.upload.mediaDetails.UploadMediaPresenter
 import org.junit.Assert
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.anyBoolean
+import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.Mock
 import org.mockito.Mockito.mock
+import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.mockito.MockitoAnnotations
@@ -318,6 +323,106 @@ class UploadActivityUnitTests {
     }
 
     @Test
+    fun testTooLargeDialogShownAndUploadContinuesWhenSomeSharedFilesAreTooLarge() {
+        Robolectric.setupContentProvider(FakeSharedFilesProvider::class.java, FakeSharedFilesProvider.AUTHORITY)
+        val jpeg = UploadableFile(FakeSharedFilesProvider.uriFor("PXL_1.jpg"), File("PXL_1.jpg"))
+        `when`(contributionController.handleExternalImagesPicked(activity, activity.intent))
+            .thenReturn(ExternalImagesResult(listOf(jpeg), 0, 1))
+
+        receiveExternalAndSharedItems()
+
+        val dialog = ShadowAlertDialog.getLatestAlertDialog()
+        Assert.assertEquals(
+            activity.getString(R.string.upload_file_too_large_title),
+            shadowOf(dialog).title.toString(),
+        )
+        dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        Assert.assertFalse(activity.isFinishing)
+        Assert.assertEquals(listOf(jpeg), uploadView.uploadableFiles)
+    }
+
+    @Test
+    fun testUploadScreenClosesWhenAllSharedFilesAreTooLarge() {
+        `when`(contributionController.handleExternalImagesPicked(activity, activity.intent))
+            .thenReturn(ExternalImagesResult(emptyList(), 0, 2))
+
+        receiveExternalAndSharedItems()
+
+        val dialog = ShadowAlertDialog.getLatestAlertDialog()
+        Assert.assertEquals(
+            activity.getString(R.string.upload_file_too_large_title),
+            shadowOf(dialog).title.toString(),
+        )
+        dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        Assert.assertTrue(activity.isFinishing)
+    }
+
+    @Test
+    fun testMp4DialogShownAndUploadContinuesWhenSomeSharedFilesAreMp4() {
+        Robolectric.setupContentProvider(FakeSharedFilesProvider::class.java, FakeSharedFilesProvider.AUTHORITY)
+        val jpeg = UploadableFile(FakeSharedFilesProvider.uriFor("PXL_1.jpg"), File("PXL_1.jpg"))
+        `when`(contributionController.handleExternalImagesPicked(activity, activity.intent))
+            .thenReturn(ExternalImagesResult(listOf(jpeg), 0, mp4Count = 1))
+
+        receiveExternalAndSharedItems()
+
+        val dialog = ShadowAlertDialog.getLatestAlertDialog()
+        Assert.assertEquals(
+            activity.getString(R.string.upload_mp4_not_accepted_title),
+            shadowOf(dialog).title.toString(),
+        )
+        dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        Assert.assertFalse(activity.isFinishing)
+        Assert.assertEquals(listOf(jpeg), uploadView.uploadableFiles)
+    }
+
+    @Test
+    fun testUploadScreenClosesWhenAllSharedFilesAreMp4() {
+        `when`(contributionController.handleExternalImagesPicked(activity, activity.intent))
+            .thenReturn(ExternalImagesResult(emptyList(), 0, mp4Count = 2))
+
+        receiveExternalAndSharedItems()
+
+        val dialog = ShadowAlertDialog.getLatestAlertDialog()
+        Assert.assertEquals(
+            activity.getString(R.string.upload_mp4_not_accepted_title),
+            shadowOf(dialog).title.toString(),
+        )
+        dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        Assert.assertTrue(activity.isFinishing)
+    }
+
+    @Test
+    fun testTooLargeDialogThenMp4DialogWhenSharedFilesAreBoth() {
+        `when`(contributionController.handleExternalImagesPicked(activity, activity.intent))
+            .thenReturn(ExternalImagesResult(emptyList(), 0, tooLargeCount = 1, mp4Count = 1))
+
+        receiveExternalAndSharedItems()
+
+        val tooLargeDialog = ShadowAlertDialog.getLatestAlertDialog()
+        Assert.assertEquals(
+            activity.getString(R.string.upload_file_too_large_title),
+            shadowOf(tooLargeDialog).title.toString(),
+        )
+        tooLargeDialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        Assert.assertFalse(activity.isFinishing)
+
+        val mp4Dialog = ShadowAlertDialog.getLatestAlertDialog()
+        Assert.assertEquals(
+            activity.getString(R.string.upload_mp4_not_accepted_title),
+            shadowOf(mp4Dialog).title.toString(),
+        )
+        mp4Dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        Assert.assertTrue(activity.isFinishing)
+    }
+
+    @Test
     fun needsMediaLocationPermissionIsFalseBeforeAndroid10() {
         Assert.assertFalse(uploadView.input.needsMediaLocationPermission())
     }
@@ -560,5 +665,110 @@ class UploadActivityUnitTests {
 
         verify(savedMedia).place = nearbyPlace
         verify(savedMedia).initializeFragment()
+    }
+
+    @Test
+    fun testThumbnailTapValidatesCurrentFileBeforeNavigating() {
+        val media0 = mock(UploadMediaDetailFragment::class.java)
+        val media1 = mock(UploadMediaDetailFragment::class.java)
+        val media2 = mock(UploadMediaDetailFragment::class.java)
+        val media2Presenter = mock(UploadMediaDetailsContract.UserActionListener::class.java)
+        `when`(media2.hasPrimaryCaption).thenReturn(true)
+        `when`(media2.presenter).thenReturn(media2Presenter)
+        `when`(media2.indexOfFragment).thenReturn(2)
+        uploadView.uploadableFiles =
+            mutableListOf(
+                UploadableFile(File("one.jpg")),
+                UploadableFile(File("two.jpg")),
+                UploadableFile(File("three.jpg")),
+            )
+        uploadView.fragments = mutableListOf(media0, media1, media2)
+        uploadView.currentSelectedPosition = 2
+        uploadView.thumbnailsAdapter?.furthestReachedPosition = 2
+
+        uploadView.navigation.onThumbnailClicked(0)
+        verify(media2Presenter).displayLocDialog(2, null, false)
+        Assert.assertEquals(0, uploadView.navigation.pendingThumbnailTargetPosition)
+
+        uploadView.navigation.onNextButtonClicked(2)
+        Assert.assertEquals(0, activity.binding.vpUpload.currentItem)
+        Assert.assertNull(uploadView.navigation.pendingThumbnailTargetPosition)
+        verify(media0).onBecameVisible()
+    }
+
+    @Test
+    fun testThumbnailTapSkipsValidationWhenCurrentFileHasNoCaption() {
+        val media0 = mock(UploadMediaDetailFragment::class.java)
+        val media1 = mock(UploadMediaDetailFragment::class.java)
+        val media2 = mock(UploadMediaDetailFragment::class.java)
+        val media2Presenter = mock(UploadMediaDetailsContract.UserActionListener::class.java)
+        `when`(media2.hasPrimaryCaption).thenReturn(false)
+        `when`(media2.presenter).thenReturn(media2Presenter)
+        `when`(media2.indexOfFragment).thenReturn(2)
+
+        uploadView.uploadableFiles =
+            mutableListOf(
+                UploadableFile(File("one.jpg")),
+                UploadableFile(File("two.jpg")),
+                UploadableFile(File("three.jpg")),
+            )
+        uploadView.fragments = mutableListOf(media0, media1, media2)
+        uploadView.currentSelectedPosition = 2
+        uploadView.thumbnailsAdapter?.furthestReachedPosition = 2
+
+        uploadView.navigation.onThumbnailClicked(0)
+        verify(media2Presenter, never()).displayLocDialog(anyInt(), any(), anyBoolean())
+        Assert.assertEquals(0, activity.binding.vpUpload.currentItem)
+        Assert.assertNull(uploadView.navigation.pendingThumbnailTargetPosition)
+        verify(media0).onBecameVisible()
+    }
+
+    @Test
+    fun testThumbnailTapIgnoresLockedFutureFile() {
+        val media0 = mock(UploadMediaDetailFragment::class.java)
+        val media1 = mock(UploadMediaDetailFragment::class.java)
+        val media2 = mock(UploadMediaDetailFragment::class.java)
+        val media1Presenter = mock(UploadMediaDetailsContract.UserActionListener::class.java)
+        `when`(media1.presenter).thenReturn(media1Presenter)
+        uploadView.uploadableFiles =
+            mutableListOf(
+                UploadableFile(File("one.jpg")),
+                UploadableFile(File("two.jpg")),
+                UploadableFile(File("three.jpg")),
+            )
+        uploadView.fragments = mutableListOf(media0, media1, media2)
+        uploadView.currentSelectedPosition = 1
+        uploadView.thumbnailsAdapter?.furthestReachedPosition = 1
+
+        uploadView.navigation.onThumbnailClicked(2)
+
+        org.mockito.Mockito.verifyNoInteractions(media1Presenter)
+        Assert.assertNull(uploadView.navigation.pendingThumbnailTargetPosition)
+    }
+
+    @Test
+    fun testMultipleFilesSelectedWhenSeveralFilesAreShared() {
+        val files =
+            listOf(
+                UploadableFile(FakeSharedFilesProvider.uriFor("one.jpg"), File("one.jpg")),
+                UploadableFile(FakeSharedFilesProvider.uriFor("two.jpg"), File("two.jpg")),
+            )
+        `when`(contributionController.handleExternalImagesPicked(activity, activity.intent))
+            .thenReturn(ExternalImagesResult(files, 0))
+
+        uploadView.input.receiveExternalSharedItems()
+
+        Assert.assertTrue(uploadView.isMultipleFilesSelected)
+    }
+
+    @Test
+    fun testMultipleFilesNotSelectedWhenOneFileIsShared() {
+        val file = UploadableFile(FakeSharedFilesProvider.uriFor("one.jpg"), File("one.jpg"))
+        `when`(contributionController.handleExternalImagesPicked(activity, activity.intent))
+            .thenReturn(ExternalImagesResult(listOf(file), 0))
+
+        uploadView.input.receiveExternalSharedItems()
+
+        Assert.assertFalse(uploadView.isMultipleFilesSelected)
     }
 }

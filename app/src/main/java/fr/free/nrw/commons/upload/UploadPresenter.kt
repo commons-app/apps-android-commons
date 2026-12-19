@@ -208,10 +208,6 @@ class UploadPresenter
                     }
                 }
 
-                if (uploadableFiles.size < 2) {
-                    view.showHideTopCard(false)
-                }
-
                 // In case lets update the number of uploadable media
                 view.updateTopCardTitle()
             }

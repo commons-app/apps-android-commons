@@ -1,5 +1,6 @@
 package fr.free.nrw.commons.contributions
 
+import android.net.Uri
 import androidx.core.net.toUri
 import androidx.fragment.app.Fragment
 import fr.free.nrw.commons.R
@@ -75,7 +76,7 @@ class ContributionsListWikipediaHelper(
         val pageTitle = contribution?.wikidataPlace?.getWikipediaPageTitle()
         val site = languageWikipediaSiteProvider()
         if (site != null && pageTitle != null) {
-            val url = site.mobileUrl() + "/wiki/" + pageTitle
+            val url = site.mobileUrl() + "/wiki/" + Uri.encode(pageTitle, "/")
             handleWebUrl(context, url.toUri())
         }
     }

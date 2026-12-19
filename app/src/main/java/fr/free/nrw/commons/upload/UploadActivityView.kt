@@ -4,6 +4,7 @@ import android.app.ProgressDialog
 import android.view.View
 import androidx.work.ExistingWorkPolicy
 import fr.free.nrw.commons.R
+import fr.free.nrw.commons.customselector.helper.CustomSelectorConstants.MAX_IMAGE_COUNT
 import fr.free.nrw.commons.filepicker.UploadableFile
 import fr.free.nrw.commons.kvstore.BasicKvStore
 import fr.free.nrw.commons.location.LatLng
@@ -13,6 +14,7 @@ import fr.free.nrw.commons.upload.categories.UploadCategoriesFragment
 import fr.free.nrw.commons.upload.depicts.DepictsFragment
 import fr.free.nrw.commons.upload.license.MediaLicenseFragment
 import fr.free.nrw.commons.upload.mediaDetails.UploadMediaDetailFragment
+import fr.free.nrw.commons.upload.mediaDetails.refreshStepHeader
 import fr.free.nrw.commons.upload.worker.WorkRequestHelper.makeOneTimeWorkRequest
 
 /** Owns the state and presenter-facing view of the upload flow. */
@@ -51,6 +53,8 @@ internal class UploadActivityView(
     @JvmField
     var uploadableFiles: MutableList<UploadableFile> = mutableListOf()
     var skippedSharedFilesCount = 0
+    var tooLargeSharedFilesCount = 0
+    var skippedMp4FilesCount = 0
     var currentSelectedPosition = 0
 
     /**
@@ -99,19 +103,41 @@ internal class UploadActivityView(
 
     /** Removes the deleted image page and its thumbnail. */
     override fun onUploadMediaDeleted(index: Int) {
+        val currentPage = binding.vpUpload.currentItem
+        val wasOnFile = currentPage < uploadableFiles.size
+
         fragments!!.removeAt(index) // Remove the corresponding fragment
         uploadableFiles.removeAt(index) // Remove the files from the list
 
-        val isMediaDetailFragment =
-            fragments!!.getOrNull(currentSelectedPosition)?.let {
-                it is UploadMediaDetailFragment
-            } ?: false
-        if (!isMediaDetailFragment) {
-            // Should hide the top card current fragment is not the media detail fragment
-            showHideTopCard(false)
+        var targetPage = if (index < currentPage) currentPage - 1 else currentPage
+        if (wasOnFile) {
+            // Deleting the last file while viewing it must not land on Depicts
+            targetPage = targetPage.coerceAtMost(uploadableFiles.lastIndex)
         }
+
         thumbnailsAdapter!!.notifyItemRemoved(index) // Notify the thumbnails adapter
         uploadImagesAdapter!!.notifyDataSetChanged() // Notify the ViewPager
+        binding.vpUpload.setCurrentItem(targetPage, false)
+
+        syncTopCardState(targetPage)
+        fragments?.filterIsInstance<UploadMediaDetailFragment>()?.forEach { fragment ->
+            fragment.refreshStepHeader()
+        }
+    }
+
+    /** Syncs the top card header, thumbnail strip, and add-more button with current files. */
+    internal fun syncTopCardState(pageIndex: Int = currentSelectedPosition) {
+        val hasMultipleFiles = uploadableFiles.size > 1
+        isMultipleFilesSelected = hasMultipleFiles
+        val isMediaDetailFragment =
+            fragments?.getOrNull(pageIndex) is UploadMediaDetailFragment
+        showHideTopCard(isMediaDetailFragment)
+        binding.rvThumbnails.visibility =
+            if (hasMultipleFiles && isTitleExpanded) View.VISIBLE else View.GONE
+        binding.ibToggleTopCard.visibility = if (hasMultipleFiles) View.VISIBLE else View.GONE
+        binding.rlContainerTitle.isClickable = hasMultipleFiles
+        binding.ibAddMoreImages.visibility =
+            if (uploadableFiles.size < MAX_IMAGE_COUNT) View.VISIBLE else View.GONE
     }
 
     /** Updates the title with the current upload count. */

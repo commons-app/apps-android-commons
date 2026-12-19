@@ -6,6 +6,12 @@ object MimeTypeMapWrapper {
     private val sMimeTypeMap by lazy { MimeTypeMap.getSingleton() }
 
     /**
+     * MP4 video and M4A sound. Commons does not accept them, so when these files are shared the
+     * user is told to convert them instead of seeing the general "unsupported format" message.
+     */
+    val mp4MimeTypes = setOf("video/mp4", "audio/mp4")
+
+    /**
      * Audio and video types we accept, and the extension to save each file with.
      * We set the extensions ourselves because Android gives wrong ones for some types,
      * e.g. ".ogx" for application/ogg, which Commons does not accept.
@@ -19,6 +25,7 @@ object MimeTypeMapWrapper {
             // Xiaomi File Manager shares .flac files with this type
             "application/x-flac" to "flac",
             "audio/x-wav" to "wav",
+            "audio/wav" to "wav",
             "audio/midi" to "mid",
             "video/ogg" to "ogv",
             "video/webm" to "webm",

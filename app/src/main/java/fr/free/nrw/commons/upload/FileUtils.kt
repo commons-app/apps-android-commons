@@ -181,11 +181,12 @@ object FileUtils {
         context: Context,
         uri: Uri,
     ): Boolean {
-        val mimeType = getMimeType(context, uri)
-        return if (mimeType == null) {
-            false
-        } else {
-            uploadableFileFormats.contains(mimeType.lowercase(Locale.getDefault()))
+        val mimeType = getMimeType(context, uri)?.lowercase(Locale.getDefault())
+        return when {
+            mimeType == null || !uploadableFileFormats.contains(mimeType) -> false
+            // Pictures are not checked
+            !MimeTypeMapWrapper.audioVideoExtensions.containsKey(mimeType) -> true
+            else -> FileSignature.matches(mimeType, FileSignature.readFirstBytes(context, uri))
         }
     }
 }

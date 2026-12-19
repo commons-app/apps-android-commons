@@ -939,9 +939,11 @@
   <string name="format_png">PNG</string>
   <string name="format_svg">SVG</string>
   <string name="format_ogg_audio">OGG (dźwięk)</string>
+  <string name="format_ogg_video">OGG (wideo)</string>
   <string name="unsupported_format_title">Nieobsługiwany format</string>
   <string name="unsupported_format_desc">Nie udało się otworzyć wybranych plików. Wikimedia Commons obsługuje wyłącznie następujące formaty:\n\n%s</string>
   <string name="unsupported_files_skipped_title">Pominięto nieobsługiwane pliki</string>
   <string name="unsupported_files_skipped_desc">Niektóre pliki zostały pominięte z powodu nieobsługiwanego formatu. Aplikacja będzie kontynuować przesyłanie pozostałych plików, które są zgodne z następującymi obsługiwanymi formatami:\n\n%s</string>
+  <string name="upload_file_too_large_title">Plik jest za duży</string>
   <string name="custom_selector_folder_handled">Wszystkie grafiki w tym folderze zostały przesłane lub oznaczone jako nieprzeznaczone do przesłania</string>
 </resources>

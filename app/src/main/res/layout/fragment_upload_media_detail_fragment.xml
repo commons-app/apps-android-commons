@@ -25,13 +25,95 @@
     android:padding="@dimen/standard_gap"
     android:visibility="gone">
 
-    <ImageView
-      android:id="@+id/iv_file_type"
-      android:layout_width="@dimen/big_height"
-      android:layout_height="@dimen/big_height"
-      android:importantForAccessibility="no"
-      app:tint="?android:attr/textColorSecondary"
-      tools:src="@drawable/ic_audio_file" />
+    <!-- Holds the icon or video frame, the play button (under the icon, or in the middle of the
+      frame), and the player once Play is tapped. It takes all the space left above the file name
+      when it shows a frame or the player, like the picture preview does. -->
+    <FrameLayout
+      android:id="@+id/fl_file_preview"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content">
+
+      <ImageView
+        android:id="@+id/iv_file_type"
+        android:layout_width="@dimen/big_height"
+        android:layout_height="@dimen/big_height"
+        android:layout_gravity="top|center_horizontal"
+        android:layout_marginBottom="@dimen/dimen_72"
+        android:importantForAccessibility="no"
+        app:tint="?android:attr/textColorSecondary"
+        tools:src="@drawable/ic_audio_file" />
+
+      <!-- The waveform of a sound, shown instead of the icon when Android can read the sound.
+           It takes the same height as the icon, so nothing moves when one replaces the other.
+           The player controls go under it while the sound plays. -->
+      <FrameLayout
+        android:id="@+id/fl_audio_waveform"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/big_height"
+        android:layout_gravity="top"
+        android:layout_marginStart="@dimen/large_padding"
+        android:layout_marginEnd="@dimen/large_padding"
+        android:layout_marginBottom="@dimen/dimen_72"
+        android:visibility="gone">
+
+        <fr.free.nrw.commons.upload.mediaDetails.AudioWaveformView
+          android:id="@+id/iv_audio_waveform"
+          android:layout_width="match_parent"
+          android:layout_height="@dimen/upload_waveform_height"
+          android:layout_gravity="center_vertical"
+          android:importantForAccessibility="no" />
+      </FrameLayout>
+
+      <!-- A frame from the video, shown instead of the icon when Android can read one -->
+      <ImageView
+        android:id="@+id/iv_video_frame"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitCenter"
+        android:visibility="gone" />
+
+      <!-- Plays the file, with the same controls as the media details screen -->
+      <androidx.media3.ui.PlayerView
+        android:id="@+id/pv_file_player"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/black"
+        android:visibility="gone"
+        app:controller_layout_id="@layout/media_detail_player_control_view"
+        app:shutter_background_color="@color/black"
+        app:use_controller="true" />
+
+      <!-- Plays a sound, with one row of controls under its waveform or icon -->
+      <androidx.media3.ui.PlayerView
+        android:id="@+id/pv_sound_player"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/dimen_72"
+        android:layout_gravity="top"
+        android:layout_marginStart="@dimen/large_padding"
+        android:layout_marginTop="@dimen/big_height"
+        android:layout_marginEnd="@dimen/large_padding"
+        android:visibility="gone"
+        app:artwork_display_mode="off"
+        app:controller_layout_id="@layout/upload_sound_player_control_view"
+        app:hide_on_touch="false"
+        app:show_timeout="0"
+        app:shutter_background_color="@android:color/transparent"
+        app:surface_type="none"
+        app:use_controller="true" />
+
+      <ImageButton
+        android:id="@+id/btn_play_file"
+        android:layout_width="@dimen/dimen_50"
+        android:layout_height="@dimen/dimen_50"
+        android:layout_gravity="bottom|center_horizontal"
+        android:background="@drawable/bg_upload_play_button"
+        android:contentDescription="@string/upload_play_file"
+        android:padding="@dimen/dimen_10"
+        android:src="@drawable/exo_icon_play"
+        android:visibility="gone"
+        app:tint="@color/white" />
+    </FrameLayout>
 
     <TextView
       android:id="@+id/tv_file_name"
@@ -51,6 +133,17 @@
       android:gravity="center"
       android:textColor="?android:attr/textColorSecondary"
       tools:text="03:12 · 4.2 MB" />
+
+    <!-- Shown with a greyed out Play when the phone can't play the file -->
+    <TextView
+      android:id="@+id/tv_cannot_preview"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/dimen_10"
+      android:gravity="center"
+      android:text="@string/upload_cannot_play_file"
+      android:textColor="?android:attr/textColorSecondary"
+      android:visibility="gone" />
   </LinearLayout>
 
   <androidx.cardview.widget.CardView
@@ -106,7 +199,7 @@
               android:id="@+id/tooltip"
               android:layout_width="18dp"
               android:layout_height="18dp"
-              android:src="@drawable/maplibre_info_icon_default" />
+              app:srcCompat="@drawable/ic_info_outline_24dp" />
           </LinearLayout>
         </FrameLayout>
 

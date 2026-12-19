@@ -66,12 +66,13 @@ class UploadableFile : Parcelable {
                         ?: cursor.getColumnIndex("datetaken")
                 if (lastModifiedColumnIndex == -1) return null // No valid column found
                 cursor.moveToFirst()
-                DateTimeWithSource(
-                    cursor.getLong(
-                        lastModifiedColumnIndex,
-                    ),
-                    DateTimeWithSource.CP_SOURCE,
-                )
+                // An empty date is read as 0, which would be written as 1970-01-01
+                val date = cursor.getLong(lastModifiedColumnIndex)
+                if (cursor.isNull(lastModifiedColumnIndex) || date <= 0) {
+                    null
+                } else {
+                    DateTimeWithSource(date, DateTimeWithSource.CP_SOURCE)
+                }
             }
         } catch (e: SecurityException) {
             Timber.tag("UploadableFile").d(e)

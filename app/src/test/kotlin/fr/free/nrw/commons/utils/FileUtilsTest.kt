@@ -5,11 +5,14 @@ import android.content.Context
 import android.net.Uri
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.whenever
+import fr.free.nrw.commons.upload.FileSignatureTest.Companion.MP3_START
+import fr.free.nrw.commons.upload.FileSignatureTest.Companion.REAL_FILE_STARTS
 import fr.free.nrw.commons.upload.FileUtils
 import fr.free.nrw.commons.upload.FileUtilsWrapper
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.ByteArrayInputStream
 import java.io.File
 
 class FileUtilsTest {
@@ -77,12 +80,13 @@ class FileUtilsTest {
                 "audio/flac",
                 "application/x-flac",
                 "audio/x-wav",
+                "audio/wav",
                 "audio/midi",
                 "video/ogg",
                 "video/webm",
                 "video/mpeg",
             )
-        types.forEach { assertEquals(it, true, isSupportedFileType(it)) }
+        types.forEach { assertEquals(it, true, isSupportedFileType(it, REAL_FILE_STARTS.getValue(it))) }
     }
 
     @Test
@@ -91,6 +95,11 @@ class FileUtilsTest {
         listOf("audio/mpeg", "video/mp4", "audio/mp4").forEach {
             assertEquals(it, false, isSupportedFileType(it))
         }
+    }
+
+    @Test
+    fun isSupportedFileTypeRejectsMp3RenamedToOgg() {
+        assertEquals(false, isSupportedFileType("audio/ogg", MP3_START))
     }
 
     @Test
@@ -105,11 +114,15 @@ class FileUtilsTest {
         assertEquals("", FileUtils.readFromResource("/queries/missing.rq"))
     }
 
-    private fun isSupportedFileType(mimeType: String): Boolean {
+    private fun isSupportedFileType(
+        mimeType: String,
+        firstBytes: ByteArray = ByteArray(0),
+    ): Boolean {
         val uri = mock<Uri>()
         whenever(uri.scheme).thenReturn(ContentResolver.SCHEME_CONTENT)
         val contentResolver = mock<ContentResolver>()
         whenever(contentResolver.getType(uri)).thenReturn(mimeType)
+        whenever(contentResolver.openInputStream(uri)).thenReturn(ByteArrayInputStream(firstBytes))
         val context = mock<Context>()
         whenever(context.contentResolver).thenReturn(contentResolver)
         return FileUtils.isSupportedFileType(context, uri)
