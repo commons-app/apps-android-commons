@@ -1006,4 +1006,9 @@
   <string name="new_wikidata_item_error_label_required">Validation error shown when the user tries to continue without entering a place name.</string>
   <string name="new_wikidata_item_error_description_required">Validation error shown when the user tries to continue without entering a short description.</string>
   <string name="new_wikidata_item_error_class_required">Validation error shown when the user tries to continue without selecting a Wikidata class.</string>
+  <string name="new_wikidata_item_duplicate_title">Title of the warning dialog shown when the user long-presses on the Nearby map close to an existing Wikidata item.</string>
+  <string name="new_wikidata_item_duplicate_message">Message of the warning dialog asking whether to continue creating a new Wikidata place even though an existing item is nearby. %1$s is the existing place name.</string>
+  <string name="new_wikidata_item_photo_source_title">Title of the dialog shown after completing the new Wikidata place wizard, asking how to pick a photo.</string>
+  <string name="new_wikidata_item_photo_source_camera">Dialog button to open the camera to take a photo for the new Wikidata place.</string>
+  <string name="new_wikidata_item_photo_source_gallery">Dialog button to choose an existing photo from the gallery for the new Wikidata place.</string>
 </resources>

@@ -1064,4 +1064,9 @@ Upload your first media by tapping on the add button.</string>
   <string name="new_wikidata_item_error_label_required">Please enter a name for the place.</string>
   <string name="new_wikidata_item_error_description_required">Please enter a short description.</string>
   <string name="new_wikidata_item_error_class_required">Please search and select a type of place.</string>
+  <string name="new_wikidata_item_duplicate_title">Nearby item already exists</string>
+  <string name="new_wikidata_item_duplicate_message">\"%1$s\" is already within 50 meters of this point. Do you still want to create a new Wikidata place?</string>
+  <string name="new_wikidata_item_photo_source_title">Add a photo for the new place</string>
+  <string name="new_wikidata_item_photo_source_camera">Take photo</string>
+  <string name="new_wikidata_item_photo_source_gallery">Choose from gallery</string>
 </resources>

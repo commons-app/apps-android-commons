@@ -2,6 +2,7 @@ package fr.free.nrw.commons.nearby.fragments
 
 import android.Manifest.permission
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.app.ProgressDialog
 import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
@@ -86,7 +87,9 @@ import fr.free.nrw.commons.navtab.NavTab
 import fr.free.nrw.commons.nearby.BottomSheetAdapter
 import fr.free.nrw.commons.nearby.CheckBoxTriStates
 import fr.free.nrw.commons.nearby.Label
+import fr.free.nrw.commons.nearby.NewWikidataItemWizardActivity
 import fr.free.nrw.commons.nearby.PlaceTypeLabelsClient
+import fr.free.nrw.commons.nearby.findNearbyDuplicatePlace
 import fr.free.nrw.commons.nearby.MarkerPlaceGroup
 import fr.free.nrw.commons.nearby.NearbyController
 import fr.free.nrw.commons.nearby.NearbyFilterSearchRecyclerViewAdapter
@@ -102,6 +105,7 @@ import fr.free.nrw.commons.nearby.model.NearbyQueryParams
 import fr.free.nrw.commons.nearby.presenter.NearbyFilterHandler
 import fr.free.nrw.commons.nearby.presenter.NearbyParentFragmentPresenter
 import fr.free.nrw.commons.upload.FileUtils
+import fr.free.nrw.commons.upload.PendingWikidataItem
 import fr.free.nrw.commons.utils.DialogUtil.showAlertDialog
 import fr.free.nrw.commons.utils.ExecutorUtils.get
 import fr.free.nrw.commons.utils.LayoutUtils.getScreenWidth
@@ -188,7 +192,35 @@ class NearbyParentFragment :
                     return true
                 }
 
-                override fun longPressHelper(p: GeoPoint): Boolean = false
+                override fun longPressHelper(p: GeoPoint): Boolean =
+                    if (isDepictsPickerMode) {
+                        false
+                    } else if (applicationKvStore.loginSkipped) {
+                        displayLoginSkippedWarning()
+                        true
+                    } else {
+                        val nearbyDuplicate =
+                            findNearbyDuplicatePlace(
+                                p.latitude,
+                                p.longitude,
+                                NearbyController.markerLabelList.map { it.place },
+                            )
+                        if (nearbyDuplicate != null) {
+                            showAlertDialog(
+                                requireActivity(),
+                                getString(R.string.new_wikidata_item_duplicate_title),
+                                getString(R.string.new_wikidata_item_duplicate_message, nearbyDuplicate.name),
+                                getString(R.string.continue_message),
+                                getString(R.string.cancel),
+                                { launchNewWikidataItemWizard(p) },
+                                null,
+                                null,
+                            )
+                        } else {
+                            launchNewWikidataItemWizard(p)
+                        }
+                        true
+                    }
             },
         )
 
@@ -294,6 +326,17 @@ class NearbyParentFragment :
 
     private var userLocationOverlay: Overlay? = null
     private var userLocationErrorOverlay: Overlay? = null
+
+    private val newWikidataItemWizardLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode != Activity.RESULT_OK) return@registerForActivityResult
+            @Suppress("DEPRECATION")
+            val pendingItem =
+                result.data?.getParcelableExtra<PendingWikidataItem>(
+                    NewWikidataItemWizardActivity.EXTRA_PENDING_ITEM,
+                ) ?: return@registerForActivityResult
+            showPendingItemPhotoSourceDialog(pendingItem)
+        }
 
     private val galleryPickLauncherForResult =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -2863,7 +2906,44 @@ class NearbyParentFragment :
         childFragmentManager.executePendingTransactions()
     }
 
+    private fun launchNewWikidataItemWizard(point: GeoPoint) {
+        val intent = NewWikidataItemWizardActivity.createIntent(requireContext(), point.latitude, point.longitude)
+        newWikidataItemWizardLauncher.launch(intent)
+    }
+
+    private fun showPendingItemPhotoSourceDialog(pendingItem: PendingWikidataItem) {
+        val hostActivity = activity ?: return
+        val options =
+            arrayOf(
+                getString(R.string.new_wikidata_item_photo_source_camera),
+                getString(R.string.new_wikidata_item_photo_source_gallery),
+            )
+        AlertDialog
+            .Builder(hostActivity)
+            .setTitle(R.string.new_wikidata_item_photo_source_title)
+            .setItems(options) { _, which ->
+                applicationKvStore.remove(WikidataConstants.PLACE_OBJECT)
+                applicationKvStore.putJson(WikidataConstants.PENDING_WIKIDATA_ITEM, pendingItem)
+                uploadCoordinator.isInternalUploadInProgress = true
+                if (which == 0) {
+                    cameraCoordinator.initiateCameraPick(
+                        hostActivity,
+                        inAppCameraLocationPermissionLauncher,
+                        cameraPickLauncherForResult,
+                    )
+                } else {
+                    contributionImagePicker.initiateGalleryPick(
+                        hostActivity,
+                        galleryPickLauncherForResult,
+                        false,
+                    )
+                }
+            }.setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
     private fun storeSharedPrefs(selectedPlace: Place) {
+        applicationKvStore!!.remove(WikidataConstants.PENDING_WIKIDATA_ITEM)
         applicationKvStore!!.putJson<Place>(WikidataConstants.PLACE_OBJECT, selectedPlace)
         uploadCoordinator.isInternalUploadInProgress = true
         val place =
