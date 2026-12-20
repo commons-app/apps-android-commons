@@ -10,6 +10,7 @@ import fr.free.nrw.commons.actions.PageEditClient
 import fr.free.nrw.commons.auth.SessionManager
 import fr.free.nrw.commons.bookmarks.category.BookmarksCategoryModal
 import fr.free.nrw.commons.bookmarks.locations.BookmarksLocations
+import fr.free.nrw.commons.bookmarks.locations.bookmarkLocationKey
 import fr.free.nrw.commons.bookmarks.models.Bookmark
 import fr.free.nrw.commons.bookmarks.pictures.BookmarkPicturesContentProvider
 import fr.free.nrw.commons.category.CategoryItem
@@ -291,9 +292,11 @@ class UserSettingsSyncManager
             runBlocking {
                 // Restore Location Bookmarks
                 for (loc in bookmarks.locations) {
-                    if (!bookmarkDaos.locationsDao.findBookmarkLocation(loc.name)) {
+                    val key = bookmarkLocationKey(loc.wikidataLink, loc.name, loc.lat, loc.long)
+                    if (!bookmarkDaos.locationsDao.findBookmarkLocation(key)) {
                         bookmarkDaos.locationsDao.addBookmarkLocation(
                             BookmarksLocations(
+                                locationKey = key,
                                 locationName = loc.name,
                                 locationLanguage = loc.language,
                                 locationDescription = loc.description,
@@ -304,7 +307,7 @@ class UserSettingsSyncManager
                                 locationLabelIcon = loc.labelIcon,
                                 locationImageUrl = loc.imageUrl,
                                 locationWikipediaLink = loc.wikipediaLink,
-                                locationWikidataLink = loc.wikidataLink,
+                                locationWikidataLink = loc.wikidataLink.orEmpty(),
                                 locationCommonsLink = loc.commonsLink,
                                 locationPic = loc.pic,
                                 locationExists = loc.exists,

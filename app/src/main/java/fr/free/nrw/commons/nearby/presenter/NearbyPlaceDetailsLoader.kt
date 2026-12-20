@@ -3,6 +3,7 @@ package fr.free.nrw.commons.nearby.presenter
 import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.LifecycleCoroutineScope
 import fr.free.nrw.commons.bookmarks.locations.BookmarkLocationsDao
+import fr.free.nrw.commons.bookmarks.locations.bookmarkKey
 import fr.free.nrw.commons.location.LatLng
 import fr.free.nrw.commons.mwapi.SparqlResponseException
 import fr.free.nrw.commons.nearby.MarkerPlaceGroup
@@ -144,7 +145,7 @@ class NearbyPlaceDetailsLoader(
             val repoPlace = placesRepository.fetchPlace(updatedGroups[i].place.entityID)
             if (repoPlace != null && repoPlace.name != null && repoPlace.name != "") {
                 updatedGroups[i].isBookmarked =
-                    bookmarkLocationDao.findBookmarkLocation(repoPlace.name)
+                    bookmarkLocationDao.findBookmarkLocation(repoPlace.bookmarkKey())
 
                 updatedGroups[i].place.apply {
                     name = repoPlace.name
@@ -275,15 +276,16 @@ class NearbyPlaceDetailsLoader(
         for ((index, fetchedPlace) in resultList) {
             fetchedPlace ?: continue
             val existingPlace = updatedGroups[index].place
+            fetchedPlace.apply {
+                location = existingPlace.location
+                distance = existingPlace.distance
+                isMonument = existingPlace.isMonument
+            }
             val finalPlaceGroup =
                 MarkerPlaceGroup(
                     // Read it now, not when the batch was fetched: the user may have changed it since
-                    bookmarkLocationDao.findBookmarkLocation(fetchedPlace.name),
-                    fetchedPlace.apply {
-                        location = existingPlace.location
-                        distance = existingPlace.distance
-                        isMonument = existingPlace.isMonument
-                    },
+                    bookmarkLocationDao.findBookmarkLocation(fetchedPlace.bookmarkKey()),
+                    fetchedPlace,
                 )
             updatedGroups[index] = finalPlaceGroup
             placesRepository
@@ -308,24 +310,22 @@ class NearbyPlaceDetailsLoader(
         updatedGroups: MutableList<MarkerPlaceGroup>,
         bookmarkChangedPlacesIndex: Int,
     ): Int {
-        var i = bookmarkChangedPlacesIndex
-        if (i < bookmarkChangedPlaces.size) {
-            val bookmarkChangedPlacesBacklog = bookmarkChangedPlaces.toLocationMap(i)
-
-            i += bookmarkChangedPlacesBacklog.size
+        val changedPlaces = bookmarkChangedPlaces.drop(bookmarkChangedPlacesIndex)
+        if (changedPlaces.isNotEmpty()) {
+            val changedKeys = changedPlaces.mapNotNull { it.bookmarkKey() }.toSet()
             for ((index, group) in updatedGroups.withIndex()) {
-                if (bookmarkChangedPlacesBacklog.containsKey(group.place.location)) {
+                val key = group.place.bookmarkKey()
+                if (key in changedKeys) {
                     updatedGroups[index] =
                         MarkerPlaceGroup(
-                            bookmarkLocationDao
-                                .findBookmarkLocation(updatedGroups[index].place.name),
-                            updatedGroups[index].place,
+                            bookmarkLocationDao.findBookmarkLocation(key),
+                            group.place,
                         )
                 }
             }
         }
 
-        return i
+        return bookmarkChangedPlacesIndex + changedPlaces.size
     }
 
     /**

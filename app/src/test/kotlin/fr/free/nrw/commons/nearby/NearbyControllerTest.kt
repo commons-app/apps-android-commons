@@ -397,7 +397,7 @@ class NearbyControllerTest {
     @Test
     fun testUpdateMarkerLabelListBookmarkCaseTrue() {
         markerPlaceGroup = MarkerPlaceGroup(true, place)
-        `when`(place.wikiDataEntityId).thenReturn("someString")
+        place.entityID = "Q123"
         val list = mutableListOf(markerPlaceGroup)
         Whitebox.setInternalState(
             NearbyController::class.java,
@@ -412,7 +412,7 @@ class NearbyControllerTest {
     @Test
     fun testUpdateMarkerLabelListBookmarkCaseFalse() {
         markerPlaceGroup = MarkerPlaceGroup(false, place)
-        `when`(place.wikiDataEntityId).thenReturn("someString")
+        place.entityID = "Q123"
         val list = mutableListOf(markerPlaceGroup)
         Whitebox.setInternalState(
             NearbyController::class.java,
@@ -422,6 +422,26 @@ class NearbyControllerTest {
         updateMarkerLabelListBookmark(place, true)
         assertEquals(list[0].isBookmarked, true)
         assertEquals(list[0].place, place)
+    }
+
+    @Test
+    fun testBookmarkUpdateOnlyChangesMarkersForTheSameWikidataItem() {
+        val places =
+            listOf("Q123", "Q456").map { id ->
+                Place().apply {
+                    entityID = id
+                    name = "Same name"
+                    location = LatLng(1.0, 2.0, 0f)
+                }
+            }
+        val previousMarkers = NearbyController.markerLabelList
+        try {
+            NearbyController.markerLabelList = places.map { MarkerPlaceGroup(false, it) }.toMutableList()
+            updateMarkerLabelListBookmark(places.first(), true)
+            assertEquals(listOf(true, false), NearbyController.markerLabelList.map { it.isBookmarked })
+        } finally {
+            NearbyController.markerLabelList = previousMarkers
+        }
     }
 
     fun <T> any(type: Class<T>): T = Mockito.any(type)

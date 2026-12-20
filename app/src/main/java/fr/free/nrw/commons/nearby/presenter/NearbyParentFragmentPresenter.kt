@@ -3,6 +3,7 @@ package fr.free.nrw.commons.nearby.presenter
 import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.LifecycleCoroutineScope
 import fr.free.nrw.commons.bookmarks.locations.BookmarkLocationsDao
+import fr.free.nrw.commons.bookmarks.locations.bookmarkKey
 import fr.free.nrw.commons.location.LatLng
 import fr.free.nrw.commons.location.LocationServiceManager.LocationChangeType
 import fr.free.nrw.commons.location.LocationUpdateListener
@@ -293,7 +294,7 @@ class NearbyParentFragmentPresenter(
                             .take(NearbyController.MAX_RESULTS)
                             .map {
                                 MarkerPlaceGroup(
-                                    bookmarkLocationDao.findBookmarkLocation(it.name),
+                                    bookmarkLocationDao.findBookmarkLocation(it.bookmarkKey()),
                                     it,
                                 )
                             }
