@@ -15,6 +15,7 @@ import fr.free.nrw.commons.di.MIGRATION_23_24
 import fr.free.nrw.commons.di.MIGRATION_24_25
 import fr.free.nrw.commons.di.MIGRATION_25_26
 import fr.free.nrw.commons.di.MIGRATION_26_27
+import fr.free.nrw.commons.di.MIGRATION_27_28
 import fr.free.nrw.commons.di.copyLegacyBookmarkLocations
 import org.junit.Assert
 import org.junit.Rule
@@ -83,6 +84,7 @@ class MigrationTest {
                 MIGRATION_24_25,
                 MIGRATION_25_26,
                 MIGRATION_26_27,
+                MIGRATION_27_28,
             )
 
         // tests
@@ -160,6 +162,7 @@ class MigrationTest {
                 MIGRATION_24_25,
                 MIGRATION_25_26,
                 MIGRATION_26_27,
+                MIGRATION_27_28,
             )
 
         try {
@@ -246,7 +249,13 @@ class MigrationTest {
         oldDb.close()
 
         val migratedDb =
-            helper.runMigrationsAndValidate(ROOM_DB, latestVersion(context), true, MIGRATION_26_27)
+            helper.runMigrationsAndValidate(
+                ROOM_DB,
+                latestVersion(context),
+                true,
+                MIGRATION_26_27,
+                MIGRATION_27_28,
+            )
 
         try {
             migratedDb
@@ -284,7 +293,14 @@ class MigrationTest {
         oldDb.close()
 
         val migratedDb =
-            helper.runMigrationsAndValidate(ROOM_DB, latestVersion(context), true, MIGRATION_25_26, MIGRATION_26_27)
+            helper.runMigrationsAndValidate(
+                ROOM_DB,
+                latestVersion(context),
+                true,
+                MIGRATION_25_26,
+                MIGRATION_26_27,
+                MIGRATION_27_28,
+            )
         migratedDb.use { db ->
             db.query("SELECT locationOfCreation, uploadedFilename FROM contribution WHERE pageId = '1'").use {
                 Assert.assertTrue("contribution survived migration", it.moveToFirst())
@@ -316,14 +332,51 @@ class MigrationTest {
         oldDb.version = 26
         oldDb.close()
 
-        helper.runMigrationsAndValidate(ROOM_DB, latestVersion(context), true, MIGRATION_26_27).use { db ->
+        helper
+            .runMigrationsAndValidate(ROOM_DB, latestVersion(context), true, MIGRATION_26_27, MIGRATION_27_28)
+            .use { db ->
+                db
+                    .query("SELECT locationOfCreation, uploadedFilename, retryNotBefore FROM contribution")
+                    .use {
+                        Assert.assertTrue("contribution survived migration", it.moveToFirst())
+                        Assert.assertEquals("""{"id":"Q12439"}""", it.getString(0))
+                        Assert.assertEquals("Example.jpg", it.getString(1))
+                        Assert.assertTrue("preview uploads can be retried right away", it.isNull(2))
+                    }
+            }
+        context.deleteDatabase(ROOM_DB)
+    }
+
+    @Test
+    fun testPendingWikidataItemColumnAddedByMigration() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+
+        val oldDb = helper.createDatabase(ROOM_DB, 27)
+        oldDb.execSQL(
+            """
+            INSERT INTO contribution (
+                pageId, state, transferred, depictedItems, dataLength, hasInvalidLocation, retries,
+                mimeType, media_pageId, media_filename, media_captions, media_descriptions,
+                media_depictionIds, media_creatorIds, media_categoriesHiddenStatus,
+                media_mimeType, media_mediaType, uploadedFilename, retryNotBefore
+            ) VALUES (
+                '42', 6, 0, '[]', 0, 0, 0,
+                'image/jpeg', '42', 'File:Orb.jpg',
+                '{}', '{}', '[]', '[]', '{}',
+                'image/jpeg', 'BITMAP', 'Orb.jpg', 9999
+            )
+            """.trimIndent(),
+        )
+        oldDb.close()
+
+        helper.runMigrationsAndValidate(ROOM_DB, latestVersion(context), true, MIGRATION_27_28).use { db ->
             db
-                .query("SELECT locationOfCreation, uploadedFilename, retryNotBefore FROM contribution")
+                .query("SELECT pendingWikidataItem, uploadedFilename, retryNotBefore FROM contribution")
                 .use {
                     Assert.assertTrue("contribution survived migration", it.moveToFirst())
-                    Assert.assertEquals("""{"id":"Q12439"}""", it.getString(0))
-                    Assert.assertEquals("Example.jpg", it.getString(1))
-                    Assert.assertTrue("preview uploads can be retried right away", it.isNull(2))
+                    Assert.assertTrue("existing rows have no pending item", it.isNull(0))
+                    Assert.assertEquals("Orb.jpg", it.getString(1))
+                    Assert.assertEquals(9999L, it.getLong(2))
                 }
         }
         context.deleteDatabase(ROOM_DB)

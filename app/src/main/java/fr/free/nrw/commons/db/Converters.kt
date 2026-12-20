@@ -10,6 +10,7 @@ import fr.free.nrw.commons.contributions.ChunkInfo
 import fr.free.nrw.commons.di.ApplicationlessInjection
 import fr.free.nrw.commons.location.LatLng
 import fr.free.nrw.commons.nearby.Sitelinks
+import fr.free.nrw.commons.upload.PendingWikidataItem
 import fr.free.nrw.commons.upload.WikidataPlace
 import fr.free.nrw.commons.upload.structure.depictions.DepictedItem
 import java.util.Date
@@ -120,6 +121,21 @@ object Converters {
     @JvmStatic
     fun stringToWikidataPlace(wikidataPlace: String?): WikidataPlace? =
         readObjectFromString(wikidataPlace, WikidataPlace::class.java)
+
+    /**
+     * Serializes a [PendingWikidataItem] to JSON for Room storage.
+     */
+    @TypeConverter
+    @JvmStatic
+    fun pendingWikidataItemToString(pendingItem: PendingWikidataItem?): String? = writeObjectToString(pendingItem)
+
+    /**
+     * Deserializes a [PendingWikidataItem] from JSON stored in Room.
+     */
+    @TypeConverter
+    @JvmStatic
+    fun stringToPendingWikidataItem(pendingItem: String?): PendingWikidataItem? =
+        readObjectFromString(pendingItem, PendingWikidataItem::class.java)
 
     @TypeConverter
     @JvmStatic
