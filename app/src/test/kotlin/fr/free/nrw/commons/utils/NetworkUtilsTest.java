@@ -3,19 +3,17 @@ package fr.free.nrw.commons.utils;
 import android.app.Application;
 import android.content.Context;
 import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.NetworkInfo;
-import android.telephony.TelephonyManager;
+import android.os.Build;
 
 import org.jetbrains.annotations.NotNull;
 import org.junit.Before;
-import org.junit.Ignore;
 import org.junit.Test;
 
 import fr.free.nrw.commons.utils.model.NetworkConnectionType;
 
-import static android.telephony.TelephonyManager.NETWORK_TYPE_EDGE;
-import static android.telephony.TelephonyManager.NETWORK_TYPE_HSPA;
-import static android.telephony.TelephonyManager.NETWORK_TYPE_LTE;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -87,9 +85,6 @@ public class NetworkUtilsTest {
                 .thenReturn(mockNetworkInfo);
         when(mockApplication.getSystemService(Context.CONNECTIVITY_SERVICE))
                 .thenReturn(mockConnectivityManager);
-
-        when(mockApplication.getSystemService(Context.TELEPHONY_SERVICE))
-                .thenReturn(mock(TelephonyManager.class));
         when(mockContext.getApplicationContext()).thenReturn(mockApplication);
 
         NetworkConnectionType networkType = NetworkUtils.getNetworkType(mockContext);
@@ -97,84 +92,108 @@ public class NetworkUtilsTest {
         assertEquals(networkType, NetworkConnectionType.WIFI);
     }
 
-    @Test
-    @Ignore("Fix these test with telemetry permission")
-    public void testCellular2GNetwork() {
+    private static Context getContextWithTransports(int... transports) {
+        Context mockContext = mock(Context.class);
+        Application mockApplication = mock(Application.class);
+        ConnectivityManager mockConnectivityManager = mock(ConnectivityManager.class);
+        Network mockNetwork = mock(Network.class);
+        NetworkCapabilities mockCapabilities = mock(NetworkCapabilities.class);
+        for (int transport : transports) {
+            when(mockCapabilities.hasTransport(transport)).thenReturn(true);
+        }
+        when(mockConnectivityManager.getActiveNetwork()).thenReturn(mockNetwork);
+        when(mockConnectivityManager.getNetworkCapabilities(mockNetwork))
+            .thenReturn(mockCapabilities);
+        when(mockApplication.getSystemService(Context.CONNECTIVITY_SERVICE))
+            .thenReturn(mockConnectivityManager);
+        when(mockContext.getApplicationContext()).thenReturn(mockApplication);
+        return mockContext;
+    }
+
+    private static Context getLegacyContext(int networkInfoType) {
         Context mockContext = mock(Context.class);
         Application mockApplication = mock(Application.class);
         ConnectivityManager mockConnectivityManager = mock(ConnectivityManager.class);
         NetworkInfo mockNetworkInfo = mock(NetworkInfo.class);
-        when(mockNetworkInfo.getType())
-                .thenReturn(ConnectivityManager.TYPE_MOBILE);
-        when(mockConnectivityManager.getActiveNetworkInfo())
-                .thenReturn(mockNetworkInfo);
+        when(mockNetworkInfo.getType()).thenReturn(networkInfoType);
+        when(mockConnectivityManager.getActiveNetworkInfo()).thenReturn(mockNetworkInfo);
         when(mockApplication.getSystemService(Context.CONNECTIVITY_SERVICE))
-                .thenReturn(mockConnectivityManager);
-
-        TelephonyManager mockTelephonyManager = mock(TelephonyManager.class);
-        when(mockTelephonyManager.getNetworkType())
-                .thenReturn(NETWORK_TYPE_EDGE);
-
-        when(mockApplication.getSystemService(Context.TELEPHONY_SERVICE))
-                .thenReturn(mockTelephonyManager);
+            .thenReturn(mockConnectivityManager);
         when(mockContext.getApplicationContext()).thenReturn(mockApplication);
-
-        NetworkConnectionType networkType = NetworkUtils.getNetworkType(mockContext);
-
-        assertEquals(networkType, NetworkConnectionType.TWO_G);
+        return mockContext;
     }
 
     @Test
-    @Ignore("Fix these test with telemetry permission")
-    public void testCellular3GNetwork() {
-        Context mockContext = mock(Context.class);
-        Application mockApplication = mock(Application.class);
-        ConnectivityManager mockConnectivityManager = mock(ConnectivityManager.class);
-        NetworkInfo mockNetworkInfo = mock(NetworkInfo.class);
-        when(mockNetworkInfo.getType())
-                .thenReturn(ConnectivityManager.TYPE_MOBILE);
-        when(mockConnectivityManager.getActiveNetworkInfo())
-                .thenReturn(mockNetworkInfo);
-        when(mockApplication.getSystemService(Context.CONNECTIVITY_SERVICE))
-                .thenReturn(mockConnectivityManager);
-
-        TelephonyManager mockTelephonyManager = mock(TelephonyManager.class);
-        when(mockTelephonyManager.getNetworkType())
-                .thenReturn(NETWORK_TYPE_HSPA);
-
-        when(mockApplication.getSystemService(Context.TELEPHONY_SERVICE))
-                .thenReturn(mockTelephonyManager);
-        when(mockContext.getApplicationContext()).thenReturn(mockApplication);
-
-        NetworkConnectionType networkType = NetworkUtils.getNetworkType(mockContext);
-
-        assertEquals(networkType, NetworkConnectionType.THREE_G);
+    public void testCapabilitiesWifi() {
+        Context context = getContextWithTransports(NetworkCapabilities.TRANSPORT_WIFI);
+        assertEquals(NetworkConnectionType.WIFI,
+            NetworkUtils.getNetworkType(context, Build.VERSION_CODES.M));
     }
 
     @Test
-    @Ignore("Fix these test with telemetry permission")
-    public void testCellular4GNetwork() {
+    public void testCapabilitiesCellular() {
+        Context context = getContextWithTransports(NetworkCapabilities.TRANSPORT_CELLULAR);
+        assertEquals(NetworkConnectionType.CELLULAR,
+            NetworkUtils.getNetworkType(context, Build.VERSION_CODES.R));
+    }
+
+    @Test
+    public void testCapabilitiesEthernet() {
+        Context context = getContextWithTransports(NetworkCapabilities.TRANSPORT_ETHERNET);
+        assertEquals(NetworkConnectionType.ETHERNET,
+            NetworkUtils.getNetworkType(context, Build.VERSION_CODES.R));
+    }
+
+    @Test
+    public void testCapabilitiesWifiWinsOverCellular() {
+        Context context = getContextWithTransports(
+            NetworkCapabilities.TRANSPORT_WIFI, NetworkCapabilities.TRANSPORT_CELLULAR);
+        assertEquals(NetworkConnectionType.WIFI,
+            NetworkUtils.getNetworkType(context, Build.VERSION_CODES.R));
+    }
+
+    @Test
+    public void testCapabilitiesWithOtherTransportIsUnknown() {
+        Context context = getContextWithTransports(NetworkCapabilities.TRANSPORT_VPN);
+        assertEquals(NetworkConnectionType.UNKNOWN,
+            NetworkUtils.getNetworkType(context, Build.VERSION_CODES.R));
+    }
+    @Test
+    public void testNoActiveNetworkIsUnknown() {
         Context mockContext = mock(Context.class);
         Application mockApplication = mock(Application.class);
-        ConnectivityManager mockConnectivityManager = mock(ConnectivityManager.class);
-        NetworkInfo mockNetworkInfo = mock(NetworkInfo.class);
-        when(mockNetworkInfo.getType())
-                .thenReturn(ConnectivityManager.TYPE_MOBILE);
-        when(mockConnectivityManager.getActiveNetworkInfo())
-                .thenReturn(mockNetworkInfo);
-        when(mockApplication.getSystemService(Context.CONNECTIVITY_SERVICE))
-                .thenReturn(mockConnectivityManager);
-
-        TelephonyManager mockTelephonyManager = mock(TelephonyManager.class);
-        when(mockTelephonyManager.getNetworkType())
-                .thenReturn(NETWORK_TYPE_LTE);
-
-        when(mockApplication.getSystemService(Context.TELEPHONY_SERVICE))
-                .thenReturn(mockTelephonyManager);
+        ConnectivityManager mockManager = mock(ConnectivityManager.class);
+        when(mockApplication.getSystemService(Context.CONNECTIVITY_SERVICE)).thenReturn(mockManager);
         when(mockContext.getApplicationContext()).thenReturn(mockApplication);
 
-        NetworkConnectionType networkType = NetworkUtils.getNetworkType(mockContext);
+        assertEquals(NetworkConnectionType.UNKNOWN,
+            NetworkUtils.getNetworkType(mockContext, Build.VERSION_CODES.R));
+    }
 
-        assertEquals(networkType, NetworkConnectionType.FOUR_G);
+    @Test
+    public void testNullCapabilitiesIsUnknown() {
+        Context mockContext = mock(Context.class);
+        Application mockApplication = mock(Application.class);
+        ConnectivityManager mockManager = mock(ConnectivityManager.class);
+        Network mockNetwork = mock(Network.class);
+        when(mockManager.getActiveNetwork()).thenReturn(mockNetwork);
+        when(mockApplication.getSystemService(Context.CONNECTIVITY_SERVICE)).thenReturn(mockManager);
+        when(mockContext.getApplicationContext()).thenReturn(mockApplication);
+
+        assertEquals(NetworkConnectionType.UNKNOWN,
+            NetworkUtils.getNetworkType(mockContext, Build.VERSION_CODES.R));
+    }
+    @Test
+    public void testLegacyMobileIsCellular() {
+        Context context = getLegacyContext(ConnectivityManager.TYPE_MOBILE);
+        assertEquals(NetworkConnectionType.CELLULAR,
+            NetworkUtils.getNetworkType(context, Build.VERSION_CODES.LOLLIPOP_MR1));
+    }
+
+    @Test
+    public void testLegacyEthernet() {
+        Context context = getLegacyContext(ConnectivityManager.TYPE_ETHERNET);
+        assertEquals(NetworkConnectionType.ETHERNET,
+            NetworkUtils.getNetworkType(context, Build.VERSION_CODES.LOLLIPOP_MR1));
     }
 }
