@@ -656,6 +656,93 @@ class MediaDetailFragmentUnitTests {
     }
 
     @Test
+    fun testOnDeleteClickedPassesBuiltReasonToDeleteHelper() {
+        RxJavaPlugins.setIoSchedulerHandler { Schedulers.trampoline() }
+        RxAndroidPlugins.setInitMainThreadSchedulerHandler { Schedulers.trampoline() }
+        RxAndroidPlugins.setMainThreadSchedulerHandler { Schedulers.trampoline() }
+        try {
+            val spinner = mock(Spinner::class.java)
+            val baseReason = "I uploaded it by mistake"
+            val enrichedReason = "$baseReason. Uploaded by myself on 16 Sep 2024, used in at least 2 articles."
+            `when`(media.imageUrl).thenReturn("https://example.org/test.jpg")
+            `when`(spinner.selectedItemPosition).thenReturn(0)
+            `when`(reasonListEnglishMappings?.get(0)).thenReturn(baseReason)
+            doReturn(Single.just(enrichedReason)).`when`(reasonBuilder).getReason(media, baseReason)
+            doReturn(Single.just(false)).`when`(deleteHelper).makeDeletion(
+                ArgumentMatchers.any(),
+                ArgumentMatchers.eq(media),
+                ArgumentMatchers.eq(enrichedReason),
+            )
+
+            fragment.onDeleteClicked(spinner)
+
+            verify(deleteHelper).makeDeletion(
+                ArgumentMatchers.any(),
+                ArgumentMatchers.eq(media),
+                ArgumentMatchers.eq(enrichedReason),
+            )
+        } finally {
+            RxJavaPlugins.reset()
+            RxAndroidPlugins.reset()
+        }
+    }
+
+    @Test
+    fun testOnDeleteClickedDialogTextPassesBuiltReasonToDeleteHelper() {
+        RxJavaPlugins.setIoSchedulerHandler { Schedulers.trampoline() }
+        RxAndroidPlugins.setInitMainThreadSchedulerHandler { Schedulers.trampoline() }
+        RxAndroidPlugins.setMainThreadSchedulerHandler { Schedulers.trampoline() }
+        try {
+            val baseReason = "Violates copyright"
+            val enrichedReason = "$baseReason. Uploaded by Alice on 16 Sep 2024, used in at least 1 article."
+            `when`(media.imageUrl).thenReturn("https://example.org/test.jpg")
+            doReturn(Single.just(enrichedReason)).`when`(reasonBuilder).getReason(media, baseReason)
+            doReturn(Single.just(false)).`when`(deleteHelper).makeDeletion(
+                ArgumentMatchers.any(),
+                ArgumentMatchers.eq(media),
+                ArgumentMatchers.eq(enrichedReason),
+            )
+
+            fragment.onDeleteClickedDialogText(baseReason)
+
+            verify(deleteHelper).makeDeletion(
+                ArgumentMatchers.any(),
+                ArgumentMatchers.eq(media),
+                ArgumentMatchers.eq(enrichedReason),
+            )
+        } finally {
+            RxJavaPlugins.reset()
+            RxAndroidPlugins.reset()
+        }
+    }
+
+    @Test
+    fun testOnDeleteClickedSkipsDeletionWhenBuiltReasonIsBlank() {
+        RxJavaPlugins.setIoSchedulerHandler { Schedulers.trampoline() }
+        RxAndroidPlugins.setInitMainThreadSchedulerHandler { Schedulers.trampoline() }
+        RxAndroidPlugins.setMainThreadSchedulerHandler { Schedulers.trampoline() }
+        try {
+            val spinner = mock(Spinner::class.java)
+            val baseReason = "I uploaded it by mistake"
+            `when`(media.imageUrl).thenReturn("https://example.org/test.jpg")
+            `when`(spinner.selectedItemPosition).thenReturn(0)
+            `when`(reasonListEnglishMappings?.get(0)).thenReturn(baseReason)
+            doReturn(Single.just("")).`when`(reasonBuilder).getReason(media, baseReason)
+
+            fragment.onDeleteClicked(spinner)
+
+            verify(deleteHelper, never()).makeDeletion(
+                ArgumentMatchers.any(),
+                ArgumentMatchers.any(),
+                ArgumentMatchers.any(),
+            )
+        } finally {
+            RxJavaPlugins.reset()
+            RxAndroidPlugins.reset()
+        }
+    }
+
+    @Test
     @Throws(Exception::class)
     fun testForMedia() {
         MediaDetailFragment.forMedia(0, true, true, true)
