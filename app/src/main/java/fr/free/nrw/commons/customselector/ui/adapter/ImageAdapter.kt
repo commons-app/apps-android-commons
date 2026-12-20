@@ -283,7 +283,6 @@ class ImageAdapter(
         ) {
             holder.image.load(uri) {
                 crossfade(true)
-                size(coil3.size.Size.ORIGINAL)
             }
         }
     }

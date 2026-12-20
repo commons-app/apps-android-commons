@@ -9,6 +9,9 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.recyclerview.widget.RecyclerView
 import coil3.load
+import coil3.request.error
+import coil3.request.fallback
+import coil3.request.placeholder
 import coil3.request.transformations
 import coil3.transform.CircleCropTransformation
 import fr.free.nrw.commons.BuildConfig
@@ -64,6 +67,9 @@ class UserDetailAdapter(
         val resources = itemView.context.resources
 
         avatar.load(leaderboardResponse.avatar) {
+            placeholder(R.drawable.ic_person_black_24dp)
+            error(R.drawable.ic_person_black_24dp)
+            fallback(R.drawable.ic_person_black_24dp)
             transformations(CircleCropTransformation())
         }
         username.text = leaderboardResponse.username

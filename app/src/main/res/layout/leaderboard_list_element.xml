@@ -25,6 +25,7 @@
       android:layout_weight="0.1"
       android:layout_width="0dp"
       android:layout_height="wrap_content"
+      android:adjustViewBounds="true"
       android:layout_margin="20dp"
       android:gravity="center_vertical|start"
       app:layout_constraintEnd_toEndOf="parent"

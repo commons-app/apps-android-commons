@@ -8,11 +8,14 @@ package fr.free.nrw.commons.explore.map
 
 import android.content.Context
 import android.content.res.Resources
+import android.graphics.Bitmap
 import androidx.vectordrawable.graphics.drawable.VectorDrawableCompat
 import coil3.SingletonImageLoader
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.request.target
+import coil3.size.Precision
+import coil3.size.Scale
 import coil3.toBitmap
 import fr.free.nrw.commons.BaseMarker
 import fr.free.nrw.commons.MapController
@@ -27,6 +30,15 @@ import fr.free.nrw.commons.utils.LocationUtils.calculateDistance
 import fr.free.nrw.commons.utils.PlaceUtils.mediaToExplorePlace
 import timber.log.Timber
 import javax.inject.Inject
+
+private const val MAP_MARKER_IMAGE_SIZE = 96
+
+internal fun cropMarkerImage(bitmap: Bitmap): Bitmap {
+    val side = minOf(bitmap.width, bitmap.height)
+    val cropped =
+        Bitmap.createBitmap(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side)
+    return Bitmap.createScaledBitmap(cropped, MAP_MARKER_IMAGE_SIZE, MAP_MARKER_IMAGE_SIZE, true)
+}
 
 class ExploreMapController
     @Inject
@@ -147,7 +159,6 @@ class ExploreMapController
         }
 
         companion object {
-            private const val MAP_MARKER_IMAGE_SIZE = 96
             private const val MAP_MARKER_BORDER_WIDTH = 6
 
             /**
@@ -225,10 +236,12 @@ class ExploreMapController
                     .Builder(context)
                     .data(explorePlace.thumb)
                     .size(MAP_MARKER_IMAGE_SIZE, MAP_MARKER_IMAGE_SIZE)
+                    .scale(Scale.FILL)
+                    .precision(Precision.EXACT)
                     .allowHardware(false)
                     .target(
                         onSuccess = { image ->
-                            val bitmap = image.toBitmap()
+                            val bitmap = cropMarkerImage(image.toBitmap())
                             baseMarker.icon =
                                 addRedBorder(bitmap, MAP_MARKER_BORDER_WIDTH, context)
                             baseMarkerList.add(baseMarker)

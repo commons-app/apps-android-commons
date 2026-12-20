@@ -10,6 +10,7 @@ import android.widget.RelativeLayout
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
+import coil3.dispose
 import coil3.load
 import coil3.request.error
 import coil3.request.placeholder
@@ -72,6 +73,7 @@ internal class ThumbnailsAdapter(
                 val icon = fileTypeIcon(mimeType, path)
                 if (isAudioFile(mimeType, path)) {
                     // Sound has no picture to show, so show an icon instead
+                    background.dispose()
                     background.setImageDrawable(icon)
                 } else {
                     // Show a frame from the video, or the icon if none can be read

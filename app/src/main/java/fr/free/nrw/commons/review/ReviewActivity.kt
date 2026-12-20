@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.graphics.PorterDuff
-import android.net.Uri
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
@@ -13,6 +12,10 @@ import android.view.View
 import androidx.activity.OnBackPressedCallback
 import androidx.core.view.isVisible
 import androidx.viewpager.widget.ViewPager
+import coil3.load
+import coil3.request.error
+import coil3.request.fallback
+import coil3.request.placeholder
 import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.auth.getUserName
@@ -246,7 +249,11 @@ class ReviewActivity : BaseActivity() {
             return
         }
 
-        binding.reviewImageView.setImageURI(media.thumbUrl?.let(Uri::parse))
+        binding.reviewImageView.load(media.thumbUrl) {
+            placeholder(R.drawable.image_placeholder)
+            error(R.drawable.image_placeholder)
+            fallback(R.drawable.image_placeholder)
+        }
 
         reviewController.onImageRefreshed(media) // filename is updated
         compositeDisposable.add(

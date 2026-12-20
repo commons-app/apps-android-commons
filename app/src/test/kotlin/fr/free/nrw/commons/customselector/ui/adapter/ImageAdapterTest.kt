@@ -9,7 +9,11 @@ import android.os.Looper
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.GridLayout
+import android.widget.ImageView
 import android.widget.TextView
+import coil3.SingletonImageLoader
+import coil3.annotation.DelicateCoilApi
+import coil3.request.ImageRequest
 import com.nhaarman.mockitokotlin2.whenever
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.TestCommonsApplication
@@ -29,6 +33,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.jupiter.api.Assertions
 import org.junit.runner.RunWith
+import org.mockito.ArgumentCaptor
 import org.mockito.Mock
 import org.mockito.Mockito
 import org.mockito.MockitoAnnotations
@@ -39,6 +44,7 @@ import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import java.lang.reflect.Field
 import java.util.TreeMap
+import coil3.ImageLoader as CoilImageLoader
 
 /**
  * Custom Selector image adapter test.
@@ -95,6 +101,32 @@ class ImageAdapterTest {
     @After
     fun tearDown() {
         Dispatchers.resetMain()
+    }
+
+    @OptIn(DelicateCoilApi::class)
+    @Test
+    fun thumbnailRequestUsesViewSizeRatherThanOriginalSize() {
+        val originalLoader = SingletonImageLoader.get(activity)
+        val coilLoader = Mockito.mock(CoilImageLoader::class.java)
+        SingletonImageLoader.setUnsafe(coilLoader)
+        try {
+            val binder = Whitebox.getInternalState<Any>(imageAdapter, "itemViewBinder")
+            val method =
+                binder.javaClass.getDeclaredMethod(
+                    "loadThumbnail",
+                    ImageAdapter.ImageViewHolder::class.java,
+                    Uri::class.java,
+                )
+            method.isAccessible = true
+            method.invoke(binder, holder, Uri.parse("content://images/1"))
+            val request = ArgumentCaptor.forClass(ImageRequest::class.java)
+            Mockito.verify(coilLoader).enqueue(request.capture())
+            Assertions.assertNull(request.value.defined.sizeResolver)
+            Assertions.assertNotEquals(ImageView.ScaleType.CENTER, holder.image.scaleType)
+            Assertions.assertNotEquals(ImageView.ScaleType.MATRIX, holder.image.scaleType)
+        } finally {
+            SingletonImageLoader.setUnsafe(originalLoader)
+        }
     }
 
     /**

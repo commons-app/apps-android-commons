@@ -295,6 +295,50 @@ class MediaDetailFragmentUnitTests {
         Assert.assertEquals(jpgUrl, startedIntent.data.toString())
         Assert.assertNull(startedIntent.getStringExtra(ZoomableActivity.ZoomableActivityConstants.SVG_FILE_NAME))
     }
+
+    @Test
+    fun testLaunchZoomActivitySvgWithoutThumbnailUsesOriginalUrlSafely() {
+        val svgUrl = "https://upload.wikimedia.org/wikipedia/commons/4/4d/BlankMap-World.svg"
+        `when`(media.imageUrl).thenReturn(svgUrl)
+        `when`(media.mimeType).thenReturn("IMAGE/SVG+XML")
+        `when`(media.thumbUrl).thenReturn(null)
+
+        fragment.launchZoomActivity(binding.root)
+
+        val startedIntent = shadowOf(activity).nextStartedActivity
+        Assert.assertEquals(svgUrl, startedIntent.data.toString())
+        Assert.assertFalse(
+            startedIntent.getBooleanExtra(ZoomableActivity.ZoomableActivityConstants.SVG_HAS_PREVIEW, true),
+        )
+    }
+
+    @Test
+    fun testLaunchZoomActivityRecognizesSvgMimeTypeIgnoringCase() {
+        `when`(media.imageUrl).thenReturn("https://example.org/map.svg")
+        `when`(media.mimeType).thenReturn("IMAGE/SVG+XML")
+        `when`(media.thumbUrl).thenReturn("https://example.org/map.png")
+        `when`(media.filename).thenReturn("File:map.svg")
+
+        fragment.launchZoomActivity(binding.root)
+
+        val startedIntent = shadowOf(activity).nextStartedActivity
+        Assert.assertEquals("https://example.org/map.png", startedIntent.dataString)
+        Assert.assertEquals(
+            "File:map.svg",
+            startedIntent.getStringExtra(ZoomableActivity.ZoomableActivityConstants.SVG_FILE_NAME),
+        )
+    }
+
+    @Test
+    fun testLaunchZoomActivityWithMissingImageUrlDoesNotStartActivity() {
+        `when`(media.imageUrl).thenReturn(null)
+        `when`(media.mimeType).thenReturn("image/jpeg")
+        `when`(media.thumbUrl).thenReturn("https://example.org/thumbnail.jpg")
+
+        fragment.launchZoomActivity(binding.root)
+
+        Assert.assertNull(shadowOf(activity).nextStartedActivity)
+    }
     @Test
     @Throws(Exception::class)
     fun testOnUpdateCoordinatesClickedCurrentLocationNull() {

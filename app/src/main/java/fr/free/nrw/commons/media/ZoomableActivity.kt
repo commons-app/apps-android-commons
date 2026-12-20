@@ -4,6 +4,8 @@ import android.app.Activity
 import android.app.Dialog
 import android.content.Intent
 import android.content.SharedPreferences
+import android.graphics.Matrix
+import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
@@ -16,7 +18,12 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.ViewModelProvider
+import coil3.SingletonImageLoader
+import coil3.asDrawable
+import coil3.dispose
 import coil3.load
+import coil3.request.Disposable
+import coil3.request.ImageRequest
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.customselector.database.NotForUploadStatus
 import fr.free.nrw.commons.customselector.database.NotForUploadStatusDao
@@ -36,6 +43,8 @@ import fr.free.nrw.commons.upload.FileProcessor
 import fr.free.nrw.commons.upload.FileUtilsWrapper
 import fr.free.nrw.commons.utils.CustomSelectorUtils
 import fr.free.nrw.commons.utils.applyEdgeToEdgeTopPaddingInsets
+import io.reactivex.android.schedulers.AndroidSchedulers
+import io.reactivex.schedulers.Schedulers
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -45,6 +54,8 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
 import kotlin.collections.ArrayList
+
+private const val MAX_ZOOM_DECODE_DIMENSION = 4096
 
 /**
  * Activity for helping to view an image in full-screen mode with some other features
@@ -93,6 +104,12 @@ class ZoomableActivity : BaseActivity() {
     private var shouldRefresh = false
 
     /**
+     * Asks Commons for a sharper preview of an SVG.
+     */
+    @Inject
+    lateinit var mediaClient: MediaClient
+
+    /**
      * FileUtilsWrapper class to get imageSHA1 from uri
      */
     @Inject
@@ -129,6 +146,7 @@ class ZoomableActivity : BaseActivity() {
     private var ioDispatcher: CoroutineDispatcher = Dispatchers.IO
     private val scope: CoroutineScope = MainScope()
     private var isSystemBarsVisible = true
+    private var sharpPreviewRequest: Disposable? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -208,12 +226,24 @@ class ZoomableActivity : BaseActivity() {
         }
 
         if (origin == "MediaDetails") {
-            intent.data?.let { init(it) }
+            loadMediaDetailsImage()
         } else {
             viewModel.fetchImages()
             viewModel.result.observe(this) {
                 handleResult(it)
             }
+        }
+    }
+
+    private fun loadMediaDetailsImage() {
+        if (intent.hasExtra(ZoomableActivityConstants.SVG_FILE_NAME) &&
+            !intent.getBooleanExtra(ZoomableActivityConstants.SVG_HAS_PREVIEW, true)
+        ) {
+            init(null)
+            onZoomImageLoadStarted()
+            loadSharperSvgPreviewIfSvg(null)
+        } else {
+            init(intent.data)
         }
     }
 
@@ -234,22 +264,20 @@ class ZoomableActivity : BaseActivity() {
      */
     private fun handleResult(result: Result) {
         if (result.status is CallbackStatus.SUCCESS) {
-            val images = result.images
-            if (images.isNotEmpty()) {
-                this@ZoomableActivity.images = ImageHelper.filterImages(images, bucketId)
-                imageUri =
-                    if (this@ZoomableActivity.images.isNullOrEmpty()) {
-                        intent.data as Uri
-                    } else {
-                        this@ZoomableActivity.images!![position].uri
-                    }
+            val filteredImages = ImageHelper.filterImages(result.images, bucketId)
+            this.images = filteredImages
+            if (filteredImages.isEmpty()) {
+                finish()
+            } else {
+                position = position.coerceIn(0, filteredImages.size - 1)
+                imageUri = filteredImages[position].uri
                 Timber.d("URL = $imageUri")
                 init(imageUri)
                 onSwipe()
             }
-        }
-        binding.zoomProgressBar.let {
-            it.visibility = if (result.status is CallbackStatus.FETCHING) View.VISIBLE else View.GONE
+        } else {
+            binding.zoomProgressBar.visibility =
+                if (result.status is CallbackStatus.FETCHING) View.VISIBLE else View.GONE
         }
     }
 
@@ -304,11 +332,16 @@ class ZoomableActivity : BaseActivity() {
         if (binding.zoomable.scale > 1.0f) {
             return
         }
+        val currentImages = images
+        if (currentImages.isNullOrEmpty()) {
+            return
+        }
+        position = position.coerceIn(0, currentImages.size - 1)
 
         scope.launch {
             val imageSHA1 =
                 CustomSelectorUtils.getImageSHA1(
-                    images!![position].uri,
+                    currentImages[position].uri,
                     ioDispatcher,
                     fileUtilsWrapper,
                     contentResolver,
@@ -319,7 +352,7 @@ class ZoomableActivity : BaseActivity() {
             } else {
                 val imageModifiedSHA1 =
                     CustomSelectorUtils.generateModifiedSHA1(
-                        images!![position],
+                        currentImages[position],
                         defaultDispatcher,
                         this@ZoomableActivity,
                         fileProcessor,
@@ -333,12 +366,12 @@ class ZoomableActivity : BaseActivity() {
                 if (isUploaded > 0) {
                     showShortToast(R.string.this_image_is_already_uploaded)
                 } else {
-                    insertInNotForUpload(images!![position])
+                    insertInNotForUpload(currentImages[position])
                     showShortToast(R.string.image_marked_as_not_for_upload)
                     shouldRefresh = true
-                    if (position < images!!.size - 1) {
+                    if (position < currentImages.size - 1) {
                         position++
-                        init(images!![position].uri)
+                        init(currentImages[position].uri)
                     } else {
                         showShortToast(R.string.no_more_images_found)
                     }
@@ -355,11 +388,16 @@ class ZoomableActivity : BaseActivity() {
         if (binding.zoomable.scale > 1.0f) {
             return
         }
+        val currentImages = images
+        if (currentImages.isNullOrEmpty()) {
+            return
+        }
+        position = position.coerceIn(0, currentImages.size - 1)
 
         scope.launch {
             val imageSHA1 =
                 CustomSelectorUtils.getImageSHA1(
-                    images!![position].uri,
+                    currentImages[position].uri,
                     ioDispatcher,
                     fileUtilsWrapper,
                     contentResolver,
@@ -375,7 +413,7 @@ class ZoomableActivity : BaseActivity() {
                 } else {
                     val imageModifiedSHA1 =
                         CustomSelectorUtils.generateModifiedSHA1(
-                            images!![position],
+                            currentImages[position],
                             defaultDispatcher,
                             this@ZoomableActivity,
                             fileProcessor,
@@ -389,12 +427,14 @@ class ZoomableActivity : BaseActivity() {
                     if (isNonActionable > 0) {
                         showShortToast(R.string.this_image_is_already_uploaded)
                     } else {
-                        if (!selectedImages!!.contains(images!![position])) {
-                            selectedImages!!.add(images!![position])
+                        val selected = selectedImages
+                        if (selected != null && !selected.contains(currentImages[position])) {
+                            selected.add(currentImages[position])
                             showShortToast(R.string.image_selected)
                         }
                         position = getNextActionableImage(position + 1)
-                        init(images!![position].uri)
+                        position = position.coerceIn(0, currentImages.size - 1)
+                        init(currentImages[position].uri)
                     }
                 }
             }
@@ -414,11 +454,16 @@ class ZoomableActivity : BaseActivity() {
         if (binding.zoomable.scale > 1.0f) {
             return
         }
+        val currentImages = images
+        if (currentImages.isNullOrEmpty()) {
+            return
+        }
+        position = position.coerceIn(0, currentImages.size - 1)
 
         if (showAlreadyActionedImages) {
             if (position > 0) {
                 position--
-                init(images!![position].uri)
+                init(currentImages[position].uri)
             } else {
                 Toast
                     .makeText(
@@ -431,7 +476,8 @@ class ZoomableActivity : BaseActivity() {
             if (position > 0) {
                 scope.launch {
                     position = getPreviousActionableImage(position - 1)
-                    init(images!![position].uri)
+                    position = position.coerceIn(0, currentImages.size - 1)
+                    init(currentImages[position].uri)
                 }
             } else {
                 Toast
@@ -451,11 +497,16 @@ class ZoomableActivity : BaseActivity() {
         if (binding.zoomable.scale > 1.0f) {
             return
         }
+        val currentImages = images
+        if (currentImages.isNullOrEmpty()) {
+            return
+        }
+        position = position.coerceIn(0, currentImages.size - 1)
 
         if (showAlreadyActionedImages) {
-            if (position < images!!.size - 1) {
+            if (position < currentImages.size - 1) {
                 position++
-                init(images!![position].uri)
+                init(currentImages[position].uri)
             } else {
                 Toast
                     .makeText(
@@ -465,10 +516,11 @@ class ZoomableActivity : BaseActivity() {
                     ).show()
             }
         } else {
-            if (position < images!!.size - 1) {
+            if (position < currentImages.size - 1) {
                 scope.launch {
                     position = getNextActionableImage(position + 1)
-                    init(images!![position].uri)
+                    position = position.coerceIn(0, currentImages.size - 1)
+                    init(currentImages[position].uri)
                 }
             } else {
                 Toast
@@ -556,41 +608,127 @@ class ZoomableActivity : BaseActivity() {
     private fun getImagePosition(
         list: ArrayList<Image>?,
         image: Image,
-    ): Int = list!!.indexOf(image)
+    ): Int = list?.indexOf(image) ?: -1
+
+    /**
+     * An SVG is initially opened through its small PNG preview. Ask Commons for a wider preview
+     * so it remains sharp after PhotoView zoom. Failure leaves the small preview visible.
+     */
+    private fun loadSharperSvgPreviewIfSvg(preview: Drawable?) {
+        if (isDestroyed || isFinishing) return
+        val svgFileName = intent.getStringExtra(ZoomableActivityConstants.SVG_FILE_NAME)
+        if (svgFileName.isNullOrBlank() || intent.data == null) {
+            if (preview == null) onZoomImageLoadError()
+            return
+        }
+        val sharpWidth =
+            (resources.displayMetrics.widthPixels * binding.zoomable.maximumScale)
+                .toInt()
+                .coerceIn(1, MAX_ZOOM_DECODE_DIMENSION)
+        compositeDisposable.add(
+            mediaClient
+                .getPreviewUrl(svgFileName, sharpWidth)
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(
+                    { sharperPreview ->
+                        if (isDestroyed || isFinishing) return@subscribe
+                        val request =
+                            ImageRequest
+                                .Builder(this)
+                                .data(sharperPreview)
+                                .size(zoomDecodeSize())
+                                .target(
+                                    onSuccess = { image ->
+                                        if (!isDestroyed && !isFinishing) {
+                                            val matrix = Matrix()
+                                            binding.zoomable.attacher.getSuppMatrix(matrix)
+                                            binding.zoomable.setImageDrawable(image.asDrawable(resources))
+                                            binding.zoomable.setDisplayMatrix(matrix)
+                                            onZoomImageLoadSuccess()
+                                        }
+                                    },
+                                    onError = {
+                                        if (preview == null) onZoomImageLoadError()
+                                    },
+                                ).build()
+                        sharpPreviewRequest = SingletonImageLoader.get(this).enqueue(request)
+                    },
+                    {
+                        Timber.w(it, "Could not get a sharper preview of %s", svgFileName)
+                        if (preview == null) onZoomImageLoadError()
+                    },
+                ),
+        )
+    }
+
+    private fun zoomDecodeSize(): Int {
+        val metrics = resources.displayMetrics
+        val screenSize = maxOf(metrics.widthPixels, metrics.heightPixels)
+        return (screenSize * binding.zoomable.maximumScale).toInt().coerceIn(1, MAX_ZOOM_DECODE_DIMENSION)
+    }
 
     private fun init(imageUri: Uri?) {
-        if (imageUri != null) {
+        binding.zoomable.dispose()
+        binding.zoomable.setOnPhotoTapListener { _, _, _ ->
+            toggleSystemBars()
+        }
+        if (imageUri == null) {
+            binding.zoomProgressBar.visibility = View.GONE
+            return
+        }
+        binding.zoomProgressBar.visibility = View.VISIBLE
+
+        binding.zoomable.load(imageUri) {
+            size(zoomDecodeSize())
+            listener(
+                onStart = { onZoomImageLoadStarted() },
+                onSuccess = { _, result ->
+                    onZoomImageLoadSuccess()
+                    if (intent.hasExtra(ZoomableActivityConstants.SVG_FILE_NAME)) {
+                        loadSharperSvgPreviewIfSvg(result.image.asDrawable(resources))
+                    }
+                },
+                onError = { _, _ ->
+                    onZoomImageLoadError()
+                    if (intent.hasExtra(ZoomableActivityConstants.SVG_FILE_NAME)) {
+                        loadSharperSvgPreviewIfSvg(null)
+                    }
+                },
+            )
+        }
+
+        if (photoBackgroundColor != null) {
+            binding.zoomable.setBackgroundColor(photoBackgroundColor!!)
+        }
+
+        if (!images.isNullOrEmpty()) {
+            val selectedIndex = getImagePosition(selectedImages, images!![position])
+            val isSelected = selectedIndex != -1
+            if (isSelected) {
+                itemSelected(selectedImages!!.size)
+            } else {
+                itemUnselected()
+            }
+        }
+    }
+
+    internal fun onZoomImageLoadStarted() {
+        if (!isDestroyed && !isFinishing) {
             binding.zoomProgressBar.visibility = View.VISIBLE
+        }
+    }
 
-            // PhotoView provides built-in zoom/pan
-            binding.zoomable.setOnPhotoTapListener { _, _, _ ->
-                toggleSystemBars()
-            }
+    internal fun onZoomImageLoadSuccess() {
+        if (!isDestroyed && !isFinishing) {
+            binding.zoomProgressBar.visibility = View.GONE
+        }
+    }
 
-            binding.zoomable.load(imageUri) {
-                listener(
-                    onSuccess = { _, _ ->
-                        binding.zoomProgressBar.visibility = View.GONE
-                    },
-                    onError = { _, _ ->
-                        binding.zoomProgressBar.visibility = View.GONE
-                    },
-                )
-            }
-
-            if (photoBackgroundColor != null) {
-                binding.zoomable.setBackgroundColor(photoBackgroundColor!!)
-            }
-
-            if (!images.isNullOrEmpty()) {
-                val selectedIndex = getImagePosition(selectedImages, images!![position])
-                val isSelected = selectedIndex != -1
-                if (isSelected) {
-                    itemSelected(selectedImages!!.size)
-                } else {
-                    itemUnselected()
-                }
-            }
+    internal fun onZoomImageLoadError() {
+        if (!isDestroyed && !isFinishing) {
+            binding.zoomProgressBar.visibility = View.GONE
+            Toast.makeText(this, R.string.error_loading_images, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -627,6 +765,10 @@ class ZoomableActivity : BaseActivity() {
     }
 
     override fun onDestroy() {
+        sharpPreviewRequest?.dispose()
+        if (::binding.isInitialized) {
+            binding.zoomable.dispose()
+        }
         scope.cancel()
         super.onDestroy()
     }
@@ -642,5 +784,7 @@ class ZoomableActivity : BaseActivity() {
         const val PHOTO_BACKGROUND_COLOR = "photo_background_color"
 
         const val SVG_FILE_NAME = "svg_file_name"
+
+        const val SVG_HAS_PREVIEW = "svg_has_preview"
     }
 }

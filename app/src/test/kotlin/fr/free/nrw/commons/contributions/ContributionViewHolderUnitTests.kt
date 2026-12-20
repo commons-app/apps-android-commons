@@ -1,9 +1,16 @@
 package fr.free.nrw.commons.contributions
 
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Looper
 import android.view.LayoutInflater
 import android.view.View
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import coil3.annotation.DelicateCoilApi
+import coil3.request.ImageRequest
+import coil3.request.crossfadeMillis
 import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.MediaDataExtractor
 import fr.free.nrw.commons.R
@@ -13,11 +20,14 @@ import fr.free.nrw.commons.databinding.LayoutContributionBinding
 import fr.free.nrw.commons.media.MediaClient
 import fr.free.nrw.commons.profile.ProfileActivity
 import io.reactivex.disposables.CompositeDisposable
+import org.junit.After
 import org.junit.Assert
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.ArgumentCaptor
 import org.mockito.Mock
+import org.mockito.Mockito
 import org.mockito.Mockito.`when`
 import org.mockito.MockitoAnnotations
 import org.powermock.core.classloader.annotations.PrepareForTest
@@ -27,8 +37,10 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
+import java.io.File
 import java.lang.reflect.Method
 
+@OptIn(DelicateCoilApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [21], application = TestCommonsApplication::class)
 @LooperMode(LooperMode.Mode.PAUSED)
@@ -75,6 +87,11 @@ class ContributionViewHolderUnitTests {
             ContributionViewHolder::class.java.getDeclaredField("compositeDisposable"),
             compositeDisposable,
         )
+    }
+
+    @After
+    fun tearDown() {
+        SingletonImageLoader.reset()
     }
 
     @Test
@@ -210,12 +227,17 @@ class ContributionViewHolderUnitTests {
     @Test
     @Throws(Exception::class)
     fun testInitCaseImageSource_HttpURL() {
+        val imageLoader = Mockito.mock(ImageLoader::class.java)
+        SingletonImageLoader.setUnsafe(imageLoader)
         Shadows.shadowOf(Looper.getMainLooper()).idle()
         `when`(contribution.media).thenReturn(media)
         `when`(contribution.media.thumbUrl).thenReturn("https://demo/sample.png")
         `when`(contribution.localUri).thenReturn(null)
         contributionViewHolder.init(0, contribution)
-        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        val request = ArgumentCaptor.forClass(ImageRequest::class.java)
+        Mockito.verify(imageLoader).enqueue(request.capture())
+        Assert.assertEquals("https://demo/sample.png", request.value.data)
+        Assert.assertEquals(0, request.value.crossfadeMillis)
     }
 
     @Test
@@ -225,17 +247,25 @@ class ContributionViewHolderUnitTests {
         `when`(contribution.media).thenReturn(media)
         `when`(contribution.media.thumbUrl).thenReturn(null)
         `when`(contribution.localUri).thenReturn(null)
+        val previous = ColorDrawable(Color.RED)
+        bindind.contributionImage.setImageDrawable(previous)
         contributionViewHolder.init(0, contribution)
+        Assert.assertNotNull(bindind.contributionImage.drawable)
+        Assert.assertNotSame(previous, bindind.contributionImage.drawable)
     }
 
     @Test
     @Throws(Exception::class)
     fun testInitCaseImageSource_LocalUri() {
+        val imageLoader = Mockito.mock(ImageLoader::class.java)
+        SingletonImageLoader.setUnsafe(imageLoader)
         Shadows.shadowOf(Looper.getMainLooper()).idle()
         `when`(contribution.media).thenReturn(media)
         `when`(contribution.media.thumbUrl).thenReturn(null)
         `when`(contribution.localUri).thenReturn(Uri.parse("/data/android/demo.png"))
         contributionViewHolder.init(0, contribution)
-        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        val request = ArgumentCaptor.forClass(ImageRequest::class.java)
+        Mockito.verify(imageLoader).enqueue(request.capture())
+        Assert.assertEquals(File("/data/android/demo.png"), request.value.data)
     }
 }

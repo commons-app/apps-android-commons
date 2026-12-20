@@ -1,14 +1,19 @@
 package fr.free.nrw.commons.leaderboard
 
 import android.content.Context
+import android.view.View
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.paging.PagedList
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ApplicationProvider
+import fr.free.nrw.commons.R
 import fr.free.nrw.commons.TestCommonsApplication
 import fr.free.nrw.commons.profile.leaderboard.LeaderboardList
 import fr.free.nrw.commons.profile.leaderboard.LeaderboardListAdapter
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -81,6 +86,19 @@ class LeaderboardListAdapterUnitTests {
         list.username = ""
         adapter.submitList(mockPagedList(listOf(list)))
         adapter.onBindViewHolder(viewHolder, 0)
+    }
+
+    @Test
+    fun leaderboardAvatarKeepsSquareBounds() {
+        val holder = adapter.onCreateViewHolder(FrameLayout(context), 0)
+        val avatar = holder.avatar!!
+        avatar.setImageResource(R.drawable.ic_person_black_24dp)
+        val width = View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY)
+        val height = View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.AT_MOST)
+        holder.itemView.measure(width, height)
+
+        assertTrue(avatar.measuredWidth > 0)
+        assertEquals(avatar.measuredWidth, avatar.measuredHeight)
     }
 
     fun <T> mockPagedList(list: List<T>): PagedList<T> {

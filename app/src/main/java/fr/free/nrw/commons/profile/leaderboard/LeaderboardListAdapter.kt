@@ -9,6 +9,9 @@ import android.widget.TextView
 import androidx.paging.PagedListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import coil3.load
+import coil3.request.error
+import coil3.request.fallback
+import coil3.request.placeholder
 import coil3.request.transformations
 import coil3.transform.CircleCropTransformation
 import fr.free.nrw.commons.R
@@ -58,6 +61,9 @@ class LeaderboardListAdapter : PagedListAdapter<LeaderboardList, ListViewHolder>
 
         rank?.text = item.rank.toString()
         avatar?.load(item.avatar) {
+            placeholder(R.drawable.ic_person_black_24dp)
+            error(R.drawable.ic_person_black_24dp)
+            fallback(R.drawable.ic_person_black_24dp)
             transformations(CircleCropTransformation())
         }
         username?.text = item.username

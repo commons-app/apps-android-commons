@@ -6,7 +6,9 @@ import android.view.View
 import android.webkit.URLUtil
 import androidx.appcompat.app.AlertDialog
 import androidx.recyclerview.widget.RecyclerView
+import coil3.dispose
 import coil3.load
+import coil3.request.crossfade
 import coil3.request.error
 import coil3.request.placeholder
 import fr.free.nrw.commons.Media
@@ -74,14 +76,18 @@ an upload might take a dozen seconds. */
             val data: Any =
                 when {
                     URLUtil.isHttpsUrl(imageSource) -> imageSource!!
-                    URLUtil.isFileUrl(imageSource) -> Uri.parse(imageSource)
+                    !Uri.parse(imageSource).scheme.isNullOrEmpty() -> Uri.parse(imageSource)
                     imageSource != null -> File(imageSource)
                     else -> R.drawable.image_placeholder
                 }
             binding.contributionImage.load(data) {
                 placeholder(R.drawable.image_placeholder)
                 error(R.drawable.image_placeholder)
+                crossfade(false)
             }
+        } else {
+            binding.contributionImage.dispose()
+            binding.contributionImage.setImageResource(R.drawable.image_placeholder)
         }
 
         binding.contributionSequenceNumber.text = (position + 1).toString()

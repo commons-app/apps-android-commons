@@ -13,6 +13,12 @@ plugins {
 
 apply(from = "$rootDir/jacoco.gradle")
 
+kapt {
+    arguments {
+        arg("room.schemaLocation", "$projectDir/schemas")
+    }
+}
+
 val ktlintLegacyFiles: Set<String> =
     file("ktlint-legacy-files.txt")
         .readLines()
@@ -53,8 +59,8 @@ android {
         applicationId = "fr.free.nrw.commons"
         minSdk = 21
         targetSdk = 36
-        versionCode = 1067
-        versionName = "6.8.0"
+        versionCode = 1070
+        versionName = "6.9.0"
 
         setProperty("archivesBaseName", "app-commons-v$versionName-" + getBranchName())
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -68,7 +74,7 @@ android {
     }
 
     sourceSets {
-        getByName("main") {
+        getByName("debug") {
             assets.srcDir("schemas")
         }
         getByName("test") {
@@ -360,6 +366,7 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.coil)
     implementation(libs.coil.network.okhttp)
+    implementation(libs.coil.video)
     implementation(libs.retrofit)
     implementation(libs.retrofit.converter.gson)
     implementation(libs.retrofit.adapter.rxjava)

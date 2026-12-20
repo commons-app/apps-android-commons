@@ -18,40 +18,72 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import coil3.SingletonImageLoader
 import coil3.request.ImageRequest
+import coil3.request.ImageResult
 import coil3.request.SuccessResult
 import coil3.request.allowHardware
 import coil3.toBitmap
 import fr.free.nrw.commons.R
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import timber.log.Timber
+import kotlin.coroutines.cancellation.CancellationException
 
 class SetWallpaperWorker(
     context: Context,
     params: WorkerParameters,
 ) : CoroutineWorker(context, params) {
+    internal var loadImage: suspend (ImageRequest) -> ImageResult = {
+        SingletonImageLoader.get(applicationContext).execute(it)
+    }
+
+    internal var applyWallpaper: (Bitmap) -> Unit = {
+        WallpaperManager.getInstance(applicationContext).setBitmap(it)
+    }
+
     override suspend fun doWork(): Result {
         val context = applicationContext
         createNotificationChannel(context)
         showProgressNotification(context)
 
-        val imageUrl = inputData.getString("imageUrl") ?: return Result.failure()
+        val imageUrl = inputData.getString("imageUrl")
+        if (imageUrl.isNullOrBlank()) {
+            showNotification(context, "Setting Wallpaper Failed", "Failed to download image.")
+            return Result.failure()
+        }
 
         return try {
-            val imageLoader = SingletonImageLoader.get(context)
             val request =
                 ImageRequest
                     .Builder(context)
                     .data(imageUrl)
                     .allowHardware(false)
                     .build()
-            val result = imageLoader.execute(request)
+            val result = loadImage(request)
+            currentCoroutineContext().ensureActive()
+            if (isStopped) {
+                throw CancellationException("Setting wallpaper work was cancelled")
+            }
             if (result is SuccessResult) {
                 val bitmap = result.image.toBitmap()
-                setWallpaper(context, bitmap)
+                currentCoroutineContext().ensureActive()
+                if (setWallpaper(context, bitmap)) {
+                    Result.success()
+                } else {
+                    Result.failure()
+                }
             } else {
                 Timber.d("Error getting bitmap from image url %s", imageUrl)
                 showNotification(context, "Setting Wallpaper Failed", "Failed to download image.")
+                Result.failure()
             }
-            Result.success()
+        } catch (e: CancellationException) {
+            Timber.d("Setting wallpaper work cancelled")
+            (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(NOTIFICATION_ID)
+            throw e
+        } catch (e: OutOfMemoryError) {
+            Timber.e(e, "Out of memory while setting wallpaper")
+            showNotification(context, "Setting Wallpaper Failed", "Failed to download image.")
+            Result.failure()
         } catch (e: Exception) {
             Timber.e(e, "Error getting bitmap from image url %s", imageUrl)
             showNotification(context, "Setting Wallpaper Failed", "Failed to download image.")
@@ -62,17 +94,25 @@ class SetWallpaperWorker(
     private fun setWallpaper(
         context: Context,
         bitmap: Bitmap,
-    ) {
-        val wallpaperManager = WallpaperManager.getInstance(context)
-
+    ): Boolean =
         try {
-            wallpaperManager.setBitmap(bitmap)
+            applyWallpaper(bitmap)
+            if (isStopped) {
+                throw CancellationException("Setting wallpaper work was cancelled")
+            }
             showNotification(context, "Wallpaper Set", "Wallpaper has been updated successfully.")
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: OutOfMemoryError) {
+            Timber.e(e, "Out of memory setting wallpaper")
+            showNotification(context, "Setting Wallpaper Failed", " " + e.localizedMessage)
+            false
         } catch (e: Exception) {
             Timber.e(e, "Error setting wallpaper")
             showNotification(context, "Setting Wallpaper Failed", " " + e.localizedMessage)
+            false
         }
-    }
 
     private fun showProgressNotification(context: Context) {
         val notificationManager =

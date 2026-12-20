@@ -44,6 +44,7 @@ import fr.free.nrw.commons.logging.LogUtils
 import fr.free.nrw.commons.recentlanguages.RecentLanguagesTable
 import fr.free.nrw.commons.settings.Prefs
 import fr.free.nrw.commons.upload.FileUtils
+import fr.free.nrw.commons.upload.UploadItemOomRetryInterceptor
 import fr.free.nrw.commons.upload.worker.UploadWorker
 import fr.free.nrw.commons.upload.worker.WorkRequestHelper
 import fr.free.nrw.commons.utils.ConfigUtils.getVersionNameWithSha
@@ -144,14 +145,15 @@ class CommonsApplication : MultiDexApplication() {
             defaultPrefs.putStringSet(Prefs.MANAGED_EXIF_TAGS, defaultExifTagsSet)
         }
 
-        // Initialize Coil with the shared app OkHttpClient so image requests keep the
-        // existing headers, logging, timeout, and HTTP cache configuration.
+        // Keep the shared headers and timeouts, but avoid caching images twice.
+        val imageHttpClient = okHttpClient.newBuilder().cache(null).build()
         val imageLoader =
             ImageLoader
                 .Builder(this)
                 .crossfade(true)
                 .components {
-                    add(OkHttpNetworkFetcherFactory(callFactory = { okHttpClient }))
+                    add(UploadItemOomRetryInterceptor)
+                    add(OkHttpNetworkFetcherFactory(callFactory = { imageHttpClient }))
                 }.memoryCache {
                     MemoryCache
                         .Builder()

@@ -8,49 +8,69 @@ import android.content.SharedPreferences
 import android.net.Uri
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
+import coil3.Image
+import coil3.SingletonImageLoader
+import coil3.asDrawable
+import coil3.asImage
 import coil3.dispose
 import coil3.load
-import coil3.request.error
-import coil3.request.placeholder
+import coil3.request.Disposable
+import coil3.request.ImageRequest
 import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.MediaType
 import fr.free.nrw.commons.R
+import fr.free.nrw.commons.databinding.FragmentMediaDetailBinding
 import fr.free.nrw.commons.detailImageUrl
 import fr.free.nrw.commons.media.MediaDetailFragment.Companion.DEFAULT_IMAGE_BACKGROUND_COLOR
 import fr.free.nrw.commons.utils.handleWebUrl
+import io.reactivex.disposables.Disposables
 
 private const val IMAGE_BACKGROUND_COLOR_KEY = "image_background_color"
+private const val SVG_MIME_TYPE = "image/svg+xml"
+
+private class DetailImageLoad {
+    var thumbnail: Image? = null
+    var thumbnailFinished = false
+    var fullFinished = false
+    var fullSucceeded = false
+    var thumbnailRequest: Disposable? = null
+}
 
 /** Opens the full-size image. */
 internal fun MediaDetailFragment.launchZoomActivity(view: View) {
-    if (media!!.imageUrl != null) {
-        val ctx: Context = view.context
-        val zoomableIntent = Intent(ctx, ZoomableActivity::class.java)
-        val isSvg = media!!.mimeType == "image/svg+xml"
-        zoomableIntent.setData(Uri.parse(if (isSvg) media!!.thumbUrl else media!!.imageUrl))
+    val currentMedia = media ?: return
+    val imageUrl = currentMedia.imageUrl?.takeIf { it.isNotBlank() } ?: return
+    val ctx: Context = view.context
+    val zoomableIntent = Intent(ctx, ZoomableActivity::class.java)
+    val thumbUrl = currentMedia.thumbUrl
+    if (currentMedia.mimeType.equals(SVG_MIME_TYPE, ignoreCase = true)) {
+        zoomableIntent.setData(Uri.parse(thumbUrl?.takeIf { it.isNotBlank() } ?: imageUrl))
         zoomableIntent.putExtra(
-            ZoomableActivity.ZoomableActivityConstants.ORIGIN,
-            "MediaDetails",
+            ZoomableActivity.ZoomableActivityConstants.SVG_FILE_NAME,
+            currentMedia.filename,
         )
-        if (isSvg) {
-            zoomableIntent.putExtra(
-                ZoomableActivity.ZoomableActivityConstants.SVG_FILE_NAME,
-                media!!.filename,
-            )
-        }
+        zoomableIntent.putExtra(
+            ZoomableActivity.ZoomableActivityConstants.SVG_HAS_PREVIEW,
+            !thumbUrl.isNullOrBlank(),
+        )
+    } else {
+        zoomableIntent.setData(Uri.parse(imageUrl))
+    }
+    zoomableIntent.putExtra(
+        ZoomableActivity.ZoomableActivityConstants.ORIGIN,
+        "MediaDetails",
+    )
 
-        val backgroundColor: Int = imageBackgroundColor
-        if (backgroundColor != DEFAULT_IMAGE_BACKGROUND_COLOR) {
-            zoomableIntent.putExtra(
-                ZoomableActivity.ZoomableActivityConstants.PHOTO_BACKGROUND_COLOR,
-                backgroundColor,
-            )
-        }
-
-        ctx.startActivity(
-            zoomableIntent,
+    val backgroundColor: Int = imageBackgroundColor
+    if (backgroundColor != DEFAULT_IMAGE_BACKGROUND_COLOR) {
+        zoomableIntent.putExtra(
+            ZoomableActivity.ZoomableActivityConstants.PHOTO_BACKGROUND_COLOR,
+            backgroundColor,
         )
     }
+
+    ctx.startActivity(zoomableIntent)
 }
 
 /**
@@ -66,6 +86,8 @@ internal fun MediaDetailFragment.launchZoomActivity(view: View) {
  * @param scrollWidth the current width of the scrollView
  */
 internal fun MediaDetailFragment.updateAspectRatio(scrollWidth: Int) {
+    val currentBinding = currentBinding ?: return
+    if (scrollWidth <= 0 || frameLayoutHeight <= minimumHeightOfMetadata) return
     val width =
         mediaDetailPlayer.selected?.width()
             ?: cachedImageWidth.takeIf { it > 0 }
@@ -78,9 +100,9 @@ internal fun MediaDetailFragment.updateAspectRatio(scrollWidth: Int) {
             ?: 0
     if (width > 0 && height > 0) {
         var finalHeight: Int = (scrollWidth * height) / width
-        val params: ViewGroup.LayoutParams = binding.mediaDetailMediaContainer.layoutParams
+        val params: ViewGroup.LayoutParams = currentBinding.mediaDetailMediaContainer.layoutParams
         val spacerParams: ViewGroup.LayoutParams =
-            binding.mediaDetailImageViewSpacer.layoutParams
+            currentBinding.mediaDetailImageViewSpacer.layoutParams
         params.width = scrollWidth
         if (finalHeight > frameLayoutHeight - minimumHeightOfMetadata) {
             // Adjust the height and width of image.
@@ -91,8 +113,8 @@ internal fun MediaDetailFragment.updateAspectRatio(scrollWidth: Int) {
         }
         params.height = finalHeight
         spacerParams.height = finalHeight
-        binding.mediaDetailMediaContainer.layoutParams = params
-        binding.mediaDetailImageViewSpacer.layoutParams = spacerParams
+        currentBinding.mediaDetailMediaContainer.layoutParams = params
+        currentBinding.mediaDetailImageViewSpacer.layoutParams = spacerParams
     }
 }
 
@@ -102,50 +124,124 @@ internal fun MediaDetailFragment.updateAspectRatio(scrollWidth: Int) {
  * - when the high resolution image is available, it replaces the low resolution image
  */
 internal fun MediaDetailFragment.setupImageView(media: Media? = this.media) {
-    val imageBackgroundColor: Int = imageBackgroundColor
+    val currentBinding = currentBinding ?: return
+    val imageBackgroundColor: Int =
+        if (this.media == null) DEFAULT_IMAGE_BACKGROUND_COLOR else imageBackgroundColor
     if (imageBackgroundColor != DEFAULT_IMAGE_BACKGROUND_COLOR) {
-        binding.mediaDetailImageView.setBackgroundColor(imageBackgroundColor)
+        currentBinding.mediaDetailImageView.setBackgroundColor(imageBackgroundColor)
     }
 
-    binding.mediaDetailImageView.dispose()
-    binding.mediaDetailImageProgressBar.visibility = View.VISIBLE
+    val imageView = currentBinding.mediaDetailImageView
+    (imageView.getTag(R.id.mediaDetailImageView) as? DetailImageLoad)?.thumbnailRequest?.dispose()
+    imageView.dispose()
+    imageView.setImageResource(R.drawable.image_placeholder)
+    val load = DetailImageLoad()
+    imageView.setTag(R.id.mediaDetailImageView, load)
+    viewDisposables.add(Disposables.fromAction { load.thumbnailRequest?.dispose() })
+    currentBinding.mediaDetailImageProgressBar.visibility = View.VISIBLE
 
     val fullImageUrl = media?.detailImageUrl()
     val thumbnailUrl = media?.thumbUrl
     if (!thumbnailUrl.isNullOrBlank() && thumbnailUrl != fullImageUrl) {
-        binding.mediaDetailImageView.load(thumbnailUrl) {
-            placeholder(R.drawable.image_placeholder)
-            error(R.drawable.image_placeholder)
-            listener(
-                onSuccess = { _, _ -> loadFullResolutionImage(fullImageUrl) },
-                onError = { _, _ -> loadFullResolutionImage(fullImageUrl) },
-            )
-        }
+        val targetSize = resources.displayMetrics.widthPixels.coerceAtLeast(1)
+        val request =
+            ImageRequest
+                .Builder(imageView.context)
+                .data(thumbnailUrl)
+                .size(targetSize)
+                .listener(
+                    onSuccess = { _, result ->
+                        if (isCurrentImageLoad(currentBinding, load)) {
+                            load.thumbnailFinished = true
+                            if (!load.fullSucceeded) {
+                                load.thumbnail = result.image
+                                imageView.setImageDrawable(result.image.asDrawable(resources))
+                                onImageLoadSuccess(result.image.width, result.image.height)
+                            }
+                        }
+                    },
+                    onError = { _, _ ->
+                        if (isCurrentImageLoad(currentBinding, load)) {
+                            load.thumbnailFinished = true
+                            if (load.fullFinished && !load.fullSucceeded) {
+                                onFullImageError(preserveThumbnail = false)
+                            }
+                        }
+                    },
+                ).build()
+        load.thumbnailRequest = SingletonImageLoader.get(imageView.context).enqueue(request)
     } else {
-        loadFullResolutionImage(fullImageUrl)
+        load.thumbnailFinished = true
+    }
+    loadFullResolutionImage(currentBinding, load, fullImageUrl)
+}
+
+private fun MediaDetailFragment.isCurrentImageLoad(
+    originalBinding: FragmentMediaDetailBinding,
+    load: DetailImageLoad,
+): Boolean =
+    currentBinding === originalBinding &&
+        originalBinding.mediaDetailImageView.getTag(R.id.mediaDetailImageView) === load
+
+private fun MediaDetailFragment.loadFullResolutionImage(
+    originalBinding: FragmentMediaDetailBinding,
+    load: DetailImageLoad,
+    imageUrl: String?,
+) {
+    if (!isCurrentImageLoad(originalBinding, load)) return
+    if (imageUrl.isNullOrBlank()) {
+        load.fullFinished = true
+        if (load.thumbnailFinished) {
+            onFullImageError(preserveThumbnail = load.thumbnail != null)
+        }
+        return
+    }
+
+    val imageView = originalBinding.mediaDetailImageView
+    val placeholderImage =
+        ContextCompat.getDrawable(imageView.context, R.drawable.image_placeholder)?.asImage()
+    imageView.load(imageUrl) {
+        placeholder { load.thumbnail ?: placeholderImage }
+        error { load.thumbnail ?: placeholderImage }
+        listener(
+            onSuccess = { _, result ->
+                if (isCurrentImageLoad(originalBinding, load)) {
+                    load.fullFinished = true
+                    load.fullSucceeded = true
+                    load.thumbnailRequest?.dispose()
+                    onImageLoadSuccess(result.image.width, result.image.height)
+                }
+            },
+            onError = { _, _ ->
+                if (isCurrentImageLoad(originalBinding, load)) {
+                    load.fullFinished = true
+                    if (load.thumbnailFinished) {
+                        onFullImageError(preserveThumbnail = load.thumbnail != null)
+                    }
+                }
+            },
+        )
     }
 }
 
-private fun MediaDetailFragment.loadFullResolutionImage(imageUrl: String?) {
-    val hasExistingImage = binding.mediaDetailImageView.drawable != null
-    binding.mediaDetailImageView.load(imageUrl) {
-        if (!hasExistingImage) {
-            placeholder(R.drawable.image_placeholder)
-            error(R.drawable.image_placeholder)
-        }
-        listener(
-            onSuccess = { _, _ ->
-                val drawable = binding.mediaDetailImageView.drawable
-                cachedImageWidth = drawable?.intrinsicWidth ?: 0
-                cachedImageHeight = drawable?.intrinsicHeight ?: 0
-                binding.mediaDetailImageProgressBar.visibility = View.GONE
-                updateAspectRatio(binding.mediaDetailScrollView.width)
-            },
-            onError = { _, _ ->
-                binding.mediaDetailImageProgressBar.visibility = View.GONE
-                revealMediaDetailWithoutImage()
-            },
-        )
+private fun MediaDetailFragment.onImageLoadSuccess(
+    width: Int,
+    height: Int,
+) {
+    val currentBinding = currentBinding ?: return
+    cachedImageWidth = width.takeIf { it > 0 } ?: 0
+    cachedImageHeight = height.takeIf { it > 0 } ?: 0
+    currentBinding.mediaDetailImageProgressBar.visibility = View.GONE
+    updateAspectRatio(currentBinding.mediaDetailScrollView.width)
+}
+
+internal fun MediaDetailFragment.onFullImageError(preserveThumbnail: Boolean) {
+    val currentBinding = currentBinding ?: return
+    currentBinding.mediaDetailImageProgressBar.visibility = View.GONE
+    if (preserveThumbnail) {
+        updateAspectRatio(currentBinding.mediaDetailScrollView.width)
+    } else {
+        revealMediaDetailWithoutImage()
     }
 }
 

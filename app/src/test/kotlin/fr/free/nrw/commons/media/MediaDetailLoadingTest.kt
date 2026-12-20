@@ -1,9 +1,20 @@
 package fr.free.nrw.commons.media
 
+import android.graphics.Bitmap
 import android.os.Bundle
 import android.util.Size
 import android.view.LayoutInflater
 import android.view.View
+import coil3.Image
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import coil3.annotation.DelicateCoilApi
+import coil3.asImage
+import coil3.request.Disposable
+import coil3.request.ErrorResult
+import coil3.request.ImageRequest
+import coil3.request.SuccessResult
+import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.times
 import com.nhaarman.mockitokotlin2.verify
@@ -23,6 +34,7 @@ import io.reactivex.schedulers.Schedulers
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,6 +45,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
 import java.util.Locale
 
+@OptIn(DelicateCoilApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [21], application = TestCommonsApplication::class)
 @LooperMode(LooperMode.Mode.PAUSED)
@@ -142,7 +155,131 @@ class MediaDetailLoadingTest {
         assertNull(fragment.restoredPictureSize)
     }
 
+    @Test
+    fun missingImageUrlDoesNotLeaveLoadingProgressVisible() {
+        whenever(media.mediaType).thenReturn(MediaType.IMAGE)
+        whenever(media.imageUrl).thenReturn(null)
+        whenever(media.thumbUrl).thenReturn(null)
+
+        fragment.setupImageView(media)
+
+        assertEquals(View.GONE, fragment.binding.mediaDetailImageProgressBar.visibility)
+    }
+
+    @Test
+    fun thumbnailSuccessAndFullFailureKeepThumbnailAndItsSize() {
+        layOutPage()
+        withRequests { thumbnail, full ->
+            val image = image(400, 300)
+            thumbnail.succeed(image)
+
+            assertEquals(View.GONE, fragment.binding.mediaDetailImageProgressBar.visibility)
+            assertEquals(600, fragment.binding.mediaDetailMediaContainer.layoutParams.height)
+            assertSame(image, full.placeholder())
+            assertSame(image, full.error())
+
+            full.fail()
+            assertEquals(600, fragment.binding.mediaDetailImageViewSpacer.layoutParams.height)
+            assertSame(image, full.error())
+        }
+    }
+
+    @Test
+    fun fullSuccessUsesResultDimensionsAndIgnoresLateThumbnail() {
+        layOutPage()
+        withRequests { thumbnail, full ->
+            full.succeed(image(800, 600))
+            thumbnail.succeed(image(400, 200))
+
+            assertEquals(View.GONE, fragment.binding.mediaDetailImageProgressBar.visibility)
+            assertEquals(800, fragment.cachedImageWidth)
+            assertEquals(600, fragment.cachedImageHeight)
+            assertEquals(600, fragment.binding.mediaDetailMediaContainer.layoutParams.height)
+        }
+    }
+
+    @Test
+    fun bothImageFailuresRevealFixedHeight() {
+        fragment.requireActivity().setContentView(fragment.binding.root)
+        layOutPage()
+        withRequests { thumbnail, full ->
+            full.fail()
+            thumbnail.fail()
+
+            assertEquals(View.GONE, fragment.binding.mediaDetailImageProgressBar.visibility)
+            assertEquals(
+                fragment.resources.getDimensionPixelSize(fr.free.nrw.commons.R.dimen.dimen_250),
+                fragment.binding.mediaDetailMediaContainer.layoutParams.height,
+            )
+        }
+    }
+
+    @Test
+    fun callbacksAfterViewDestructionDoNotTouchTheView() {
+        withRequests { thumbnail, full ->
+            val progress = fragment.binding.mediaDetailImageProgressBar
+            fragment.javaClass.getDeclaredField("_binding").apply {
+                isAccessible = true
+                set(fragment, null)
+            }
+            thumbnail.succeed(image(400, 300))
+            full.fail()
+            assertEquals(View.VISIBLE, progress.visibility)
+            assertEquals(0, fragment.cachedImageWidth)
+        }
+    }
+
+    @Test
+    fun obsoleteThumbnailCannotOverwriteNewRequest() {
+        withRequests { thumbnail, _ ->
+            whenever(media.thumbUrl).thenReturn(null)
+            whenever(media.imageUrl).thenReturn(null)
+            fragment.setupImageView(media)
+            thumbnail.succeed(image(400, 300))
+            assertEquals(0, fragment.cachedImageWidth)
+        }
+    }
+
+    private fun withRequests(test: (ImageRequest, ImageRequest) -> Unit) {
+        val loader = mock<ImageLoader>()
+        val originalLoader = SingletonImageLoader.get(fragment.requireContext())
+        val requests = mutableListOf<ImageRequest>()
+        whenever(loader.enqueue(any())).thenAnswer {
+            requests.add(it.getArgument(0))
+            mock<Disposable>()
+        }
+        SingletonImageLoader.setUnsafe(loader)
+        try {
+            whenever(media.mediaType).thenReturn(MediaType.IMAGE)
+            whenever(media.imageUrl).thenReturn("https://example.org/full.jpg")
+            whenever(media.thumbUrl).thenReturn("https://example.org/thumb.jpg")
+            fragment.setupImageView(media)
+            assertEquals(2, requests.size)
+            assertEquals("https://example.org/thumb.jpg", requests[0].data)
+            assertEquals("https://example.org/full.jpg", requests[1].data)
+            test(requests[0], requests[1])
+        } finally {
+            SingletonImageLoader.setUnsafe(originalLoader)
+        }
+    }
+
+    private fun image(
+        width: Int,
+        height: Int,
+    ): Image = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).asImage()
+
+    private fun ImageRequest.succeed(image: Image) {
+        val result = mock<SuccessResult>()
+        whenever(result.image).thenReturn(image)
+        listener?.onSuccess(this, result)
+    }
+
+    private fun ImageRequest.fail() {
+        listener?.onError(this, mock<ErrorResult>())
+    }
+
     private fun layOutPage() {
+        fragment.frameLayoutHeight = 2000
         // Compose views can only be measured when attached to a window
         fragment.binding.fileUsagesComposeView.visibility = View.GONE
         val root = fragment.binding.root

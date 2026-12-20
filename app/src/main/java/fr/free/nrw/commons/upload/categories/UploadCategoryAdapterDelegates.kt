@@ -1,12 +1,11 @@
 package fr.free.nrw.commons.upload.categories
 
 import android.view.View
-import coil3.load
-import coil3.request.placeholder
 import com.hannesdorfmann.adapterdelegates4.dsl.adapterDelegateViewBinding
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.category.CategoryItem
 import fr.free.nrw.commons.databinding.LayoutUploadCategoriesItemBinding
+import fr.free.nrw.commons.explore.depictions.loadSquareThumbnail
 
 fun uploadCategoryDelegate(
     onCategoryClicked: (CategoryItem) -> Unit,
@@ -39,13 +38,7 @@ fun uploadCategoryDelegate(
             binding.uploadCategoryCheckbox.isChecked = item.isSelected
         }
         binding.categoryLabel.text = item.name
-        if (item.thumbnail != "null") {
-            binding.categoryImage.load(item.thumbnail) {
-                placeholder(R.drawable.commons)
-            }
-        } else {
-            binding.categoryImage.setImageResource(R.drawable.commons)
-        }
+        binding.categoryImage.loadSquareThumbnail(item.thumbnail, R.drawable.commons)
 
         if (item.description != "null") {
             binding.categoryDescription.text = item.description

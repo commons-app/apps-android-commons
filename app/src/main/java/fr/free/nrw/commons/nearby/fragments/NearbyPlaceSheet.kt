@@ -8,6 +8,7 @@ import android.view.animation.AnimationUtils
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.GridLayoutManager
+import coil3.dispose
 import coil3.load
 import coil3.request.error
 import coil3.request.placeholder
@@ -142,21 +143,24 @@ internal class NearbyPlaceSheet(
         callbacks.onUpdateBookmarkIcon(place, bottomSheetAdapter!!)
     }
 
-    private fun bindPlaceIcon(place: Place) {
-        val imageName = place.pic.substringAfterLast("/").takeIf { it.isNotEmpty() }
+    internal fun bindPlaceIcon(place: Place) {
+        val iconView = sheetBinding.icon
+        iconView.dispose()
+        iconView.clearAnimation()
+        iconView.setOnClickListener(null)
+        val imageName = place.pic?.substringAfterLast("/")?.takeIf { it.isNotEmpty() }
         if (imageName == null) {
-            sheetBinding.icon.setImageResource(place.label.icon)
+            iconView.setImageResource(place.label.icon)
             return
         }
 
-        val iconView = sheetBinding.icon
         val context = iconView.context
         iconView.setImageDrawable(null)
-        iconView.clearAnimation()
 
         val loadingDrawable = ContextCompat.getDrawable(context, R.drawable.loading_icon)
         val animation = AnimationUtils.loadAnimation(context, R.anim.rotate)
 
+        iconView.startAnimation(animation)
         iconView.load("https://commons.wikimedia.org/wiki/Special:Redirect/file/$imageName?width=25") {
             placeholder(loadingDrawable)
             error(place.label.icon)
@@ -165,8 +169,6 @@ internal class NearbyPlaceSheet(
                 onError = { _, _ -> iconView.clearAnimation() },
             )
         }
-
-        iconView.startAnimation(animation)
 
         iconView.setOnClickListener {
             callbacks.onMediaClicked(imageName)

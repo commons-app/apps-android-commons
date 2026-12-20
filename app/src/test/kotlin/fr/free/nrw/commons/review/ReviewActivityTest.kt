@@ -6,6 +6,10 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import androidx.test.core.app.ApplicationProvider
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import coil3.annotation.DelicateCoilApi
+import coil3.request.ImageRequest
 import com.nhaarman.mockitokotlin2.doNothing
 import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.OkHttpConnectionFactory
@@ -22,8 +26,10 @@ import org.junit.Assert
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers
 import org.mockito.Mock
+import org.mockito.Mockito
 import org.mockito.Mockito.anyInt
 import org.mockito.Mockito.doReturn
 import org.mockito.Mockito.mock
@@ -244,6 +250,32 @@ class ReviewActivityTest {
             media.categoriesHiddenStatus.keys.toList(),
         )
         Assert.assertTrue(activity.questionsEnabled)
+    }
+
+    @OptIn(DelicateCoilApi::class)
+    @Test
+    fun reviewLoadsNetworkThumbnailWithCoil() {
+        val originalLoader = SingletonImageLoader.get(activity)
+        val imageLoader = mock(ImageLoader::class.java)
+        SingletonImageLoader.setUnsafe(imageLoader)
+        try {
+            val media =
+                Media(filename = "File:Test.jpg", user = "Uploader", thumbUrl = "https://example.org/thumb.jpg")
+            doReturn(Observable.never<MwQueryPage.Revision>())
+                .`when`(reviewHelper)
+                ?.getFirstRevisionOfFile("File:Test.jpg")
+            doReturn(Observable.never<Map<String, Boolean>>())
+                .`when`(reviewHelper)
+                ?.getCategoriesFromLeastUsed(media)
+            val updateImage = ReviewActivity::class.java.getDeclaredMethod("updateImage", Media::class.java)
+            updateImage.isAccessible = true
+            updateImage.invoke(activity, media)
+            val request = ArgumentCaptor.forClass(ImageRequest::class.java)
+            Mockito.verify(imageLoader).enqueue(request.capture())
+            Assert.assertEquals(media.thumbUrl, request.value.data)
+        } finally {
+            SingletonImageLoader.setUnsafe(originalLoader)
+        }
     }
 
     @Test
