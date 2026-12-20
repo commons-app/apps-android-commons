@@ -5,6 +5,7 @@ import com.google.gson.Gson
 import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.argumentCaptor
 import com.nhaarman.mockitokotlin2.eq
+import com.nhaarman.mockitokotlin2.times
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import fr.free.nrw.commons.actions.PageEditClient
@@ -12,6 +13,7 @@ import fr.free.nrw.commons.auth.SessionManager
 import fr.free.nrw.commons.bookmarks.category.BookmarkCategoriesDao
 import fr.free.nrw.commons.bookmarks.items.BookmarkItemsDao
 import fr.free.nrw.commons.bookmarks.locations.BookmarkLocationsDao
+import fr.free.nrw.commons.bookmarks.locations.BookmarksLocations
 import fr.free.nrw.commons.bookmarks.pictures.BookmarkPicturesDao
 import fr.free.nrw.commons.category.CategoryItem
 import fr.free.nrw.commons.kvstore.JsonKvStore
@@ -147,6 +149,43 @@ class UserSettingsSyncManagerTest {
             .test()
             .assertValue(true)
     }
+
+    @Test
+    fun restoreFromUserPage_locationsWithSameName_restoreIndependently() =
+        runBlocking {
+            val pageTitle = "User:TestUser/commons-android-app.json"
+            val locations =
+                listOf(
+                    BookmarkLocationDto(
+                        name = "St Mary's Church",
+                        wikidataLink = "https://www.wikidata.org/wiki/Q7594355",
+                        lat = 51.538413,
+                        long = -0.101794,
+                    ),
+                    BookmarkLocationDto(
+                        name = "St Mary's Church",
+                        wikidataLink = "http://www.wikidata.org/entity/Q7590184",
+                        lat = 51.501414,
+                        long = -0.053939,
+                    ),
+                    BookmarkLocationDto(name = "Legacy place", lat = 51.5, long = -0.1),
+                )
+            val backup = gson.toJson(UserSettingsData(bookmarks = BookmarksData(locations = locations)))
+            whenever(sessionManager.isUserLoggedIn).thenReturn(true)
+            whenever(sessionManager.userName).thenReturn("TestUser")
+            whenever(pageEditClient.getCurrentWikiText(pageTitle)).thenReturn(Single.just(backup))
+            whenever(bookmarkLocationsDao.findBookmarkLocation(any())).thenReturn(false)
+
+            userSettingsSyncManager.restoreFromUserPage().test().assertResult(true)
+
+            val restored = argumentCaptor<BookmarksLocations>()
+            verify(bookmarkLocationsDao, times(3)).addBookmarkLocation(restored.capture())
+            assertEquals(
+                listOf("Q7594355", "Q7590184", "legacy:Legacy place:51.5:-0.1"),
+                restored.allValues.map { it.locationKey },
+            )
+            assertEquals(locations.map { it.name }, restored.allValues.map { it.locationName })
+        }
 
     @Test
     fun backupAndRestore_bookmarkWithCommonsCategories_preservesCategoryMetadata() {

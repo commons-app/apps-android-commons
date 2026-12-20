@@ -56,17 +56,7 @@ class NearbyBookmarkCacheHandler(
         scope?.launch {
             val nowBookmarked = bookmarkLocationDao.updateBookmarkLocation(place)
             placeDetailsLoader.bookmarkChangedPlaces.add(place)
-            val placeIndex =
-                place.location?.let { location ->
-                    NearbyController.markerLabelList.indexOfFirst { it.place.location == location }
-                } ?: -1
-            if (placeIndex in NearbyController.markerLabelList.indices) {
-                NearbyController.markerLabelList[placeIndex] =
-                    MarkerPlaceGroup(
-                        nowBookmarked,
-                        NearbyController.markerLabelList[placeIndex].place,
-                    )
-            }
+            NearbyController.updateMarkerLabelListBookmark(place, nowBookmarked)
             viewProvider().setFilterState()
         }
     }
@@ -114,7 +104,7 @@ class NearbyBookmarkCacheHandler(
                 ?.sortedBy { it.getDistanceInDouble(currentLatLng) }
                 ?.take(NearbyController.MAX_RESULTS)
                 ?.map {
-                    // currently only the place's location is known but bookmarks are stored by name
+                    // The bookmark state is loaded with the details for each place.
                     MarkerPlaceGroup(
                         false,
                         it,
