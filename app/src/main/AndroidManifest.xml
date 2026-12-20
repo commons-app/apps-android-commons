@@ -212,6 +212,10 @@
       android:name=".upload.depicts.DepictsPickerActivity"
       android:label="Depicts Map Picker" />
 
+    <activity
+      android:name=".nearby.NewWikidataItemWizardActivity"
+      android:label="@string/new_wikidata_item_wizard_title" />
+
     <service
       android:name=".auth.WikiAccountAuthenticatorService"
       android:exported="true"
