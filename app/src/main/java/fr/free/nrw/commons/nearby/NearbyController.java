@@ -1,5 +1,6 @@
 package fr.free.nrw.commons.nearby;
 
+import static fr.free.nrw.commons.bookmarks.locations.BookmarksLocationsKt.bookmarkKey;
 import static fr.free.nrw.commons.utils.LengthUtils.computeDistanceBetween;
 import static fr.free.nrw.commons.utils.LengthUtils.formatDistanceBetween;
 
@@ -331,12 +332,15 @@ public class NearbyController extends MapController {
      */
     @MainThread
     public static void updateMarkerLabelListBookmark(Place place, boolean isBookmarked) {
+        String key = bookmarkKey(place);
+        if (key == null) {
+            return;
+        }
         for (ListIterator<MarkerPlaceGroup> iter = markerLabelList.listIterator();
             iter.hasNext(); ) {
             MarkerPlaceGroup markerPlaceGroup = iter.next();
-            if (markerPlaceGroup.getPlace().getWikiDataEntityId()
-                .equals(place.getWikiDataEntityId())) {
-                iter.set(new MarkerPlaceGroup(isBookmarked, place));
+            if (key.equals(bookmarkKey(markerPlaceGroup.getPlace()))) {
+                iter.set(new MarkerPlaceGroup(isBookmarked, markerPlaceGroup.getPlace()));
             }
         }
     }

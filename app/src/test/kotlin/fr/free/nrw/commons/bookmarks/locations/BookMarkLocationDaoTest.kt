@@ -52,7 +52,7 @@ class BookMarkLocationDaoTest {
         builder =
             Sitelinks.Builder().apply {
                 setWikipediaLink("wikipediaLink")
-                setWikidataLink("wikidataLink")
+                setWikidataLink("https://www.wikidata.org/wiki/Q7594355")
                 setCommonsLink("commonsLink")
             }
 
@@ -89,20 +89,20 @@ class BookMarkLocationDaoTest {
         }
 
     @Test
-    fun testFindBookmarkByNameForTrue() =
+    fun testFindBookmarkByKeyForTrue() =
         runBlocking {
             bookmarkLocationsDao.addBookmarkLocation(examplePlaceBookmark.toBookmarksLocations())
 
-            val exists = bookmarkLocationsDao.findBookmarkLocation(examplePlaceBookmark.name)
+            val exists = bookmarkLocationsDao.findBookmarkLocation("Q7594355")
             assertTrue(exists)
         }
 
     @Test
-    fun testFindBookmarkByNameForFalse() =
+    fun testFindBookmarkByKeyForFalse() =
         runBlocking {
             bookmarkLocationsDao.addBookmarkLocation(examplePlaceBookmark.toBookmarksLocations())
 
-            val exists = bookmarkLocationsDao.findBookmarkLocation("xyz")
+            val exists = bookmarkLocationsDao.findBookmarkLocation("Q7590184")
             assertFalse(exists)
         }
 
@@ -145,5 +145,75 @@ class BookMarkLocationDaoTest {
             val bookmarks = bookmarkLocationsDao.getAllBookmarksLocationsPlace()
             assertEquals(1, bookmarks.size)
             assertEquals(examplePlaceBookmark.name, bookmarks.first().name)
+        }
+
+    @Test
+    fun testLocationsWithIdenticalNamesCanBeBookmarkedIndependently() =
+        runBlocking {
+            val first = examplePlaceBookmark
+            val second =
+                Place(
+                    "en",
+                    first.name,
+                    exampleLabel,
+                    "A different location",
+                    LatLng(42.0, 52.0, 1f),
+                    "placeCategory",
+                    builder.setWikidataLink("http://www.wikidata.org/entity/Q7590184").build(),
+                    "picName",
+                    true,
+                )
+
+            assertTrue(bookmarkLocationsDao.updateBookmarkLocation(first))
+            assertFalse(bookmarkLocationsDao.findBookmarkLocation(second.bookmarkKey()))
+            assertTrue(bookmarkLocationsDao.updateBookmarkLocation(second))
+
+            assertEquals(
+                setOf("Q7594355", "Q7590184"),
+                bookmarkLocationsDao.getAllBookmarksLocationsPlace().map { it.wikiDataEntityId }.toSet(),
+            )
+
+            assertFalse(bookmarkLocationsDao.updateBookmarkLocation(second))
+            assertEquals("Q7594355", bookmarkLocationsDao.getAllBookmarksLocations().single().locationKey)
+        }
+
+    @Test
+    fun testRenamedLocationKeepsItsBookmarkIdentity() =
+        runBlocking {
+            assertTrue(bookmarkLocationsDao.updateBookmarkLocation(examplePlaceBookmark))
+            examplePlaceBookmark.name = "Translated place name"
+            assertTrue(bookmarkLocationsDao.findBookmarkLocation(examplePlaceBookmark.bookmarkKey()))
+            assertFalse(bookmarkLocationsDao.updateBookmarkLocation(examplePlaceBookmark))
+            assertTrue(bookmarkLocationsDao.getAllBookmarksLocations().isEmpty())
+        }
+
+    @Test
+    fun testLocationIdIsRetainedWhenWikidataLinkIsMissing() =
+        runBlocking {
+            examplePlaceBookmark.entityID = "Q7594355"
+            examplePlaceBookmark.siteLinks = builder.setWikidataLink("").build()
+
+            assertTrue(bookmarkLocationsDao.updateBookmarkLocation(examplePlaceBookmark))
+
+            val bookmark = bookmarkLocationsDao.getAllBookmarksLocations().single()
+            assertEquals("Q7594355", bookmark.locationKey)
+            assertEquals("http://www.wikidata.org/entity/Q7594355", bookmark.locationWikidataLink)
+            assertEquals("Q7594355", bookmark.toPlace().wikiDataEntityId)
+        }
+
+    @Test
+    fun testLegacyLocationsWithSameNameUseCoordinatesForIdentity() =
+        runBlocking {
+            examplePlaceBookmark.siteLinks = builder.setWikidataLink("").build()
+            assertTrue(bookmarkLocationsDao.updateBookmarkLocation(examplePlaceBookmark))
+            val firstKey = examplePlaceBookmark.bookmarkKey()
+
+            examplePlaceBookmark.location = LatLng(42.0, 52.0, 1f)
+            assertFalse(bookmarkLocationsDao.findBookmarkLocation(examplePlaceBookmark.bookmarkKey()))
+            assertTrue(bookmarkLocationsDao.updateBookmarkLocation(examplePlaceBookmark))
+            assertEquals(2, bookmarkLocationsDao.getAllBookmarksLocations().size)
+
+            assertFalse(bookmarkLocationsDao.updateBookmarkLocation(examplePlaceBookmark))
+            assertEquals(firstKey, bookmarkLocationsDao.getAllBookmarksLocations().single().locationKey)
         }
 }
