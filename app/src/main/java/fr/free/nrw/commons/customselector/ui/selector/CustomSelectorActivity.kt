@@ -63,6 +63,10 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.lang.Integer.max
 import javax.inject.Inject
+import fr.free.nrw.commons.filepicker.FilePickerIntents
+import fr.free.nrw.commons.filepicker.PickedFilesResolver
+import fr.free.nrw.commons.customselector.helper.CustomSelectorConstants.EXTRA_SYSTEM_PICKER_RESULT
+import fr.free.nrw.commons.kvstore.openDocumentPhotoPickerPref
 
 /**
  * Custom Selector Activity.
@@ -94,6 +98,14 @@ class CustomSelectorActivity :
             folderDeletionLauncher = startForFolderDeletionResult,
             onUploadLimitErrorClick = {
                 CustomSelectorDialogs.showUploadLimitWarning(this, uploadLimit, uploadLimitExceededBy)
+            },
+            onSwitchToSystemPickerClick = {
+                val intent = FilePickerIntents.createGalleryIntent(
+                    this,
+                    PickedFilesResolver.restoreType(this),
+                    defaultKvStore.openDocumentPhotoPickerPref,
+                )
+                startForSystemPickerResult.launch(intent)
             },
         )
     }
@@ -170,6 +182,15 @@ class CustomSelectorActivity :
     private val startForResult =
         registerForActivityResult(StartActivityForResult()) { result ->
             viewModel.onFullScreenDataReceived(result)
+        }
+
+    private val startForSystemPickerResult =
+        registerForActivityResult(StartActivityForResult()) { result ->
+            val resultData = result.data ?: Intent()
+            resultData.putExtra(EXTRA_SYSTEM_PICKER_RESULT, true)
+
+            setResult(result.resultCode, resultData)
+            finish()
         }
 
     /**

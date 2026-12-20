@@ -18,6 +18,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.util.Locale
+import fr.free.nrw.commons.customselector.helper.CustomSelectorConstants.EXTRA_SYSTEM_PICKER_RESULT
 
 // Android content providers and camera apps may fail in many ways; report all of them to the caller.
 @Suppress("TooGenericExceptionCaught")
@@ -99,16 +100,32 @@ object FilePicker : Constants {
         activity: Activity,
         callbacks: Callbacks,
     ) {
+        if (result.data?.getBooleanExtra(EXTRA_SYSTEM_PICKER_RESULT, false) == true) {
+            onPictureReturnedFromGallery(result, activity, callbacks)
+            return
+        }
+
         if (result.resultCode == Activity.RESULT_OK) {
             try {
                 val files = PickedFilesResolver.getFilesFromCustomSelector(result.data, activity)
-                callbacks.onImagesPicked(files, ImageSource.CUSTOM_SELECTOR, PickedFilesResolver.restoreType(activity))
+                callbacks.onImagesPicked(
+                    files,
+                    ImageSource.CUSTOM_SELECTOR,
+                    PickedFilesResolver.restoreType(activity),
+                )
             } catch (e: Exception) {
                 Timber.e(e, "Could not handle images picked from the custom selector")
-                callbacks.onImagePickerError(e, ImageSource.CUSTOM_SELECTOR, PickedFilesResolver.restoreType(activity))
+                callbacks.onImagePickerError(
+                    e,
+                    ImageSource.CUSTOM_SELECTOR,
+                    PickedFilesResolver.restoreType(activity),
+                )
             }
         } else {
-            callbacks.onCanceled(ImageSource.CUSTOM_SELECTOR, PickedFilesResolver.restoreType(activity))
+            callbacks.onCanceled(
+                ImageSource.CUSTOM_SELECTOR,
+                PickedFilesResolver.restoreType(activity),
+            )
         }
     }
 
