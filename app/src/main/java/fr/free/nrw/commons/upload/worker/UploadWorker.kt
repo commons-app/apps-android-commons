@@ -613,6 +613,7 @@ class UploadWorker(
                                 wikiDataPlace,
                                 uniqueFileName,
                                 contribution.media.captions,
+                                contribution.mimeType,
                             )
                         revisionID = imageClaim.revisionId
                         p18WasSkipped = imageClaim.skipped

@@ -10,8 +10,10 @@ import fr.free.nrw.commons.actions.PageEditClient
 import fr.free.nrw.commons.auth.SessionManager
 import fr.free.nrw.commons.bookmarks.category.BookmarksCategoryModal
 import fr.free.nrw.commons.bookmarks.locations.BookmarksLocations
+import fr.free.nrw.commons.bookmarks.locations.bookmarkLocationKey
 import fr.free.nrw.commons.bookmarks.models.Bookmark
 import fr.free.nrw.commons.bookmarks.pictures.BookmarkPicturesContentProvider
+import fr.free.nrw.commons.category.CategoryItem
 import fr.free.nrw.commons.kvstore.JsonKvStore
 import fr.free.nrw.commons.settings.Prefs
 import fr.free.nrw.commons.settings.sync.UserSettingsData.Companion.USER_SETTINGS_PAGE_SUFFIX
@@ -210,6 +212,14 @@ class UserSettingsSyncManager
                             imageUrl = item.imageUrl,
                             instanceOfs = item.instanceOfs,
                             isSelected = item.isSelected,
+                            commonsCategories =
+                                item.commonsCategories.map { category ->
+                                    BookmarkItemCategoryDto(
+                                        name = category.name,
+                                        description = category.description,
+                                        thumbnail = category.thumbnail,
+                                    )
+                                },
                         )
                     }
 
@@ -282,9 +292,11 @@ class UserSettingsSyncManager
             runBlocking {
                 // Restore Location Bookmarks
                 for (loc in bookmarks.locations) {
-                    if (!bookmarkDaos.locationsDao.findBookmarkLocation(loc.name)) {
+                    val key = bookmarkLocationKey(loc.wikidataLink, loc.name, loc.lat, loc.long)
+                    if (!bookmarkDaos.locationsDao.findBookmarkLocation(key)) {
                         bookmarkDaos.locationsDao.addBookmarkLocation(
                             BookmarksLocations(
+                                locationKey = key,
                                 locationName = loc.name,
                                 locationLanguage = loc.language,
                                 locationDescription = loc.description,
@@ -295,7 +307,7 @@ class UserSettingsSyncManager
                                 locationLabelIcon = loc.labelIcon,
                                 locationImageUrl = loc.imageUrl,
                                 locationWikipediaLink = loc.wikipediaLink,
-                                locationWikidataLink = loc.wikidataLink,
+                                locationWikidataLink = loc.wikidataLink.orEmpty(),
                                 locationCommonsLink = loc.commonsLink,
                                 locationPic = loc.pic,
                                 locationExists = loc.exists,
@@ -314,17 +326,7 @@ class UserSettingsSyncManager
                 // Restore Item Bookmarks
                 for (itemDto in bookmarks.items) {
                     if (!bookmarkDaos.itemsDao.findBookmarkItem(itemDto.id)) {
-                        val depictedItem =
-                            DepictedItem(
-                                name = itemDto.name,
-                                description = itemDto.description,
-                                imageUrl = itemDto.imageUrl,
-                                instanceOfs = itemDto.instanceOfs,
-                                commonsCategories = emptyList(),
-                                isSelected = itemDto.isSelected,
-                                id = itemDto.id,
-                            )
-                        bookmarkDaos.itemsDao.updateBookmarkItem(depictedItem)
+                        bookmarkDaos.itemsDao.updateBookmarkItem(itemDto.toDepictedItem())
                     }
                 }
 
@@ -342,4 +344,24 @@ class UserSettingsSyncManager
                 }
             }
         }
+
+        /** Converts a backed-up item into the bookmark stored locally. */
+        private fun BookmarkItemDto.toDepictedItem(): DepictedItem =
+            DepictedItem(
+                name = name,
+                description = description,
+                imageUrl = imageUrl,
+                instanceOfs = instanceOfs,
+                commonsCategories =
+                    commonsCategories.orEmpty().map { category ->
+                        CategoryItem(
+                            name = category.name,
+                            description = category.description,
+                            thumbnail = category.thumbnail,
+                            isSelected = false,
+                        )
+                    },
+                isSelected = isSelected,
+                id = id,
+            )
     }

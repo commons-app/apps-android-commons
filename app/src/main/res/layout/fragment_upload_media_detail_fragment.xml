@@ -199,7 +199,7 @@
               android:id="@+id/tooltip"
               android:layout_width="18dp"
               android:layout_height="18dp"
-              android:src="@drawable/maplibre_info_icon_default" />
+              app:srcCompat="@drawable/ic_info_outline_24dp" />
           </LinearLayout>
         </FrameLayout>
 

@@ -96,28 +96,39 @@ class WikidataEditService
             }
         }
 
-        /** Checks the current item before writing a claim because saved places can be stale. */
+        /**
+         * Checks the current item before writing a claim because saved places can be stale.
+         * Only pictures are set as the item's image (P18), so sounds and videos are skipped.
+         */
         internal fun createClaim(
             wikidataPlace: WikidataPlace?,
             fileName: String,
             captions: Map<String, String>,
-        ): ImageClaimResult {
-            if (!directKvStore.pictureHasCorrectLocation) {
-                Timber.d(
-                    "Image location and nearby place location mismatched, so Wikidata item won't be edited",
-                )
-                return ImageClaimResult()
+            mimeType: String?,
+        ): ImageClaimResult =
+            when {
+                !isPicture(mimeType) -> {
+                    Timber.d("%s is not a picture, so it is not set as the image of the Wikidata item", fileName)
+                    ImageClaimResult(skipped = true)
+                }
+                !directKvStore.pictureHasCorrectLocation -> {
+                    Timber.d(
+                        "Image location and nearby place location mismatched, so Wikidata item won't be edited",
+                    )
+                    ImageClaimResult()
+                }
+                else -> {
+                    val place = checkNotNull(wikidataPlace)
+                    val entity = wikidataClient.getItemForImageEdit(place.id)
+                    val statements = checkNotNull(entity.statements)
+                    if (!statements[IMAGE.propertyName].isNullOrEmpty()) {
+                        ImageClaimResult(skipped = true)
+                    } else {
+                        val baseRevision = checkNotNull(entity.lastRevisionId)
+                        ImageClaimResult(addImageAndMediaLegends(place, fileName, captions, baseRevision))
+                    }
+                }
             }
-            val place = checkNotNull(wikidataPlace)
-            val entity = wikidataClient.getItemForImageEdit(place.id)
-            val statements = checkNotNull(entity.statements)
-            return if (!statements[IMAGE.propertyName].isNullOrEmpty()) {
-                ImageClaimResult(skipped = true)
-            } else {
-                val baseRevision = checkNotNull(entity.lastRevisionId)
-                ImageClaimResult(addImageAndMediaLegends(place, fileName, captions, baseRevision))
-            }
-        }
 
         private fun addImageAndMediaLegends(
             wikidataItem: WikidataItem,
@@ -174,7 +185,7 @@ class WikidataEditService
                 Timber.d("Unable to make wiki data edit for entity %s", wikidataItem)
                 showLongToast(context, context.getString(R.string.wikidata_edit_failure))
             } else {
-                Timber.d("Wikidata edit skipped for entity %s because P18 already exists", wikidataItem)
+                Timber.d("Wikidata edit skipped for entity %s (P18 already set, or not a picture)", wikidataItem)
                 // No error shown to user, as this is not a failure
             }
         }
@@ -253,3 +264,9 @@ class WikidataEditService
             const val COMMONS_APP_TAG: String = "wikimedia-commons-app"
         }
     }
+
+/**
+ * True for pictures, which can be the image (P18) of a Wikidata item. An unknown type counts as a
+ * picture, as before audio and video could be uploaded.
+ */
+internal fun isPicture(mimeType: String?): Boolean = mimeType.isNullOrBlank() || mimeType.startsWith("image/")

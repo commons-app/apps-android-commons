@@ -481,7 +481,6 @@
   <string name="speedy_deletion_file_in_use">Message shown after the user chose {{msg-wm|Commons-android-strings-deletion reason speedy g7}}, when the file turns out to be used on a wiki. Speedy deletion is only allowed for unused files.</string>
   <string name="speedy_deletion_failed">Message shown after the user chose {{msg-wm|Commons-android-strings-deletion reason speedy g7}}, when adding the speedy deletion template to the file page failed, for example because of a network or login problem.</string>
   <string name="speedy_deletion_usage_unknown">Message shown after the user chose {{msg-wm|Commons-android-strings-deletion reason speedy g7}}, when the app could not check whether the file is used on a wiki.</string>
-  <string name="uploaded_by_myself">* %1$s is a date.\n* %2$d is the number of articles in which the image is used.</string>
   <string name="no_uploads">Shown in the contributions view when the user has no contributions.</string>
   <string name="no_categories_selected">Warning.</string>
   <string name="no_categories_selected_warning_desc">Warning explanation.</string>
@@ -989,4 +988,5 @@
   <string name="show_more_licenses">Link on the license step of the upload. Shows more license options.</string>
   <string name="save_as_gpx_file">Menu item on the Nearby screen. Exports places to a GPX file. GPX is a file format name.</string>
   <string name="save_as_kml_file">Menu item on the Nearby screen. Exports places to a KML file. KML is a file format name.</string>
+  <string name="add_more_images">Button label and content description for selecting additional images during the upload steps.</string>
 </resources>
