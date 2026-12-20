@@ -7,6 +7,7 @@ import fr.free.nrw.commons.kvstore.BasicKvStore
 import fr.free.nrw.commons.location.LatLng
 import fr.free.nrw.commons.nearby.Place
 import fr.free.nrw.commons.upload.ImageCoordinates
+import fr.free.nrw.commons.upload.PendingWikidataItem
 import fr.free.nrw.commons.upload.SimilarImageInterface
 import fr.free.nrw.commons.upload.UploadItem
 import fr.free.nrw.commons.upload.UploadMediaDetail
@@ -90,6 +91,11 @@ interface UploadMediaDetailsContract {
             place: Place?,
             inAppPictureLocation: LatLng?,
         )
+
+        /** Pending new Wikidata place entered before launching the upload flow. */
+        var pendingWikidataItem: PendingWikidataItem?
+            get() = null
+            set(value) = Unit
 
         fun setUploadMediaDetails(
             uploadMediaDetails: List<UploadMediaDetail>,

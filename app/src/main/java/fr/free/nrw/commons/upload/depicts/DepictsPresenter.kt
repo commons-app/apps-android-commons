@@ -12,6 +12,7 @@ import fr.free.nrw.commons.nearby.Place
 import fr.free.nrw.commons.repository.UploadRepository
 import fr.free.nrw.commons.upload.UploadItem
 import fr.free.nrw.commons.upload.structure.depictions.DepictedItem
+import fr.free.nrw.commons.wikidata.WikidataConstants.PENDING_WIKIDATA_PLACE_ID
 import fr.free.nrw.commons.wikidata.WikidataDisambiguationItems
 import io.reactivex.Flowable
 import io.reactivex.Scheduler
@@ -284,12 +285,13 @@ class DepictsSelectionHandler(
         }
 
         // Add the new selections to the list of depicted items so that the selections appear
-        // immediately (i.e. without any search term queries)
-        session.depictedItems.value
-            ?.toMutableList()
-            ?.let { toSelect + it }
-            ?.distinctBy(DepictedItem::id)
-            ?.let { session.depictedItems.value = it }
+        // immediately (i.e. without any search term queries). For a pending new Wikidata place,
+        // emit even when no search list has been loaded yet.
+        val currentItems = session.depictedItems.value
+        val hasPendingPlaceholder = toSelect.any { it.id == PENDING_WIKIDATA_PLACE_ID }
+        if (currentItems != null || hasPendingPlaceholder) {
+            session.depictedItems.value = (toSelect + currentItems.orEmpty()).distinctBy(DepictedItem::id)
+        }
     }
 
     /**
