@@ -38,6 +38,7 @@ import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.schedulers.Schedulers
 import javax.inject.Inject
 import javax.inject.Named
+import fr.free.nrw.commons.contributions.ContributionImagePicker
 
 /** Hosts the lifecycle of the upload flow. */
 class UploadActivity private constructor(
@@ -73,6 +74,10 @@ class UploadActivity private constructor(
     @JvmField
     @Inject
     var userClient: UserClient? = null
+
+    @JvmField
+    @Inject
+    var contributionImagePicker: ContributionImagePicker? = null
 
     @JvmField
     @Inject
@@ -121,7 +126,7 @@ class UploadActivity private constructor(
     private lateinit var onBackPressedCallback: OnBackPressedCallback
     private val addMoreImagesLauncher =
         registerForActivityResult(StartActivityForResult()) { result ->
-            FilePicker.onPictureReturnedFromCustomSelector(
+            contributionImagePicker?.onPictureReturnedFromGallery(
                 result,
                 this,
                 object : DefaultCallback() {
@@ -386,9 +391,9 @@ internal fun UploadActivity.launchAddMoreImagesPicker(
     addMoreImagesLauncher: ActivityResultLauncher<Intent>,
     uploadView: UploadActivityView,
 ) {
-    if (hasPermission(this, PERMISSIONS_STORAGE) || hasPartialAccess(this)) {
-        FilePicker.openCustomSelector(this, addMoreImagesLauncher, 0, false)
-    } else {
-        uploadView.input.checkStoragePermissions()
-    }
+    contributionImagePicker?.initiateGalleryPick(
+        this,
+        addMoreImagesLauncher,
+        allowMultipleUploads = true,
+    )
 }

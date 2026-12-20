@@ -312,24 +312,6 @@ class NearbyParentFragment :
             )
         }
 
-    private val customSelectorLauncherForResult =
-        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result: ActivityResult? ->
-            uploadCoordinator.handleActivityResultWithCallback(
-                requireActivity(),
-                object : FilePicker.HandleActivityResult {
-                    override fun onHandleActivityResult(callbacks: FilePicker.Callbacks) {
-                        if (result != null) {
-                            FilePicker.onPictureReturnedFromCustomSelector(
-                                result,
-                                requireActivity(),
-                                callbacks,
-                            )
-                        }
-                    }
-                },
-            )
-        }
-
     private val cameraPickLauncherForResult =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result: ActivityResult? ->
             uploadCoordinator.handleActivityResultWithCallback(
@@ -2130,10 +2112,6 @@ class NearbyParentFragment :
             binding!!.fabCamera,
             requireView().findViewById<View>(fr.free.nrw.commons.R.id.empty_view1).id,
         )
-        addAnchorToSmallFABs(
-            binding!!.fabCustomGallery,
-            requireView().findViewById<View>(fr.free.nrw.commons.R.id.empty_view2).id,
-        )
     }
 
     /**
@@ -2147,8 +2125,6 @@ class NearbyParentFragment :
             binding!!.fabPlus.startAnimation(rotateForward)
             binding!!.fabCamera.startAnimation(fabOpen)
             binding!!.fabGallery.startAnimation(fabOpen)
-            binding!!.fabCustomGallery.startAnimation(fabOpen)
-            binding!!.fabCustomGallery.show()
             binding!!.fabCamera.show()
             binding!!.fabGallery.show()
             this.isFABsExpanded = true
@@ -2165,8 +2141,6 @@ class NearbyParentFragment :
         binding!!.fabCamera.hide()
         removeAnchorFromFAB(binding!!.fabGallery)
         binding!!.fabGallery.hide()
-        removeAnchorFromFAB(binding!!.fabCustomGallery)
-        binding!!.fabCustomGallery.hide()
     }
 
     /**
@@ -2179,8 +2153,6 @@ class NearbyParentFragment :
             binding!!.fabPlus.startAnimation(rotateBackward)
             binding!!.fabCamera.startAnimation(fabClose)
             binding!!.fabGallery.startAnimation(fabClose)
-            binding!!.fabCustomGallery.startAnimation(fabClose)
-            binding!!.fabCustomGallery.hide()
             binding!!.fabCamera.hide()
             binding!!.fabGallery.hide()
             this.isFABsExpanded = false
@@ -2749,21 +2721,6 @@ class NearbyParentFragment :
                         it,
                         galleryPickLauncherForResult,
                         false,
-                    )
-                }
-            }
-        }
-
-        binding!!.fabCustomGallery.setOnClickListener {
-            if (binding!!.fabCustomGallery.isShown) {
-                val selected = placeSheet?.selectedPlace() ?: return@setOnClickListener
-                Timber.d("Gallery button tapped. Place: %s", selected.toString())
-                storeSharedPrefs(selected)
-                activity?.let {
-                    // Pass singleSelection = true for Nearby flow
-                    contributionImagePicker.initiateCustomGalleryPickWithPermission(
-                        it,
-                        customSelectorLauncherForResult,
                         singleSelection = true,
                     )
                 }
@@ -3209,11 +3166,9 @@ class NearbyParentFragment :
         if (spacingPx == 0) {
             binding!!.fabCamera.translationX = 0f
             binding!!.fabGallery.translationX = 0f
-            binding!!.fabCustomGallery.translationX = 0f
         } else {
             val direction = if (binding!!.root.layoutDirection == View.LAYOUT_DIRECTION_RTL) 1 else -1
             listOf(
-                binding!!.fabCustomGallery,
                 binding!!.fabGallery,
                 binding!!.fabCamera,
             ).forEachIndexed { index, fab ->
