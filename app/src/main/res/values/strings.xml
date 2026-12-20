@@ -1069,4 +1069,7 @@ Upload your first media by tapping on the add button.</string>
   <string name="new_wikidata_item_photo_source_title">Add a photo for the new place</string>
   <string name="new_wikidata_item_photo_source_camera">Take photo</string>
   <string name="new_wikidata_item_photo_source_gallery">Choose from gallery</string>
+  <string name="wikidata_item_error_permission_denied">Your account does not have permission to create this Wikidata item. Your photo is uploaded and you can retry later.</string>
+  <string name="wikidata_item_error_blocked">Your account is currently blocked from creating this Wikidata item. Your photo is uploaded and you can retry later.</string>
+  <string name="wikidata_item_error_rate_limited">Wikidata rate limit reached. Your photo is uploaded and item creation will retry later.</string>
 </resources>

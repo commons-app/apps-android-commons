@@ -1011,4 +1011,7 @@
   <string name="new_wikidata_item_photo_source_title">Title of the dialog shown after completing the new Wikidata place wizard, asking how to pick a photo.</string>
   <string name="new_wikidata_item_photo_source_camera">Dialog button to open the camera to take a photo for the new Wikidata place.</string>
   <string name="new_wikidata_item_photo_source_gallery">Dialog button to choose an existing photo from the gallery for the new Wikidata place.</string>
+  <string name="wikidata_item_error_permission_denied">Error message shown when Wikidata rejects item creation with a permissiondenied error after the photo upload already succeeded.</string>
+  <string name="wikidata_item_error_blocked">Error message shown when Wikidata rejects item creation because the user account is blocked, after the photo upload already succeeded.</string>
+  <string name="wikidata_item_error_rate_limited">Error message shown when Wikidata rejects item creation due to rate limiting, after the photo upload already succeeded.</string>
 </resources>
