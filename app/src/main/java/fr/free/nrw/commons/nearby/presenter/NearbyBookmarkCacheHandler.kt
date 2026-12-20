@@ -53,17 +53,20 @@ class NearbyBookmarkCacheHandler(
         scope: LifecycleCoroutineScope?,
     ) {
         if (place == null) return
-        var nowBookmarked: Boolean
         scope?.launch {
-            nowBookmarked = bookmarkLocationDao.updateBookmarkLocation(place)
+            val nowBookmarked = bookmarkLocationDao.updateBookmarkLocation(place)
             placeDetailsLoader.bookmarkChangedPlaces.add(place)
             val placeIndex =
-                NearbyController.markerLabelList.indexOfFirst { it.place.location == place.location }
-            NearbyController.markerLabelList[placeIndex] =
-                MarkerPlaceGroup(
-                    nowBookmarked,
-                    NearbyController.markerLabelList[placeIndex].place,
-                )
+                place.location?.let { location ->
+                    NearbyController.markerLabelList.indexOfFirst { it.place.location == location }
+                } ?: -1
+            if (placeIndex in NearbyController.markerLabelList.indices) {
+                NearbyController.markerLabelList[placeIndex] =
+                    MarkerPlaceGroup(
+                        nowBookmarked,
+                        NearbyController.markerLabelList[placeIndex].place,
+                    )
+            }
             viewProvider().setFilterState()
         }
     }
