@@ -15,9 +15,6 @@ object DeviceInfoUtil {
             NetworkConnectionType.WIFI to ConnectionType.WIFI_NETWORK,
             NetworkConnectionType.CELLULAR to ConnectionType.CELLULAR,
             NetworkConnectionType.ETHERNET to ConnectionType.ETHERNET,
-            NetworkConnectionType.TWO_G to ConnectionType.CELLULAR,
-            NetworkConnectionType.THREE_G to ConnectionType.CELLULAR_3G,
-            NetworkConnectionType.FOUR_G to ConnectionType.CELLULAR_4G,
             NetworkConnectionType.UNKNOWN to ConnectionType.UNKNOWN,
         )
 
