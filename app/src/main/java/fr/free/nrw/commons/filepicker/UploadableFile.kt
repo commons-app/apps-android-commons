@@ -53,6 +53,7 @@ class UploadableFile : Parcelable {
         getDateTimeFromExif()
             ?: (if (isAudioOrVideo(getMimeType(context))) readRecordingDate(file.path) else null)
             ?: getFileCreatedDateFromCP(context)
+            ?: parseFilenameDate(originalFileName(context, contentUri))
 
     /**
      * Get filePath creation date from URI using all possible content providers
@@ -146,6 +147,7 @@ class UploadableFile : Parcelable {
             const val CP_SOURCE = "contentProvider"
             const val EXIF_SOURCE = "exif"
             const val RECORDING_SOURCE = "recording"
+            const val FILENAME_SOURCE = "filename"
         }
 
         val epochDate: Long
