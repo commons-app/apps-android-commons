@@ -239,13 +239,6 @@ class ContributionsListFragmentUnitTests {
     }
 
     @Test
-    @Throws(Exception::class)
-    fun testLaunchCustomSelector() {
-        Shadows.shadowOf(Looper.getMainLooper()).idle()
-        fragment.fabHelper.launchCustomSelector()
-    }
-
-    @Test
     fun fabActionsUseMigratedPickers() {
         val imagePicker: ContributionImagePicker = mock()
 
@@ -254,18 +247,20 @@ class ContributionsListFragmentUnitTests {
             it.imagePicker = imagePicker
             it.fabHelper.initializeAnimations()
             it.fabHelper.setListeners()
-            it.requireView().findViewById<FloatingActionButton>(R.id.fab_camera).performClick()
-            it.requireView().findViewById<FloatingActionButton>(R.id.fab_gallery).performClick()
-            it.requireView().findViewById<FloatingActionButton>(R.id.fab_custom_gallery).performClick()
+
+            it
+                .requireView()
+                .findViewById<FloatingActionButton>(R.id.fab_camera)
+                .performClick()
+
+            it
+                .requireView()
+                .findViewById<FloatingActionButton>(R.id.fab_gallery)
+                .performClick()
         }
 
         verify(cameraCoordinator).initiateCameraPick(any<Activity>(), any(), any())
-        verify(imagePicker).initiateGalleryPick(any(), any(), eq(true))
-        verify(imagePicker).initiateCustomGalleryPickWithPermission(
-            any<Activity>(),
-            any(),
-            eq(false),
-        )
+        verify(imagePicker).initiateGalleryPick(any(), any(), eq(true), eq(false))
     }
 
     @Test

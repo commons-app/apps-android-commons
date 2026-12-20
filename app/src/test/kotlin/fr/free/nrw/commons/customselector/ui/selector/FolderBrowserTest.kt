@@ -68,7 +68,9 @@ class FolderBrowserTest {
                 viewModel,
                 defaultKvStore,
                 folderDeletionLauncher,
-            ) { uploadLimitErrorClicks++ }
+                onUploadLimitErrorClick = { uploadLimitErrorClicks++ },
+                onSwitchToSystemPickerClick = {},
+            )
     }
 
     /**
