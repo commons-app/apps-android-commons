@@ -6,13 +6,169 @@ concurrency:
   group: build-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+  pull-requests: read
+  actions: read
+
 jobs:
   build:
     name: Run tests and generate APK
     runs-on: ubuntu-latest
+    outputs:
+      prod_apk_url: ${{ steps.pr_apks.outputs.prod_apk_url || steps.link_apks.outputs.prod_apk_url || '' }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+
+      - name: Check if code changed
+        id: changes
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const nonCode = [
+              /\.md$/i,
+              /^docs\//,
+              /^LICENSE$/i,
+              /^\.github\/ISSUE_TEMPLATE\//,
+              /^\.github\/PULL_REQUEST_TEMPLATE/,
+              /^\.github\/FUNDING\.yml$/,
+              /^\.github\/CODEOWNERS$/,
+            ];
+            const isDocOnly = (name) => nonCode.some((re) => re.test(name));
+            const needsBuild = (files) => files.some((f) =>
+              !isDocOnly(f.filename) || (f.previous_filename && !isDocOnly(f.previous_filename))
+            );
+
+            if (context.eventName === 'workflow_dispatch') {
+              core.setOutput('build_apk', 'true');
+              return;
+            }
+
+            try {
+              const { owner, repo } = context.repo;
+              if (context.eventName === 'pull_request') {
+                const files = await github.paginate(github.rest.pulls.listFiles, {
+                  owner,
+                  repo,
+                  pull_number: context.payload.pull_request.number,
+                  per_page: 100,
+                });
+                const buildApk = files.length === 0 || files.length >= 3000 || needsBuild(files);
+                core.setOutput('build_apk', String(buildApk));
+                return;
+              }
+              if (context.eventName === 'push' && context.payload.before && !/^0+$/.test(context.payload.before)) {
+                const { data } = await github.rest.repos.compareCommitsWithBasehead({
+                  owner,
+                  repo,
+                  basehead: `${context.payload.before}...${context.sha}`,
+                });
+                const files = data.files || [];
+                const buildApk = files.length === 0 || files.length >= 300 || needsBuild(files);
+                core.setOutput('build_apk', String(buildApk));
+                return;
+              }
+            } catch (err) {
+              core.warning(`Changed-file check failed (${err.message}); building APKs.`);
+            }
+            core.setOutput('build_apk', 'true');
+
+      - name: Reuse APKs from merged PR comment
+        id: pr_apks
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.changes.outputs.build_apk == 'true'
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const fs = require('fs');
+            const os = require('os');
+            const path = require('path');
+            const { execFileSync } = require('child_process');
+
+            core.setOutput('reused', 'false');
+            const { owner, repo } = context.repo;
+            const before = context.payload.before;
+            if (!before || /^0+$/.test(before)) return;
+
+            try {
+              const prs = await github.rest.repos.listPullRequestsAssociatedWithCommit({
+                owner,
+                repo,
+                commit_sha: context.sha,
+              });
+              const pr = prs.data.find(
+                (p) => p.merged_at && p.base.ref === 'main' && p.merge_commit_sha === context.sha
+              );
+              if (!pr) return;
+
+              const comments = await github.paginate(github.rest.issues.listComments, {
+                owner,
+                repo,
+                issue_number: pr.number,
+                per_page: 100,
+              });
+              const botComment = comments
+                .filter((c) => c.user?.login === 'github-actions[bot]' && c.body?.startsWith('✅ Generated APK variants!'))
+                .pop();
+              if (!botComment) return;
+
+              const links = [];
+              const re = /^- 🤖 \[Download (betaDebugAPK|prodDebugAPK)\]\((https:\/\/github\.com\/([^/]+)\/([^/]+)\/actions\/runs\/(\d+)\/artifacts\/(\d+))\)$/gm;
+              for (const m of botComment.body.matchAll(re)) {
+                if (m[3] === owner && m[4] === repo) {
+                  links.push({ name: m[1], url: m[2], runId: Number(m[5]), artifactId: Number(m[6]) });
+                }
+              }
+              const beta = links.find((l) => l.name === 'betaDebugAPK');
+              const prod = links.find((l) => l.name === 'prodDebugAPK');
+              if (!beta || !prod || beta.runId !== prod.runId) return;
+
+              const { data } = await github.rest.actions.listWorkflowRunArtifacts({
+                owner,
+                repo,
+                run_id: beta.runId,
+                per_page: 100,
+              });
+              const valid = (name, id) => data.artifacts.find((a) => a.name === name && !a.expired && (!id || a.id === id));
+              const metaArtifact = valid('pr_number');
+              if (!valid('betaDebugAPK', beta.artifactId) || !valid('prodDebugAPK', prod.artifactId) || !metaArtifact) {
+                return;
+              }
+
+              const dl = await github.rest.actions.downloadArtifact({
+                owner,
+                repo,
+                artifact_id: metaArtifact.id,
+                archive_format: 'zip',
+              });
+              const zipPath = path.join(os.tmpdir(), `pr_number_${beta.runId}.zip`);
+              let meta;
+              try {
+                fs.writeFileSync(zipPath, Buffer.from(dl.data));
+                meta = JSON.parse(execFileSync('unzip', ['-p', zipPath, 'pr_number.json'], { encoding: 'utf8' }));
+              } finally {
+                if (fs.existsSync(zipPath)) fs.unlinkSync(zipPath);
+              }
+              // Only reuse if the PR was built against the exact commit before this merge.
+              if (meta.head_sha !== pr.head.sha || meta.base_sha !== before) return;
+
+              const summary = [
+                `## Latest \`main\` branch APKs (reused from PR #${pr.number})`,
+                `- **Commit:** \`${context.sha.slice(0, 7)}\``,
+                `- [Download prodDebugAPK](${prod.url})`,
+                `- [Download betaDebugAPK](${beta.url})`,
+                '',
+                '> Debug builds for testing (GitHub login required). For official releases, use Google Play or F-Droid.',
+                '',
+              ].join('\n');
+              fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
+              core.setOutput('reused', 'true');
+              core.setOutput('prod_apk_url', prod.url);
+            } catch (err) {
+              core.warning(`Could not reuse PR APKs (${err.message}); building APKs.`);
+            }
 
       - name: Install xmllint
         run: sudo apt-get update && sudo apt-get install -y libxml2-utils
@@ -69,12 +225,14 @@ jobs:
           exit $status
 
       - name: Set up JDK
+        if: steps.changes.outputs.build_apk == 'true' && steps.pr_apks.outputs.reused != 'true'
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
 
       - name: Cache packages
+        if: steps.changes.outputs.build_apk == 'true' && steps.pr_apks.outputs.reused != 'true'
         id: cache-packages
         uses: actions/cache@v4
         with:
@@ -85,14 +243,17 @@ jobs:
           restore-keys: gradle-packages-${{ runner.os }}
 
       - name: Access test login credentials
+        if: steps.changes.outputs.build_apk == 'true' && steps.pr_apks.outputs.reused != 'true'
         run: |
           echo "TEST_USER_NAME=${{ secrets.TEST_USER_NAME }}" >> local.properties
           echo "TEST_USER_PASSWORD=${{ secrets.TEST_USER_PASSWORD }}" >> local.properties
 
       - name: Check Kotlin formatting and static analysis
+        if: steps.changes.outputs.build_apk == 'true' && steps.pr_apks.outputs.reused != 'true'
         run: ./gradlew :app:ktlintCheck :app:detekt --continue --stacktrace
 
       - name: Run Android Lint
+        if: steps.changes.outputs.build_apk == 'true' && steps.pr_apks.outputs.reused != 'true'
         run: ./gradlew :app:lintBetaDebug --stacktrace
 
       # - name: AVD cache
@@ -135,7 +296,7 @@ jobs:
       #   run: ./gradlew -Pcoverage testBetaDebugUnitTestUnifiedCoverage --stacktrace
 
       - name: Run Unit tests without unified coverage
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && steps.changes.outputs.build_apk == 'true'
         run: ./gradlew -Pcoverage testBetaDebugUnitTestCoverage --stacktrace
 
       # - name: Upload Test Report to Codecov
@@ -146,29 +307,142 @@ jobs:
       #     ./codecov -f "app/build/reports/jacoco/testBetaDebugUnitTestUnifiedCoverage/testBetaDebugUnitTestUnifiedCoverage.xml" -Z
 
       - name: Generate betaDebug APK
+        if: steps.changes.outputs.build_apk == 'true' && steps.pr_apks.outputs.reused != 'true'
         run: bash ./gradlew assembleBetaDebug --stacktrace
 
       - name: Upload betaDebug APK
+        if: steps.changes.outputs.build_apk == 'true' && steps.pr_apks.outputs.reused != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: betaDebugAPK
           path: app/build/outputs/apk/beta/debug/app-*.apk
 
       - name: Generate prodDebug APK
+        if: steps.changes.outputs.build_apk == 'true' && steps.pr_apks.outputs.reused != 'true'
         run: bash ./gradlew assembleProdDebug --stacktrace
 
       - name: Upload prodDebug APK
+        if: steps.changes.outputs.build_apk == 'true' && steps.pr_apks.outputs.reused != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: prodDebugAPK
           path: app/build/outputs/apk/prod/debug/app-*.apk
 
-      - name: Create and PR number artifact
+      - name: Create PR number artifact
+        if: steps.changes.outputs.build_apk == 'true' && steps.pr_apks.outputs.reused != 'true'
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number || '' }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          echo "{\"pr_number\": ${{ github.event.pull_request.number || 'null' }}}" > pr_number.json
-          
+          BASE_SHA=""
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            BASE_SHA=$(git rev-parse --verify HEAD^1 2>/dev/null || echo "")
+          fi
+          node -e '
+            const fs = require("fs");
+            const pr = process.env.PR_NUMBER ? Number(process.env.PR_NUMBER) : null;
+            fs.writeFileSync("pr_number.json", JSON.stringify({
+              pr_number: pr,
+              base_sha: process.argv[1] || null,
+              head_sha: process.env.HEAD_SHA || null,
+            }));
+          ' "$BASE_SHA"
+
       - name: Upload PR number artifact
+        if: steps.changes.outputs.build_apk == 'true' && steps.pr_apks.outputs.reused != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: pr_number
           path: ./pr_number.json
+
+      - name: Link generated APKs in summary
+        id: link_apks
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && steps.changes.outputs.build_apk == 'true' && steps.pr_apks.outputs.reused != 'true'
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const fs = require('fs');
+            const { owner, repo } = context.repo;
+            const { data } = await github.rest.actions.listWorkflowRunArtifacts({
+              owner,
+              repo,
+              run_id: context.runId,
+              per_page: 100,
+            });
+            const artifactUrl = (artifact) =>
+              `https://github.com/${owner}/${repo}/actions/runs/${context.runId}/artifacts/${artifact.id}`;
+            const prodArtifact = data.artifacts.find((a) => a.name === 'prodDebugAPK');
+            if (prodArtifact) {
+              core.setOutput('prod_apk_url', artifactUrl(prodArtifact));
+            }
+            const apkLines = ['prodDebugAPK', 'betaDebugAPK']
+              .map((name) => data.artifacts.find((a) => a.name === name))
+              .filter(Boolean)
+              .map((a) => `- [Download ${a.name}](${artifactUrl(a)})`);
+
+            const lines = [
+              `## Latest \`main\` branch APKs`,
+              `- **Commit:** \`${context.sha.slice(0, 7)}\``,
+              ...(apkLines.length ? apkLines : ['Scroll down to **Artifacts** to download both APKs.']),
+              '',
+              '> Debug builds for testing (GitHub login required). For official releases, use Google Play or F-Droid.',
+              '',
+            ];
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n'));
+
+  update_readme_link:
+    name: Update prodDebug APK link in README
+    needs: build
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && needs.build.outputs.prod_apk_url != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: readme-apk-link
+      cancel-in-progress: false
+    steps:
+      - name: Update README prodDebug download link
+        env:
+          PROD_APK_URL: ${{ needs.build.outputs.prod_apk_url }}
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const { owner, repo } = context.repo;
+            const url = process.env.PROD_APK_URL || '';
+            const match = /^https:\/\/github\.com\/([^/]+)\/([^/]+)\/actions\/runs\/\d+\/artifacts\/\d+$/.exec(url);
+            if (!match || match[1] !== owner || match[2] !== repo) {
+              core.setFailed(`Unexpected prodDebug artifact URL: ${url}`);
+              return;
+            }
+
+            const { data } = await github.rest.repos.getContent({
+              owner,
+              repo,
+              path: 'README.md',
+              ref: 'main',
+            });
+            const original = Buffer.from(data.content, 'base64').toString('utf8');
+            const anchorRe = /<a href="[^"]*" target="_blank">(\r?\n<img src="https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/1\/14\/Get-prod-debug-apk\.png")/;
+            if (!anchorRe.test(original)) {
+              core.warning('prodDebug badge anchor not found in README.md; skipping update.');
+              return;
+            }
+
+            const updated = original.replace(anchorRe, `<a href="${url}" target="_blank">$1`);
+            if (updated === original) {
+              core.info('README.md already points to the latest prodDebug APK.');
+              return;
+            }
+
+            await github.rest.repos.createOrUpdateFileContents({
+              owner,
+              repo,
+              path: 'README.md',
+              message: 'ci: update latest prodDebug APK link in README [skip ci]',
+              content: Buffer.from(updated, 'utf8').toString('base64'),
+              sha: data.sha,
+              branch: 'main',
+            });
+            core.info(`Updated README.md prodDebug link to ${url}`);
