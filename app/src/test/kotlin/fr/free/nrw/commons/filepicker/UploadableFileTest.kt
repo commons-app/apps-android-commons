@@ -4,8 +4,11 @@ import android.content.ContentResolver
 import android.content.Context
 import android.database.MatrixCursor
 import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.exifinterface.media.ExifInterface
 import androidx.test.core.app.ApplicationProvider
+import com.nhaarman.mockitokotlin2.any
+import com.nhaarman.mockitokotlin2.anyOrNull
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.whenever
 import fr.free.nrw.commons.TestCommonsApplication
@@ -84,17 +87,88 @@ class UploadableFileTest {
         assertEquals(UploadableFile.DateTimeWithSource.CP_SOURCE, dateTime?.source)
     }
 
-    /** A video shared through MediaStore: no EXIF, and only a datetaken column */
-    private fun getFileCreatedDateWithDateTaken(dateTaken: Long?): UploadableFile.DateTimeWithSource? {
-        val video = temporaryFolder.newFile("video.webm")
+    @Test
+    fun getFileCreatedDateUsesTheFileNameWhenNothingElseHasADate() {
+        val dateTime = getFileCreatedDateWithDateTaken(null, "VID_20250415_101500.webm")
+
+        assertEquals(UploadableFile.DateTimeWithSource.FILENAME_SOURCE, dateTime?.source)
+        assertEquals("2025-04-15", dateTime?.dateString)
+    }
+
+    @Test
+    fun getFileCreatedDatePrefersTheMediaListToTheFileName() {
+        val dateTime = getFileCreatedDateWithDateTaken(DATE_TAKEN, "VID_20250415_101500.webm")
+
+        assertEquals(UploadableFile.DateTimeWithSource.CP_SOURCE, dateTime?.source)
+        assertEquals(DATE_TAKEN, dateTime?.epochDate)
+    }
+
+    @Test
+    fun getFileCreatedDateIsNullWhenTheFileNameHasNoDate() {
+        assertNull(getFileCreatedDateWithDateTaken(null, "my holiday.webm"))
+    }
+
+    @Test
+    fun originalFileNameIsTheNameShownByThePhone() {
         val contentUri = Uri.parse("content://media/external/video/media/1")
-        val cursor = MatrixCursor(arrayOf("datetaken")).apply { addRow(arrayOf(dateTaken)) }
+
+        assertEquals(
+            "VID_20250415_101500.webm",
+            originalFileName(contextWith(null, "VID_20250415_101500.webm"), contentUri),
+        )
+    }
+
+    @Test
+    fun originalFileNameFallsBackToThePathWhenThePhoneGivesNoName() {
+        val fileUri = Uri.parse("file:///storage/emulated/0/DCIM/Camera/VID_20250415_101500.webm")
+
+        assertEquals("VID_20250415_101500.webm", originalFileName(contextWith(null, null), fileUri))
+    }
+
+    @Test
+    fun originalFileNameFallsBackToThePathWhenThePhoneRefuses() {
+        val fileUri = Uri.parse("file:///storage/emulated/0/DCIM/Camera/VID_20250415_101500.webm")
         val contentResolver = mock<ContentResolver>()
-        whenever(contentResolver.query(contentUri, null, null, null, null)).thenReturn(cursor)
+        whenever(contentResolver.query(any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull()))
+            .thenThrow(SecurityException("no access"))
         val context = mock<Context>()
         whenever(context.contentResolver).thenReturn(contentResolver)
 
-        return UploadableFile(contentUri, video).getFileCreatedDate(context)
+        assertEquals("VID_20250415_101500.webm", originalFileName(context, fileUri))
+    }
+
+    /** A video shared through MediaStore: no EXIF, only a datetaken column, and its shown name */
+    private fun getFileCreatedDateWithDateTaken(
+        dateTaken: Long?,
+        displayName: String? = null,
+    ): UploadableFile.DateTimeWithSource? {
+        // The app uploads a copy with a random name, like PickedFiles does
+        val video = temporaryFolder.newFile("3f2a9c1e.webm")
+        val contentUri = Uri.parse("content://media/external/video/media/1")
+
+        return UploadableFile(contentUri, video).getFileCreatedDate(contextWith(dateTaken, displayName))
+    }
+
+    /** The phone's media list: datetaken for a full query, the shown name when only that is asked */
+    private fun contextWith(
+        dateTaken: Long?,
+        displayName: String?,
+    ): Context {
+        val contentResolver = mock<ContentResolver>()
+        whenever(contentResolver.query(any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull()))
+            .thenAnswer {
+                val projection = it.getArgument<Array<String>?>(1)
+                when {
+                    projection == null ->
+                        MatrixCursor(arrayOf("datetaken")).apply { addRow(arrayOf(dateTaken)) }
+                    displayName == null -> null
+                    else ->
+                        MatrixCursor(arrayOf(OpenableColumns.DISPLAY_NAME)).apply { addRow(arrayOf(displayName)) }
+                }
+            }
+        val context = mock<Context>()
+        whenever(context.contentResolver).thenReturn(contentResolver)
+        return context
     }
 
     private companion object {

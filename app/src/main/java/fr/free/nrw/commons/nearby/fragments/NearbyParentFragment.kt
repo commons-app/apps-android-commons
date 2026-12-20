@@ -2723,7 +2723,7 @@ class NearbyParentFragment :
             ) {
                 NearbyUtil.getBookmarkLocationExists(
                     bookmarkLocationDao,
-                    place.getName(),
+                    place,
                     scope,
                     adapter,
                 )

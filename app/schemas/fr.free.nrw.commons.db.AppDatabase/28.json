@@ -2,11 +2,11 @@
   "formatVersion": 1,
   "database": {
     "version": 28,
-    "identityHash": "cbccb9c7d618f05a059eebae366b8500",
+    "identityHash": "12b3c1c0a0e19e1b4b97c40928e0a592",
     "entities": [
       {
         "tableName": "contribution",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`pageId` TEXT NOT NULL, `state` INTEGER NOT NULL, `transferred` INTEGER NOT NULL, `decimalCoords` TEXT, `dateCreatedSource` TEXT, `wikidataPlace` TEXT, `chunkInfo` TEXT, `errorInfo` TEXT, `depictedItems` TEXT NOT NULL, `locationOfCreation` TEXT, `mimeType` TEXT, `localUri` TEXT, `dataLength` INTEGER NOT NULL, `dateCreated` INTEGER, `dateCreatedString` TEXT, `dateModified` INTEGER, `dateUploadStarted` INTEGER, `hasInvalidLocation` INTEGER NOT NULL, `contentUri` TEXT, `countryCode` TEXT, `imageSHA1` TEXT, `retries` INTEGER NOT NULL, `uploadedFilename` TEXT, `retryNotBefore` INTEGER, `pendingWikidataItem` TEXT, `media_pageId` TEXT NOT NULL, `media_thumbUrl` TEXT, `media_imageUrl` TEXT, `media_filename` TEXT, `media_fallbackDescription` TEXT, `media_dateUploaded` INTEGER, `media_license` TEXT, `media_licenseUrl` TEXT, `media_author` TEXT, `media_user` TEXT, `media_creatorName` TEXT, `media_categories` TEXT, `media_coordinates` TEXT, `media_captions` TEXT NOT NULL, `media_descriptions` TEXT NOT NULL, `media_depictionIds` TEXT NOT NULL, `media_creatorIds` TEXT NOT NULL, `media_categoriesHiddenStatus` TEXT NOT NULL, `media_mimeType` TEXT, `media_mediaType` TEXT NOT NULL, `media_addedCategories` TEXT, PRIMARY KEY(`pageId`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`pageId` TEXT NOT NULL, `state` INTEGER NOT NULL, `transferred` INTEGER NOT NULL, `decimalCoords` TEXT, `dateCreatedSource` TEXT, `wikidataPlace` TEXT, `chunkInfo` TEXT, `errorInfo` TEXT, `depictedItems` TEXT NOT NULL, `locationOfCreation` TEXT, `mimeType` TEXT, `localUri` TEXT, `dataLength` INTEGER NOT NULL, `dateCreated` INTEGER, `dateCreatedString` TEXT, `dateModified` INTEGER, `dateUploadStarted` INTEGER, `hasInvalidLocation` INTEGER NOT NULL, `contentUri` TEXT, `countryCode` TEXT, `imageSHA1` TEXT, `retries` INTEGER NOT NULL, `uploadedFilename` TEXT, `retryNotBefore` INTEGER, `media_pageId` TEXT NOT NULL, `media_thumbUrl` TEXT, `media_imageUrl` TEXT, `media_filename` TEXT, `media_fallbackDescription` TEXT, `media_dateUploaded` INTEGER, `media_license` TEXT, `media_licenseUrl` TEXT, `media_author` TEXT, `media_user` TEXT, `media_creatorName` TEXT, `media_categories` TEXT, `media_coordinates` TEXT, `media_captions` TEXT NOT NULL, `media_descriptions` TEXT NOT NULL, `media_depictionIds` TEXT NOT NULL, `media_creatorIds` TEXT NOT NULL, `media_categoriesHiddenStatus` TEXT NOT NULL, `media_mimeType` TEXT, `media_mediaType` TEXT NOT NULL, `media_addedCategories` TEXT, PRIMARY KEY(`pageId`))",
         "fields": [
           {
             "fieldPath": "pageId",
@@ -134,11 +134,6 @@
             "fieldPath": "retryNotBefore",
             "columnName": "retryNotBefore",
             "affinity": "INTEGER"
-          },
-          {
-            "fieldPath": "pendingWikidataItem",
-            "columnName": "pendingWikidataItem",
-            "affinity": "TEXT"
           },
           {
             "fieldPath": "media.pageId",
@@ -488,8 +483,14 @@
       },
       {
         "tableName": "bookmarks_locations",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`location_name` TEXT NOT NULL, `location_language` TEXT NOT NULL, `location_description` TEXT NOT NULL, `location_lat` REAL NOT NULL, `location_long` REAL NOT NULL, `location_category` TEXT NOT NULL, `location_label_text` TEXT NOT NULL, `location_label_icon` INTEGER, `location_image_url` TEXT NOT NULL, `location_wikipedia_link` TEXT NOT NULL, `location_wikidata_link` TEXT NOT NULL, `location_commons_link` TEXT NOT NULL, `location_pic` TEXT NOT NULL, `location_exists` INTEGER NOT NULL, PRIMARY KEY(`location_name`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`location_key` TEXT NOT NULL, `location_name` TEXT NOT NULL, `location_language` TEXT NOT NULL, `location_description` TEXT NOT NULL, `location_lat` REAL NOT NULL, `location_long` REAL NOT NULL, `location_category` TEXT NOT NULL, `location_label_text` TEXT NOT NULL, `location_label_icon` INTEGER, `location_image_url` TEXT NOT NULL, `location_wikipedia_link` TEXT NOT NULL, `location_wikidata_link` TEXT NOT NULL, `location_commons_link` TEXT NOT NULL, `location_pic` TEXT NOT NULL, `location_exists` INTEGER NOT NULL, PRIMARY KEY(`location_key`))",
         "fields": [
+          {
+            "fieldPath": "locationKey",
+            "columnName": "location_key",
+            "affinity": "TEXT",
+            "notNull": true
+          },
           {
             "fieldPath": "locationName",
             "columnName": "location_name",
@@ -577,7 +578,7 @@
         "primaryKey": {
           "autoGenerate": false,
           "columnNames": [
-            "location_name"
+            "location_key"
           ]
         }
       },
@@ -770,7 +771,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'cbccb9c7d618f05a059eebae366b8500')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '12b3c1c0a0e19e1b4b97c40928e0a592')"
     ]
   }
 }

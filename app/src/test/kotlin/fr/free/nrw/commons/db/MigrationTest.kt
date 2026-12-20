@@ -16,6 +16,7 @@ import fr.free.nrw.commons.di.MIGRATION_24_25
 import fr.free.nrw.commons.di.MIGRATION_25_26
 import fr.free.nrw.commons.di.MIGRATION_26_27
 import fr.free.nrw.commons.di.MIGRATION_27_28
+import fr.free.nrw.commons.di.MIGRATION_28_29
 import fr.free.nrw.commons.di.copyLegacyBookmarkLocations
 import org.junit.Assert
 import org.junit.Rule
@@ -26,6 +27,19 @@ import org.robolectric.annotation.Config
 
 private const val ROOM_DB = "commons_room.db"
 private const val LEGACY_DB = "commons.db"
+
+/** Every migration from version 21 up to the current schema. */
+private val ALL_MIGRATIONS =
+    arrayOf(
+        MIGRATION_21_22,
+        MIGRATION_22_23,
+        MIGRATION_23_24,
+        MIGRATION_24_25,
+        MIGRATION_25_26,
+        MIGRATION_26_27,
+        MIGRATION_27_28,
+        MIGRATION_28_29,
+    )
 
 /**
  * The version [AppDatabase] currently declares.
@@ -74,18 +88,7 @@ class MigrationTest {
         // build "commons_room.db" as it was at version 21, then migrate it.
         helper.createDatabase(ROOM_DB, 21).close()
         val migratedDb =
-            helper.runMigrationsAndValidate(
-                ROOM_DB,
-                latestVersion(context),
-                true,
-                MIGRATION_21_22,
-                MIGRATION_22_23,
-                MIGRATION_23_24,
-                MIGRATION_24_25,
-                MIGRATION_25_26,
-                MIGRATION_26_27,
-                MIGRATION_27_28,
-            )
+            helper.runMigrationsAndValidate(ROOM_DB, latestVersion(context), true, *ALL_MIGRATIONS)
 
         // tests
         try {
@@ -152,18 +155,7 @@ class MigrationTest {
         oldDb.close()
 
         val migratedDb =
-            helper.runMigrationsAndValidate(
-                ROOM_DB,
-                latestVersion(context),
-                true,
-                MIGRATION_21_22,
-                MIGRATION_22_23,
-                MIGRATION_23_24,
-                MIGRATION_24_25,
-                MIGRATION_25_26,
-                MIGRATION_26_27,
-                MIGRATION_27_28,
-            )
+            helper.runMigrationsAndValidate(ROOM_DB, latestVersion(context), true, *ALL_MIGRATIONS)
 
         try {
             var cursor: Cursor =
@@ -255,6 +247,7 @@ class MigrationTest {
                 true,
                 MIGRATION_26_27,
                 MIGRATION_27_28,
+                MIGRATION_28_29,
             )
 
         try {
@@ -300,6 +293,7 @@ class MigrationTest {
                 MIGRATION_25_26,
                 MIGRATION_26_27,
                 MIGRATION_27_28,
+                MIGRATION_28_29,
             )
         migratedDb.use { db ->
             db.query("SELECT locationOfCreation, uploadedFilename FROM contribution WHERE pageId = '1'").use {
@@ -333,8 +327,14 @@ class MigrationTest {
         oldDb.close()
 
         helper
-            .runMigrationsAndValidate(ROOM_DB, latestVersion(context), true, MIGRATION_26_27, MIGRATION_27_28)
-            .use { db ->
+            .runMigrationsAndValidate(
+                ROOM_DB,
+                latestVersion(context),
+                true,
+                MIGRATION_26_27,
+                MIGRATION_27_28,
+                MIGRATION_28_29,
+            ).use { db ->
                 db
                     .query("SELECT locationOfCreation, uploadedFilename, retryNotBefore FROM contribution")
                     .use {
@@ -369,17 +369,71 @@ class MigrationTest {
         )
         oldDb.close()
 
-        helper.runMigrationsAndValidate(ROOM_DB, latestVersion(context), true, MIGRATION_27_28).use { db ->
-            db
-                .query("SELECT pendingWikidataItem, uploadedFilename, retryNotBefore FROM contribution")
-                .use {
-                    Assert.assertTrue("contribution survived migration", it.moveToFirst())
-                    Assert.assertTrue("existing rows have no pending item", it.isNull(0))
-                    Assert.assertEquals("Orb.jpg", it.getString(1))
-                    Assert.assertEquals(9999L, it.getLong(2))
-                }
-        }
+        helper
+            .runMigrationsAndValidate(
+                ROOM_DB,
+                latestVersion(context),
+                true,
+                MIGRATION_27_28,
+                MIGRATION_28_29,
+            ).use { db ->
+                db
+                    .query("SELECT pendingWikidataItem, uploadedFilename, retryNotBefore FROM contribution")
+                    .use {
+                        Assert.assertTrue("contribution survived migration", it.moveToFirst())
+                        Assert.assertTrue("existing rows have no pending item", it.isNull(0))
+                        Assert.assertEquals("Orb.jpg", it.getString(1))
+                        Assert.assertEquals(9999L, it.getLong(2))
+                    }
+            }
         context.deleteDatabase(ROOM_DB)
+    }
+
+    @Test
+    fun testMigrationPreservesLocationBookmarksWithAndWithoutWikidataIds() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        helper.createDatabase(ROOM_DB, 27).use { db ->
+            val locations =
+                listOf(
+                    "St Mary's Church" to "https://www.wikidata.org/wiki/Q7594355",
+                    "Translated church name" to "http://www.wikidata.org/entity/Q7594355",
+                    "Legacy place" to "",
+                )
+            for ((name, link) in locations) {
+                db.execSQL(
+                    """
+                    INSERT INTO bookmarks_locations (
+                        location_name, location_language, location_description, location_lat, location_long,
+                        location_category, location_label_text, location_label_icon, location_image_url,
+                        location_wikipedia_link, location_wikidata_link, location_commons_link, location_pic, location_exists
+                    ) VALUES (?, 'en', 'description', 51.5, -0.1, 'category', 'label', NULL, '', '', ?, '', '', 1)
+                    """.trimIndent(),
+                    arrayOf(name, link),
+                )
+            }
+        }
+
+        try {
+            helper.runMigrationsAndValidate(ROOM_DB, 28, true, MIGRATION_27_28).use { db ->
+                db
+                    .query(
+                        "SELECT location_key, location_name, location_description, location_lat " +
+                            "FROM bookmarks_locations ORDER BY location_key",
+                    ).use { cursor ->
+                        Assert.assertEquals(2, cursor.count)
+                        Assert.assertTrue(cursor.moveToFirst())
+                        Assert.assertEquals("Q7594355", cursor.getString(0))
+                        Assert.assertEquals("St Mary's Church", cursor.getString(1))
+                        Assert.assertEquals("description", cursor.getString(2))
+                        Assert.assertEquals(51.5, cursor.getDouble(3), 0.0)
+                        Assert.assertTrue(cursor.moveToNext())
+                        Assert.assertEquals("legacy:Legacy place:51.5:-0.1", cursor.getString(0))
+                        Assert.assertEquals("Legacy place", cursor.getString(1))
+                    }
+            }
+        } finally {
+            context.deleteDatabase(ROOM_DB)
+        }
     }
 
     @Test

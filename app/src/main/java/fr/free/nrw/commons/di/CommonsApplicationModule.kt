@@ -21,6 +21,7 @@ import fr.free.nrw.commons.R
 import fr.free.nrw.commons.auth.SessionManager
 import fr.free.nrw.commons.bookmarks.category.BookmarkCategoriesDao
 import fr.free.nrw.commons.bookmarks.locations.BookmarkLocationsDao
+import fr.free.nrw.commons.bookmarks.locations.bookmarkLocationKey
 import fr.free.nrw.commons.contributions.ContributionDao
 import fr.free.nrw.commons.customselector.database.NotForUploadStatusDao
 import fr.free.nrw.commons.customselector.database.UploadedStatusDao
@@ -213,6 +214,7 @@ open class CommonsApplicationModule(
             MIGRATION_25_26,
             MIGRATION_26_27,
             MIGRATION_27_28,
+            MIGRATION_28_29,
         ).fallbackToDestructiveMigration()
             .build()
 
@@ -484,15 +486,84 @@ val MIGRATION_26_27 =
         }
     }
 
+/** Replaces the location name primary key with the stable bookmark key. */
 @Suppress("MagicNumber") // Version numbers of the migration
 val MIGRATION_27_28 =
     object : Migration(27, 28) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE bookmarks_locations_new (
+                    location_key TEXT NOT NULL PRIMARY KEY,
+                    location_name TEXT NOT NULL,
+                    location_language TEXT NOT NULL,
+                    location_description TEXT NOT NULL,
+                    location_lat REAL NOT NULL,
+                    location_long REAL NOT NULL,
+                    location_category TEXT NOT NULL,
+                    location_label_text TEXT NOT NULL,
+                    location_label_icon INTEGER,
+                    location_image_url TEXT NOT NULL,
+                    location_wikipedia_link TEXT NOT NULL,
+                    location_wikidata_link TEXT NOT NULL,
+                    location_commons_link TEXT NOT NULL,
+                    location_pic TEXT NOT NULL,
+                    location_exists INTEGER NOT NULL
+                )
+                """.trimIndent(),
+            )
+            copyBookmarksWithLocationKeys(db)
+            db.execSQL("DROP TABLE bookmarks_locations")
+            db.execSQL("ALTER TABLE bookmarks_locations_new RENAME TO bookmarks_locations")
+        }
+    }
+
+/** Adds the pending Wikidata item that is created once the upload succeeds. */
+@Suppress("MagicNumber") // Version numbers of the migration
+val MIGRATION_28_29 =
+    object : Migration(28, 29) {
         override fun migrate(db: SupportSQLiteDatabase) {
             if ("pendingWikidataItem" !in contributionColumns(db)) {
                 db.execSQL("ALTER TABLE contribution ADD COLUMN pendingWikidataItem TEXT")
             }
         }
     }
+
+/**
+ * Copies existing bookmarks using their Wikidata IDs, retaining one row per item if it was
+ * bookmarked under multiple names and preserving legacy locations without a Wikidata link.
+ */
+private fun copyBookmarksWithLocationKeys(db: SupportSQLiteDatabase) {
+    val columns =
+        "location_name, location_language, location_description, location_lat, location_long, " +
+            "location_category, location_label_text, location_label_icon, location_image_url, " +
+            "location_wikipedia_link, location_wikidata_link, location_commons_link, location_pic, location_exists"
+    db
+        .query(
+            "SELECT location_name, location_wikidata_link, location_lat, location_long " +
+                "FROM bookmarks_locations ORDER BY rowid",
+        ).use { cursor ->
+            val nameIndex = cursor.getColumnIndexOrThrow("location_name")
+            val linkIndex = cursor.getColumnIndexOrThrow("location_wikidata_link")
+            val latitudeIndex = cursor.getColumnIndexOrThrow("location_lat")
+            val longitudeIndex = cursor.getColumnIndexOrThrow("location_long")
+            while (cursor.moveToNext()) {
+                val name = cursor.getString(nameIndex)
+                val key =
+                    bookmarkLocationKey(
+                        cursor.getString(linkIndex),
+                        name,
+                        cursor.getDouble(latitudeIndex),
+                        cursor.getDouble(longitudeIndex),
+                    )
+                db.execSQL(
+                    "INSERT OR IGNORE INTO bookmarks_locations_new (location_key, $columns) " +
+                        "SELECT ?, $columns FROM bookmarks_locations WHERE location_name = ?",
+                    arrayOf(key, name),
+                )
+            }
+        }
+}
 
 /** Returns the contribution columns so migrations can also handle earlier preview schemas. */
 private fun contributionColumns(db: SupportSQLiteDatabase): Set<String> =
