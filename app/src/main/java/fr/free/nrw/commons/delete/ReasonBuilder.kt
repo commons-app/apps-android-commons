@@ -1,18 +1,18 @@
 package fr.free.nrw.commons.delete
 
-import android.annotation.SuppressLint
 import android.content.Context
 import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.auth.SessionManager
 import fr.free.nrw.commons.mwapi.OkHttpJsonApiClient
-import fr.free.nrw.commons.utils.DateUtil
 import fr.free.nrw.commons.utils.ViewUtilWrapper
 import io.reactivex.Single
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.rx2.rxSingle
 import timber.log.Timber
+import java.text.SimpleDateFormat
 import java.util.Locale
+import java.util.TimeZone
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -47,15 +47,17 @@ class ReasonBuilder
         }
 
         /**
-         * get upload date for the passed Media
+         * Formats the upload date in English UTC for Commons deletion requests.
+         *
+         * @return formatted date string (e.g. "16 Sep 2024"), or null if unavailable.
          */
-        private fun prettyUploadedDate(media: Media): String {
-            val date = media.dateUploaded
-            return if (date == null || date.toString().isEmpty()) {
-                "Uploaded date not available"
-            } else {
-                DateUtil.getDateStringWithSkeletonPattern(date, "dd MMM yyyy")
-            }
+        private fun prettyUploadedDate(media: Media): String? {
+            val date = media.dateUploaded ?: return null
+            val formatter =
+                SimpleDateFormat("dd MMM yyyy", Locale.ENGLISH).apply {
+                    timeZone = TimeZone.getTimeZone("UTC")
+                }
+            return formatter.format(date)
         }
 
         private fun getAndAppendFileUsage(
@@ -77,23 +79,57 @@ class ReasonBuilder
         }
 
         /**
-         * Takes the uploaded_by_me string, the upload date, no. of articles using images
-         * and appends it to the received reason
-         * @param fileUsages No. of files/articles using this image
-         * @param media whose upload data is to be fetched
-         * @param reason string to be appended
+         * Returns true when [uploader] matches [currentUser] using MediaWiki's
+         * first-character case-insensitive username rule.
          */
-        @SuppressLint("StringFormatInvalid")
+        private fun isOwnUpload(
+            uploader: String?,
+            currentUser: String?,
+        ): Boolean {
+            val trimmedUploader = uploader?.trim()
+            val trimmedUser = currentUser?.trim()
+            if (trimmedUploader.isNullOrEmpty() || trimmedUser.isNullOrEmpty()) {
+                return false
+            }
+            return trimmedUser.first().equals(trimmedUploader.first(), ignoreCase = true) &&
+                trimmedUser.drop(1) == trimmedUploader.drop(1)
+        }
+
+        /**
+         * Appends English uploader, upload date, and global article usage metadata
+         * to [reason] for Wikimedia Commons deletion requests.
+         *
+         * @param fileUsages Number of global article usages returned by the API.
+         * @param media Media file whose uploader and upload date are included.
+         * @param reason Base deletion reason entered or selected by the user.
+         */
         private fun appendArticlesUsed(
             fileUsages: Int,
             media: Media,
             reason: String,
         ): String {
-            val reason1Template = context.getString(R.string.uploaded_by_myself)
-            return reason +
-                String
-                    .format(Locale.getDefault(), reason1Template, prettyUploadedDate(media), fileUsages)
-                    .also { Timber.i("New Reason %s", it) }
+            val uploaderClause =
+                when {
+                    isOwnUpload(media.user, sessionManager.userName) -> "Uploaded by myself"
+                    !media.user.isNullOrBlank() -> "Uploaded by ${media.user?.trim()}"
+                    else -> "Uploaded"
+                }
+            val dateClause = prettyUploadedDate(media)?.let { " on $it" } ?: ""
+            val usageClause =
+                when (fileUsages) {
+                    0 -> "used in 0 articles"
+                    1 -> "used in at least 1 article"
+                    else -> "used in at least $fileUsages articles"
+                }
+            val metadata = "$uploaderClause$dateClause, $usageClause."
+            val trimmedReason = reason.trim()
+            val separator =
+                when {
+                    trimmedReason.isEmpty() -> ""
+                    trimmedReason.last() in SENTENCE_ENDINGS -> " "
+                    else -> ". "
+                }
+            return "$trimmedReason$separator$metadata".also { Timber.i("New Reason %s", it) }
         }
 
         /**
@@ -109,4 +145,8 @@ class ReasonBuilder
             } else {
                 true
             }
+
+        private companion object {
+            val SENTENCE_ENDINGS = setOf('.', '!', '?')
+        }
     }

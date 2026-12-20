@@ -497,8 +497,6 @@
   <string name="speedy_deletion_failed">Could not request speedy deletion. Please try again, or choose another reason.</string>
   <string name="speedy_deletion_usage_unknown">Could not check whether this file is used. Please try again, or choose another reason.</string>
 
-  <string name="uploaded_by_myself">Uploaded by myself on %1$s, used in %2$d article(s) at least.</string>
-
   <string name="no_uploads">Welcome to Commons!\n
 Upload your first media by tapping on the add button.</string>
 
