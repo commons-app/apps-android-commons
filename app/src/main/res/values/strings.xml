@@ -1012,6 +1012,12 @@ Upload your first media by tapping on the add button.</string>
 
   <string name="unsupported_files_skipped_title">Unsupported Files Skipped</string>
   <string name="unsupported_files_skipped_desc">Some files were skipped due to an unsupported format. The app will continue uploading remaining files that match the following supported formats:\n\n%s</string>
+  <string name="upload_file_too_large_title">File Too Large</string>
+  <string name="upload_file_too_large_desc">Wikimedia Commons does not accept files larger than 5\u00A0GiB. Files over this size were skipped.</string>
+  <string name="upload_mp4_not_accepted_title">MP4 and M4A Not Accepted</string>
+  <string name="upload_mp4_not_accepted_desc">Wikimedia Commons does not accept MP4 and M4A files, so they were skipped. Please convert videos to WebM and sounds to Ogg, then share them again.</string>
+  <string name="upload_play_file">Play</string>
+  <string name="upload_cannot_play_file">This file can\'t be played on this phone. You can still upload it.</string>
   <string name="custom_selector_folder_handled">All pictures in this folder have been uploaded or marked as not for upload</string>
   <string name="no_depictions_selected_warning_desc_file">Files with depictions are more easily found and more likely to be used. Are you sure you want to continue without selecting depictions?</string>
   <string name="no_categories_selected_warning_desc_file">Files without categories are rarely usable. Are you sure you want to continue without selecting categories?</string>
@@ -1034,4 +1040,16 @@ Upload your first media by tapping on the add button.</string>
   <string name="location_of_creation_dialog_message_file">Save \"%1$s\" as the place where this file was recorded? This is separate from what the file is about, so your selected depictions stay as they are.</string>
   <string name="location_of_creation_selected_file">Recorded at: %1$s</string>
   <string name="location_of_creation_clear_file">Remove the place where the file was recorded</string>
+  <string name="menu_pause_upload">Pause</string>
+  <string name="menu_resume_upload">Resume</string>
+  <string name="no_pending_uploads">You do not have any pending uploads!</string>
+  <string name="no_failed_uploads">You do not have any failed uploads!</string>
+  <string name="upload_progress_label">Progress:</string>
+  <string name="feedback_comments_hint">Comments</string>
+  <string name="feedback_send_button">Send</string>
+  <string name="show_more_licenses">(more)</string>
+  <string name="save_as_gpx_file">Save as GPX file</string>
+  <string name="save_as_kml_file">Save as KML file</string>
+  <string name="autodetect_initial_percent" translatable="false">0%</string>
+  <string name="add_more_images">Add more images</string>
 </resources>

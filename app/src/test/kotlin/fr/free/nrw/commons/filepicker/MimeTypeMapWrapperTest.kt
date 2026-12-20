@@ -12,6 +12,7 @@ class MimeTypeMapWrapperTest {
         assertEquals("flac", MimeTypeMapWrapper.getExtensionFromMimeType("audio/flac"))
         assertEquals("flac", MimeTypeMapWrapper.getExtensionFromMimeType("application/x-flac"))
         assertEquals("wav", MimeTypeMapWrapper.getExtensionFromMimeType("audio/x-wav"))
+        assertEquals("wav", MimeTypeMapWrapper.getExtensionFromMimeType("audio/wav"))
         assertEquals("mid", MimeTypeMapWrapper.getExtensionFromMimeType("audio/midi"))
     }
 

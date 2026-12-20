@@ -106,6 +106,8 @@ data class BookmarkItemDto(
     val instanceOfs: List<String> = emptyList(),
     @SerializedName("isSelected")
     val isSelected: Boolean = false,
+    @SerializedName("commonsCategories")
+    val commonsCategories: List<BookmarkItemCategoryDto>? = null,
 )
 
 /**
@@ -116,4 +118,16 @@ data class BookmarkPictureDto(
     val mediaName: String,
     @SerializedName("mediaCreator")
     val mediaCreator: String? = null,
+)
+
+/**
+ * Data transfer object for a Commons category associated with a bookmarked Wikidata item.
+ */
+data class BookmarkItemCategoryDto(
+    @SerializedName("name")
+    val name: String,
+    @SerializedName("description")
+    val description: String? = null,
+    @SerializedName("thumbnail")
+    val thumbnail: String? = null,
 )

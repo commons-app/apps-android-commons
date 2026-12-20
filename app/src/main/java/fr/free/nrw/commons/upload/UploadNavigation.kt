@@ -56,6 +56,12 @@ internal class UploadNavigation :
                 /** Handles the corresponding upload page event. */
                 override fun onPageSelected(position: Int) {
                     view.currentSelectedPosition = position
+                    // Stops audio or video that was playing on the file the user left
+                    view.fragments?.forEachIndexed { index, fragment ->
+                        if (index != position) {
+                            (fragment as? UploadMediaDetailFragment)?.filePlayer?.pause()
+                        }
+                    }
                     if (position >= view.uploadableFiles.size) {
                         view.binding.cvContainerTopCard.visibility = View.GONE
                     } else {

@@ -58,7 +58,9 @@ internal class UploadMediaDetailView(
         val mimeType = uploadItem.mimeType
         val path = uploadItem.mediaUri?.toString()
         if (mimeType != null && !mimeType.startsWith("image/") && path != null) {
-            binding.showFileCard(path, uploadItem.contentUri, mimeType, fragment.lifecycleScope)
+            binding.showFileCard(path, uploadItem.contentUri, mimeType, fragment.lifecycleScope) { isAudio ->
+                fragment.filePlayer.play(path, mimeType, isAudio)
+            }
             return
         }
         // If the user has already edited the image, show the edited version

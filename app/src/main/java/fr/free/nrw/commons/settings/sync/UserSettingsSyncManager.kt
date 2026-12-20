@@ -12,6 +12,7 @@ import fr.free.nrw.commons.bookmarks.category.BookmarksCategoryModal
 import fr.free.nrw.commons.bookmarks.locations.BookmarksLocations
 import fr.free.nrw.commons.bookmarks.models.Bookmark
 import fr.free.nrw.commons.bookmarks.pictures.BookmarkPicturesContentProvider
+import fr.free.nrw.commons.category.CategoryItem
 import fr.free.nrw.commons.kvstore.JsonKvStore
 import fr.free.nrw.commons.settings.Prefs
 import fr.free.nrw.commons.settings.sync.UserSettingsData.Companion.USER_SETTINGS_PAGE_SUFFIX
@@ -210,6 +211,14 @@ class UserSettingsSyncManager
                             imageUrl = item.imageUrl,
                             instanceOfs = item.instanceOfs,
                             isSelected = item.isSelected,
+                            commonsCategories =
+                                item.commonsCategories.map { category ->
+                                    BookmarkItemCategoryDto(
+                                        name = category.name,
+                                        description = category.description,
+                                        thumbnail = category.thumbnail,
+                                    )
+                                },
                         )
                     }
 
@@ -314,17 +323,7 @@ class UserSettingsSyncManager
                 // Restore Item Bookmarks
                 for (itemDto in bookmarks.items) {
                     if (!bookmarkDaos.itemsDao.findBookmarkItem(itemDto.id)) {
-                        val depictedItem =
-                            DepictedItem(
-                                name = itemDto.name,
-                                description = itemDto.description,
-                                imageUrl = itemDto.imageUrl,
-                                instanceOfs = itemDto.instanceOfs,
-                                commonsCategories = emptyList(),
-                                isSelected = itemDto.isSelected,
-                                id = itemDto.id,
-                            )
-                        bookmarkDaos.itemsDao.updateBookmarkItem(depictedItem)
+                        bookmarkDaos.itemsDao.updateBookmarkItem(itemDto.toDepictedItem())
                     }
                 }
 
@@ -342,4 +341,24 @@ class UserSettingsSyncManager
                 }
             }
         }
+
+        /** Converts a backed-up item into the bookmark stored locally. */
+        private fun BookmarkItemDto.toDepictedItem(): DepictedItem =
+            DepictedItem(
+                name = name,
+                description = description,
+                imageUrl = imageUrl,
+                instanceOfs = instanceOfs,
+                commonsCategories =
+                    commonsCategories.orEmpty().map { category ->
+                        CategoryItem(
+                            name = category.name,
+                            description = category.description,
+                            thumbnail = category.thumbnail,
+                            isSelected = false,
+                        )
+                    },
+                isSelected = isSelected,
+                id = id,
+            )
     }

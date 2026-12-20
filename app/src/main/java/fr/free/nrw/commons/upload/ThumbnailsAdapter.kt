@@ -66,11 +66,20 @@ internal class ThumbnailsAdapter(
             val uri = uploadableFile.getMediaUri()
             val mimeType = uploadableFile.getMimeType(itemView.context)
             if (mimeType != null && !mimeType.startsWith("image/")) {
-                // Audio and video have no picture to show, so show an icon instead
-                background.setImageURI(null as Uri?)
-                background.hierarchy.setPlaceholderImage(fileTypeIcon(mimeType, uploadableFile.getFilePath()))
+                val path = uploadableFile.getFilePath()
+                val icon = fileTypeIcon(mimeType, path)
+                background.hierarchy.setPlaceholderImage(icon)
+                background.hierarchy.setFailureImage(icon)
+                if (isAudioFile(mimeType, path)) {
+                    // Sound has no picture to show, so show an icon instead
+                    background.setImageURI(null as Uri?)
+                } else {
+                    // Show a frame from the video, or the icon if none can be read
+                    background.setImageURI(Uri.fromFile(File(path)))
+                }
             } else {
                 background.hierarchy.setPlaceholderImage(null)
+                background.hierarchy.setFailureImage(null)
                 background.setImageURI(Uri.fromFile(File(uri.toString())))
             }
             val currentPosition = callback.getCurrentSelectedFilePosition()

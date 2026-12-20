@@ -27,6 +27,8 @@
         <item name="fragmentCategorisationBackground">@color/fragment_categorisation_background_dark</item>
         <item name="buttonBackground">@color/button_background_dark</item>
         <item name="uploadOverlayBackground">@color/upload_overlay_background_dark</item>
+        <item name="uploadSoundPlayedColor">@color/upload_sound_played_dark</item>
+        <item name="uploadSoundUnplayedColor">@color/upload_sound_unplayed_dark</item>
         <item name="spinnerTheme">@style/DarkSpinnerTheme</item>
         <item name="iconsTheme">@color/main_background_light</item>
         <item name="bottomBar">@color/bottom_bar_dark</item>
@@ -96,6 +98,8 @@
         <item name="fragmentCategorisationBackground">@color/fragment_categorisation_background_light</item>
         <item name="buttonBackground">@color/button_background_light</item>
         <item name="uploadOverlayBackground">@color/upload_overlay_background_light</item>
+        <item name="uploadSoundPlayedColor">@color/upload_sound_played_light</item>
+        <item name="uploadSoundUnplayedColor">@color/upload_sound_unplayed_light</item>
         <item name="spinnerTheme">@style/LightSpinnerTheme</item>
         <item name="iconsTheme">@color/main_background_dark</item>
         <item name="bottomBar">@color/bottom_bar_light</item>

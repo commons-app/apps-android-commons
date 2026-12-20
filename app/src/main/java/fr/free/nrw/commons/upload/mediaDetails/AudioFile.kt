@@ -2,6 +2,7 @@ package fr.free.nrw.commons.upload.mediaDetails
 
 import android.media.MediaMetadataRetriever
 import java.io.File
+import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
 private val audioOnlyByPath = ConcurrentHashMap<String, Boolean>()
@@ -41,6 +42,23 @@ internal fun isAudioFile(
             audioOnlyByPath.getOrPut(path) { !startHasVideo(mimeType, path) }
         else -> false
     }
+
+private val MIDI_TYPES = setOf("audio/midi", "audio/x-midi", "audio/mid", "audio/sp-midi")
+private val MIDI_EXTENSIONS = setOf("mid", "midi")
+
+/**
+ * Whether a file is MIDI: notes for a synthesizer rather than recorded sound. Android can turn
+ * MIDI into sound, but the player in the app cannot play it.
+ *
+ * @param mimeType The type Android gives the file
+ * @param path The app copy of the file, which keeps its extension
+ */
+internal fun isMidiFile(
+    mimeType: String?,
+    path: String?,
+): Boolean =
+    mimeType in MIDI_TYPES ||
+        path?.substringAfterLast('.', "")?.lowercase(Locale.ROOT) in MIDI_EXTENSIONS
 
 /** If the file cannot be read, it is taken as video, like before */
 private fun hasVideoTrack(path: String): Boolean {

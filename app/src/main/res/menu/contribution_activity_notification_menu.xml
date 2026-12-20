@@ -2,7 +2,7 @@
   xmlns:app="http://schemas.android.com/apk/res-auto">
   <item
     android:id="@+id/upload_tab"
-    android:title="Upload"
+    android:title="@string/upload"
     app:actionLayout="@layout/pending_uploads_icon"
     app:showAsAction="ifRoom|withText" />
   <item
