@@ -74,13 +74,11 @@ class ContributionsListFabHelper(
             showShortToast(fragment.context, R.string.menu_from_gallery)
             true
         }
-
     }
 
     /**
      * Launch Custom Selector.
      */
-
 
     fun animateFAB(isFabOpen: Boolean) {
         val binding = bindingProvider() ?: return

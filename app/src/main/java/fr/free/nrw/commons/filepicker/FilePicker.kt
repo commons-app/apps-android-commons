@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Build
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.ActivityResultLauncher
+import fr.free.nrw.commons.customselector.helper.CustomSelectorConstants.EXTRA_SYSTEM_PICKER_RESULT
 import fr.free.nrw.commons.filepicker.PickedFilesResolver.getFilesFromUris
 import fr.free.nrw.commons.filepicker.PickedFilesResolver.getUrisFromIntent
 import fr.free.nrw.commons.upload.FileSize
@@ -18,7 +19,6 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.util.Locale
-import fr.free.nrw.commons.customselector.helper.CustomSelectorConstants.EXTRA_SYSTEM_PICKER_RESULT
 
 // Android content providers and camera apps may fail in many ways; report all of them to the caller.
 @Suppress("TooGenericExceptionCaught")

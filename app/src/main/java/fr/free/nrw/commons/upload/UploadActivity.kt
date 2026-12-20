@@ -15,6 +15,7 @@ import androidx.activity.result.contract.ActivityResultContracts.StartActivityFo
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.auth.SessionManager
 import fr.free.nrw.commons.contributions.ContributionController
+import fr.free.nrw.commons.contributions.ContributionImagePicker
 import fr.free.nrw.commons.databinding.ActivityUploadBinding
 import fr.free.nrw.commons.filepicker.Constants.RequestCodes
 import fr.free.nrw.commons.filepicker.DefaultCallback
@@ -28,8 +29,6 @@ import fr.free.nrw.commons.nearby.Place
 import fr.free.nrw.commons.theme.BaseActivity
 import fr.free.nrw.commons.upload.ThumbnailsAdapter.OnThumbnailDeletedListener
 import fr.free.nrw.commons.utils.DialogUtil.showAlertDialog
-import fr.free.nrw.commons.utils.PermissionUtils.PERMISSIONS_STORAGE
-import fr.free.nrw.commons.utils.PermissionUtils.hasPartialAccess
 import fr.free.nrw.commons.utils.PermissionUtils.hasPermission
 import fr.free.nrw.commons.utils.ViewUtil.showShortToast
 import fr.free.nrw.commons.utils.applyEdgeToEdgeAllInsets
@@ -38,7 +37,6 @@ import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.schedulers.Schedulers
 import javax.inject.Inject
 import javax.inject.Named
-import fr.free.nrw.commons.contributions.ContributionImagePicker
 
 /** Hosts the lifecycle of the upload flow. */
 class UploadActivity private constructor(
@@ -196,7 +194,7 @@ class UploadActivity private constructor(
         uploadView.navigation.initViewPager()
         uploadView.navigation.initThumbnailsRecyclerView()
         binding.ibAddMoreImages.setOnClickListener {
-            launchAddMoreImagesPicker(addMoreImagesLauncher, uploadView)
+            launchAddMoreImagesPicker(addMoreImagesLauncher)
         }
         // And init other things you need to
         binding.rlContainerTitle.setOnClickListener { _: View? ->
@@ -387,10 +385,7 @@ class UploadActivity private constructor(
 }
 
 /** Launches the custom image picker to add more images during the upload wizard. */
-internal fun UploadActivity.launchAddMoreImagesPicker(
-    addMoreImagesLauncher: ActivityResultLauncher<Intent>,
-    uploadView: UploadActivityView,
-) {
+internal fun UploadActivity.launchAddMoreImagesPicker(addMoreImagesLauncher: ActivityResultLauncher<Intent>) {
     contributionImagePicker?.initiateGalleryPick(
         this,
         addMoreImagesLauncher,

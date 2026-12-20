@@ -43,7 +43,6 @@ class FolderBrowser(
      * Called when the user clicks on the upload limit error button of the toolbar.
      */
     private val onUploadLimitErrorClick: () -> Unit,
-
     private val onSwitchToSystemPickerClick: () -> Unit,
 ) {
     /**

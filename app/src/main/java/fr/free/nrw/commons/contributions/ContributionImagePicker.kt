@@ -5,18 +5,19 @@ import android.content.Intent
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.ActivityResultLauncher
 import fr.free.nrw.commons.R
+import fr.free.nrw.commons.customselector.helper.CustomSelectorConstants.EXTRA_SYSTEM_PICKER_RESULT
 import fr.free.nrw.commons.filepicker.FilePicker
 import fr.free.nrw.commons.filepicker.FilePicker.onPictureReturnedFromDocuments
 import fr.free.nrw.commons.filepicker.FilePicker.openGallery
 import fr.free.nrw.commons.kvstore.JsonKvStore
 import fr.free.nrw.commons.kvstore.openDocumentPhotoPickerPref
+import fr.free.nrw.commons.kvstore.useCustomPickerPref
 import fr.free.nrw.commons.utils.PermissionUtils.PERMISSIONS_STORAGE
 import fr.free.nrw.commons.utils.PermissionUtils.checkPermissionsAndPerformActionWithPermissions
 import javax.inject.Inject
 import javax.inject.Named
 import javax.inject.Singleton
-import fr.free.nrw.commons.kvstore.useCustomPickerPref
-import fr.free.nrw.commons.customselector.helper.CustomSelectorConstants.EXTRA_SYSTEM_PICKER_RESULT
+
 /**
  * Handles gallery and custom-selector selection and gallery-result dispatch.
  */
@@ -38,7 +39,7 @@ class ContributionImagePicker
             resultLauncher: ActivityResultLauncher<Intent>,
             allowMultipleUploads: Boolean,
             singleSelection: Boolean = false,
-        ){
+        ) {
             configureContributionFilePicker(activity, defaultKvStore, allowMultipleUploads)
 
             if (defaultKvStore.useCustomPickerPref) {
