@@ -12,17 +12,19 @@ import fr.free.nrw.commons.utils.model.NetworkConnectionType
 object DeviceInfoUtil {
     private val TYPE_MAPPING =
         mapOf(
+            NetworkConnectionType.WIFI to ConnectionType.WIFI_NETWORK,
+            NetworkConnectionType.CELLULAR to ConnectionType.CELLULAR,
+            NetworkConnectionType.ETHERNET to ConnectionType.ETHERNET,
             NetworkConnectionType.TWO_G to ConnectionType.CELLULAR,
             NetworkConnectionType.THREE_G to ConnectionType.CELLULAR_3G,
             NetworkConnectionType.FOUR_G to ConnectionType.CELLULAR_4G,
-            NetworkConnectionType.WIFI to ConnectionType.WIFI_NETWORK,
-            NetworkConnectionType.UNKNOWN to ConnectionType.CELLULAR,
+            NetworkConnectionType.UNKNOWN to ConnectionType.UNKNOWN,
         )
 
     /**
      * Get network connection type
      * @param context
-     * @return wifi/cellular-4g/cellular-3g/cellular-2g/no-internet
+     * @return wifi/cellular/ethernet/unknown/no-internet
      */
     @JvmStatic
     fun getConnectionType(context: Context): ConnectionType =
@@ -30,7 +32,7 @@ object DeviceInfoUtil {
             ConnectionType.NO_INTERNET
         } else {
             val networkType = NetworkUtils.getNetworkType(context)
-            TYPE_MAPPING[networkType] ?: ConnectionType.CELLULAR
+            TYPE_MAPPING[networkType] ?: ConnectionType.UNKNOWN
         }
 
     /**

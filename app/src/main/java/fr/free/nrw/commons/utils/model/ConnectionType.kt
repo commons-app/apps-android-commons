@@ -7,6 +7,8 @@ enum class ConnectionType(
     CELLULAR_4G("cellular-4g"),
     CELLULAR_3G("cellular-3g"),
     CELLULAR("cellular"),
+    ETHERNET("ethernet"),
+    UNKNOWN("unknown"),
     NO_INTERNET("no-internet"),
     ;
 
