@@ -32,6 +32,12 @@ class UploadItem(
     val originalContentUri: Uri? = contentUri
 
     var imageQuality: Int = ImageUtils.IMAGE_WAIT
+
+    /**
+     * The day the user picked in the Date field of step 1, at midnight UTC as the date picker
+     * gives it, or null when they did not pick one.
+     */
+    var pickedDate: Long? = null
     var uploadMediaDetails: MutableList<UploadMediaDetail> = mutableListOf(UploadMediaDetail())
     var hasInvalidLocation = false
     var isWLMUpload = false

@@ -132,6 +132,10 @@
   <string name="file_name_banned_extension_toast">A notice during the upload process, shown when the caption, which is used as the file name, contains a file type that Commons does not accept, for example \"Visit konga.com\". \".com\" is a file extension and should not be translated.</string>
   <string name="share_description_hint">{{Identical|Description}}</string>
   <string name="share_caption_hint">Label of the caption of the image.</string>
+  <string name="upload_date_label">Label of the optional field in the first upload step that holds the day the file was recorded or taken.</string>
+  <string name="upload_date_hint">Hint of the date field in the first upload step, shown when no date was found in the file.</string>
+  <string name="upload_date_found">Shown under the date field in the first upload step when the date was read from the file.</string>
+  <string name="upload_date_picker_title">Title of the calendar that opens when the date field in the first upload step is tapped.</string>
   <string name="login_failed_network">Error message shown to user when login can not be completed due to network issues.</string>
   <string name="login_failed_throttled">Error message shown to user when login can not be completed because the user has attempted to login too many times in a short period of time, and hence been throttled.</string>
   <string name="login_failed_blocked">Error message shown to user when login can not be completed because the user is blocked on Wikimedia Commons</string>

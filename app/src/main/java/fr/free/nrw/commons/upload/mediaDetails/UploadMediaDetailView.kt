@@ -55,6 +55,7 @@ internal class UploadMediaDetailView(
         if (currentBinding == null || showConversion(binding, uploadItem)) {
             return
         }
+        binding.showUploadDate(uploadItem, fragment.childFragmentManager)
         val mimeType = uploadItem.mimeType
         val path = uploadItem.mediaUri?.toString()
         if (mimeType != null && !mimeType.startsWith("image/") && path != null) {

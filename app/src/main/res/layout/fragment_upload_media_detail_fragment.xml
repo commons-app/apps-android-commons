@@ -355,6 +355,35 @@
             android:overScrollMode="never"
             tools:visibility="visible" />
 
+          <androidx.cardview.widget.CardView
+            android:id="@+id/cv_upload_date"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="8dp"
+            android:layout_marginBottom="@dimen/activity_margin_horizontal"
+            app:elevation="6dp">
+
+            <com.google.android.material.textfield.TextInputLayout
+              android:id="@+id/upload_date_input_layout"
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:layout_marginHorizontal="20dp"
+              android:layout_marginVertical="20dp"
+              android:hint="@string/upload_date_hint"
+              app:endIconContentDescription="@string/upload_date_picker_title"
+              app:endIconDrawable="@drawable/ic_calendar"
+              app:endIconMode="custom">
+
+              <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/upload_date_edit_text"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:cursorVisible="false"
+                android:focusable="false"
+                android:inputType="none" />
+            </com.google.android.material.textfield.TextInputLayout>
+          </androidx.cardview.widget.CardView>
+
 
           <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btn_copy_subsequent_media"
