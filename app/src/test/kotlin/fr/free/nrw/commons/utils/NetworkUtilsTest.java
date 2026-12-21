@@ -110,6 +110,14 @@ public class NetworkUtilsTest {
         return mockContext;
     }
 
+    private static Context contextWithoutConnectivityManager() {
+        Context mockContext = mock(Context.class);
+        Application mockApplication = mock(Application.class);
+        when(mockApplication.getSystemService(Context.CONNECTIVITY_SERVICE)).thenReturn(null);
+        when(mockContext.getApplicationContext()).thenReturn(mockApplication);
+        return mockContext;
+    }
+
     private static Context getLegacyContext(int networkInfoType) {
         Context mockContext = mock(Context.class);
         Application mockApplication = mock(Application.class);
@@ -168,6 +176,19 @@ public class NetworkUtilsTest {
 
         assertEquals(NetworkConnectionType.UNKNOWN,
             NetworkUtils.getNetworkType(mockContext, Build.VERSION_CODES.R));
+    }
+
+    @Test
+    public void testNullConnectivityManagerIsUnknown() {
+        assertEquals(NetworkConnectionType.UNKNOWN,
+            NetworkUtils.getNetworkType(contextWithoutConnectivityManager(), Build.VERSION_CODES.R));
+    }
+
+    @Test
+    public void testNullConnectivityManagerIsUnknownOnLegacyApi() {
+        assertEquals(NetworkConnectionType.UNKNOWN,
+            NetworkUtils.getNetworkType(
+                contextWithoutConnectivityManager(), Build.VERSION_CODES.LOLLIPOP_MR1));
     }
 
     @Test
