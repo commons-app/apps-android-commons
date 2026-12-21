@@ -2,18 +2,22 @@ package fr.free.nrw.commons.wikidata
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import com.google.gson.Gson
+import com.google.gson.JsonParser
 import com.nhaarman.mockitokotlin2.any
+import com.nhaarman.mockitokotlin2.anyOrNull
 import com.nhaarman.mockitokotlin2.argumentCaptor
 import com.nhaarman.mockitokotlin2.eq
+import com.nhaarman.mockitokotlin2.isNull
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.verify
+import com.nhaarman.mockitokotlin2.verifyNoMoreInteractions
 import com.nhaarman.mockitokotlin2.whenever
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.TestCommonsApplication
+import fr.free.nrw.commons.upload.depicts.ClaimForEdit
+import fr.free.nrw.commons.upload.depicts.ClaimsForEdit
 import fr.free.nrw.commons.utils.ConfigUtils.isBetaFlavour
 import fr.free.nrw.commons.wikidata.model.EditClaim
-import fr.free.nrw.commons.wikidata.model.RemoveClaim
 import io.reactivex.Observable
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -31,7 +35,7 @@ import org.robolectric.shadows.ShadowToast
 class DepictsEditorTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val wikiBaseClient: WikiBaseClient = mock()
-    private val gson = Gson()
+    private val gson = GsonUtil.defaultGson
     private val editor = DepictsEditor(context, wikiBaseClient, gson)
 
     @Test
@@ -141,79 +145,156 @@ class DepictsEditorTest {
     }
 
     @Test
-    fun `updating depictions deletes existing claims before adding replacements`() {
-        val claimIds = listOf("M123\$claim")
-        whenever(wikiBaseClient.getClaimIdsByProperty("M123", WikidataProperties.DEPICTS.propertyName))
-            .thenReturn(Observable.just(claimIds))
-        val deleteJson = gson.toJson(RemoveClaim.from(if (isBetaFlavour) listOf("Q10") else claimIds))
-        whenever(wikiBaseClient.postDeleteClaims("M123", deleteJson)).thenReturn(Observable.just(true))
-        whenever(wikiBaseClient.postEditEntity(eq("M123"), any())).thenReturn(Observable.just(true))
+    fun `updating depictions sends additions and removals together and preserves other statements`() {
+        val retained = claim("Q506", "M123-retained")
+        val duplicate = claim("Q506", "M123-duplicate")
+        val removed = claim("Q12", "M123-removed")
+        val concurrent = claim("Q234", "M123-concurrent")
+        val unknown =
+            gson.fromJson(
+                """
+                {"mainsnak":{"snaktype":"somevalue","property":"$property"},
+                 "type":"statement","id":"M123-unknown","rank":"normal"}
+                """.trimIndent(),
+                ClaimForEdit::class.java,
+            )
+        stubClaims(listOf(retained, duplicate, removed, concurrent, unknown))
+        whenever(wikiBaseClient.postEditEntity(eq("M123"), any(), eq(42L))).thenReturn(Observable.just(true))
 
-        val result = editor.updateDepictsProperty("123", listOf("Q12"))
-        verify(wikiBaseClient, never()).postEditEntity(any(), any())
-        result
+        editor
+            .updateDepictsProperty("123", listOf("Q506", "Q1390", "Q1390"), listOf("Q506", "Q12"))
             .test()
             .await()
-            .assertValue(true)
-            .assertComplete()
-        verify(wikiBaseClient).postDeleteClaims("M123", deleteJson)
-        verify(wikiBaseClient).postEditEntity(eq("M123"), any())
+            .assertResult(true)
+
+        val sentJson = argumentCaptor<String>()
+        verify(wikiBaseClient).postEditEntity(eq("M123"), sentJson.capture(), eq(42L))
+        val claims = JsonParser.parseString(sentJson.firstValue).asJsonObject.getAsJsonArray("claims")
+        assertEquals(2, claims.size())
+        val addition = claims.single { !it.asJsonObject.has("remove") }.asJsonObject
+        val removedClaim = claims.single { it.asJsonObject.has("remove") }.asJsonObject
+        val value = addition.getAsJsonObject("mainsnak").getAsJsonObject("datavalue")
+        val itemId = value.getAsJsonObject("value").get("id").asString
+        assertEquals("wikibase-entityid", value.get("type").asString)
+        assertEquals(if (isBetaFlavour) "Q10" else "Q1390", itemId)
+        assertFalse(addition.has("id"))
+        assertEquals("M123-removed", removedClaim.get("id").asString)
+        assertEquals("", removedClaim.get("remove").asString)
+        verify(wikiBaseClient).getClaimsForEdit("M123", property)
+        verifyNoMoreInteractions(wikiBaseClient)
+    }
+
+    @Test
+    fun `unchanged selection leaves all statements untouched`() {
+        stubClaims(listOf(claim("Q506", "M123-retained"), claim("Q506", "M123-other")))
+
+        editor
+            .updateDepictsProperty("123", listOf("Q506"), listOf("Q506"))
+            .test()
+            .await()
+            .assertResult(true)
+
+        verify(wikiBaseClient, never()).postEditEntity(any(), any(), anyOrNull())
+    }
+
+    @Test
+    fun `retry only sends changes that have not already been saved`() {
+        val newItem = if (isBetaFlavour) "Q10" else "Q1390"
+        stubClaims(listOf(claim("Q506", "M123-retained"), claim(newItem, "M123-already-added")))
+
+        editor
+            .updateDepictsProperty("123", listOf("Q506", "Q1390"), listOf("Q506", "Q12"))
+            .test()
+            .await()
+            .assertResult(true)
+
+        verify(wikiBaseClient, never()).postEditEntity(any(), any(), anyOrNull())
     }
 
     @Test
     fun `failed reading of existing claims is returned as an error instead of being thrown`() {
         val error = RuntimeException("reading the claims failed")
-        whenever(wikiBaseClient.getClaimIdsByProperty("M123", WikidataProperties.DEPICTS.propertyName))
-            .thenReturn(Observable.error(error))
+        whenever(wikiBaseClient.getClaimsForEdit("M123", property)).thenReturn(Observable.error(error))
 
-        // Before, the claims were read here with blockingFirst(), and the error was thrown
-        val result = editor.updateDepictsProperty("123", listOf("Q12"))
-
-        result
+        editor
+            .updateDepictsProperty("123", listOf("Q12"), emptyList())
             .test()
             .await()
             .assertError(error)
-        verify(wikiBaseClient, never()).postDeleteClaims(any(), any())
-        verify(wikiBaseClient, never()).postEditEntity(any(), any())
+
+        verify(wikiBaseClient, never()).postEditEntity(any(), any(), anyOrNull())
         assertEquals(context.getString(R.string.wikidata_edit_failure), ShadowToast.getTextOfLatestToast())
     }
 
     @Test
-    fun `no existing claims skips the deletion and adds the replacements`() {
-        whenever(wikiBaseClient.getClaimIdsByProperty("M123", WikidataProperties.DEPICTS.propertyName))
-            .thenReturn(Observable.just(emptyList()))
-        whenever(wikiBaseClient.postDeleteClaims(eq("M123"), any())).thenReturn(Observable.just(true))
-        whenever(wikiBaseClient.postEditEntity(eq("M123"), any())).thenReturn(Observable.just(true))
+    fun `file without structured data adds the selected items without a base revision`() {
+        whenever(wikiBaseClient.getClaimsForEdit("M123", property))
+            .thenReturn(Observable.just(ClaimsForEdit(emptyList(), null)))
+        whenever(wikiBaseClient.postEditEntity(eq("M123"), any(), isNull())).thenReturn(Observable.just(true))
+        val expected = gson.toJson(EditClaim.from(listOf(if (isBetaFlavour) "Q10" else "Q12"), property))
 
         editor
-            .updateDepictsProperty("123", listOf("Q12"))
+            .updateDepictsProperty("123", listOf("Q12"), emptyList())
             .test()
             .await()
-            .assertValue(true)
-            .assertComplete()
-        // Beta builds always remove Q10, so they still send the deletion
-        if (isBetaFlavour) {
-            verify(wikiBaseClient).postDeleteClaims(eq("M123"), any())
-        } else {
-            verify(wikiBaseClient, never()).postDeleteClaims(any(), any())
-        }
-        verify(wikiBaseClient).postEditEntity(eq("M123"), any())
+            .assertResult(true)
+
+        verify(wikiBaseClient).postEditEntity("M123", expected, null)
     }
 
     @Test
-    fun `failed deletion completes without adding replacement claims`() {
-        whenever(wikiBaseClient.getClaimIdsByProperty("M123", WikidataProperties.DEPICTS.propertyName))
-            .thenReturn(Observable.just(listOf("M123\$claim")))
-        whenever(wikiBaseClient.postDeleteClaims(eq("M123"), any())).thenReturn(Observable.just(false))
+    fun `removing an item removes all its statements but no other claims`() {
+        stubClaims(listOf(claim("Q12", "M123-one"), claim("Q12", "M123-two"), claim("Q34", "M123-other")))
+        val expected = gson.toJson(EditClaim.from(emptyList(), property, listOf("M123-one", "M123-two")))
+        whenever(wikiBaseClient.postEditEntity("M123", expected, 42L)).thenReturn(Observable.just(true))
 
         editor
-            .updateDepictsProperty("123", listOf("Q12"))
+            .updateDepictsProperty("123", emptyList(), listOf("Q12"))
             .test()
             .await()
-            .assertNoValues()
-            .assertComplete()
-            .assertNoErrors()
-        verify(wikiBaseClient, never()).postEditEntity(any(), any())
+            .assertResult(true)
+
+        verify(wikiBaseClient).postEditEntity("M123", expected, 42L)
+    }
+
+    @Test
+    fun `rejected combined edit returns failure without a separate deletion`() {
+        stubClaims(listOf(claim("Q12", "M123-removed")))
+        whenever(wikiBaseClient.postEditEntity(eq("M123"), any(), eq(42L))).thenReturn(Observable.just(false))
+
+        editor
+            .updateDepictsProperty("123", listOf("Q1390"), listOf("Q12"))
+            .test()
+            .await()
+            .assertResult(false)
+
+        verify(wikiBaseClient).postEditEntity(eq("M123"), any(), eq(42L))
+        verify(wikiBaseClient).getClaimsForEdit("M123", property)
+        verifyNoMoreInteractions(wikiBaseClient)
+    }
+
+    private val property = WikidataProperties.DEPICTS.propertyName
+
+    /** Builds a normal-rank statement with a qualifier, as returned by Commons. */
+    private fun claim(
+        itemId: String,
+        statementId: String,
+    ): ClaimForEdit =
+        gson.fromJson(
+            """
+            {"id":"$statementId","type":"statement","rank":"normal",
+             "mainsnak":{"snaktype":"value","property":"$property",
+                         "datavalue":{"type":"wikibase-entityid","value":{"entity-type":"item","id":"$itemId"}}},
+             "qualifiers":{"P462":[{"snaktype":"value","property":"P462",
+                                   "datavalue":{"type":"wikibase-entityid",
+                                                "value":{"entity-type":"item","id":"Q943"}}}]}}
+            """.trimIndent(),
+            ClaimForEdit::class.java,
+        )
+
+    private fun stubClaims(claims: List<ClaimForEdit>) {
+        whenever(wikiBaseClient.getClaimsForEdit("M123", property))
+            .thenReturn(Observable.just(ClaimsForEdit(claims, 42L)))
     }
 
     @Test

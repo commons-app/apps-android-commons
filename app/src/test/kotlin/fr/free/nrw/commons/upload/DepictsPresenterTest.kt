@@ -343,5 +343,27 @@ class DepictsPresenterTest {
         testScheduler.triggerActions()
 
         verify(depictsHelper).makeDepictionEdit(context, media, listOf("Q1", "Q2", "Q3"))
+        verify(view).goBackToPreviousScreen()
+    }
+
+    @Test
+    fun `rejected depict edit leaves the editor open with its selection`() {
+        val depictsHelper = Mockito.mock(fr.free.nrw.commons.upload.depicts.DepictEditHelper::class.java)
+        depictsPresenter.depictsHelper = depictsHelper
+        val context = Mockito.mock(android.content.Context::class.java)
+        whenever(view.getFragmentContext()).thenReturn(context)
+        whenever(view.getExistingDepictions()).thenReturn(listOf("Q1"))
+        whenever(repository.getSelectedDepictions()).thenReturn(listOf(depictedItem(id = "Q2")))
+        whenever(repository.getSelectedExistingDepictions()).thenReturn(listOf("Q1"))
+        whenever(depictsHelper.makeDepictionEdit(context, media, listOf("Q2", "Q1")))
+            .thenReturn(io.reactivex.Observable.just(false))
+
+        depictsPresenter.updateDepictions(media)
+        testScheduler.triggerActions()
+
+        verify(view).dismissProgressDialog()
+        verify(view, never()).goBackToPreviousScreen()
+        verify(view, never()).updateDepicts()
+        verify(repository, never()).cleanup()
     }
 }

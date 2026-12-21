@@ -10,7 +10,6 @@ import fr.free.nrw.commons.utils.ViewUtil.showLongToast
 import fr.free.nrw.commons.wikidata.WikidataProperties.DEPICTS
 import fr.free.nrw.commons.wikidata.WikidataProperties.LOCATION_OF_CREATION
 import fr.free.nrw.commons.wikidata.model.EditClaim
-import fr.free.nrw.commons.wikidata.model.RemoveClaim
 import io.reactivex.Observable
 import io.reactivex.schedulers.Schedulers
 import timber.log.Timber
@@ -120,43 +119,55 @@ class DepictsEditor
                     }
                 }
 
-        @SuppressLint("CheckResult")
+        /**
+         * Saves changes to the depictions shown when the editor was opened. Retained statements
+         * keep their IDs, qualifiers, references and ranks, and the changes are saved together.
+         */
         fun updateDepictsProperty(
             fileEntityId: String?,
             depictedItems: List<String>,
+            previousDepictedItems: List<String>,
         ): Observable<Boolean> {
-            val entityId: String = PAGE_ID_PREFIX + fileEntityId
+            val entityId = PAGE_ID_PREFIX + fileEntityId
+            val previousItems = previousDepictedItems.toSet()
+            val selectedItems = depictedItems.toSet()
+            // Beta Commons uses Q10 for new depictions, but existing items are still selectable.
+            val requestedItems =
+                if (isBetaFlavour && (selectedItems - previousItems).isNotEmpty()) {
+                    (selectedItems intersect previousItems) + "Q10"
+                } else {
+                    selectedItems
+                }
+            val removedItems = previousItems - requestedItems
+            val addedItems = requestedItems - previousItems
 
-            // The existing claims are read when subscribing, so that an error reaches the caller
             return wikiBaseClient
-                .getClaimIdsByProperty(entityId, DEPICTS.propertyName)
-                .switchMap { claimIds ->
-                    // Please consider removeClaim scenario for BetaDebug
-                    val claimIdsToRemove = if (isBetaFlavour) listOf("Q10") else claimIds
-                    if (claimIdsToRemove.isEmpty()) {
-                        // Nothing to remove, for example a file without structured data
+                .getClaimsForEdit(entityId, DEPICTS.propertyName)
+                .switchMap { current ->
+                    // Statements without an item cannot be selected in the depicts editor.
+                    val existingClaims = current.claims.mapNotNull { claim -> claim.itemId?.let { it to claim.id } }
+                    val existingItems = existingClaims.map { it.first }.toSet()
+                    val itemsToAdd = addedItems - existingItems
+                    // An item added by someone else while the editor was open is also retained.
+                    val claimIdsToRemove = existingClaims.filter { it.first in removedItems }.mapNotNull { it.second }
+                    if (itemsToAdd.isEmpty() && claimIdsToRemove.isEmpty()) {
                         Observable.just(true)
                     } else {
-                        val data = RemoveClaim.from(claimIdsToRemove)
-                        wikiBaseClient.postDeleteClaims(entityId, gson.toJson(data))
+                        val data = EditClaim.from(itemsToAdd.toList(), DEPICTS.propertyName, claimIdsToRemove)
+                        wikiBaseClient.postEditEntity(entityId, gson.toJson(data), current.revisionId)
+                    }
+                }.doOnNext { success ->
+                    if (success) {
+                        Timber.d("DEPICTS property was updated successfully for %s", fileEntityId)
+                    } else {
+                        Timber.d("Unable to update DEPICTS property for %s", fileEntityId)
                     }
                 }.doOnError { throwable: Throwable? ->
-                    Timber.e(
-                        throwable,
-                        "Error occurred while reading or removing existing claims for DEPICTS property",
-                    )
+                    Timber.e(throwable, "Error occurred while updating claims for DEPICTS property")
                     showLongToast(
                         context,
                         context.getString(R.string.wikidata_edit_failure),
                     )
-                }.switchMap { success: Boolean ->
-                    if (success) {
-                        Timber.d("DEPICTS property was deleted successfully")
-                        return@switchMap addDepictsProperty(fileEntityId!!, depictedItems)
-                    } else {
-                        Timber.d("Unable to delete DEPICTS property")
-                        return@switchMap Observable.empty<Boolean>()
-                    }
                 }
         }
     }
