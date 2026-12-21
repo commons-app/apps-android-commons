@@ -1,10 +1,13 @@
 package fr.free.nrw.commons.utils
 
 import android.annotation.SuppressLint
+import android.annotation.TargetApi
 import android.content.Context
 import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.NetworkInfo
-import android.telephony.TelephonyManager
+import android.os.Build
+import androidx.annotation.VisibleForTesting
 import fr.free.nrw.commons.utils.model.NetworkConnectionType
 
 object NetworkUtils {
@@ -27,53 +30,60 @@ object NetworkUtils {
     }
 
     /**
-     * Detect network connection type
+     * Detect network connection type.
+     * The cellular generation (2G/3G/4G) is not reported, because reading it
+     * requires a phone-state permission.
      */
     @JvmStatic
-    fun getNetworkType(context: Context): NetworkConnectionType {
-        @Suppress("UnusedPrivateProperty") // Used when Android 12+ permission is implemented
-        val telephonyManager =
-            context.applicationContext.getSystemService(
-                Context.TELEPHONY_SERVICE,
-            ) as? TelephonyManager
-                ?: return NetworkConnectionType.UNKNOWN
+    fun getNetworkType(context: Context): NetworkConnectionType = getNetworkType(context, Build.VERSION.SDK_INT)
 
-        val networkInfo =
-            getNetworkInfo(context)
-                ?: return NetworkConnectionType.UNKNOWN
-
-        val network = networkInfo.type
-        if (network == ConnectivityManager.TYPE_WIFI) {
-            return NetworkConnectionType.WIFI
+    /**
+     * Same as above, with the API level passed in so that both code paths can be tested.
+     */
+    @VisibleForTesting
+    @JvmStatic
+    fun getNetworkType(
+        context: Context,
+        sdkInt: Int,
+    ): NetworkConnectionType =
+        if (sdkInt >= Build.VERSION_CODES.M) {
+            networkTypeFromCapabilities(context)
+        } else {
+            networkTypeFromNetworkInfo(context)
         }
 
-        // TODO for Android 12+ request permission from user is mandatory
+    @TargetApi(Build.VERSION_CODES.M)
+    @SuppressLint("MissingPermission")
+    private fun networkTypeFromCapabilities(context: Context): NetworkConnectionType {
+        val capabilities =
+            getConnectivityManager(context)?.let { manager ->
+                manager.activeNetwork?.let { manager.getNetworkCapabilities(it) }
+            } ?: return NetworkConnectionType.UNKNOWN
 
-        /*
-        val mobileNetwork = telephonyManager.networkType
-        return when (mobileNetwork) {
-            TelephonyManager.NETWORK_TYPE_GPRS,
-            TelephonyManager.NETWORK_TYPE_EDGE,
-            TelephonyManager.NETWORK_TYPE_CDMA,
-            TelephonyManager.NETWORK_TYPE_1xRTT -> NetworkConnectionType.TWO_G
-
-            TelephonyManager.NETWORK_TYPE_HSDPA,
-            TelephonyManager.NETWORK_TYPE_UMTS,
-            TelephonyManager.NETWORK_TYPE_HSUPA,
-            TelephonyManager.NETWORK_TYPE_HSPA,
-            TelephonyManager.NETWORK_TYPE_EHRPD,
-            TelephonyManager.NETWORK_TYPE_EVDO_0,
-            TelephonyManager.NETWORK_TYPE_EVDO_A,
-            TelephonyManager.NETWORK_TYPE_EVDO_B -> NetworkConnectionType.THREE_G
-
-            TelephonyManager.NETWORK_TYPE_LTE,
-            TelephonyManager.NETWORK_TYPE_HSPAP -> NetworkConnectionType.FOUR_G
-
+        return when {
+            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ->
+                NetworkConnectionType.WIFI
+            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ->
+                NetworkConnectionType.CELLULAR
+            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) ->
+                NetworkConnectionType.ETHERNET
             else -> NetworkConnectionType.UNKNOWN
         }
-         */
-        return NetworkConnectionType.UNKNOWN
     }
+
+    // Only used below API 23, where NetworkCapabilities cannot be queried for the active network.
+    @Suppress("DEPRECATION")
+    private fun networkTypeFromNetworkInfo(context: Context): NetworkConnectionType =
+        when (getNetworkInfo(context)?.type) {
+            ConnectivityManager.TYPE_WIFI -> NetworkConnectionType.WIFI
+            ConnectivityManager.TYPE_MOBILE -> NetworkConnectionType.CELLULAR
+            ConnectivityManager.TYPE_ETHERNET -> NetworkConnectionType.ETHERNET
+            else -> NetworkConnectionType.UNKNOWN
+        }
+
+    private fun getConnectivityManager(context: Context): ConnectivityManager? =
+        context.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE)
+            as? ConnectivityManager
 
     /**
      * Extracted private method to get nullable network info
