@@ -75,6 +75,25 @@ class WikidataCreateItemTest {
     }
 
     @Test
+    fun `payload rounds coordinates to 1e-4 precision`() {
+        val request = sampleRequest.copy(latitude = 35.64983561495895, longitude = 139.70168)
+        val json = gson.toJson(NewWikidataItemPayload.fromRequest(request))
+        val root = JsonParser.parseString(json).asJsonObject
+        val coords =
+            root
+                .getAsJsonObject("claims")
+                .getAsJsonArray("P625")[0]
+                .asJsonObject
+                .getAsJsonObject("mainsnak")
+                .getAsJsonObject("datavalue")
+                .getAsJsonObject("value")
+
+        assertEquals("35.6498", coords.get("latitude").asString)
+        assertEquals("139.7017", coords.get("longitude").asString)
+        assertEquals(-12.3457, NewWikidataItemPayload.roundCoordinate(-12.34567), 0.0)
+    }
+
+    @Test
     fun `payload omits blank description`() {
         val request = sampleRequest.copy(description = "   ")
         val json = gson.toJson(NewWikidataItemPayload.fromRequest(request))

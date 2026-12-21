@@ -21,10 +21,10 @@ import fr.free.nrw.commons.R
 import fr.free.nrw.commons.databinding.FragmentNewWikidataItemFormBinding
 import fr.free.nrw.commons.databinding.LayoutUploadDepictsItemBinding
 import fr.free.nrw.commons.di.CommonsDaggerSupportFragment
-import fr.free.nrw.commons.explore.depictions.DepictsClient
 import fr.free.nrw.commons.upload.LanguagesAdapter
 import fr.free.nrw.commons.upload.PendingWikidataItem
 import fr.free.nrw.commons.upload.structure.depictions.DepictedItem
+import fr.free.nrw.commons.utils.AbstractTextWatcher
 import fr.free.nrw.commons.utils.LangCodeUtils
 import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.disposables.CompositeDisposable
@@ -40,7 +40,7 @@ import javax.inject.Inject
  */
 class NewWikidataItemFormFragment : CommonsDaggerSupportFragment() {
     @Inject
-    lateinit var depictsClient: DepictsClient
+    lateinit var classSearchClient: WikidataClassSearchClient
 
     @Suppress("ktlint:standard:backing-property-naming")
     private var _binding: FragmentNewWikidataItemFormBinding? = null
@@ -84,6 +84,23 @@ class NewWikidataItemFormFragment : CommonsDaggerSupportFragment() {
         binding.rvClassResults.layoutManager = LinearLayoutManager(requireContext())
         binding.rvClassResults.adapter = classAdapter
 
+        binding.etItemLabel.addTextChangedListener(
+            AbstractTextWatcher { text ->
+                if (text.isNotBlank()) {
+                    binding.tilItemLabel.error = null
+                    binding.tilItemLabel.isErrorEnabled = false
+                }
+            },
+        )
+        binding.etItemDescription.addTextChangedListener(
+            AbstractTextWatcher { text ->
+                if (text.isNotBlank()) {
+                    binding.tilItemDescription.error = null
+                    binding.tilItemDescription.isErrorEnabled = false
+                }
+            },
+        )
+
         binding.btnSelectLanguage.setOnClickListener { showLanguagePickerDialog() }
         observeClassSearch()
 
@@ -109,6 +126,7 @@ class NewWikidataItemFormFragment : CommonsDaggerSupportFragment() {
                 .observeOn(AndroidSchedulers.mainThread())
                 .doOnNext { query ->
                     binding.tilClassSearch.error = null
+                    binding.tilClassSearch.isErrorEnabled = false
                     if (query.isEmpty()) {
                         binding.pbClassSearch.visibility = View.GONE
                         classAdapter.submit(emptyList())
@@ -117,8 +135,8 @@ class NewWikidataItemFormFragment : CommonsDaggerSupportFragment() {
                     }
                 }.filter { it.isNotEmpty() }
                 .switchMap { query ->
-                    depictsClient
-                        .searchForDepictionsInSteps(query, CLASS_SEARCH_LIMIT)
+                    classSearchClient
+                        .searchForClasses(query)
                         .toObservable()
                         .subscribeOn(Schedulers.io())
                         .onErrorReturn { error ->
@@ -141,6 +159,7 @@ class NewWikidataItemFormFragment : CommonsDaggerSupportFragment() {
     private fun onClassSelected(item: DepictedItem) {
         selectedClass = item
         binding.tilClassSearch.error = null
+        binding.tilClassSearch.isErrorEnabled = false
         updateSelectedClassLabel()
         classAdapter.submit(emptyList())
     }
@@ -242,18 +261,21 @@ class NewWikidataItemFormFragment : CommonsDaggerSupportFragment() {
             valid = false
         } else {
             binding.tilItemLabel.error = null
+            binding.tilItemLabel.isErrorEnabled = false
         }
         if (description.isEmpty()) {
             binding.tilItemDescription.error = getString(R.string.new_wikidata_item_error_description_required)
             valid = false
         } else {
             binding.tilItemDescription.error = null
+            binding.tilItemDescription.isErrorEnabled = false
         }
         if (chosenClass == null) {
             binding.tilClassSearch.error = getString(R.string.new_wikidata_item_error_class_required)
             valid = false
         } else {
             binding.tilClassSearch.error = null
+            binding.tilClassSearch.isErrorEnabled = false
         }
         if (!valid) {
             return
@@ -336,7 +358,6 @@ class NewWikidataItemFormFragment : CommonsDaggerSupportFragment() {
         private const val STATE_SELECTED_CLASS = "state_selected_class"
         private const val DEFAULT_LANGUAGE_CODE = "en"
         private const val SEARCH_DEBOUNCE_MILLIS = 500L
-        private const val CLASS_SEARCH_LIMIT = 15
         private const val DIALOG_WIDTH_FRACTION = 0.90
         private const val DIALOG_HEIGHT_FRACTION = 0.90
 

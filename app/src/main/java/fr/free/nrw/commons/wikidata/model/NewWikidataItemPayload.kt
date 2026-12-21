@@ -2,6 +2,8 @@ package fr.free.nrw.commons.wikidata.model
 
 import com.google.gson.annotations.SerializedName
 import fr.free.nrw.commons.wikidata.WikidataProperties
+import java.math.BigDecimal
+import java.math.RoundingMode
 
 /**
  * Input needed to create a new geolocated Wikidata item via `wbeditentity&new=item`.
@@ -79,7 +81,18 @@ data class NewWikidataItemPayload(
     companion object {
         // Finger presses on a map are not accurate to 1 m; 1e-4 degrees is ~11 m.
         const val COORDINATE_PRECISION_DEGREES: Double = 1e-4
+        const val COORDINATE_SCALE_DIGITS: Int = 4
         const val EARTH_GLOBE_URI: String = "http://www.wikidata.org/entity/Q2"
+
+        /**
+         * Rounds a coordinate to match [COORDINATE_PRECISION_DEGREES] without binary
+         * floating-point artifacts.
+         */
+        fun roundCoordinate(value: Double): Double =
+            BigDecimal
+                .valueOf(value)
+                .setScale(COORDINATE_SCALE_DIGITS, RoundingMode.HALF_UP)
+                .toDouble()
 
         /**
          * Builds the `wbeditentity` data payload for [request].
@@ -120,8 +133,8 @@ data class NewWikidataItemPayload(
                                             type = DataValue.GlobeCoordinatePartial.TYPE,
                                             value =
                                                 GlobeCoordinateValue(
-                                                    latitude = request.latitude,
-                                                    longitude = request.longitude,
+                                                    latitude = roundCoordinate(request.latitude),
+                                                    longitude = roundCoordinate(request.longitude),
                                                 ),
                                         ),
                                 ),

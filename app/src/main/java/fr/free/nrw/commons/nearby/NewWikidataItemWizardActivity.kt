@@ -29,6 +29,13 @@ class NewWikidataItemWizardActivity : BaseActivity() {
         setContentView(binding.root)
         applyEdgeToEdgeAllInsets(binding.root)
 
+        setSupportActionBar(binding.toolbarBinding.toolbar)
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        supportActionBar?.setTitle(R.string.new_wikidata_item_wizard_title)
+        binding.toolbarBinding.toolbar.setNavigationOnClickListener {
+            onBackPressedDispatcher.onBackPressed()
+        }
+
         latitude = intent.getDoubleExtra(EXTRA_LATITUDE, 0.0)
         longitude = intent.getDoubleExtra(EXTRA_LONGITUDE, 0.0)
 
