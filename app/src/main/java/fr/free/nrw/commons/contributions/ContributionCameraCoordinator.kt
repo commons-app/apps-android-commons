@@ -7,6 +7,7 @@ import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.filepicker.FilePicker.openCameraForImage
+import fr.free.nrw.commons.filepicker.RecordVideoActivity.Companion.openCameraForVideo
 import fr.free.nrw.commons.kvstore.JsonKvStore
 import fr.free.nrw.commons.kvstore.inAppCameraFirstRun
 import fr.free.nrw.commons.kvstore.inAppCameraLocationPref
@@ -35,12 +36,25 @@ class ContributionCameraCoordinator
     ) {
         private var locationBeforeImageCapture: LatLng? = null
         private var isInAppCameraUpload = false
+        private var pendingVideoCapture = false
         private var locationPermissionCallback: LocationPermissionCallback? = null
         private var locationPermissionsHelper: LocationPermissionsHelper? = null
 
         @JvmField
         @Inject
         var locationManager: LocationServiceManager? = null
+
+        /**
+         * Begins the in-app video recording flow, reusing the camera storage and location flow.
+         */
+        fun initiateVideoRecord(
+            activity: Activity,
+            inAppCameraLocationPermissionLauncher: ActivityResultLauncher<Array<String>>,
+            resultLauncher: ActivityResultLauncher<Intent>,
+        ) {
+            pendingVideoCapture = true
+            initiateCameraPick(activity, inAppCameraLocationPermissionLauncher, resultLauncher)
+        }
 
         /**
          * Begins the camera flow, requesting storage access when configured and optionally location access.
@@ -269,7 +283,12 @@ class ContributionCameraCoordinator
                 locationBeforeImageCapture = locationManager!!.getLastLocation()
             }
             isInAppCameraUpload = true
-            openCameraForImage(activity, resultLauncher, 0)
+            if (pendingVideoCapture) {
+                pendingVideoCapture = false
+                openCameraForVideo(activity, resultLauncher, 0)
+            } else {
+                openCameraForImage(activity, resultLauncher, 0)
+            }
         }
     }
 

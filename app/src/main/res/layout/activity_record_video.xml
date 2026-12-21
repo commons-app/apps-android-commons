@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@android:color/black">
+
+  <TextureView
+    android:id="@+id/texture_view"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent" />
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_gravity="top"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="@dimen/medium_height">
+
+    <ImageButton
+      android:id="@+id/btn_close"
+      android:layout_width="48dp"
+      android:layout_height="48dp"
+      android:background="?attr/selectableItemBackgroundBorderless"
+      android:contentDescription="@android:string/cancel"
+      app:srcCompat="@drawable/ic_close_white_24dp"
+      app:tint="@android:color/white" />
+
+    <TextView
+      android:id="@+id/tv_recording_timer"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:gravity="center"
+      android:text="00:00"
+      android:textColor="@android:color/white"
+      android:textSize="18sp"
+      android:textStyle="bold"
+      android:visibility="invisible" />
+
+    <ImageButton
+      android:id="@+id/btn_switch_camera"
+      android:layout_width="48dp"
+      android:layout_height="48dp"
+      android:background="?attr/selectableItemBackgroundBorderless"
+      android:contentDescription="@string/switch_camera"
+      app:srcCompat="@drawable/ic_flip_camera_white_24dp"
+      app:tint="@android:color/white" />
+  </LinearLayout>
+
+  <FrameLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_gravity="bottom"
+    android:paddingBottom="@dimen/large_height"
+    android:paddingTop="@dimen/medium_height">
+
+    <ImageButton
+      android:id="@+id/btn_record"
+      android:layout_width="72dp"
+      android:layout_height="72dp"
+      android:layout_gravity="center"
+      android:background="@drawable/record_button_bg"
+      android:contentDescription="@string/start_recording"
+      app:srcCompat="@drawable/ic_videocam_white_24dp"
+      app:tint="@android:color/white" />
+  </FrameLayout>
+
+</FrameLayout>

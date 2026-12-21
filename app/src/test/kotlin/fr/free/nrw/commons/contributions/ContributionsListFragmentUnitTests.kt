@@ -254,11 +254,13 @@ class ContributionsListFragmentUnitTests {
             it.imagePicker = imagePicker
             it.fabHelper.initializeAnimations()
             it.fabHelper.setListeners()
+            it.requireView().findViewById<FloatingActionButton>(R.id.fab_video).performClick()
             it.requireView().findViewById<FloatingActionButton>(R.id.fab_camera).performClick()
             it.requireView().findViewById<FloatingActionButton>(R.id.fab_gallery).performClick()
             it.requireView().findViewById<FloatingActionButton>(R.id.fab_custom_gallery).performClick()
         }
 
+        verify(cameraCoordinator).initiateVideoRecord(any<Activity>(), any(), any())
         verify(cameraCoordinator).initiateCameraPick(any<Activity>(), any(), any())
         verify(imagePicker).initiateGalleryPick(any(), any(), eq(true))
         verify(imagePicker).initiateCustomGalleryPickWithPermission(

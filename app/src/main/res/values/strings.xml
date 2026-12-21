@@ -1046,4 +1046,10 @@ Upload your first media by tapping on the add button.</string>
   <string name="save_as_kml_file">Save as KML file</string>
   <string name="autodetect_initial_percent" translatable="false">0%</string>
   <string name="add_more_images">Add more images</string>
+  <string name="add_contribution_from_video">Record video</string>
+  <string name="video_camera_permission_rationale">Camera and microphone permissions are needed to record a video.</string>
+  <string name="video_recording_failed">Could not record video</string>
+  <string name="switch_camera">Switch camera</string>
+  <string name="start_recording">Start recording</string>
+  <string name="stop_recording">Stop recording</string>
 </resources>

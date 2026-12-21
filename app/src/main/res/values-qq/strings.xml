@@ -989,4 +989,10 @@
   <string name="save_as_gpx_file">Menu item on the Nearby screen. Exports places to a GPX file. GPX is a file format name.</string>
   <string name="save_as_kml_file">Menu item on the Nearby screen. Exports places to a KML file. KML is a file format name.</string>
   <string name="add_more_images">Button label and content description for selecting additional images during the upload steps.</string>
+  <string name="add_contribution_from_video">Content description and toast for the floating action button that opens the in-app video recorder.</string>
+  <string name="video_camera_permission_rationale">Message shown when camera or microphone permission is denied before recording a video.</string>
+  <string name="video_recording_failed">Toast message shown when in-app video recording fails to start or save.</string>
+  <string name="switch_camera">Content description for the button that toggles between front and rear cameras while recording video.</string>
+  <string name="start_recording">Content description for the button that starts recording a video.</string>
+  <string name="stop_recording">Content description for the button that stops recording a video.</string>
 </resources>

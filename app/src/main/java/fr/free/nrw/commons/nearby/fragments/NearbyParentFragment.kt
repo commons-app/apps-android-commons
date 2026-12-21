@@ -348,6 +348,24 @@ class NearbyParentFragment :
             )
         }
 
+    private val videoRecordLauncherForResult =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result: ActivityResult? ->
+            uploadCoordinator.handleActivityResultWithCallback(
+                requireActivity(),
+                object : FilePicker.HandleActivityResult {
+                    override fun onHandleActivityResult(callbacks: FilePicker.Callbacks) {
+                        if (result != null) {
+                            fr.free.nrw.commons.filepicker.RecordVideoActivity.onVideoRecordedFromCamera(
+                                result,
+                                requireActivity(),
+                                callbacks,
+                            )
+                        }
+                    }
+                },
+            )
+        }
+
     private lateinit var inAppCameraLocationPermissionLauncher: ActivityResultLauncher<Array<String>>
 
     private val locationPermissionLauncher: ActivityResultLauncher<String> =
@@ -647,6 +665,7 @@ class NearbyParentFragment :
     }
 
     private fun hideViewsForDepictsPickerMode() {
+        binding?.fabVideo?.visibility = View.GONE
         binding?.fabCamera?.visibility = View.GONE
         binding?.fabPlus?.visibility = View.GONE
         binding?.fabLegend?.visibility = View.GONE
@@ -2134,6 +2153,10 @@ class NearbyParentFragment :
             binding!!.fabCustomGallery,
             requireView().findViewById<View>(fr.free.nrw.commons.R.id.empty_view2).id,
         )
+        addAnchorToSmallFABs(
+            binding!!.fabVideo,
+            requireView().findViewById<View>(fr.free.nrw.commons.R.id.empty_view3).id,
+        )
     }
 
     /**
@@ -2145,10 +2168,12 @@ class NearbyParentFragment :
         if (!isFABsExpanded) {
             showFABs()
             binding!!.fabPlus.startAnimation(rotateForward)
+            binding!!.fabVideo.startAnimation(fabOpen)
             binding!!.fabCamera.startAnimation(fabOpen)
             binding!!.fabGallery.startAnimation(fabOpen)
             binding!!.fabCustomGallery.startAnimation(fabOpen)
             binding!!.fabCustomGallery.show()
+            binding!!.fabVideo.show()
             binding!!.fabCamera.show()
             binding!!.fabGallery.show()
             this.isFABsExpanded = true
@@ -2161,6 +2186,8 @@ class NearbyParentFragment :
     private fun hideFABs() {
         removeAnchorFromFAB(binding!!.fabPlus)
         binding!!.fabPlus.hide()
+        removeAnchorFromFAB(binding!!.fabVideo)
+        binding!!.fabVideo.hide()
         removeAnchorFromFAB(binding!!.fabCamera)
         binding!!.fabCamera.hide()
         removeAnchorFromFAB(binding!!.fabGallery)
@@ -2177,10 +2204,12 @@ class NearbyParentFragment :
     private fun collapseFABs(isFABsExpanded: Boolean) {
         if (isFABsExpanded) {
             binding!!.fabPlus.startAnimation(rotateBackward)
+            binding!!.fabVideo.startAnimation(fabClose)
             binding!!.fabCamera.startAnimation(fabClose)
             binding!!.fabGallery.startAnimation(fabClose)
             binding!!.fabCustomGallery.startAnimation(fabClose)
             binding!!.fabCustomGallery.hide()
+            binding!!.fabVideo.hide()
             binding!!.fabCamera.hide()
             binding!!.fabGallery.hide()
             this.isFABsExpanded = false
@@ -2724,6 +2753,21 @@ class NearbyParentFragment :
         }
 
     private fun setupUploadFabListeners() {
+        binding!!.fabVideo.setOnClickListener {
+            if (binding!!.fabVideo.isShown) {
+                val selected = placeSheet?.selectedPlace() ?: return@setOnClickListener
+                Timber.d("Video button tapped. Place: %s", selected.toString())
+                storeSharedPrefs(selected)
+                activity?.let {
+                    cameraCoordinator.initiateVideoRecord(
+                        it,
+                        inAppCameraLocationPermissionLauncher,
+                        videoRecordLauncherForResult,
+                    )
+                }
+            }
+        }
+
         binding!!.fabCamera.setOnClickListener {
             if (binding!!.fabCamera.isShown) {
                 val selected = placeSheet?.selectedPlace() ?: return@setOnClickListener
@@ -3181,6 +3225,7 @@ class NearbyParentFragment :
         val spacer1Px = res.getDimensionPixelSize(R.dimen.nearby_fab_spacer1_height)
         val spacer2Px = res.getDimensionPixelSize(R.dimen.nearby_fab_spacer2_height)
         val spacer3Px = res.getDimensionPixelSize(R.dimen.nearby_fab_spacer3_height)
+        val spacer4Px = res.getDimensionPixelSize(R.dimen.nearby_fab_spacer4_height)
         val spacingPx = res.getDimensionPixelSize(R.dimen.nearby_fab_spread_spacing)
         val marginPx = res.getDimensionPixelSize(R.dimen.nearby_fab_container_margin)
         val alignStart = res.getBoolean(R.bool.nearby_fab_container_align_start)
@@ -3191,6 +3236,8 @@ class NearbyParentFragment :
         binding!!.emptyView.requestLayout()
         binding!!.emptyView2.layoutParams.height = spacer3Px
         binding!!.emptyView2.requestLayout()
+        binding!!.emptyView3.layoutParams.height = spacer4Px
+        binding!!.emptyView3.requestLayout()
 
         binding!!.fabContainer.updateLayoutParams<RelativeLayout.LayoutParams> {
             if (alignStart) {
@@ -3207,6 +3254,7 @@ class NearbyParentFragment :
         }
 
         if (spacingPx == 0) {
+            binding!!.fabVideo.translationX = 0f
             binding!!.fabCamera.translationX = 0f
             binding!!.fabGallery.translationX = 0f
             binding!!.fabCustomGallery.translationX = 0f
@@ -3216,6 +3264,7 @@ class NearbyParentFragment :
                 binding!!.fabCustomGallery,
                 binding!!.fabGallery,
                 binding!!.fabCamera,
+                binding!!.fabVideo,
             ).forEachIndexed { index, fab ->
                 fab.translationX = direction * spacingPx * (index + 1f)
             }
