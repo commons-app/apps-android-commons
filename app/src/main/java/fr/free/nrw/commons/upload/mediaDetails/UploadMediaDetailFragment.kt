@@ -23,6 +23,7 @@ import fr.free.nrw.commons.location.LatLng
 import fr.free.nrw.commons.nearby.Place
 import fr.free.nrw.commons.recentlanguages.RecentLanguagesDao
 import fr.free.nrw.commons.settings.Prefs
+import fr.free.nrw.commons.upload.PendingWikidataItem
 import fr.free.nrw.commons.upload.UploadBaseFragment
 import fr.free.nrw.commons.upload.UploadMediaDetail
 import fr.free.nrw.commons.upload.UploadMediaDetailAdapter
@@ -101,6 +102,7 @@ class UploadMediaDetailFragment private constructor(
     private var basicKvStore: BasicKvStore? = null
     internal var uploadableFile: UploadableFile? = null
     internal var place: Place? = null
+    internal var pendingWikidataItem: PendingWikidataItem? = null
     private lateinit var uploadMediaDetailAdapter: UploadMediaDetailAdapter
     var indexOfFragment = 0
     var isExpanded = true
@@ -119,6 +121,9 @@ class UploadMediaDetailFragment private constructor(
         }
         if (savedInstanceState != null && place == null) {
             place = savedInstanceState.getParcelable(PLACE)
+        }
+        if (savedInstanceState != null && pendingWikidataItem == null) {
+            pendingWikidataItem = savedInstanceState.getParcelable(PENDING_WIKIDATA_ITEM)
         }
         if (savedInstanceState != null && savedInstanceState.isStateOf(uploadableFile)) {
             mediaView.editedImageUri = savedInstanceState.getParcelable(EDITED_IMAGE_URI)
@@ -240,6 +245,7 @@ class UploadMediaDetailFragment private constructor(
         presenter.onAttachView(mediaView)
         presenter.setupBasicKvStoreFactory { BasicKvStore(requireActivity(), it) }
 
+        presenter.pendingWikidataItem = pendingWikidataItem
         presenter.receiveImage(uploadableFile, place, inAppPictureLocation)
 
         if (binding.backgroundImage is PhotoView) {
@@ -356,6 +362,9 @@ class UploadMediaDetailFragment private constructor(
         if (mediaView.editedImageUri != null) {
             outState.putParcelable(EDITED_IMAGE_URI, mediaView.editedImageUri)
         }
+        if (pendingWikidataItem != null) {
+            outState.putParcelable(PENDING_WIKIDATA_ITEM, pendingWikidataItem)
+        }
         outState.putParcelableArrayList(
             UPLOAD_MEDIA_DETAILS,
             ArrayList(uploadMediaDetailAdapter.items),
@@ -385,6 +394,7 @@ class UploadMediaDetailFragment private constructor(
         const val LAST_ZOOM: String = "last_zoom_level_while_uploading"
         const val UPLOADABLE_FILE: String = "uploadable_file"
         const val PLACE: String = "nearby_place"
+        const val PENDING_WIKIDATA_ITEM: String = "pending_wikidata_item"
         const val UPLOAD_MEDIA_DETAILS: String = "upload_media_detail_adapter"
         private const val EDITED_IMAGE_URI: String = "edited_image_uri"
     }

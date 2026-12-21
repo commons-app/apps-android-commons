@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:fillViewport="true">
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="@dimen/standard_gap">
+
+    <TextView
+      android:id="@+id/tv_wizard_intro_title"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:text="@string/new_wikidata_item_intro_title"
+      android:textAppearance="?attr/textAppearanceHeadline6" />
+
+    <TextView
+      android:id="@+id/tv_wizard_intro_body"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/standard_gap"
+      android:text="@string/new_wikidata_item_intro_body"
+      android:textAppearance="?attr/textAppearanceBody2" />
+
+    <TextView
+      android:id="@+id/tv_wizard_intro_guidelines"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/standard_gap"
+      android:text="@string/new_wikidata_item_intro_guidelines"
+      android:textAppearance="?attr/textAppearanceBody2" />
+
+    <TextView
+      android:id="@+id/tv_wizard_intro_photo_note"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/standard_gap"
+      android:text="@string/new_wikidata_item_intro_photo_note"
+      android:textAppearance="?attr/textAppearanceCaption" />
+
+    <TextView
+      android:id="@+id/tv_wizard_intro_coordinates"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/standard_gap"
+      android:textAppearance="?attr/textAppearanceCaption" />
+
+    <Space
+      android:layout_width="match_parent"
+      android:layout_height="0dp"
+      android:layout_weight="1" />
+
+    <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/standard_gap"
+      android:gravity="end"
+      android:orientation="horizontal">
+
+      <Button
+        android:id="@+id/btn_wizard_intro_cancel"
+        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/cancel" />
+
+      <Button
+        android:id="@+id/btn_wizard_intro_continue"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/tiny_gap"
+        android:text="@string/continue_message" />
+    </LinearLayout>
+  </LinearLayout>
+</ScrollView>

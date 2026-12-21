@@ -33,6 +33,7 @@ import fr.free.nrw.commons.utils.PermissionUtils.hasPartialAccess
 import fr.free.nrw.commons.utils.PermissionUtils.hasPermission
 import fr.free.nrw.commons.utils.ViewUtil.showShortToast
 import fr.free.nrw.commons.utils.applyEdgeToEdgeAllInsets
+import fr.free.nrw.commons.wikidata.WikidataConstants.PENDING_WIKIDATA_ITEM
 import fr.free.nrw.commons.wikidata.WikidataConstants.PLACE_OBJECT
 import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.schedulers.Schedulers
@@ -324,8 +325,11 @@ class UploadActivity private constructor(
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
     }
 
-    /** Clears the nearby place selection after reading the upload intent. */
-    fun resetDirectPrefs() = directKvStore!!.remove(PLACE_OBJECT)
+    /** Clears the nearby place and pending item selections after reading the upload intent. */
+    fun resetDirectPrefs() {
+        directKvStore!!.remove(PLACE_OBJECT)
+        directKvStore!!.remove(PENDING_WIKIDATA_ITEM)
+    }
 
     /** Uses the Android activity implementation when closing the flow. */
     override fun finish() = super.finish()

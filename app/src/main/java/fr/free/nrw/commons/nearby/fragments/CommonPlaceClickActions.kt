@@ -120,6 +120,7 @@ class CommonPlaceClickActions
 
         private fun storeSharedPrefs(selectedPlace: Place) {
             Timber.d("Store place object %s", selectedPlace.toString())
+            applicationKvStore.remove(WikidataConstants.PENDING_WIKIDATA_ITEM)
             applicationKvStore.putJson(WikidataConstants.PLACE_OBJECT, selectedPlace)
             uploadCoordinator.isInternalUploadInProgress = true
         }
