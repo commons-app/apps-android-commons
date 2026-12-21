@@ -19,11 +19,6 @@ import androidx.preference.PreferenceGroupAdapter
 import androidx.preference.PreferenceScreen
 import androidx.preference.PreferenceViewHolder
 import androidx.recyclerview.widget.RecyclerView.Adapter
-import com.karumi.dexter.Dexter
-import com.karumi.dexter.MultiplePermissionsReport
-import com.karumi.dexter.PermissionToken
-import com.karumi.dexter.listener.PermissionRequest
-import com.karumi.dexter.listener.multi.MultiplePermissionsListener
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.activity.SingleWebViewActivity
 import fr.free.nrw.commons.auth.SessionManager
@@ -339,26 +334,17 @@ class SettingsFragment : PreferenceFragmentCompat() {
         }
     }
 
+    private val externalStoragePermissionLauncher =
+        registerForActivityResult(RequestMultiplePermissions()) {
+            ViewUtil.showLongToast(requireActivity(), getString(R.string.log_collection_started))
+        }
+
     /**
      * Requests external storage permissions and shows a toast stating that log collection has
      * started
      */
     private fun requestExternalStoragePermissions() {
-        Dexter.withActivity(requireActivity())
-            .withPermissions(PermissionUtils.PERMISSIONS_STORAGE.asList())
-            .withListener(object : MultiplePermissionsListener {
-                override fun onPermissionsChecked(report: MultiplePermissionsReport) {
-                    ViewUtil.showLongToast(requireActivity(), getString(R.string.log_collection_started))
-                }
-
-                override fun onPermissionRationaleShouldBeShown(
-                    permissions: List<PermissionRequest>, token: PermissionToken
-                ) {
-                    // No action needed
-                }
-            })
-            .onSameThread()
-            .check()
+        externalStoragePermissionLauncher.launch(PermissionUtils.PERMISSIONS_STORAGE)
     }
 
 }
