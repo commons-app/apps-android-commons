@@ -989,4 +989,7 @@
   <string name="save_as_gpx_file">Menu item on the Nearby screen. Exports places to a GPX file. GPX is a file format name.</string>
   <string name="save_as_kml_file">Menu item on the Nearby screen. Exports places to a KML file. KML is a file format name.</string>
   <string name="add_more_images">Button label and content description for selecting additional images during the upload steps.</string>
+    <string name="switch_to_system_picker">Description of the toolbar button that opens the Android system photo picker.</string>
+    <string name="use_custom_picker">Description of the setting that selects the custom photo picker.</string>
+    <string name="use_custom_picker_summary">Explanation of the custom photo picker setting.</string>
 </resources>

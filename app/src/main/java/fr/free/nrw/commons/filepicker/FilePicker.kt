@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Build
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.ActivityResultLauncher
+import fr.free.nrw.commons.customselector.helper.CustomSelectorConstants.EXTRA_SYSTEM_PICKER_RESULT
 import fr.free.nrw.commons.filepicker.PickedFilesResolver.getFilesFromUris
 import fr.free.nrw.commons.filepicker.PickedFilesResolver.getUrisFromIntent
 import fr.free.nrw.commons.upload.FileSize
@@ -99,16 +100,32 @@ object FilePicker : Constants {
         activity: Activity,
         callbacks: Callbacks,
     ) {
+        if (result.data?.getBooleanExtra(EXTRA_SYSTEM_PICKER_RESULT, false) == true) {
+            onPictureReturnedFromGallery(result, activity, callbacks)
+            return
+        }
+
         if (result.resultCode == Activity.RESULT_OK) {
             try {
                 val files = PickedFilesResolver.getFilesFromCustomSelector(result.data, activity)
-                callbacks.onImagesPicked(files, ImageSource.CUSTOM_SELECTOR, PickedFilesResolver.restoreType(activity))
+                callbacks.onImagesPicked(
+                    files,
+                    ImageSource.CUSTOM_SELECTOR,
+                    PickedFilesResolver.restoreType(activity),
+                )
             } catch (e: Exception) {
                 Timber.e(e, "Could not handle images picked from the custom selector")
-                callbacks.onImagePickerError(e, ImageSource.CUSTOM_SELECTOR, PickedFilesResolver.restoreType(activity))
+                callbacks.onImagePickerError(
+                    e,
+                    ImageSource.CUSTOM_SELECTOR,
+                    PickedFilesResolver.restoreType(activity),
+                )
             }
         } else {
-            callbacks.onCanceled(ImageSource.CUSTOM_SELECTOR, PickedFilesResolver.restoreType(activity))
+            callbacks.onCanceled(
+                ImageSource.CUSTOM_SELECTOR,
+                PickedFilesResolver.restoreType(activity),
+            )
         }
     }
 

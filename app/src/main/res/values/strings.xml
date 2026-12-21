@@ -37,6 +37,9 @@
   <string name="nearby_filter_search">Search View</string>
   <string name="nearby_filter_state">Place State</string>
   <string name="appwidget_img">Pic of the Day</string>
+    <string name="switch_to_system_picker">Switch to system photo picker</string>
+    <string name="use_custom_picker">Use custom picker</string>
+    <string name="use_custom_picker_summary">Use the custom photo selector instead of the Android system photo picker</string>
 
   <!--Other strings-->
   <plurals name="uploads_pending_notification_indicator">

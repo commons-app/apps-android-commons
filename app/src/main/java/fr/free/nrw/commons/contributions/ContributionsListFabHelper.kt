@@ -28,7 +28,6 @@ class ContributionsListFabHelper(
         val inAppCameraLocationPermissionLauncher: ActivityResultLauncher<Array<String>>,
         val cameraPickLauncherForResult: ActivityResultLauncher<Intent>,
         val galleryPickLauncherForResult: ActivityResultLauncher<Intent>,
-        val customSelectorLauncherForResult: ActivityResultLauncher<Intent>,
     )
 
     var fabClose: Animation? = null
@@ -75,44 +74,31 @@ class ContributionsListFabHelper(
             showShortToast(fragment.context, R.string.menu_from_gallery)
             true
         }
-        binding.fabCustomGallery.setOnClickListener { launchCustomSelector() }
-        binding.fabCustomGallery.setOnLongClickListener {
-            showShortToast(fragment.context, R.string.custom_selector_title)
-            true
-        }
     }
 
     /**
      * Launch Custom Selector.
      */
-    fun launchCustomSelector() {
-        imagePickerProvider()?.initiateCustomGalleryPickWithPermission(
-            fragment.requireActivity(),
-            launchers.customSelectorLauncherForResult,
-        )
-        animateFAB(isFabOpen)
-    }
 
     fun animateFAB(isFabOpen: Boolean) {
         val binding = bindingProvider() ?: return
         this.isFabOpen = !isFabOpen
+
         if (binding.fabPlus.isShown) {
             if (isFabOpen) {
                 binding.fabPlus.startAnimation(rotateBackward)
                 binding.fabCamera.startAnimation(fabClose)
                 binding.fabGallery.startAnimation(fabClose)
-                binding.fabCustomGallery.startAnimation(fabClose)
+
                 binding.fabCamera.hide()
                 binding.fabGallery.hide()
-                binding.fabCustomGallery.hide()
             } else {
                 binding.fabPlus.startAnimation(rotateForward)
                 binding.fabCamera.startAnimation(fabOpen)
                 binding.fabGallery.startAnimation(fabOpen)
-                binding.fabCustomGallery.startAnimation(fabOpen)
+
                 binding.fabCamera.show()
                 binding.fabGallery.show()
-                binding.fabCustomGallery.show()
             }
             this.isFabOpen = !isFabOpen
         }

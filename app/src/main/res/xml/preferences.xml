@@ -85,7 +85,14 @@
           android:title="@string/in_app_camera_location_permission_title"
           android:summary="@string/in_app_camera_location_switch_pref_summary"/>
 
-        <SwitchPreference
+	<SwitchPreference
+          android:key="useCustomPickerPref"
+          android:defaultValue="true"
+          android:title="@string/use_custom_picker"
+          android:summary="@string/use_custom_picker_summary"
+          app:singleLineTitle="false"/>
+
+	<SwitchPreference
           android:defaultValue="true"
           android:key="openDocumentPhotoPickerPref"
           android:summary="@string/open_document_photo_picker_explanation"

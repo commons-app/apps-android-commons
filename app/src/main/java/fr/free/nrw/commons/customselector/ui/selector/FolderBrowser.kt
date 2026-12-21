@@ -43,6 +43,7 @@ class FolderBrowser(
      * Called when the user clicks on the upload limit error button of the toolbar.
      */
     private val onUploadLimitErrorClick: () -> Unit,
+    private val onSwitchToSystemPickerClick: () -> Unit,
 ) {
     /**
      * isImageFragmentOpen is true when the image fragment is in view.
@@ -160,6 +161,13 @@ class FolderBrowser(
     private fun setUpToolbar() {
         val back: ImageButton = activity.findViewById(R.id.back)
         back.setOnClickListener { activity.onBackPressedDispatcher.onBackPressed() }
+
+        val switchToSystemPicker: ImageButton = activity.findViewById(R.id.switch_to_system_picker)
+
+        switchToSystemPicker.visibility = View.VISIBLE
+        switchToSystemPicker.setOnClickListener {
+            onSwitchToSystemPickerClick()
+        }
 
         val limitError: ImageButton = activity.findViewById(R.id.image_limit_error)
         limitError.visibility = View.INVISIBLE
