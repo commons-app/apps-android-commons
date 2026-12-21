@@ -43,6 +43,18 @@ interface PageEditInterface {
         @Field("token") token: String,
     ): Observable<Edit>
 
+    /** Creates a page only if it does not already exist. */
+    @FormUrlEncoded
+    @Headers("Cache-Control: no-cache")
+    @POST(MW_API_PREFIX + "action=edit&createonly=1")
+    fun postCreateOnly(
+        @Field("title") title: String,
+        @Field("summary") summary: String,
+        @Field("text") text: String,
+        @Field("captchaword") captchaWord: String?,
+        @Field("token") token: String,
+    ): Observable<Edit>
+
     /**
      * This method creates or edits a page for nearby items.
      *

@@ -17,7 +17,9 @@ import java.util.concurrent.ExecutionException
  *
  * The methods provided by this class will post to the Media wiki api
  * documented at: https://commons.wikimedia.org/w/api.php?action=help&modules=edit
+ * The methods wrap distinct edit operations and share token/CAPTCHA handling.
  */
+@Suppress("TooManyFunctions")
 class PageEditClient(
     private val csrfTokenClient: CsrfTokenClient,
     private val pageEditInterface: PageEditInterface,
@@ -41,6 +43,18 @@ class PageEditClient(
             }.map { editResponse ->
                 editResponse.getEditResult()!!.editSucceeded()
             }
+        }
+
+    /** Creates a page with a server-side guard against replacing an existing page. */
+    fun createOnly(
+        pageTitle: String,
+        text: String,
+        summary: String,
+    ): Observable<Boolean> =
+        executeEdit("Failed to create the page", false) { token ->
+            postSolvingCaptcha { captchaWord ->
+                pageEditInterface.postCreateOnly(pageTitle, summary, text, captchaWord, token)
+            }.map { it.getEditResult()?.editSucceeded() ?: false }
         }
 
     /**
