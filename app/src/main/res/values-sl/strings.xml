@@ -10,15 +10,15 @@
 <resources>
   <string name="preference_category_sync">Varnostno kopiranje in sinhronizacija v oblaku</string>
   <string name="backup_settings">Nastavitve za varnostno kopiranje v Zbirko</string>
-  <string name="backup_settings_summary">Obnovite nastavitve aplikacij in zaznamke na svojo uporabniško stran v Wikimedijini zbirki</string>
+  <string name="backup_settings_summary" fuzzy="true">Obnovite nastavitve aplikacij in zaznamke na svojo uporabniško stran v Wikimedijini zbirki</string>
   <string name="restore_settings">Obnova nastavitev iz Zbirke</string>
-  <string name="restore_settings_summary">Obnovite nastavitve aplikacij in zaznamke z vaše uporabniške strani v Wikimedijini zbirki</string>
+  <string name="restore_settings_summary" fuzzy="true">Obnovite nastavitve aplikacij in zaznamke z vaše uporabniške strani v Wikimedijini zbirki</string>
   <string name="sync_backup_confirm_title">Želite varnostno kopirati nastavitve na uporabniško stran?</string>
-  <string name="sync_backup_confirm_message">S tem boste shranili nastavitve aplikacije in zaznamke krajev (vključno s koordinatami) v datoteko User:%1$s/commons-android-app.json. Upoštevajte, da so uporabniške strani Wikimedie javno dostopne.</string>
+  <string name="sync_backup_confirm_message" fuzzy="true">S tem boste shranili nastavitve aplikacije in zaznamke krajev (vključno s koordinatami) v datoteko User:%1$s/commons-android-app.json. Upoštevajte, da so uporabniške strani Wikimedie javno dostopne.</string>
   <string name="sync_backup_success">Nastavitve so bile uspešno shranjene na vašo uporabniško stran!</string>
   <string name="sync_backup_failed">Shranjevanje nastavitev ni uspelo: %1$s</string>
   <string name="sync_restore_confirm_title">Želite obnoviti nastavitve z uporabniške strani?</string>
-  <string name="sync_restore_confirm_message">To bo obnovilo vaše nastavitve aplikacij in združilo zaznamke krajev iz User:%1$s/commons-android-app.json.</string>
+  <string name="sync_restore_confirm_message" fuzzy="true">To bo obnovilo vaše nastavitve aplikacij in združilo zaznamke krajev iz User:%1$s/commons-android-app.json.</string>
   <string name="sync_restore_success">Nastavitve in zaznamki so bili uspešno obnovljeni!</string>
   <string name="sync_restore_failed">Obnova nastavitev ni uspela: %1$s</string>
   <string name="sync_no_backup_found">Na uporabniški strani ni bila najdena varnostna kopija nastavitev.</string>
@@ -488,7 +488,6 @@
   <string name="speedy_deletion_file_in_use">Ta datoteka se uporablja v vikiju, zato je ni mogoče hitro izbrisati. Izberite drug razlog za zahtevo za njen izbris.</string>
   <string name="speedy_deletion_failed">Hitrega izbrisa ni bilo mogoče zahtevati. Poskusite znova ali izberite drug razlog.</string>
   <string name="speedy_deletion_usage_unknown">Ni bilo mogoče preveriti, ali se ta datoteka uporablja. Poskusite znova ali izberite drug razlog.</string>
-  <string name="uploaded_by_myself">Sliko sem naložil/a sam/a dne %1$s. Uporablja se vsaj v %2$d članku(ih).</string>
   <string name="no_uploads">Pozdravljeni v Wikimedijini zbirki!\n\nTapnite gumb dodaj in naložite svojo prvo predstavnostno datoteko.</string>
   <string name="no_categories_selected">Izbrana ni nobena kategorija</string>
   <string name="no_categories_selected_warning_desc">Slike brez kategorij so le redko uporabne. Ali res želite nadaljevati brez izbire kategorij?</string>
@@ -995,4 +994,5 @@
   <string name="location_of_creation_dialog_message_file">Želite shraniti »%1$s« kot kraj, kjer je bila ta datoteka posneta? To je ločeno od tega, kar prikazuje fotografija, zato izbrani prikazi ostanejo takšni, kot so.</string>
   <string name="location_of_creation_selected_file">Posneto na: %1$s</string>
   <string name="location_of_creation_clear_file">Odstrani kraj, kjer je bila datoteka posneta</string>
+  <string name="add_more_images">Dodaj več slik</string>
 </resources>

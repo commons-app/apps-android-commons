@@ -4,6 +4,21 @@
 * Tauqeerkhansurani
 -->
 <resources>
+  <string name="preference_category_sync">کلاؤڈ بیک اپ تے ہم آہنگی</string>
+  <string name="backup_settings">Commons تے سیٹنگز دا بیک اپ گھنو</string>
+  <string name="backup_settings_summary" fuzzy="true">اپݨی ایپ سیٹنگز تے بک مارکس کوں Wikimedia Commons تے اپݨے صارف صفحے تے محفوظ کرو</string>
+  <string name="restore_settings">Commons توں سیٹنگز بحال کرو</string>
+  <string name="restore_settings_summary" fuzzy="true">اپݨی ایپ سیٹنگز تے بک مارکس کوں Wikimedia Commons تے اپݨے صارف صفحے توں بحال کرو</string>
+  <string name="sync_backup_confirm_title">صارف صفحے تے سیٹنگز دا بیک اپ گھنو؟</string>
+  <string name="sync_backup_confirm_message" fuzzy="true">اے تہاڈی ایپ سیٹنگز تے بک مارک کیتے ڳئے مقامات (کوآرڈینیٹس سمیت) کوں User:%1$s/commons-android-app.json تے محفوظ کر ݙیسی۔ نوٹ کرو جو Wikimedia دے صارف صفحات عوامی طور تے قابل رسائی ہن۔</string>
+  <string name="sync_backup_success">سیٹنگز کامیابی نال تہاڈے صارف صفحے تے محفوظ تھی ڳئیاں!</string>
+  <string name="sync_backup_failed">سیٹنگز محفوظ کرݨ وچ ناکامی: %1$s</string>
+  <string name="sync_restore_confirm_title">صارف صفحے توں سیٹنگز بحال کرو؟</string>
+  <string name="sync_restore_confirm_message" fuzzy="true">اے تہاڈی ایپ سیٹنگز بحال کر ݙیسی تے User:%1$s/commons-android-app.json توں بک مارک کیتے ڳئے مقامات کوں ضم کر ݙیسی۔</string>
+  <string name="sync_restore_success">سیٹنگز تے بک مارکس کامیابی نال بحال تھی ڳئے!</string>
+  <string name="sync_restore_failed">سیٹنگز بحال کرݨ وچ ناکامی: %1$s</string>
+  <string name="sync_no_backup_found">صارف صفحے تے سیٹنگز دا کوئی بیک اپ کائنی لبھیا۔</string>
+  <string name="sync_in_progress">Wikimedia Commons نال سیٹنگز ہم آہنگ تھیندیاں پئیاں ہن…</string>
   <string name="commons_facebook">کامنز فیس بک ورقہ</string>
   <string name="commons_github">کامنز گٹ ہب ماخذ کوڈ</string>
   <string name="commons_logo">کامنز لوگو</string>
@@ -79,6 +94,8 @@
   <string name="upload_progress_notification_title_start">فائل اپ لوڈ تھیندی پئی ہے: %1$s</string>
   <string name="upload_progress_notification_title_finishing">%1$s اپ لوڈ پورا تھیندا پئے</string>
   <string name="upload_failed_notification_title">%1$s اپ لوڈ کرݨ ناکام رہی</string>
+  <string name="upload_metadata_pending_notification_title">%1$s اپ لوڈ تھی ڳیا ہے، پر ایندے کیپشن تے عکاسیاں ہالی محفوظ نئیں تھیاں</string>
+  <string name="upload_metadata_pending">اپ لوڈ تھی ڳیا، کیپشن تے عکاسیاں ہالی محفوظ نئیں تھیاں</string>
   <string name="upload_paused_notification_title">%1$s دی اپ لوڈ روک ݙتی ڳئی ہے</string>
   <string name="upload_failed_notification_subtitle">ݙیکھݨ کیتے انگل پھیرو</string>
   <string name="upload_paused_notification_subtitle">ݙیکھݨ کیتے انگل پھیرو</string>
@@ -97,6 +114,10 @@
   <string name="menu_view_file_page">فائل آلا ورقہ ݙیکھو</string>
   <string name="share_title_hint">عنوان (ضروری ہے)</string>
   <string name="add_caption_toast">براہ کرم ایندھی فائل کیتے کیپشن ݙیوو</string>
+  <string name="file_name_blacklisted_toast">Commons اے فائل ناں قبول نئیں کریندا۔ مہربانی کر تے ودھ وضاحتی کیپشن استعمال کرو۔</string>
+  <string name="file_name_too_long_toast">اے کیپشن فائل ناں دے طور تے استعمال کرݨ واسطے ٻہوں لمبا ہے۔ مہربانی کر تے ایہنوں مختصر کرو۔</string>
+  <string name="file_name_invalid_toast">اے کیپشن Commons تے فائل ناں دے طور تے استعمال نئیں تھی سڳدا۔ مہربانی کر تے ایہنوں بدلو۔</string>
+  <string name="file_name_banned_extension_toast">ایں کیپشن وچ \".com\" جیہی فائل قسم ہے۔ مہربانی کر تے ایہنوں بدلو۔</string>
   <string name="share_description_hint">تفصیل</string>
   <string name="share_caption_hint">عنوان</string>
   <string name="login_failed_network">لاگ ان نئیں تھی سڳیا - نیٹ ورک دی ناکامی</string>
@@ -211,8 +232,12 @@
   <string name="media_detail_license">لائیسنس</string>
   <string name="media_detail_coordinates">کوآرڈینیٹ</string>
   <string name="media_detail_coordinates_empty">کجھ نی ݙسیا</string>
+  <string name="playback_quality">پلے بیک معیار</string>
   <string name="original">اصل</string>
+  <string name="video_quality">ویڈیو معیار</string>
   <string name="video_quality_auto">خودکار</string>
+  <string name="video_quality_higher">ودھ تصویر معیار</string>
+  <string name="video_quality_data_saver">ڈیٹا بچاوݨ آلا</string>
   <string name="become_a_tester_title">بیٹا ٹیسٹر بݨو</string>
   <string name="become_a_tester_description">گوگل پلے تے ساݙے بیٹا چینل وچ شامل تھیو تے نویں خصوصیاتاں تے بگ فکساں تیک جلدی رسائی حاصل کرو</string>
   <string name="_2fa_code">2FA کوڈ</string>
@@ -269,8 +294,13 @@
   <string name="null_url">خرابی! URL نئیں لبا</string>
   <string name="nominate_deletion">حذف کرݨ سانگے نامزد کرو</string>
   <string name="nominated_for_deletion">ایہ تصویر حذف کرݨ سانگے نامزد تھی چکی ہے۔</string>
+  <string name="file_deleted_from_commons">اے فائل Commons توں مٹا ݙتی ڳئی ہئی۔</string>
   <string name="contribution_deleted">مٹا ݙتے</string>
+  <string name="deleted_file_activity_title">فائل مٹا ݙتی ڳئی</string>
+  <string name="deleted_file_explanation">Wikimedia Commons او فائلاں مٹا ݙیندا ہے جیڑھیاں تعلیمی کائنی یا اوندے اصولاں کوں تروڑیندیاں ہن، کاپی رائٹ خلاف ورزیاں سمیت۔ او فوٹو اپ لوڈ کرو جیڑھے تساں آپ گھدے ہن۔ انٹرنیٹ توں نقل کیتے ڳئے فوٹو، سکرین شاٹس، لوگو تے پوسٹر فائل ہٹائے ونجݨ دیاں عام وجہاں ہن۔</string>
   <string name="deleted_file_view_page">فائل دا ورقہ ݙیکھو</string>
+  <string name="deleted_file_view_discussion">مٹاوݨ بارے بحث پڑھو</string>
+  <string name="deleted_file_policies">Commons پالیسیاں تے رہنما اصول</string>
   <string name="nominated_see_more">تفصیل سانگے ویب صفحہ ݙیکھو</string>
   <string name="skip_login">چھوڑو</string>
   <string name="navigation_item_login">لاگ ان تھیوو</string>
@@ -387,10 +417,19 @@
   <string name="achievements_info_message">تہاݙا درجہ ودھدے جیویں تساں اینہیں شرطاں کوں پورا کریندے ہو۔ \"statistics\" حصے آلیاں چیزاں تہاݙے درجے وچ نئیں ڳݨیندیاں۔</string>
   <string name="achievements_revert_limit_message">کم از کم درکار:</string>
   <string name="images_uploaded_explanation">اینداݨ تصویراں دی تعداد جیڑھیاں تساں کومنز تے اپ لوڈ کیتیاں ہن، کہیں وی اپ لوڈ سافٹ ویئر ذریعے</string>
+  <string name="achievements_info_content_description">کامیابیاں بارے معلومات</string>
+  <string name="images_uploaded_info_content_description">اپ لوڈ کیتے ڳئے فوٹو بارے معلومات</string>
+  <string name="image_reverts_info_content_description">فوٹو واپسیاں بارے معلومات</string>
+  <string name="images_used_info_content_description">ویکی ولوں استعمال کیتے ڳئے فوٹو بارے معلومات</string>
+  <string name="wikidata_edits_badge_content_description">Wikidata ترمیماں دا بیج</string>
+  <string name="featured_images_badge_content_description">نمایاں فوٹو دا بیج</string>
+  <string name="quality_images_badge_content_description">معیاری فوٹو دا بیج</string>
+  <string name="thanks_badge_content_description">ملے شکریاں دا بیج</string>
   <string name="images_reverted_explanation">تہاݙی اپ لوڈ کیتیاں ڳئیاں تصویراں دی فیصد جیڑھیاں کومنز توں حذف نئیں کیتیاں ڳئیاں</string>
   <string name="images_used_explanation">ایندھاݨ تصویراں دی تعداد جیڑھیاں تساں کومنز تے اپ لوڈ کیتیاں ہن تے وکی میڈیا مضامین وچ ورتیاں ڳئیاں</string>
   <string name="error_occurred">خرابی تھی ڳئی ہے!</string>
   <string name="notifications_channel_name_all">کومنز نوٹیفیکیشن</string>
+  <string name="notifications_channel_name_uploads">اپ لوڈ پیش رفت</string>
   <string name="preference_author_name_toggle">اپݨا من چہا ناں ورتو</string>
   <string name="preference_author_name_toggle_summary">تصویراں اپ لوڈ کریندے ویلھے اپݨے صارف ناں دی بجائے اپݨا من چہا ناں ورتو</string>
   <string name="preference_author_name">من چہا مصنف ناں</string>
@@ -422,13 +461,21 @@
   <string name="deletion_reason_bad_for_my_privacy">میکوں احساس تھیا کہ اینداݨ میݙی نجی رازداری سانگے بُرا اے</string>
   <string name="deletion_reason_no_longer_want_public">میں ارادہ بدل ڳیا، میں نئیں چاہندا کہ اینداݨ عوامی طور تے نظر آوے</string>
   <string name="deletion_reason_not_interesting">معافی، اینداݨ تصویر انسائیکلوپیڈیا سانگے دلچسپی نئیں رکھدی</string>
-  <string name="uploaded_by_myself">میں آپݨے آپ %1$s کوں اپ لوڈ کیتا، گھٹ توں گھٹ %2$d مضمون(اں) وچ ورتیا ڳیا۔</string>
+  <string name="deletion_reason_speedy_g7">میں ایہنوں 7 ݙینہاں توں گھٹ عرصہ پہلے اپ لوڈ کیتا ہئی تے اے کتھائیں استعمال نئیں تھیندا (تیز مٹاوݨ)</string>
+  <string name="speedy_deletion_file_in_use">اے فائل ہک ویکی تے استعمال تھیندی ہے، ایں واسطے ایہنوں جلدی مٹا نئیں سڳدے۔ مہربانی کر تے ایندے مٹاوݨ دی درخواست واسطے کوئی ٻئی وجہ چݨو۔</string>
+  <string name="speedy_deletion_failed">تیز مٹاوݨ دی درخواست نئیں کر سڳے۔ مہربانی کر تے ول کوشش کرو، یا کوئی ٻئی وجہ چݨو۔</string>
+  <string name="speedy_deletion_usage_unknown">اے جانچ نئیں کر سڳے جو اے فائل استعمال تھیندی ہے یا نئیں۔ مہربانی کر تے ول کوشش کرو، یا کوئی ٻئی وجہ چݨو۔</string>
   <string name="no_uploads">کامنز وچ خوش آمدید! شامل کرݨ آلے بٹن تے ٹیپ کر کے آپݨی پہلی میڈیا اپ لوڈ کرو۔</string>
   <string name="no_categories_selected">کوئی زمرے منتخب نئیں کیتے ڳئے</string>
   <string name="no_categories_selected_warning_desc">بغیر زمریاں آلیاں تصویراں شاذ و نادر ہی ورتیندیاں ہن۔ کیا تساں واقعی زمرے منتخب کیتے بغیر اڳتے ودھݨ چاہندے ہو؟</string>
   <string name="no_depictions_selected">کوئی دکھالے (depictions) منتخب نئیں کیتے ڳئے</string>
   <string name="no_depictions_selected_warning_desc">دکھالے آلیاں تصویراں آسانی نال لبھدیاں ہن تے ودھیک امکان اے کہ ورتیاں ویسن۔ کیا تساں واقعی دکھالے منتخب کیتے بغیر اڳتے ودھݨ چاہندے ہو؟</string>
   <string name="depictions_choose_from_map">نقشے وچوں چݨو</string>
+  <string name="location_of_creation_dialog_title">فوٹو اتھاں گھدا ڳیا ہئی؟</string>
+  <string name="location_of_creation_dialog_message">\"%1$s\" کوں او جاء محفوظ کرو جتھاں اے فوٹو گھدا ڳیا ہئی؟ اے اوندے توں وکھرا ہے جیڑھا فوٹو ݙکھیندا ہے، ایں واسطے تہاڈیاں چݨیاں عکاسیاں ایہو جیہاں ای رہندیاں ہن۔</string>
+  <string name="location_of_creation_dialog_positive">مقام دے طور تے استعمال کرو</string>
+  <string name="location_of_creation_selected">فوٹو اتھاں گھدا ڳیا: %1$s</string>
+  <string name="location_of_creation_clear">او جاء ہٹاؤ جتھاں فوٹو گھدا ڳیا ہئی</string>
   <string name="depictions_map_confirm">تصدیق</string>
   <string name="depictions_map_no_photo_location">تصویر کوں کوئی تھاں مقرر نئیں، تہاݙی موجودہ تھاں ݙکھائی ویندی پئی اے</string>
   <string name="back_button_warning">اپ لوڈ منسوخ کرو</string>
@@ -485,6 +532,7 @@
   <string name="review_copyright_explanation">لوگو، اسکرین شاٹس، فلمی پوسٹر اکثر کاپی رائٹ دی خلاف ورزی ہوندے ہن۔ اینداݨ تصویر کوں مٹاوݨ دی تجویز ݙیوݨ سانگے \'نئیں\' تے ٹیپ کرو۔</string>
   <string name="review_thanks_explanation">%1$s تہاݙی قدر دانی نال حوصلہ افزائی پائیسی</string>
   <string name="review_no_category">اوہ، اینداݨ تاں زمرے وچ لڳی ہوئی ہی نئیں!</string>
+  <string name="review_category_list_intro">اے فوٹو انہاں زمریاں وچ ہے:</string>
   <string name="review_spam_report_question">اینداݨ دائرہ کار توں باہر اے کیوں جو اینداݨ</string>
   <string name="review_c_violation_report_question">اینداݨ کاپی رائٹ دی خلاف ورزی اے کیوں جو اینداݨ</string>
   <string name="review_thanks_yes_button_text">اڳلی تصویر</string>
@@ -663,11 +711,15 @@
   <string name="resuming_upload">اپ لوڈ دوبارہ شروع تھیندا پئے…</string>
   <string name="pausing_upload">اپ لوڈ روکیتا پئے…</string>
   <string name="cancelling_upload">اپ لوڈ رد کریندا پئے…</string>
+  <string name="retrying_upload">اپ لوڈ دی ول کوشش تھیندی پئی ہے…</string>
+  <string name="retrying_failed_uploads">سارے ناکام اپ لوڈاں دی ول کوشش تھیندی پئی ہے…</string>
+  <string name="upload_failed_server_error">Commons ہݨ درخواست کوں سنبھال نئیں سڳیا۔ مہربانی کر تے بعد وچ ول کوشش کرو۔ (HTTP %1$d)</string>
   <string name="cancel_upload">اپ لوڈ منسوخ کرو</string>
   <string name="limited_connection_explanation">تساں محدود کنیکشن موڈ چالو کیتا اے۔ سارے اپ لوڈ روک ݙتے ڳئے ہِن تے جڈاں تساں اینداݨ موڈ بند کریسو، دوبارہ شروع تھیسن۔</string>
   <string name="limited_connection_is_on">محدود کنیکشن موڈ چالو اے۔</string>
   <string name="media_details_tooltip">براہ کرم ہک مختصر سرخی لکھو جہڑی ݙسے جو تہاݙی تصویر کیا ݙکھیندی اے۔ وضاحت وچ ݙسو جو تصویر کوں کیا دلچسپ، عام یا نایاب بݨیندے اے، تے سیاق و سباق واضح کرو، نظر آوے یا نہ۔ جتھاں تک ممکن ہووے درست اصطلاحات ورتو۔</string>
   <string name="depicts_tooltip">براہ کرم اینداݨ تصویر دے سارے تصورات ڳولو تے چݨو جہڑے ایہ ݙکھیندی اے۔ جتھاں تک ممکن ہووے مخصوص رہو۔ جے تصویر وچ ہک توں ودھ چیزاں ہوون، تاں مناسب حد تئیں ساریاں چݨو۔ جے زیادہ مخصوص ٹیگز دستیاب ہوون تاں عام ٹیگز نہ چݨو۔</string>
+  <string name="depicts_location_tooltip">کہیں شے کوں او جاء دے طور تے استعمال کرݨ واسطے لمبا دباؤ جتھاں فوٹو گھدا ڳیا ہئی۔</string>
   <string name="categories_tooltip">براہ کرم مناسب زمرے چݨو۔ دِکھالیاں توں انج، زمرے صرف انگریزی وچ ہِن۔</string>
   <string name="license_tooltip">کامنز تہاݙیاں تصویراں کوں ہر کسے سانگے مڑ ورتاں جوڳ تے ڈھالݨ جوڳ بݨیندے۔ کیا تساں سارے حقوق چھوڑݨا چاہندو ہو؟ کیا تساں چاہندو ہو جو تہاکوں انتساب ݙتا ونڄے؟ کیا تساں چاہندو ہو جو ترمیم شدہ نسخے وی اینداݨ لائسنس تحت ورتے ونڄݨ؟</string>
   <string name="depicts_step_title">دِکھالے</string>
@@ -684,6 +736,7 @@
   <string name="choose_a_location">ہک تھاں چݨو</string>
   <string name="pan_and_zoom_to_adjust">درست کرݨ سانگے پین کرو تے زوم کرو</string>
   <string name="select_location_location_picker">تھاں چݨو</string>
+  <string name="center_on_current_location">موجودہ مقام تے مرکز کرو</string>
   <string name="show_in_map_app">نقشے آلی ایپ وچ ݙیکھو</string>
   <string name="modify_location">تھاں بدلو</string>
   <string name="location_picker_image_view">تھاں چݨو آلے دا تصویر وکھالا</string>
@@ -707,7 +760,11 @@
   <string name="custom_selector_duplicates_warning">کجھ چݨیاں تصویراں نقل شدہ ہن تے اپ لوڈ توں پہلے ہٹا ݙتیاں ویسن۔</string>
   <string name="custom_selector_button_limit_text">ودھ توں ودھ: %1$d</string>
   <string name="custom_selector_limit_error_desc">غلطی: اپ لوڈ دی حد تجاوز تھی ڳئی</string>
+  <string name="custom_selector_switch_to_list_view">فہرست منظر تے ونڄو</string>
+  <string name="custom_selector_switch_to_grid_view">گرڈ منظر تے ونڄو</string>
   <string name="custom_selector_image_dimensions">%1$d × %2$d%2$d</string>
+  <string name="custom_selector_image_has_location">مقام دا ڈیٹا ہے</string>
+  <string name="custom_selector_image_no_location">مقام دا کوئی ڈیٹا کائنی</string>
   <string name="wlm_upload_info">اینداݨ تصویر وکی لوز مونومنٹس مقابلے وچ شامل تھیسی۔</string>
   <string name="display_monuments">یادگاراں ݙیکھاؤ</string>
   <string name="wlm_month_message">اینداݨ مہینہ وکی لوز مونومنٹس دا مہینہ اے!</string>
@@ -794,6 +851,7 @@
   <string name="failed_to_save_gpx_file">GPX فائل محفوظ نہ تھی سڳی۔</string>
   <string name="saving_kml_file">KML فائل محفوظ تھیندی پئی اے…</string>
   <string name="saving_gpx_file">GPX فائل محفوظ تھیندی پئی اے…</string>
+  <string name="saving_in_progress">محفوظ تھیندا پئے...</string>
   <plurals name="custom_picker_images_selected_title_appendix">
     <item quantity="one">%1$d تصویر منتخب</item>
     <item quantity="other">%1$d تصویراں منتخب</item>
@@ -801,6 +859,7 @@
   <string name="multiple_files_depiction">یاد رکھو کہ کثیر-اپ لوڈ وچ ساریاں تصویراں کوں ایکو زمرے تے دِکھالے ملدے ہن۔ جے تصویراں وچ دِکھالے تے زمرے سانجھے نہ ہوون، تاں براہ کرم کئی وکھرے اپ لوڈ کرو۔</string>
   <string name="multiple_files_depiction_header">کثیر-اپ لوڈاں دے بارے وچ نوٹ</string>
   <string name="nearby_report_problem">اینداݨ چیز دے بارے وچ مسئلے دی وکی ڈیٹا کوں رپورٹ کرو</string>
+  <string name="nearby_report_problem_short">مسئلہ رپورٹ کرو</string>
   <string name="please_enter_some_comments">براہ کرم کجھ تبصرے درج کرو</string>
   <string name="talk">ڳالھ مہاڑ</string>
   <string name="write_something_about_the_item">\'%1$s\' آلی چیز دے بارے وچ کجھ لکھو۔ ایہ عوامی طور تے ݙیکھی ونڄسی۔</string>
@@ -831,6 +890,8 @@
   <string name="error_while_loading">لوڈ تھیندے ویلے غلطی</string>
   <string name="play_video">وڈیو چلاؤ</string>
   <string name="play_audio">آڈیو چلاؤ</string>
+  <string name="video_unavailable">ویڈیو دستیاب کائنی۔ ول کوشش کرݨ واسطے ٹیپ کرو۔</string>
+  <string name="audio_unavailable">آڈیو دستیاب کائنی۔ ول کوشش کرݨ واسطے ٹیپ کرو۔</string>
   <string name="no_usages_found">کوئی استعمال نہ لبھا</string>
   <string name="usages_on_commons_heading">کامنز</string>
   <string name="usages_on_other_wikis_heading">بیا وکیاں</string>
@@ -843,11 +904,14 @@
   <string name="caption_copied_to_clipboard">سرخی کلپ بورڈ تے نقل تھی ڳئی۔</string>
   <string name="congratulations_all_pictures_in_this_album_have_been_either_uploaded_or_marked_as_not_for_upload">مبارک ہووے، ایں البم دیاں ساریاں تصویراں یا تاں اپ لوڈ تھی ڳئیاں ہن یا انہاں کوں اپ لوڈ نہ کرݨ سانگے نشان لایا ڳیا اے۔</string>
   <string name="show_in_explore">ڳولو وچ ݙکھاؤ</string>
+  <string name="nearby_show_only_needs_photo">صرف او مقامات ݙکھاؤ جنہاں کوں فوٹو دی لوڑ ہے</string>
+  <string name="nearby_show_all_places">سارے مقامات ݙکھاؤ</string>
   <string name="show_in_nearby">نیڑے وچ ݙکھاؤ</string>
   <string name="image_tag_line_created_and_uploaded_by">بݨاوݨ آلا تے اپ لوڈ کرݨ آلا: %1$s</string>
   <string name="image_tag_line_created_by_and_uploaded_by">%1$s نے بݨائی تے %2$s نے اپ لوڈ کیتی</string>
   <string name="nominated_for_deletion_btn">مٹاوݨ سانگے تجویز تھی ڳئی۔</string>
   <string name="custom_selector_max_image_limit_reached">تساں ودھ توں ودھ %d تصویراں منتخب کر سڳدے ہو۔</string>
+  <string name="upload_limit_exceeded">صرف پہلے %1$d فوٹو اپ لوڈ تھیسن۔</string>
   <string name="edit_unsupported_format_explanation">ایپ اندر ترمیم صرف JPEG فائلاں سانگے دستیاب اے۔ بیا فارمیٹ بدلوݨ سانگے، مہربانی کر کے کوئی تیجھی فریق دا ٹول ورتیو۔</string>
   <string name="license_cc0_description">کوئی کاپی رائٹ نئیں۔ تساں اپݨے سارے حق ترک کر ݙیندے ہو تاں جو ہر کوئی ایں کم کوں کہیں وی طرح استعمال کر سڳے۔</string>
   <string name="license_cc_by_description">تصنیف۔ بیا لوک آزاد ہن کہ ایہ کوں ونڈݨ تے ڈھالݨ، جے تئیں او تہاکوں کریڈٹ ݙیندے ہن۔</string>
@@ -863,11 +927,55 @@
   <string name="format_jpeg">JPEG</string>
   <string name="format_png">PNG</string>
   <string name="format_svg">SVG</string>
+  <string name="format_opus">Opus</string>
+  <string name="format_flac">FLAC</string>
+  <string name="format_wav">WAV</string>
+  <string name="format_midi">MIDI</string>
+  <string name="format_ogg_video">OGG (ویڈیو)</string>
+  <string name="format_webm">WebM</string>
+  <string name="format_mpeg">MPEG</string>
+  <string name="unsupported_format_title">غیر معاون فارمیٹ</string>
+  <string name="unsupported_format_desc">چݨیاں ڳئیاں فائلاں کھولیاں نئیں ونج سڳیاں۔ Wikimedia Commons سختی نال اے فارمیٹ منگدا ہے:%s</string>
+  <string name="unsupported_files_skipped_title">غیر معاون فائلاں چھوڑ ݙتیاں ڳئیاں</string>
+  <string name="unsupported_files_skipped_desc">کجھ فائلاں غیر معاون فارمیٹ دی وجہ توں چھوڑ ݙتیاں ڳئیاں۔ ایپ باقی فائلاں اپ لوڈ کریندی رہسی جیڑھیاں انہاں معاون فارمیٹس نال میل کھاندیاں ہن: %s</string>
+  <string name="upload_file_too_large_title">فائل ٻہوں وݙی ہے</string>
+  <string name="upload_file_too_large_desc">Wikimedia Commons 5GiB توں وݙیاں فائلاں قبول نئیں کریندا۔ ایں سائز توں وݙیاں فائلاں چھوڑ ݙتیاں ڳئیاں۔</string>
+  <string name="upload_mp4_not_accepted_title">MP4 تے M4A قبول نئیں کیتے ویندے</string>
+  <string name="upload_mp4_not_accepted_desc">Wikimedia Commons MP4 تے M4A فائلاں قبول نئیں کریندا، ایں واسطے او چھوڑ ݙتیاں ڳئیاں۔ مہربانی کر تے ویڈیوز کوں WebM وچ بدلو۔</string>
+  <string name="upload_play_file">چلاؤ</string>
+  <string name="upload_cannot_play_file">اے فائل ایں فون تے چلائی نئیں ونج سڳدی۔ تساں اونکوں ول وی اپ لوڈ کر سڳدے ہو۔</string>
+  <string name="custom_selector_folder_handled">ایں فولڈر دیاں ساریاں تصویراں اپ لوڈ تھی ڳئیاں ہن یا اپ لوڈ واسطے نہ ہووݨ دے طور تے نشان لایا ڳیا ہے</string>
+  <string name="no_depictions_selected_warning_desc_file">عکاسیاں آلیاں فائلاں ودھ آسانی نال لبھدیاں ہن تے انہاں دے استعمال تھیوݨ دا ودھ امکان ہوندا ہے۔ کیا تساں واقعی عکاسیاں چݨے بغیر اڳوں ودھݨا چاہندے ہو؟</string>
+  <string name="no_categories_selected_warning_desc_file">زمرے دے بغیر فائلاں شاذ ای قابل استعمال ہوندیاں ہن۔ کیا تساں واقعی زمرے چݨے بغیر اڳوں ودھݨا چاہندے ہو؟</string>
+  <string name="media_upload_policy_file">اے فائل جمع کرا تے، میں اعلان کریندا ہاں جو اے میرا اپݨا کم ہے، ایندے وچ کاپی رائٹ آلا مواد یا سیلفیاں کائنی، تے ٻئی طرحاں &lt;a href=\"https://commons.wikimedia.org/wiki/Commons:Policies_and_guidelines\"&gt;Wikimedia Commons پالیسیاں&lt;/a&gt; دی پابندی کریندا ہے۔</string>
+  <string name="upload_problem_file">فائل وچ مسائل لبھے</string>
+  <string name="upload_problem_exist_file">ایں فائل نال ممکنہ مسائل:</string>
+  <string name="upload_problem_file_duplicate">فائل پہلے ای Commons تے ہے۔</string>
+  <string name="upload_problem_do_you_continue_file">کیا تساں ول وی اے فائل اپ لوڈ کرݨا چاہندے ہو؟</string>
+  <string name="media_details_tooltip_file">مہربانی کر تے ہک مختصر کیپشن لکھو جیڑھا ݙسے جو تہاڈی فائل کس بارے ہے۔ وضاحت وچ ݙسو جو فائل کوں کیا دلچسپ یا عام یا نایاب بݨیندا ہے، تے سیاق و سباق واضح کرو، نظر آوے یا نہ۔ جتھاں تک ممکن ہووے درست اصطلاحات ورتو۔</string>
+  <string name="caption_info_file">مہربانی کر تے فائل دی مختصر وضاحت لکھو۔ پہلا کیپشن فائل دے عنوان دے طور تے استعمال تھیسی۔ حد 255 حروف۔</string>
+  <string name="depicts_tooltip_file">مہربانی کر تے او سارے تصورات ڳولو تے چݨو جیڑھے اے فائل ݙکھیندی ہے۔ جتنا ممکن ہووے مخصوص رہو۔ جے فائل کئی شئیاں ݙکھیندی ہے، تاں مناسب حد تائیں ساریاں چݨو۔ جے ودھ مخصوص ٹیگز دستیاب ہن تاں عام ٹیگز نہ چݨو۔</string>
+  <string name="upload_flow_all_files_in_set">(سیٹ دیاں ساریاں فائلاں واسطے)</string>
+  <string name="multiple_files_depiction_file">یاد رکھو جو کئی اپ لوڈ وچ ساریاں فائلاں کوں ایہو زمرے تے عکاسیاں ملدیاں ہن۔ جے فائلاں عکاسیاں تے زمرے سانجھے نئیں کریندیاں، تاں مہربانی کر تے کئی وکھرے اپ لوڈ کرو۔</string>
+  <string name="license_tooltip_file">Commons تہاڈیاں فائلاں کوں ہر کہیں واسطے ول ورتݨ جوڳ تے ڈھالݨ جوڳ بݨیندا ہے۔ کیا تساں سارے حقوق چھوڑݨا چاہندے ہو؟ کیا تساں چاہندے ہو جو تہاکوں انتساب ݙتا ونڄے؟ کیا تساں چاہندے ہو جو ترمیم شدہ نسخے وی ایہو لائسنس ورتن؟</string>
+  <string name="suggest_unrestricted_mode_file">3 توں ودھ فائلاں اپ لوڈ کرݨا ودھ قابل بھروسا تھیندا ہے جݙاں بیٹری آپٹیمائزیشن بند ہووے۔ مہربانی کر تے سیٹنگز توں Commons ایپ واسطے بیٹری آپٹیمائزیشن بند کرو۔</string>
+  <string name="upload_limit_exceeded_file">صرف پہلیاں %1$d فائلاں اپ لوڈ تھیسن۔</string>
+  <string name="media_details_tooltip_audio">مہربانی کر تے ہک مختصر کیپشن لکھو جیڑھا ݙسے جو تہاڈی فائل کس بارے ہے۔ وضاحت وچ ݙسو جو فائل کوں کیا دلچسپ یا عام یا نایاب بݨیندا ہے، تے سیاق و سباق واضح کرو، سݨیا ونڄے یا نہ۔ جتھاں تک ممکن ہووے درست اصطلاحات ورتو۔</string>
+  <string name="depicts_location_tooltip_file">کہیں شے کوں او جاہ دے طور تے استعمال کرݨ واسطے لمبا دباؤ جتھاں فائل ریکارڈ کیتی ڳئی ہئی۔</string>
+  <string name="location_of_creation_dialog_title_file">اتھاں ریکارڈ کیتا ڳیا؟</string>
+  <string name="location_of_creation_dialog_message_file">\"%1$s\" کوں او جاہ محفوظ کرو جتھاں ایہ فائل ریکارڈ کیتی ڳئی ہئی؟ ایہ اوندے توں وکھرا ہے جیندے بارے فائل ہے، ایں واسطے تہاݙیاں چݨیاں عکاسیاں ایہو جیہاں ای رہندیاں ہن۔</string>
+  <string name="location_of_creation_selected_file">ریکارڈ کیتا ڳیا: %1$s</string>
+  <string name="location_of_creation_clear_file">او جاہ ہٹاؤ جتھاں فائل ریکارڈ کیتی ڳئی ہئی</string>
   <string name="menu_pause_upload">اجھکو</string>
   <string name="menu_resume_upload">ولدا شروع کرو</string>
+  <string name="no_pending_uploads">تہاݙے کول کوئی زیر التوا اپ لوڈ کائنی!</string>
+  <string name="no_failed_uploads">تہاݙے کول کوئی ناکام اپ لوڈ کائنی!</string>
   <string name="upload_progress_label">ترقی:</string>
   <string name="feedback_comments_hint">تبصرے</string>
   <string name="feedback_send_button">بھیڄو</string>
   <string name="show_more_licenses">(ٻیا)</string>
+  <string name="save_as_gpx_file">GPX فائل دے طور تے محفوظ کرو</string>
+  <string name="save_as_kml_file">KML فائل دے طور تے محفوظ کرو</string>
   <string name="autodetect_initial_percent">0%</string>
+  <string name="add_more_images">ٻیاں تصویراں شامل کرو</string>
 </resources>

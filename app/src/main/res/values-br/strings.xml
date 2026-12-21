@@ -439,7 +439,6 @@
   <string name="deletion_reason_bad_for_my_privacy">Komprenet em eus ez eo fall evit ma buhez prevez</string>
   <string name="deletion_reason_no_longer_want_public">Kemmet em eus ma mennozh, ne fell ket din e vefe a-wel d\'an holl ken.</string>
   <string name="deletion_reason_not_interesting">Digarezit, ar skeudenn-mañ n\'eo ket dedennus evit un holloueziadur</string>
-  <string name="uploaded_by_myself">Ezkarget ganin d\'an %1$s, implijet e %2$d pennad d\'an nebeutañ.</string>
   <string name="no_uploads">Donemat e Commons !\n\nEzkargit ho medioù ke,tañ dre stekiñ ar bouton Ouzhpennañ.</string>
   <string name="no_categories_selected">Rummad ebet diuzet</string>
   <string name="no_categories_selected_warning_desc">Ral a vwech e c\'heller implijout skeudennoù hep rummadoù. Ha sur oc\'h e vennit kenderc\'hel hep diuzañ rummadoù ?</string>

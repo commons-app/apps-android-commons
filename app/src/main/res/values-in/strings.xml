@@ -36,9 +36,9 @@
 <resources>
   <string name="preference_category_sync">Pencadangan &amp; Sinkronisasi Cloud</string>
   <string name="backup_settings">Cadangkan pengaturan ke Commons</string>
-  <string name="backup_settings_summary">Simpan pengaturan aplikasi dan bookmark ke halaman pengguna Anda di Wikimedia Commons.</string>
+  <string name="backup_settings_summary" fuzzy="true">Simpan pengaturan aplikasi dan bookmark ke halaman pengguna Anda di Wikimedia Commons.</string>
   <string name="restore_settings">Pulihkan pengaturan dari Commons</string>
-  <string name="restore_settings_summary">Pulihkan pengaturan aplikasi dan bookmark dari halaman pengguna Anda di Wikimedia Commons.</string>
+  <string name="restore_settings_summary" fuzzy="true">Pulihkan pengaturan aplikasi dan bookmark dari halaman pengguna Anda di Wikimedia Commons.</string>
   <string name="sync_backup_confirm_title">Cadangkan Pengaturan ke Halaman Pengguna?</string>
   <string name="sync_backup_success">Pengaturan berhasil disimpan ke halaman pengguna Anda!</string>
   <string name="sync_backup_failed">Gagal menyimpan pengaturan: %1$s</string>
@@ -445,7 +445,6 @@
   <string name="deletion_reason_bad_for_my_privacy">Saya menyadari itu buruk untuk privasi saya</string>
   <string name="deletion_reason_no_longer_want_public">Saya berubah pikiran, saya tidak ingin itu terlihat publik lagi</string>
   <string name="deletion_reason_not_interesting">Maaf gambar ini tidak menarik untuk ensiklopedia</string>
-  <string name="uploaded_by_myself">Diunggah saya sendiri pada %1$s, digunakan paling tidak dalam %2$d artikel.</string>
   <string name="no_uploads">Unggah media pertama Anda dengan mengetuk tombol.</string>
   <string name="no_categories_selected">Tidak ada Kategori yang Dipilih</string>
   <string name="no_categories_selected_warning_desc">Gambar tanpa kategori jarang dapat digunakan. Apakah Anda yakin ingin mengirim tanpa memilih kategori?</string>

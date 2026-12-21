@@ -14,15 +14,15 @@
 <resources>
   <string name="preference_category_sync">क्लाउड जगेडा र समक्रमण</string>
   <string name="backup_settings">कमन्समा जगेडा सेटिङ</string>
-  <string name="backup_settings_summary">विकिमिडिया कमन्समा तपाईँको प्रयोगकर्ता पृष्ठमा एप सेटिङहरू र पुस्तकचिनोहरू बचत गर्नुहोस्</string>
+  <string name="backup_settings_summary" fuzzy="true">विकिमिडिया कमन्समा तपाईँको प्रयोगकर्ता पृष्ठमा एप सेटिङहरू र पुस्तकचिनोहरू बचत गर्नुहोस्</string>
   <string name="restore_settings">कमन्सबाट सेटिङ पूर्वावस्थामा ल्याउनुहोस्</string>
-  <string name="restore_settings_summary">विकिमिडिया कमन्समा तपाईँको प्रयोगकर्ता पृष्ठबाट एप सेटिङहरू र पुस्तकचिनोहरू पुनर्स्थापना गर्नुहोस्</string>
+  <string name="restore_settings_summary" fuzzy="true">विकिमिडिया कमन्समा तपाईँको प्रयोगकर्ता पृष्ठबाट एप सेटिङहरू र पुस्तकचिनोहरू पुनर्स्थापना गर्नुहोस्</string>
   <string name="sync_backup_confirm_title">प्रयोगकर्ता पृष्ठमा जगेडा सेटिङहरू?</string>
-  <string name="sync_backup_confirm_message">यसले प्रयोगकर्ता:%1$s/commons-android-app.json मा तपाईँको अनुप्रयोग सेटिङहरू र पुस्तकचिनो भएका स्थानहरू (समकक्षहरू सहित) बचत गर्नेछ। ध्यान दिनुहोस् कि विकिमिडिया प्रयोगकर्ता पृष्ठहरू सार्वजनिक रूपमा पहुँचयोग्य छन्।</string>
+  <string name="sync_backup_confirm_message" fuzzy="true">यसले प्रयोगकर्ता:%1$s/commons-android-app.json मा तपाईँको अनुप्रयोग सेटिङहरू र पुस्तकचिनो भएका स्थानहरू (समकक्षहरू सहित) बचत गर्नेछ। ध्यान दिनुहोस् कि विकिमिडिया प्रयोगकर्ता पृष्ठहरू सार्वजनिक रूपमा पहुँचयोग्य छन्।</string>
   <string name="sync_backup_success">सेटिङ सफलतापूर्वक तपाईँको प्रयोगकर्ता पृष्ठमा बचत गरियो!</string>
   <string name="sync_backup_failed">सेटिङ बचत गर्न असफल: %1$s</string>
   <string name="sync_restore_confirm_title">प्रयोगकर्ता पृष्ठबाट सेटिङहरू पूर्वावस्थामा ल्याउनुहुन्छ ?</string>
-  <string name="sync_restore_confirm_message">यसले तपाईँको एप सेटिङ पूर्वावस्थामा ल्याउनेछ र प्रयोगकर्ता:%1$s/commons-android-app.json बाट बुकमार्क गरिएका स्थानहरू मर्ज गर्नेछ।</string>
+  <string name="sync_restore_confirm_message" fuzzy="true">यसले तपाईँको एप सेटिङ पूर्वावस्थामा ल्याउनेछ र प्रयोगकर्ता:%1$s/commons-android-app.json बाट बुकमार्क गरिएका स्थानहरू मर्ज गर्नेछ।</string>
   <string name="sync_restore_success">सेटिङहरू र पुस्तकचिनोहरू सफलतापूर्वक पुनर्स्थापित गरियो!</string>
   <string name="sync_restore_failed">सेटिङ पूर्वावस्थामा ल्याउन असफल: %1$s</string>
   <string name="sync_no_backup_found">प्रयोगकर्ता पृष्ठमा कुनै सेटिङ जगेडा फेला परेन ।</string>
@@ -480,7 +480,6 @@
   <string name="speedy_deletion_file_in_use">यो फाइल विकीमा प्रयोग गरिन्छ, त्यसैले यसलाई तुरुन्तै मेटाउन सकिँदैन । कृपया यसको मेटाइ अनुरोध गर्न अर्को कारण रोज्नुहोस् ।</string>
   <string name="speedy_deletion_failed">छिटो मेटाउने अनुरोध गर्न सकिएन। कृपया फेरि प्रयास गर्नुहोस्, वा अर्को कारण छान्नुहोस्।</string>
   <string name="speedy_deletion_usage_unknown">यो फाइल प्रयोग गरिएको छ कि छैन जाँच गर्न सकिएन । कृपया फेरि प्रयास गर्नुहोस्, वा अर्को कारण छान्नुहोस् ।</string>
-  <string name="uploaded_by_myself">%1$s मा आफैँले अपलोड गरेको, कम्तिमा %2$d लेख(हरू) मा प्रयोग गरिएको ।</string>
   <string name="no_uploads">कमन्समा स्वागत छ! थप्ने बटनमा थिचेर आफ्नो पहिलो मिडिया अपलोड गर्नुहोस् ।</string>
   <string name="no_categories_selected">कुनैपनि श्रेणीहरू छानिएका छैनन्</string>
   <string name="no_categories_selected_warning_desc">कोटिहरू बिनाका छविहरू विरलै उपयोगी हुन्छन् । तपाईँ कोटिहरू चयन नगरी जारी राख्न निश्चित हुनुहुन्छ ?</string>
