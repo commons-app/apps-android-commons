@@ -6,11 +6,6 @@ import android.location.Location
 import android.os.Build.VERSION
 import android.os.Build.VERSION_CODES
 import android.view.View
-import com.karumi.dexter.Dexter
-import com.karumi.dexter.MultiplePermissionsReport
-import com.karumi.dexter.PermissionToken
-import com.karumi.dexter.listener.PermissionRequest
-import com.karumi.dexter.listener.multi.MultiplePermissionsListener
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.customselector.helper.CustomSelectorConstants.MAX_IMAGE_COUNT
 import fr.free.nrw.commons.filepicker.UploadableFile
@@ -21,6 +16,7 @@ import fr.free.nrw.commons.nearby.Place
 import fr.free.nrw.commons.upload.UploadActivity.Companion.EXTRA_FILES
 import fr.free.nrw.commons.upload.UploadActivity.Companion.IN_APP_CAMERA_UPLOAD
 import fr.free.nrw.commons.upload.UploadActivity.Companion.LOCATION_BEFORE_IMAGE_CAPTURE
+import fr.free.nrw.commons.utils.PermissionUtils
 import fr.free.nrw.commons.utils.PermissionUtils.PERMISSIONS_STORAGE
 import fr.free.nrw.commons.utils.PermissionUtils.checkPermissionsAndPerformAction
 import fr.free.nrw.commons.utils.PermissionUtils.hasPartialAccess
@@ -96,19 +92,9 @@ internal class UploadInputController {
             onDone()
             return
         }
-        Dexter
-            .withActivity(activity)
-            .withPermissions(PERMISSIONS_STORAGE.toList())
-            .withListener(
-                object : MultiplePermissionsListener {
-                    override fun onPermissionsChecked(report: MultiplePermissionsReport) = onDone()
-
-                    override fun onPermissionRationaleShouldBeShown(
-                        permissions: List<PermissionRequest>,
-                        token: PermissionToken,
-                    ) = token.continuePermissionRequest()
-                },
-            ).check()
+        PermissionUtils.requestPermissions(activity, PERMISSIONS_STORAGE.toList()) {
+            onDone()
+        }
     }
 
     /** Whether Android would remove the location from shared photos (Android 10 and later). */

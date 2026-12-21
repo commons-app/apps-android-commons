@@ -54,10 +54,12 @@ class WikidataEditService
         private val wikidataClient: WikidataClient,
         private val depictsEditor: DepictsEditor,
     ) {
+        /** Saves changes between the previous and updated selection of depictions. */
         fun updateDepictsProperty(
             fileEntityId: String?,
             depictedItems: List<String>,
-        ): Observable<Boolean> = depictsEditor.updateDepictsProperty(fileEntityId, depictedItems)
+            previousDepictedItems: List<String>,
+        ): Observable<Boolean> = depictsEditor.updateDepictsProperty(fileEntityId, depictedItems, previousDepictedItems)
 
         @SuppressLint("StringFormatInvalid")
         private fun showSuccessToast(wikiItemName: String) {

@@ -1,7 +1,6 @@
 package fr.free.nrw.commons.customselector.database
 
 import androidx.room.Dao
-import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
@@ -27,10 +26,13 @@ abstract class UploadedStatusDao {
     abstract suspend fun update(uploadedStatus: UploadedStatus)
 
     /**
-     * Delete uploaded status entry.
+     * Query all pictures confirmed to be on Commons, newest first.
      */
-    @Delete
-    abstract suspend fun delete(uploadedStatus: UploadedStatus)
+    @Query(
+        "SELECT * FROM uploaded_table WHERE imageResult = 1 OR modifiedImageResult = 1 " +
+            "ORDER BY lastUpdated DESC",
+    )
+    abstract suspend fun getAllUploaded(): List<UploadedStatus>
 
     /**
      * Query uploaded status with image sha1.

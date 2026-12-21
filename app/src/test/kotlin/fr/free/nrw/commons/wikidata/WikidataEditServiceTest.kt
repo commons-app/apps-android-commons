@@ -65,16 +65,16 @@ class WikidataEditServiceTest {
 
     @Test
     fun testUpdateDepictsProperty() {
-        whenever(depictsEditor.updateDepictsProperty("12345", listOf("Q12")))
+        whenever(depictsEditor.updateDepictsProperty("12345", listOf("Q12"), listOf("Q34")))
             .thenReturn(Observable.just(true))
         wikidataEditService
-            .updateDepictsProperty("12345", listOf("Q12"))
+            .updateDepictsProperty("12345", listOf("Q12"), listOf("Q34"))
             .test()
             .assertValue(true)
             .assertComplete()
         org.mockito.Mockito
             .verify(depictsEditor)
-            .updateDepictsProperty("12345", listOf("Q12"))
+            .updateDepictsProperty("12345", listOf("Q12"), listOf("Q34"))
     }
 
     private fun contributionWith(location: DepictedItem?) =

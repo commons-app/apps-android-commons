@@ -16,10 +16,8 @@ import fr.free.nrw.commons.wikidata.WikidataConstants.PENDING_WIKIDATA_PLACE_ID
 import fr.free.nrw.commons.wikidata.WikidataDisambiguationItems
 import io.reactivex.Flowable
 import io.reactivex.Scheduler
-import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.disposables.CompositeDisposable
 import io.reactivex.processors.PublishProcessor
-import io.reactivex.schedulers.Schedulers
 import kotlinx.coroutines.runBlocking
 import timber.log.Timber
 import java.lang.reflect.Proxy
@@ -154,7 +152,6 @@ class DepictsPresenter
             if (repository.getSelectedDepictions().isNotEmpty() ||
                 repository.getSelectedExistingDepictions().size != view.getExistingDepictions()?.size
             ) {
-                view.showProgressDialog()
                 val selectedDepictions: MutableList<String> =
                     (
                         repository.getSelectedDepictions().map { it.id } +
@@ -162,6 +159,7 @@ class DepictsPresenter
                     ).distinct().toMutableList()
 
                 if (selectedDepictions.isNotEmpty()) {
+                    view.showProgressDialog()
                     if (::depictsDao.isInitialized) {
                         // save all the selected Depicted item in room Database
                         depictsDao.savingDepictsInRoomDataBase(repository.getSelectedDepictions())
@@ -170,19 +168,21 @@ class DepictsPresenter
                     compositeDisposable.add(
                         depictsHelper
                             .makeDepictionEdit(view.getFragmentContext(), media, selectedDepictions)
-                            .subscribeOn(Schedulers.io())
-                            .observeOn(AndroidSchedulers.mainThread())
-                            .subscribe({
-                                media.depictionIds = selectedDepictions
-                                repository.cleanup()
+                            .subscribeOn(ioScheduler)
+                            .observeOn(mainThreadScheduler)
+                            .subscribe({ saved ->
                                 view.dismissProgressDialog()
-                                view.updateDepicts()
-                                view.goBackToPreviousScreen()
+                                if (saved) {
+                                    media.depictionIds = selectedDepictions
+                                    repository.cleanup()
+                                    view.updateDepicts()
+                                    view.goBackToPreviousScreen()
+                                }
                             }, { error ->
+                                view.dismissProgressDialog()
                                 if (error is InvalidLoginTokenException) {
                                     view.navigateToLoginScreen()
                                 } else {
-                                    view.dismissProgressDialog()
                                     Timber.e("Failed to update depictions")
                                 }
                             }),
