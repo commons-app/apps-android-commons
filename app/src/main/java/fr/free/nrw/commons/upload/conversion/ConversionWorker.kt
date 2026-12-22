@@ -140,13 +140,15 @@ class ConversionWorker(
         private const val PERCENT = 100
 
         /**
-         * Starts converting [source] into [target] in the background, replacing any conversion
-         * still writing [target]. Follow it with [WorkManager.getWorkInfoByIdFlow].
+         * Starts converting [source] into [target] in the background. By default it replaces any
+         * conversion still writing [target], with [ExistingWorkPolicy.KEEP] it leaves one that is
+         * still running. Follow it with [WorkManager.getWorkInfoByIdFlow].
          */
         fun enqueue(
             context: Context,
             source: Uri,
             target: File,
+            policy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE,
         ): UUID {
             val request =
                 OneTimeWorkRequestBuilder<ConversionWorker>()
@@ -158,7 +160,7 @@ class ConversionWorker(
                     ).build()
             WorkManager
                 .getInstance(context)
-                .enqueueUniqueWork(workName(target), ExistingWorkPolicy.REPLACE, request)
+                .enqueueUniqueWork(workName(target), policy, request)
             return request.id
         }
 

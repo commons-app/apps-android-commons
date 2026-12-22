@@ -21,6 +21,12 @@ class UploadableFile : Parcelable {
     val file: File
     var hasUnsupportedFormat: Boolean = false
 
+    /**
+     * True for a phone video (MP4) that the app converts, because Commons doesn't accept MP4.
+     * Then [contentUri] is the video and [file] is the WebM, which exists once it is converted.
+     */
+    var convertsFromVideo: Boolean = false
+
     constructor(contentUri: Uri, file: File) {
         this.contentUri = contentUri
         this.file = file
@@ -35,6 +41,7 @@ class UploadableFile : Parcelable {
         contentUri = parcel.readParcelable(Uri::class.java.classLoader)!!
         file = parcel.readSerializable() as File
         hasUnsupportedFormat = parcel.readInt() == 1
+        convertsFromVideo = parcel.readInt() == 1
     }
 
     fun getFilePath(): String = file.path
@@ -140,6 +147,7 @@ class UploadableFile : Parcelable {
         parcel.writeParcelable(contentUri, flags)
         parcel.writeSerializable(file)
         parcel.writeInt(if (hasUnsupportedFormat) 1 else 0)
+        parcel.writeInt(if (convertsFromVideo) 1 else 0)
     }
 
     class DateTimeWithSource {
