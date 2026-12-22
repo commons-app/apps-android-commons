@@ -7,6 +7,7 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.auth.SessionManager
+import fr.free.nrw.commons.upload.PendingWikidataItem
 import fr.free.nrw.commons.upload.UploadItem
 import fr.free.nrw.commons.upload.UploadMediaDetail
 import fr.free.nrw.commons.upload.WikidataPlace
@@ -65,6 +66,10 @@ data class Contribution constructor(
      * wait or the last tries failed with a server problem
      */
     var retryNotBefore: Date? = null,
+    /**
+     * New Wikidata item to create after the file upload succeeds on Commons.
+     */
+    var pendingWikidataItem: PendingWikidataItem? = null,
 ) : Parcelable {
     fun completeWith(media: Media): Contribution =
         copy(pageId = media.pageId, media = media, state = STATE_COMPLETED, uploadedFilename = null)
@@ -76,6 +81,7 @@ data class Contribution constructor(
         categories: List<String>,
         imageSHA1: String,
         locationOfCreation: DepictedItem? = null,
+        pendingWikidataItem: PendingWikidataItem? = null,
     ) : this(
         Media(
             formatCaptions(item.uploadMediaDetails),
@@ -94,6 +100,7 @@ data class Contribution constructor(
         contentUri = item.contentUri,
         dateCreatedString = item.fileCreatedDateString,
         imageSHA1 = imageSHA1,
+        pendingWikidataItem = pendingWikidataItem,
     )
 
     /**

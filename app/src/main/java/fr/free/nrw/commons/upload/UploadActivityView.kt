@@ -46,6 +46,7 @@ internal class UploadActivityView(
     var thumbnailsAdapter: ThumbnailsAdapter? = null
     var store: BasicKvStore? = null
     var place: Place? = null
+    var pendingWikidataItem: PendingWikidataItem? = null
     var prevLocation: LatLng? = null
     var currLocation: LatLng? = null
     var isInAppCameraUpload = false
