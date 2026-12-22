@@ -655,6 +655,8 @@
   <string name="upload_nearby_place_found_title">Appears during the upload process if the image could perhaps be associated with a place nearby.</string>
   <string name="upload_nearby_place_found_description_plural">A question during the upload process. %1$s is a possible place name. Similar to {{msg-wm|Commons-android-strings-upload nearby place found description singular}}, but used when multiple files are being uploaded.</string>
   <string name="upload_nearby_place_found_description_singular">A question during the upload process. %1$s is a possible place name. Similar to {{msg-wm|Commons-android-strings-upload nearby place found description plural}}, but used when a single file is being uploaded.</string>
+  <string name="upload_nearby_place_found_description_plural_file">A question during the upload process, used instead of {{msg-wm|Commons-android-strings-upload nearby place found description plural}} when the files are not pictures, for example videos. %1$s is a possible place name.</string>
+  <string name="upload_nearby_place_found_description_singular_file">A question during the upload process, used instead of {{msg-wm|Commons-android-strings-upload nearby place found description singular}} when the file is not a picture, for example a video. %1$s is a possible place name.</string>
   <string name="title_app_shortcut_bookmark">{{identical|Bookmark}}</string>
   <string name="title_app_shortcut_setting">Settings button in a menu.</string>
   <string name="remove_bookmark">A notice when removing a bookmark. Used when viewing a Wikidata item.</string>
