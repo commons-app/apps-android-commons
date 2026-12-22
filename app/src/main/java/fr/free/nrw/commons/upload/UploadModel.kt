@@ -3,6 +3,7 @@ package fr.free.nrw.commons.upload
 import android.content.Context
 import android.net.Uri
 import fr.free.nrw.commons.Media
+import fr.free.nrw.commons.R
 import fr.free.nrw.commons.auth.SessionManager
 import fr.free.nrw.commons.contributions.Contribution
 import fr.free.nrw.commons.filepicker.UploadableFile
@@ -199,10 +200,12 @@ class UploadModel
 
         /**
          * The location kept inside a phone video, which then suggests categories and depictions
-         * like the location of a photo does.
+         * like the location of a photo does. It is left out when the user chose in the settings to
+         * remove the location from their uploads, as for photos.
          */
         private fun videoCoordinates(location: LatLng?): ImageCoordinates =
             location
+                ?.takeIf { context.getString(R.string.exif_tag_location) !in fileProcessor.getExifTagsToRedact() }
                 ?.let { ImageCoordinates(it) }
                 ?.takeIf { it.imageCoordsExists }
                 ?.also { fileProcessor.prePopulateCategoriesAndDepictionsBy(it) }
