@@ -214,6 +214,7 @@ open class CommonsApplicationModule(
             MIGRATION_25_26,
             MIGRATION_26_27,
             MIGRATION_27_28,
+            MIGRATION_28_29,
         ).fallbackToDestructiveMigration()
             .build()
 
@@ -514,6 +515,17 @@ val MIGRATION_27_28 =
             copyBookmarksWithLocationKeys(db)
             db.execSQL("DROP TABLE bookmarks_locations")
             db.execSQL("ALTER TABLE bookmarks_locations_new RENAME TO bookmarks_locations")
+        }
+    }
+
+/** Adds the pending Wikidata item that is created once the upload succeeds. */
+@Suppress("MagicNumber") // Version numbers of the migration
+val MIGRATION_28_29 =
+    object : Migration(28, 29) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            if ("pendingWikidataItem" !in contributionColumns(db)) {
+                db.execSQL("ALTER TABLE contribution ADD COLUMN pendingWikidataItem TEXT")
+            }
         }
     }
 

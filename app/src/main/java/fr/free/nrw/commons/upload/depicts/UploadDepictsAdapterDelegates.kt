@@ -8,6 +8,7 @@ import fr.free.nrw.commons.R
 import fr.free.nrw.commons.databinding.LayoutUploadDepictsItemBinding
 import fr.free.nrw.commons.nearby.Place
 import fr.free.nrw.commons.upload.structure.depictions.DepictedItem
+import fr.free.nrw.commons.wikidata.WikidataConstants.PENDING_WIKIDATA_PLACE_ID
 
 fun uploadDepictsDelegate(
     onDepictClicked: (DepictedItem) -> Unit,
@@ -16,8 +17,11 @@ fun uploadDepictsDelegate(
 ) = adapterDelegateViewBinding<DepictedItem, DepictedItem, LayoutUploadDepictsItemBinding>({ layoutInflater, parent ->
     LayoutUploadDepictsItemBinding.inflate(layoutInflater, parent, false)
 }) {
+    val isLockedPlace = { depictedItem: DepictedItem ->
+        depictedItem.id == PENDING_WIKIDATA_PLACE_ID || depictedItem.name == nearbyPlace?.name
+    }
     val onClickListener = { _: View? ->
-        if (item.name != nearbyPlace?.name) {
+        if (!isLockedPlace(item)) {
             item.isSelected = !item.isSelected
             binding.depictCheckbox.isChecked = item.isSelected
             onDepictClicked(item)
@@ -32,7 +36,7 @@ fun uploadDepictsDelegate(
         }
     }
     bind {
-        if (item.name == nearbyPlace?.name) {
+        if (isLockedPlace(item)) {
             item.isSelected = true
             binding.depictCheckbox.isChecked = true
             binding.depictCheckbox.isEnabled = false

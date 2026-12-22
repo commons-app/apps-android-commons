@@ -22,6 +22,7 @@ import fr.free.nrw.commons.utils.PermissionUtils.checkPermissionsAndPerformActio
 import fr.free.nrw.commons.utils.PermissionUtils.hasPartialAccess
 import fr.free.nrw.commons.utils.PermissionUtils.hasPermission
 import fr.free.nrw.commons.utils.ViewUtil.showLongToast
+import fr.free.nrw.commons.wikidata.WikidataConstants.PENDING_WIKIDATA_ITEM
 import fr.free.nrw.commons.wikidata.WikidataConstants.PLACE_OBJECT
 import timber.log.Timber
 
@@ -192,6 +193,16 @@ internal class UploadInputController {
                 } else {
                     @Suppress("DEPRECATION")
                     activity.intent.getParcelableExtra(PLACE_OBJECT)
+                }
+            }
+
+        view.pendingWikidataItem =
+            readIntentExtra<PendingWikidataItem?>("Error reading pending Wikidata item", null) {
+                if (VERSION.SDK_INT >= VERSION_CODES.TIRAMISU) {
+                    activity.intent.getParcelableExtra(PENDING_WIKIDATA_ITEM, PendingWikidataItem::class.java)
+                } else {
+                    @Suppress("DEPRECATION")
+                    activity.intent.getParcelableExtra(PENDING_WIKIDATA_ITEM)
                 }
             }
 

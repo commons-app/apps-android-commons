@@ -4,6 +4,7 @@ import android.content.Context
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.UnsuccessfulResponseException
 import fr.free.nrw.commons.retryAfterMillis
+import fr.free.nrw.commons.wikidata.mwapi.MwException
 import retrofit2.HttpException
 import java.io.IOException
 import java.util.Date
@@ -95,6 +96,8 @@ internal fun isTemporaryServerError(httpStatusCode: Int): Boolean =
         httpStatusCode in HTTP_SERVER_ERROR_FIRST..HTTP_SERVER_ERROR_LAST
 
 // MediaWiki's own limit on uploads per minute. It comes back as an API error, not as HTTP 429
+private const val PERMISSION_DENIED = "permissiondenied"
+private const val BLOCKED = "blocked"
 private const val RATE_LIMITED = "ratelimited"
 private const val FIRST_RETRY_WAIT_MILLIS = 5_000L
 
@@ -139,17 +142,33 @@ internal fun nextAutomaticRetry(
 }
 
 /**
+ * Preserves Wikidata account and rate-limit error codes so the UI can show a clear message
+ * when post-upload item creation fails.
+ */
+internal fun Throwable.metadataErrorInfo(): String? =
+    when (val code = (this as? MwException)?.errorCode) {
+        PERMISSION_DENIED, BLOCKED, RATE_LIMITED -> code
+        else -> uploadErrorCode()
+    }
+
+/**
  * Returns the reason to show for a failed upload: a message the user can understand for server
- * problems and too many requests, or the saved error as it is for everything else.
+ * problems, too many requests, and Wikidata item-creation errors, or the saved error otherwise.
  */
 internal fun uploadErrorMessage(
     context: Context,
     errorInfo: String?,
-): String? {
-    val code = httpStatusCode(errorInfo)
-    return if (code != null && isTemporaryServerError(code)) {
-        context.getString(R.string.upload_failed_server_error, code)
-    } else {
-        errorInfo
+): String? =
+    when (errorInfo) {
+        PERMISSION_DENIED -> context.getString(R.string.wikidata_item_error_permission_denied)
+        BLOCKED -> context.getString(R.string.wikidata_item_error_blocked)
+        RATE_LIMITED -> context.getString(R.string.wikidata_item_error_rate_limited)
+        else -> {
+            val code = httpStatusCode(errorInfo)
+            if (code != null && isTemporaryServerError(code)) {
+                context.getString(R.string.upload_failed_server_error, code)
+            } else {
+                errorInfo
+            }
+        }
     }
-}

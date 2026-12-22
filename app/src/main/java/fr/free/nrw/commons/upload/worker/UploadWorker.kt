@@ -36,6 +36,7 @@ import fr.free.nrw.commons.upload.FileUtilsWrapper
 import fr.free.nrw.commons.upload.StashUploadResult
 import fr.free.nrw.commons.upload.StashUploadState
 import fr.free.nrw.commons.upload.UploadClient
+import fr.free.nrw.commons.wikidata.WikidataConstants.PENDING_WIKIDATA_PLACE_ID
 import fr.free.nrw.commons.wikidata.WikidataEditService
 import fr.free.nrw.commons.wikidata.mwapi.MwException
 import io.reactivex.schedulers.Schedulers
@@ -399,7 +400,12 @@ class UploadWorker(
         } catch (exception: Exception) {
             Timber.e(exception, "Saving captions and depicts failed for %s", uploadedFilename)
             contribution.state = Contribution.STATE_METADATA_PENDING
-            contribution.errorInfo = exception.uploadErrorCode()
+            contribution.errorInfo =
+                if (contribution.pendingWikidataItem != null) {
+                    exception.metadataErrorInfo()
+                } else {
+                    exception.uploadErrorCode()
+                }
             // Wikidata errors keep their code apart from the readable message saved above
             contribution.setRetryWait(
                 exception.retryAfterMillis(),
@@ -463,23 +469,35 @@ class UploadWorker(
                 contributionDao.save(contribution).blockingAwait()
             }
         } catch (exception: Exception) {
-            Timber.e(exception)
-            Timber.e("Upload from stash failed for contribution : $filename")
-            val errorCode = exception.uploadErrorCode()
-            // Once the file is on Commons, only captions and depicts are left to retry
-            contribution.state =
-                if (contribution.uploadedFilename != null) {
-                    Contribution.STATE_METADATA_PENDING
-                } else {
-                    Contribution.STATE_FAILED
-                }
-            contribution.errorInfo = errorCode
-            contribution.setRetryWait(exception.retryAfterMillis())
-            notificationHelper.showFailedNotification(contribution)
-            contributionDao.saveSynchronous(contribution)
-            if (stashErrorCodes.contains(errorCode)) {
-                clearChunks(contribution)
+            handlePublishFromStashFailure(contribution, filename, exception)
+        }
+    }
+
+    private fun handlePublishFromStashFailure(
+        contribution: Contribution,
+        filename: String,
+        exception: Exception,
+    ) {
+        Timber.e(exception)
+        Timber.e("Upload from stash failed for contribution : $filename")
+        val errorCode = exception.uploadErrorCode()
+        val isPublished = contribution.uploadedFilename != null
+        // Once the file is on Commons, only captions, depicts, and pending Wikidata item remain
+        contribution.state = if (isPublished) Contribution.STATE_METADATA_PENDING else Contribution.STATE_FAILED
+        contribution.errorInfo =
+            if (isPublished && contribution.pendingWikidataItem != null) {
+                exception.metadataErrorInfo()
+            } else {
+                errorCode
             }
+        contribution.setRetryWait(
+            exception.retryAfterMillis(),
+            (exception as? MwException)?.errorCode ?: contribution.errorInfo,
+        )
+        notificationHelper.showFailedNotification(contribution)
+        contributionDao.saveSynchronous(contribution)
+        if (stashErrorCodes.contains(errorCode)) {
+            clearChunks(contribution)
         }
     }
 
@@ -540,21 +558,22 @@ class UploadWorker(
         publishedSha1: String? = null,
     ) {
         saveIntoUploadedStatus(contribution, publishedSha1, retrying)
+        val activeContribution = createPendingWikidataItemIfNeeded(contribution)
         wikidataEditService
-            .addDepictionsAndCaptions(filename, contribution, retrying)
+            .addDepictionsAndCaptions(filename, activeContribution, retrying)
             .blockingSubscribe()
-        if (contribution.wikidataPlace == null) {
+        if (activeContribution.wikidataPlace == null) {
             Timber.d(
                 "WikiDataEdit not required, upload success",
             )
-            saveCompletedContribution(contribution, filename)
+            saveCompletedContribution(activeContribution, filename)
         } else {
             Timber.d(
                 "WikiDataEdit required, making wikidata edit",
             )
-            makeWikiDataEdit(filename, contribution, uniqueFileName)
+            makeWikiDataEdit(filename, activeContribution, uniqueFileName)
         }
-        notificationHelper.showSuccessNotification(contribution)
+        notificationHelper.showSuccessNotification(activeContribution)
         if (appContext.contentResolver.persistedUriPermissions.any {
                 it.uri == contribution.contentUri
             }
@@ -564,6 +583,29 @@ class UploadWorker(
                 Intent.FLAG_GRANT_READ_URI_PERMISSION,
             )
         }
+    }
+
+    /**
+     * Creates the pending Wikidata place once the photo is already published on Commons,
+     * swaps the placeholder depiction ID for the assigned QID, and persists the update
+     * immediately so retries after a later P18/P180 error do not create duplicate items.
+     */
+    private fun createPendingWikidataItemIfNeeded(contribution: Contribution): Contribution {
+        val pending = contribution.pendingWikidataItem ?: return contribution
+        val newQid = wikidataEditService.createItem(pending.toCreateItemRequest())
+        val updatedDepictions =
+            contribution.depictedItems
+                .map { item ->
+                    if (item.id == PENDING_WIKIDATA_PLACE_ID) item.copy(id = newQid) else item
+                }.distinctBy { it.id }
+        val updated =
+            contribution.copy(
+                wikidataPlace = pending.toWikidataPlace(newQid),
+                depictedItems = updatedDepictions,
+                pendingWikidataItem = null,
+            )
+        contributionDao.saveSynchronous(updated)
+        return updated
     }
 
     /**

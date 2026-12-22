@@ -18,6 +18,7 @@ import fr.free.nrw.commons.upload.mediaDetails.UploadMediaDetailFragment.UploadM
 import fr.free.nrw.commons.upload.mediaDetails.refreshStepHeader
 import fr.free.nrw.commons.utils.DialogUtil.showAlertDialog
 import fr.free.nrw.commons.utils.ViewUtil.showLongToast
+import fr.free.nrw.commons.wikidata.WikidataConstants.PENDING_WIKIDATA_ITEM
 import fr.free.nrw.commons.wikidata.WikidataConstants.SELECTED_NEARBY_PLACE
 import fr.free.nrw.commons.wikidata.WikidataConstants.SELECTED_NEARBY_PLACE_CATEGORY
 import java.io.File
@@ -218,6 +219,7 @@ internal class UploadStepSetup {
                 view.fragments!!.getOrNull(index) as? UploadMediaDetailFragment
                     ?: return
             fragment.place = view.place ?: fragment.place
+            fragment.pendingWikidataItem = view.pendingWikidataItem ?: fragment.pendingWikidataItem
             fragment.fragmentCallback = uploadMediaDetailFragmentCallback
             fragment.initializeFragment()
         } else {
@@ -240,6 +242,7 @@ internal class UploadStepSetup {
         view.depictsFragment = DepictsFragment()
         val placeBundle = Bundle()
         placeBundle.putParcelable(SELECTED_NEARBY_PLACE, view.place)
+        placeBundle.putParcelable(PENDING_WIKIDATA_ITEM, view.pendingWikidataItem)
         view.depictsFragment!!.arguments = placeBundle
         view.depictsFragment!!.callback = activity
 
@@ -407,6 +410,7 @@ private fun UploadStepSetup.createMediaDetailFragment(
     return UploadMediaDetailFragment().apply {
         this.uploadableFile = uploadableFile
         this.place = activityView.place
+        this.pendingWikidataItem = activityView.pendingWikidataItem
         this.inAppPictureLocation =
             if (!uploadIsOfAPlace) {
                 activityView.input.handleLocation()
