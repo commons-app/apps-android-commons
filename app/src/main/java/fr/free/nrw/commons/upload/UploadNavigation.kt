@@ -7,6 +7,7 @@ import androidx.viewpager.widget.ViewPager.OnPageChangeListener
 import fr.free.nrw.commons.upload.ThumbnailsAdapter.OnThumbnailClickedListener
 import fr.free.nrw.commons.upload.ThumbnailsAdapter.OnThumbnailDeletedListener
 import fr.free.nrw.commons.upload.categories.UploadCategoriesFragment
+import fr.free.nrw.commons.upload.conversion.VideoConversions
 import fr.free.nrw.commons.upload.mediaDetails.UploadMediaDetailFragment
 import fr.free.nrw.commons.upload.mediaDetails.validateForNavigation
 
@@ -125,7 +126,7 @@ internal class UploadNavigation :
                 activity.presenter!!.checkImageQuality(index + 1)
             }
         } else {
-            activity.presenter!!.handleSubmit()
+            activity.submitWhenVideosAreConverted()
         }
     }
 
@@ -148,6 +149,8 @@ internal class UploadNavigation :
     /** Deletes the selected upload and refreshes thumbnails. */
     override fun onThumbnailDeleted(position: Int) {
         pendingThumbnailTargetPosition = null
+        // A video that is still converting is no longer needed
+        view.uploadableFiles.getOrNull(position)?.let { VideoConversions.cancel(activity, it) }
         activity.presenter!!.deletePictureAtIndex(position)
         view.thumbnailsAdapter?.let { adapter ->
             if (position < adapter.furthestReachedPosition) {

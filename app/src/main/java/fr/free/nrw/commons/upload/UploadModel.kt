@@ -11,10 +11,12 @@ import fr.free.nrw.commons.location.LatLng
 import fr.free.nrw.commons.nearby.Place
 import fr.free.nrw.commons.settings.Prefs
 import fr.free.nrw.commons.upload.FileUtils.getSHA1
+import fr.free.nrw.commons.upload.conversion.readSourceVideoMetadata
 import fr.free.nrw.commons.upload.structure.depictions.DepictedItem
 import io.reactivex.Observable
 import io.reactivex.disposables.CompositeDisposable
 import timber.log.Timber
+import java.io.FileInputStream
 import java.util.Date
 import javax.inject.Inject
 import javax.inject.Named
@@ -137,7 +139,12 @@ class UploadModel
             similarImageInterface: SimilarImageInterface?,
             inAppPictureLocation: LatLng?,
         ): UploadItem {
-            val dateTimeWithSource = uploadableFile?.getFileCreatedDate(context)
+            // A converted video loses its date and location, so they are read from the original
+            val sourceVideo =
+                uploadableFile
+                    ?.takeIf { it.convertsFromVideo }
+                    ?.let { readSourceVideoMetadata(context, it.contentUri) }
+            val dateTimeWithSource = sourceVideo?.date ?: uploadableFile?.getFileCreatedDate(context)
             var fileCreatedDate: Long = -1
             var createdTimestampSource = ""
             var fileCreatedDateString: String? = ""
@@ -148,12 +155,16 @@ class UploadModel
             }
             Timber.d("File created date is %d", fileCreatedDate)
             val imageCoordinates =
-                fileProcessor
-                    .processFileCoordinates(
-                        similarImageInterface,
-                        uploadableFile?.getFilePath(),
-                        inAppPictureLocation,
-                    )
+                if (sourceVideo != null) {
+                    videoCoordinates(sourceVideo.location)
+                } else {
+                    fileProcessor
+                        .processFileCoordinates(
+                            similarImageInterface,
+                            uploadableFile?.getFilePath(),
+                            inAppPictureLocation,
+                        )
+                }
             val uploadItem =
                 UploadItem(
                     Uri.parse(uploadableFile?.getFilePath()),
@@ -165,7 +176,7 @@ class UploadModel
                     uploadableFile?.contentUri,
                     fileCreatedDateString,
                     uploadableFile?.hasUnsupportedFormat ?: false,
-                )
+                ).apply { convertedFromVideo = sourceVideo != null }
 
             // If an uploadItem of the same uploadableFile has been created before, we return that.
             // This is to avoid multiple instances of uploadItem of same file passed around.
@@ -186,13 +197,29 @@ class UploadModel
             return uploadItem
         }
 
+        /**
+         * The location kept inside a phone video, which then suggests categories and depictions
+         * like the location of a photo does.
+         */
+        private fun videoCoordinates(location: LatLng?): ImageCoordinates =
+            location
+                ?.let { ImageCoordinates(it) }
+                ?.takeIf { it.imageCoordsExists }
+                ?.also { fileProcessor.prePopulateCategoriesAndDepictionsBy(it) }
+                ?: ImageCoordinates(null, null)
+
         fun buildContributions(): Observable<Contribution> {
             val batchNumber = Random.nextInt(MIN_BATCH_NUMBER, MAX_BATCH_NUMBER + 1)
             val fileNames = numberFilesWithSameName(items.map { it.filename }, batchNumber)
             return Observable.fromIterable(items.withIndex()).map { (index, item) ->
+                // A converted video is uploaded as its WebM, not as the video that was shared
                 val imageSHA1 =
                     getSHA1(
-                        context.contentResolver.openInputStream(item.originalContentUri ?: item.contentUri!!)!!,
+                        if (item.convertedFromVideo) {
+                            FileInputStream(item.mediaUri!!.path!!)
+                        } else {
+                            context.contentResolver.openInputStream(item.originalContentUri ?: item.contentUri!!)!!
+                        },
                     )
                 val contribution =
                     Contribution(

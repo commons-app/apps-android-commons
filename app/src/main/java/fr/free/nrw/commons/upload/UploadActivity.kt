@@ -274,6 +274,7 @@ class UploadActivity private constructor(
             }
             // wipe the shared model and the ui lists
             presenter?.cleanup()
+            stopVideoConversions()
             uploadView.uploadableFiles.clear()
             uploadView.fragments = null
             uploadView.uploadImagesAdapter = null
@@ -343,6 +344,7 @@ class UploadActivity private constructor(
         store!!.clearAll()
         if (isFinishing) {
             presenter?.cleanup()
+            stopVideoConversions()
         }
         presenter!!.onDetachView()
         compositeDisposable.clear()

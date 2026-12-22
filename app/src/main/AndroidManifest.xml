@@ -123,7 +123,7 @@
         <data android:mimeType="video/ogg" />
         <data android:mimeType="video/webm" />
         <data android:mimeType="video/mpeg" />
-        <!-- Commons does not accept MP4 and M4A, but the app is offered so that it can tell the user to convert them -->
+        <!-- Commons does not accept MP4 and M4A: the app converts MP4 videos to WebM (Android 10+) and tells the user to convert the others -->
         <data android:mimeType="video/mp4" />
         <data android:mimeType="audio/mp4" />
       </intent-filter>
@@ -143,7 +143,7 @@
         <data android:mimeType="video/ogg" />
         <data android:mimeType="video/webm" />
         <data android:mimeType="video/mpeg" />
-        <!-- Commons does not accept MP4 and M4A, but the app is offered so that it can tell the user to convert them -->
+        <!-- Commons does not accept MP4 and M4A: the app converts MP4 videos to WebM (Android 10+) and tells the user to convert the others -->
         <data android:mimeType="video/mp4" />
         <data android:mimeType="audio/mp4" />
       </intent-filter>
