@@ -56,7 +56,7 @@ class SettingsLanguageController(
             }
 
             pref.setOnPreferenceClickListener {
-                prepareAppLanguages(keyLanguageListPreference!!)
+                showLanguageDialog(keyLanguageListPreference!!)
                 true
             }
         }
@@ -75,14 +75,24 @@ class SettingsLanguageController(
             }
 
             pref.setOnPreferenceClickListener {
-                prepareAppLanguages(it.key)
+                showLanguageDialog(it.key)
                 true
             }
         }
     }
 
     /**
-     * Prepare and Show language selection dialog box
+     * Shows the language selection dialog in a [SettingsLanguageDialogFragment], so that it
+     * stays open when the device is rotated.
+     */
+    private fun showLanguageDialog(preferenceKey: String) {
+        SettingsLanguageDialogFragment
+            .newInstance(preferenceKey)
+            .show(fragment.childFragmentManager, SettingsLanguageDialogFragment.TAG)
+    }
+
+    /**
+     * Creates the language selection dialog box
      * Uses previously saved language if there is any, if not uses phone locale as initial language.
      * Disable default/already selected language from dialog box
      * Get ListPreference key and act accordingly for each ListPreference.
@@ -90,7 +100,7 @@ class SettingsLanguageController(
      * to remember later and recall MainActivity to reflect language changes
      * @param keyListPreference
      */
-    fun prepareAppLanguages(keyListPreference: String) {
+    fun createLanguageDialog(keyListPreference: String): Dialog {
         val languageCode = getCurrentLanguageCode(keyListPreference)
         val recentLanguages = fragment.recentLanguagesDao.getRecentLanguages()
         val selectedLanguages = hashMapOf<Int, String>()
@@ -110,12 +120,10 @@ class SettingsLanguageController(
 
         val dialog = Dialog(activity)
         dialog.setContentView(R.layout.dialog_select_language)
-        dialog.setCancelable(false)
         dialog.window?.setLayout(
             (fragment.resources.displayMetrics.widthPixels * DIALOG_SIZE_RATIO).toInt(),
             (fragment.resources.displayMetrics.heightPixels * DIALOG_SIZE_RATIO).toInt(),
         )
-        dialog.show()
 
         val editText: EditText = dialog.findViewById(R.id.search_language)
         val listView: ListView = dialog.findViewById(R.id.language_list)
@@ -138,7 +146,10 @@ class SettingsLanguageController(
                     count: Int,
                     after: Int,
                 ) {
-                    hideRecentLanguagesSection()
+                    // Restoring the empty text after a rotation also gets here
+                    if (count > 0 || after > 0) {
+                        hideRecentLanguagesSection()
+                    }
                 }
 
                 override fun onTextChanged(
@@ -162,7 +173,7 @@ class SettingsLanguageController(
             onLanguageSelected(keyListPreference, dialog, adapterView, position)
         }
 
-        dialog.setOnDismissListener { languagesAdapter.filter.filter("") }
+        return dialog
     }
 
     /**
@@ -252,6 +263,8 @@ class SettingsLanguageController(
         }
         fragment.recentLanguagesDao.addRecentLanguage(Language(recentLanguageName, recentLanguageCode))
         saveLanguageValue(recentLanguageCode, keyListPreference)
+        // Close the dialog before the activity is recreated, otherwise it is restored too
+        dialog.dismiss()
         val defLocale = createLocale(recentLanguageCode)
         val activity = fragment.requireActivity()
         if (keyListPreference == "appUiDefaultLanguagePref") {
@@ -263,7 +276,6 @@ class SettingsLanguageController(
         } else {
             descriptionLanguageListPreference?.summary = defLocale.getDisplayLanguage(defLocale)
         }
-        dialog.dismiss()
     }
 
     /**

@@ -10,7 +10,6 @@ import android.view.View
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
-import androidx.appcompat.app.AlertDialog
 import androidx.preference.ListPreference
 import androidx.preference.MultiSelectListPreference
 import androidx.preference.Preference
@@ -20,7 +19,6 @@ import androidx.preference.PreferenceScreen
 import androidx.preference.PreferenceViewHolder
 import androidx.recyclerview.widget.RecyclerView.Adapter
 import fr.free.nrw.commons.R
-import fr.free.nrw.commons.activity.SingleWebViewActivity
 import fr.free.nrw.commons.auth.SessionManager
 import fr.free.nrw.commons.campaigns.CampaignView
 import fr.free.nrw.commons.contributions.ContributionCameraCoordinator
@@ -36,10 +34,7 @@ import fr.free.nrw.commons.logging.CommonsLogSender
 import fr.free.nrw.commons.recentlanguages.RecentLanguagesDao
 import fr.free.nrw.commons.settings.sync.SettingsSyncUIHandler
 import fr.free.nrw.commons.settings.sync.SyncUIContext
-import fr.free.nrw.commons.utils.DialogOptions
-import fr.free.nrw.commons.utils.DialogUtil
 import fr.free.nrw.commons.utils.PermissionUtils
-import fr.free.nrw.commons.utils.StringUtil
 import fr.free.nrw.commons.utils.ViewUtil
 import fr.free.nrw.commons.utils.handleWebUrl
 import io.reactivex.disposables.CompositeDisposable
@@ -158,19 +153,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
     private fun setupPreferenceListeners() {
         vanishAccountPreference = findPreference(Prefs.VANISHED_ACCOUNT)
         vanishAccountPreference?.setOnPreferenceClickListener {
-            AlertDialog
-                .Builder(requireContext())
-                .setTitle(R.string.account_vanish_request_confirm_title)
-                .setMessage(StringUtil.fromHtml(getString(R.string.account_vanish_request_confirm)))
-                .setNegativeButton(R.string.cancel) { dialog, _ -> dialog.dismiss() }
-                .setPositiveButton(R.string.vanish_account) { dialog, _ ->
-                    SingleWebViewActivity.showWebView(
-                        context = requireActivity(),
-                        url = VANISH_ACCOUNT_URL,
-                        successUrl = VANISH_ACCOUNT_SUCCESS_URL,
-                    )
-                    dialog.dismiss()
-                }.show()
+            VanishAccountDialogFragment().show(childFragmentManager, VanishAccountDialogFragment.TAG)
             true
         }
 
@@ -212,7 +195,8 @@ class SettingsFragment : PreferenceFragmentCompat() {
         findPreference<Preference>("openDocumentPhotoPickerPref")
             ?.setOnPreferenceChangeListener { _, newValue ->
                 if (!(newValue as Boolean)) {
-                    showLocationLossWarning()
+                    LocationLossWarningDialogFragment()
+                        .show(childFragmentManager, LocationLossWarningDialogFragment.TAG)
                 }
                 true
             }
@@ -229,28 +213,6 @@ class SettingsFragment : PreferenceFragmentCompat() {
      */
     private fun createDialogsAndHandleLocationPermissions() {
         inAppCameraLocationPermissionLauncher.launch(arrayOf(permission.ACCESS_FINE_LOCATION))
-    }
-
-    /**
-     * On some devices, the new Photo Picker with GET_CONTENT takeover
-     * redacts location tags from EXIF metadata
-     *
-     * Show warning to the user when ACTION_GET_CONTENT intent is enabled
-     */
-    private fun showLocationLossWarning() {
-        DialogUtil.showAlertDialog(
-            requireActivity(),
-            DialogOptions(
-                message = getString(R.string.location_loss_warning),
-                positiveButtonText = getString(R.string.ok),
-                negativeButtonText = getString(R.string.read_help_link),
-                onPositiveBtnClick = { },
-                onNegativeBtnClick = {
-                    handleWebUrl(requireContext(), Uri.parse(GET_CONTENT_PICKER_HELP_URL))
-                },
-                onCancel = null,
-            ),
-        )
     }
 
     // Remove the space for icons in the settings menu.
@@ -288,11 +250,6 @@ class SettingsFragment : PreferenceFragmentCompat() {
 
     @Suppress("LongLine")
     companion object {
-        const val GET_CONTENT_PICKER_HELP_URL = "https://commons-app.github.io/docs.html#get-content"
-        private const val VANISH_ACCOUNT_URL = "https://meta.m.wikimedia.org/wiki/Special:Contact/accountvanishapps"
-        private const val VANISH_ACCOUNT_SUCCESS_URL =
-            "https://meta.m.wikimedia.org/wiki/" +
-                "Special:GlobalVanishRequest/vanished"
         private val LOGGED_OUT_DISABLED_KEYS =
             listOf(
                 "useExternalStorage",
