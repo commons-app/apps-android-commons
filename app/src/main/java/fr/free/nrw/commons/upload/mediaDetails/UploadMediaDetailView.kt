@@ -52,7 +52,7 @@ internal class UploadMediaDetailView(
      * get a file card instead.
      */
     override fun onImageProcessed(uploadItem: UploadItem) {
-        if (currentBinding == null) {
+        if (currentBinding == null || showConversion(binding, uploadItem)) {
             return
         }
         val mimeType = uploadItem.mimeType
