@@ -35,6 +35,10 @@ class SettingsLanguageController(
     private var separator: View? = null
     private var languageHistoryListView: ListView? = null
 
+    /** Whether the recent languages of the open dialog are hidden, for example after a search. */
+    val isRecentLanguagesSectionHidden: Boolean
+        get() = languageHistoryListView?.visibility == View.GONE
+
     /**
      * Initializes language preferences and sets their initial summary and click listeners.
      */

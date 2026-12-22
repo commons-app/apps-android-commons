@@ -89,6 +89,20 @@ class SettingsDialogsRotationTest {
     }
 
     @Test
+    fun recentLanguagesStayHiddenAfterClearingTheTextAndRotating() {
+        addRecentLanguage()
+        click("appUiDefaultLanguagePref")
+        latestDialog().findViewById<EditText>(R.id.search_language).apply {
+            setText("fre")
+            setText("")
+        }
+
+        // Twice, as the restored dialog has to remember it too
+        assertEquals(View.GONE, rotate()!!.findViewById<View>(R.id.recent_searches).visibility)
+        assertEquals(View.GONE, rotate()!!.findViewById<View>(R.id.recent_searches).visibility)
+    }
+
+    @Test
     fun dialogIsClosedAfterChoosingARecentInterfaceLanguage() {
         addRecentLanguage()
         click("appUiDefaultLanguagePref")
