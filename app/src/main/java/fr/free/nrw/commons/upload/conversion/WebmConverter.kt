@@ -28,8 +28,9 @@ class WebmConverter(
 ) {
     /**
      * Converts [source] into [target]. This can take longer than the video itself on phones
-     * without a hardware VP8 encoder. It stops when the coroutine is cancelled. When it fails or
-     * is cancelled, the half-written [target] is deleted.
+     * without a hardware VP8 encoder. It stops when the coroutine is cancelled, and fails with
+     * [ConversionStalledException] when it stops moving for [STALL_LIMIT_MS]. When it fails or is
+     * cancelled, the half-written [target] is deleted.
      *
      * @param onProgress called with how much of the video is converted, from 0 to 1, each time it
      * moves by at least 1%
@@ -45,8 +46,11 @@ class WebmConverter(
             VideoPipeline(context, source).use { video ->
                 AudioPipeline.open(context, source).use { audio ->
                     val muxer = WebmMuxer(target, hasAudio = audio != null)
+                    val watch = StallWatch()
                     try {
-                        pump(video, audio, muxer, onProgress)
+                        runWatched(watch, unblock = video::abort) {
+                            pump(video, audio, muxer, watch, onProgress)
+                        }
                     } finally {
                         muxer.release()
                     }
@@ -66,22 +70,45 @@ class WebmConverter(
         video: VideoPipeline,
         audio: AudioPipeline?,
         muxer: WebmMuxer,
+        watch: StallWatch,
         onProgress: (Float) -> Unit,
     ) {
         var reported = -1
+        var position = -1L
         while (!video.isDone) {
             ensureActive()
             video.step(muxer)
             if (audio != null && !audio.isDone && audio.lastTimeUs <= video.lastTimeUs + AUDIO_LEAD_US) {
                 audio.step(muxer)
             }
+            position = checkMoving(watch, position, video.lastTimeUs + (audio?.lastTimeUs ?: 0L))
             reported = report(video, reported, onProgress)
         }
         while (audio != null && !audio.isDone) {
             ensureActive()
             audio.step(muxer)
+            position = checkMoving(watch, position, video.lastTimeUs + audio.lastTimeUs)
         }
         muxer.finish()
+    }
+
+    /**
+     * Tells [watch] when [newPosition] has moved on from [position], and fails when nothing has
+     * moved for too long.
+     *
+     * @return the position to compare with next time
+     */
+    private fun checkMoving(
+        watch: StallWatch,
+        position: Long,
+        newPosition: Long,
+    ): Long {
+        if (newPosition != position) {
+            watch.moved()
+        } else if (watch.isStalled()) {
+            throw ConversionStalledException()
+        }
+        return newPosition
     }
 
     private fun report(

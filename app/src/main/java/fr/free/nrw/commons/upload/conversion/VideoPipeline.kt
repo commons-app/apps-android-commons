@@ -61,6 +61,14 @@ internal class VideoPipeline(
         drainEncoder(checkNotNull(encoder), muxer)
     }
 
+    /**
+     * Stops the encoder from another thread, so that drawing a frame which waits for it forever
+     * fails instead.
+     */
+    fun abort() {
+        runCatching { encoder?.stop() }
+    }
+
     override fun close() {
         runCatching { decoder?.stop() }
         decoder?.release()

@@ -151,7 +151,9 @@ internal class FrameRenderer(
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, QUAD_VERTICES)
 
         EGLExt.eglPresentationTimeANDROID(display, eglSurface, presentationTimeUs * NANOSECONDS_PER_MICROSECOND)
-        EGL14.eglSwapBuffers(display, eglSurface)
+        if (!EGL14.eglSwapBuffers(display, eglSurface)) {
+            throw IOException("Could not give the frame to the video encoder")
+        }
     }
 
     override fun close() {
