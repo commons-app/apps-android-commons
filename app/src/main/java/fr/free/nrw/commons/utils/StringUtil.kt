@@ -19,16 +19,15 @@ object StringUtil {
      */
     @JvmStatic
     fun fromHtml(source: String?): Spanned {
-        if (source == null) {
-            return SpannedString("")
-        }
-        if (!source.contains("<") && !source.contains("&")) {
+        val text = source.orEmpty()
+
+        if (!text.contains("<") && !text.contains("&")) {
             // If the string doesn't contain any hints of HTML entities, then skip the expensive
             // processing that fromHtml() performs.
-            return SpannedString(source)
+            return SpannedString(text)
         }
         val processedSource =
-            source
+            text
                 .replace("&#8206;", "\u200E")
                 .replace("&#8207;", "\u200F")
                 .replace("&amp;", "&")
