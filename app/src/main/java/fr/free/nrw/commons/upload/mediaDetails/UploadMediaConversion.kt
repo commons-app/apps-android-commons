@@ -35,6 +35,7 @@ internal fun UploadMediaDetailView.showConversion(
             onCancel = { confirmStopConversion() },
             onRemove = { removeVideo() },
             onConverted = {
+                checkConvertedVideo()
                 scope.launch {
                     val context = fragment.requireContext().applicationContext
                     val name = withContext(Dispatchers.IO) { convertedName(context, videoUri) }
@@ -46,6 +47,21 @@ internal fun UploadMediaDetailView.showConversion(
         ),
     )
     return true
+}
+
+/**
+ * Checks the converted video like any other file, for example whether it is already on Commons.
+ * This waits for the WebM to be complete, because Commons keeps the checksum of the WebM, not of
+ * the phone video.
+ */
+private fun UploadMediaDetailView.checkConvertedVideo() {
+    if (fragment.indexOfFragment >= 0) {
+        fragment.presenter.getImageQuality(
+            fragment.indexOfFragment,
+            fragment.inAppPictureLocation,
+            fragment.requireActivity(),
+        )
+    }
 }
 
 /** Asks before stopping, because the video is then removed from the upload. */
