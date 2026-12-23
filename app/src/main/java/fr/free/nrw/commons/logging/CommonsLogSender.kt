@@ -29,15 +29,21 @@ class CommonsLogSender
         init {
             val isBeta = ConfigUtils.isBetaFlavour
             logFileName = if (isBeta) "CommonsBetaAppLogs.zip" else "CommonsAppLogs.zip"
-            val emailSubjectFormat =
-                if (isBeta) {
+            mailTo = LOGS_PRIVATE_EMAIL
+        }
+
+        /**
+         * Builds the subject when the email is sent, so that it names the current user.
+         * @return The subject of the log email.
+         */
+        override fun buildEmailSubject(): String {
+            val format =
+                if (ConfigUtils.isBetaFlavour) {
                     BETA_LOGS_PRIVATE_EMAIL_SUBJECT
                 } else {
                     LOGS_PRIVATE_EMAIL_SUBJECT
                 }
-            emailSubject = emailSubjectFormat.format(sessionManager.userName)
-            emailBody = getExtraInfo()
-            mailTo = LOGS_PRIVATE_EMAIL
+            return format.format(sessionManager.userName)
         }
 
         /**
