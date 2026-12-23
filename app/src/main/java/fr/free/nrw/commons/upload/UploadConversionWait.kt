@@ -53,6 +53,8 @@ internal fun UploadActivity.submitWhenVideosAreConverted() {
                     }.first { states -> states.none { it is ConversionState.Converting } }
             dialog?.dismiss()
             if (states.all { it == ConversionState.Done }) {
+                // From now on the WebMs may be uploaded, so leaving the screen must not delete them
+                isUploadSubmitted = true
                 presenter!!.handleSubmit()
             } else {
                 showAlertDialog(
@@ -70,11 +72,13 @@ internal fun UploadActivity.submitWhenVideosAreConverted() {
 }
 
 /**
- * Stops converting the videos of an upload that was left. After an upload is submitted, the
- * conversions are already done, so nothing is stopped.
+ * Stops converting the videos of an upload that was left, and deletes their WebMs. After Upload
+ * was tapped they are kept, because the upload needs them. If that upload never starts after all,
+ * the upload worker deletes the unused WebMs a day later, as it does for picture copies.
  */
 internal fun UploadActivity.stopVideoConversions() {
-    getUploadableFiles().orEmpty().forEach { VideoConversions.cancel(applicationContext, it) }
+    if (isUploadSubmitted) return
+    getUploadableFiles().orEmpty().forEach { VideoConversions.discard(applicationContext, it) }
 }
 
 /** How far all the conversions are together, from 0 to 100. */

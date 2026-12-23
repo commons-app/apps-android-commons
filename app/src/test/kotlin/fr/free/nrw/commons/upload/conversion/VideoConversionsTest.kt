@@ -6,6 +6,7 @@ import android.os.Parcel
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.Data
 import androidx.work.WorkInfo
+import androidx.work.testing.WorkManagerTestInitHelper
 import androidx.work.workDataOf
 import fr.free.nrw.commons.TestCommonsApplication
 import fr.free.nrw.commons.filepicker.PickedFiles
@@ -13,6 +14,7 @@ import fr.free.nrw.commons.filepicker.UploadableFile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -29,6 +31,11 @@ class VideoConversionsTest {
     val folder = TemporaryFolder()
 
     private val context: Context = ApplicationProvider.getApplicationContext()
+
+    @Before
+    fun setUp() {
+        WorkManagerTestInitHelper.initializeTestWorkManager(context)
+    }
 
     @Test
     fun aRunningConversionGivesItsProgress() {
@@ -112,6 +119,25 @@ class VideoConversionsTest {
         assertTrue(restored.convertsFromVideo)
         assertEquals(file.file, restored.file)
         parcel.recycle()
+    }
+
+    @Test
+    fun aDiscardedVideoLosesItsConvertedWebm() {
+        val file = UploadableFile(Uri.parse("content://com.example.files/video.mp4"), folder.newFile("video.webm"))
+        file.convertsFromVideo = true
+
+        VideoConversions.discard(context, file)
+
+        assertFalse(file.file.exists())
+    }
+
+    @Test
+    fun discardingLeavesAFileThatIsNotAConvertedVideoAlone() {
+        val picture = UploadableFile(Uri.parse("content://com.example.files/photo.jpg"), folder.newFile("photo.jpg"))
+
+        VideoConversions.discard(context, picture)
+
+        assertTrue(picture.file.exists())
     }
 
     private fun workInfo(

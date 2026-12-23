@@ -149,8 +149,8 @@ internal class UploadNavigation :
     /** Deletes the selected upload and refreshes thumbnails. */
     override fun onThumbnailDeleted(position: Int) {
         pendingThumbnailTargetPosition = null
-        // A video that is still converting is no longer needed
-        view.uploadableFiles.getOrNull(position)?.let { VideoConversions.cancel(activity, it) }
+        // A removed video is no longer needed, converted or not
+        view.uploadableFiles.getOrNull(position)?.let { VideoConversions.discard(activity, it) }
         activity.presenter!!.deletePictureAtIndex(position)
         view.thumbnailsAdapter?.let { adapter ->
             if (position < adapter.furthestReachedPosition) {

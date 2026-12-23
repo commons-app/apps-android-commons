@@ -57,6 +57,20 @@ object VideoConversions {
         }
     }
 
+    /**
+     * Stops converting [file] and deletes its WebM, for a video that won't be uploaded, so that
+     * converted videos don't pile up in the app's storage.
+     */
+    fun discard(
+        context: Context,
+        file: UploadableFile,
+    ) {
+        if (file.convertsFromVideo) {
+            cancel(context, file)
+            file.file.delete()
+        }
+    }
+
     /** Follows the conversion that writes [target]. */
     fun state(
         context: Context,
