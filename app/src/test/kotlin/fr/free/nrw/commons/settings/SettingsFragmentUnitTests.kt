@@ -134,15 +134,15 @@ class SettingsFragmentUnitTests {
 
     @Test
     @Throws(Exception::class)
-    fun `Test prepareAppLanguages when recently used languages is empty`() {
+    fun `Test createLanguageDialog when recently used languages is empty`() {
         Shadows.shadowOf(Looper.getMainLooper()).idle()
-        fragment.languageController.prepareAppLanguages("appUiDefaultLanguagePref")
+        fragment.languageController.createLanguageDialog("appUiDefaultLanguagePref")
         verify(recentLanguagesDao, times(1)).getRecentLanguages()
     }
 
     @Test
     @Throws(Exception::class)
-    fun `Test prepareAppLanguages when recently used languages is not empty`() {
+    fun `Test createLanguageDialog when recently used languages is not empty`() {
         Shadows.shadowOf(Looper.getMainLooper()).idle()
         whenever(recentLanguagesDao.getRecentLanguages())
             .thenReturn(
@@ -155,7 +155,7 @@ class SettingsFragmentUnitTests {
                     Language("English", "en"),
                 ),
             )
-        fragment.languageController.prepareAppLanguages("appUiDefaultLanguagePref")
+        fragment.languageController.createLanguageDialog("appUiDefaultLanguagePref")
         verify(recentLanguagesDao, times(2)).getRecentLanguages()
     }
 
