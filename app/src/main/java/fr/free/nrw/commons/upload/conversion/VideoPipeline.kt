@@ -26,6 +26,7 @@ internal class VideoPipeline(
     private var encoder: MediaCodec? = null
     private var renderer: FrameRenderer? = null
     private val info = MediaCodec.BufferInfo()
+    private val encoderInfo = MediaCodec.BufferInfo()
     private var inputDone = false
     private var decoderDone = false
 
@@ -55,7 +56,7 @@ internal class VideoPipeline(
             inputDone = feedDecoder(extractor, decoder)
         }
         if (!decoderDone) {
-            drainDecoder(decoder)
+            drainDecoder(decoder, muxer)
         }
         drainEncoder(checkNotNull(encoder), muxer)
     }
@@ -137,7 +138,10 @@ internal class VideoPipeline(
         }
     }
 
-    private fun drainDecoder(decoder: MediaCodec) {
+    private fun drainDecoder(
+        decoder: MediaCodec,
+        muxer: WebmMuxer,
+    ) {
         val index = decoder.dequeueOutputBuffer(info, CODEC_WAIT_US)
         if (index < 0) {
             return
@@ -147,6 +151,8 @@ internal class VideoPipeline(
         val last = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
         decoder.releaseOutputBuffer(index, hasFrame)
         if (hasFrame) {
+            // Make room in the encoder first, or drawing the frame could wait forever
+            drainEncoder(checkNotNull(encoder), muxer)
             checkNotNull(renderer).drawFrame(time)
         }
         if (last) {
@@ -159,18 +165,14 @@ internal class VideoPipeline(
         encoder: MediaCodec,
         muxer: WebmMuxer,
     ) {
-        val index = encoder.dequeueOutputBuffer(info, CODEC_WAIT_US)
-        if (index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-            muxer.setVideoFormat(encoder.outputFormat)
-        } else if (index >= 0) {
-            val isConfig = info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0
-            if (!isConfig && info.size > 0) {
-                lastTimeUs = info.presentationTimeUs
-                muxer.writeVideo(checkNotNull(encoder.getOutputBuffer(index)), info)
-            }
-            isDone = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
-            encoder.releaseOutputBuffer(index, false)
+        if (isDone) {
+            return
         }
+        isDone =
+            drainEncoderOutput(encoder, encoderInfo, muxer::setVideoFormat) { buffer, sample ->
+                lastTimeUs = sample.presentationTimeUs
+                muxer.writeVideo(buffer, sample)
+            }
     }
 }
 
