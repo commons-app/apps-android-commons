@@ -35,7 +35,7 @@ object FileUtils {
 
         val buffer = ByteArray(8192)
         var read: Int
-        try {
+        return try {
             while ((stream.read(buffer).also { read = it }) > 0) {
                 digest.update(buffer, 0, read)
             }
@@ -46,10 +46,10 @@ object FileUtils {
             output = String.format(Locale.ROOT, "%40s", output).replace(' ', '0')
             Timber.i("File SHA1: %s", output)
 
-            return output
+            output
         } catch (e: IOException) {
             Timber.e(e, "IO Exception")
-            return ""
+            ""
         } finally {
             try {
                 stream.close()
