@@ -82,12 +82,13 @@ class WebmConverter(
                 audio.step(muxer)
             }
             position = checkMoving(watch, position, video.lastTimeUs + (audio?.lastTimeUs ?: 0L))
-            reported = report(video, reported, onProgress)
+            reported = report(video, audio, reported, onProgress)
         }
         while (audio != null && !audio.isDone) {
             ensureActive()
             audio.step(muxer)
             position = checkMoving(watch, position, video.lastTimeUs + audio.lastTimeUs)
+            reported = report(video, audio, reported, onProgress)
         }
         muxer.finish()
     }
@@ -111,15 +112,24 @@ class WebmConverter(
         return newPosition
     }
 
+    /**
+     * Calls [onProgress] when the conversion has moved by at least 1% since [reported].
+     *
+     * @return the percentage reported so far
+     */
     private fun report(
         video: VideoPipeline,
+        audio: AudioPipeline?,
         reported: Int,
         onProgress: (Float) -> Unit,
     ): Int {
-        if (video.durationUs <= 0) {
-            return reported
-        }
-        val percent = (video.lastTimeUs * PERCENT / video.durationUs).toInt().coerceIn(0, PERCENT - 1)
+        val duration = video.durationUs
+        val percent =
+            convertedPercent(
+                durationUs = duration,
+                pictureUs = if (video.isDone) duration else video.lastTimeUs,
+                soundUs = audio?.let { if (it.isDone) duration else it.lastTimeUs },
+            ) ?: return reported
         if (percent > reported) {
             onProgress(percent / PERCENT.toFloat())
         }

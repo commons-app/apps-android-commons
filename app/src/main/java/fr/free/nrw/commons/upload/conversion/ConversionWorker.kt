@@ -33,7 +33,8 @@ class ConversionWorker(
     params: WorkerParameters,
 ) : CoroutineWorker(appContext, params) {
     private val notifications = NotificationManagerCompat.from(appContext)
-    private val notice = ConversionNotification(appContext, NOTIFICATION_ID) { id }
+    private val notificationId = notificationIdOf(id)
+    private val notice = ConversionNotification(appContext, notificationId) { id }
 
     override suspend fun doWork(): Result {
         val source = inputData.getString(KEY_SOURCE)?.toUri()
@@ -77,7 +78,7 @@ class ConversionWorker(
         } catch (e: IllegalArgumentException) {
             conversionFailed(e)
         } finally {
-            notifications.cancel(NOTIFICATION_ID)
+            notifications.cancel(notificationId)
         }
     }
 
@@ -98,7 +99,7 @@ class ConversionWorker(
     private fun showProgress(progress: Float) {
         setProgressAsync(workDataOf(KEY_PROGRESS to progress))
         if (notifications.areNotificationsEnabled()) {
-            notifications.notify(NOTIFICATION_ID, notice.build((progress * PERCENT).toInt()))
+            notifications.notify(notificationId, notice.build((progress * PERCENT).toInt()))
         }
     }
 
@@ -136,17 +137,18 @@ class ConversionWorker(
         const val ERROR_NO_SPACE = "no_space"
         const val ERROR_FAILED = "failed"
 
-        private const val NOTIFICATION_ID = 4627
         private const val PERCENT = 100
 
         /**
-         * Starts converting [source] into [target] in the background, replacing any conversion
-         * still writing [target]. Follow it with [WorkManager.getWorkInfoByIdFlow].
+         * Starts converting [source] into [target] in the background. By default it replaces any
+         * conversion still writing [target], with [ExistingWorkPolicy.KEEP] it leaves one that is
+         * still running. Follow it with [WorkManager.getWorkInfoByIdFlow].
          */
         fun enqueue(
             context: Context,
             source: Uri,
             target: File,
+            policy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE,
         ): UUID {
             val request =
                 OneTimeWorkRequestBuilder<ConversionWorker>()
@@ -158,10 +160,16 @@ class ConversionWorker(
                     ).build()
             WorkManager
                 .getInstance(context)
-                .enqueueUniqueWork(workName(target), ExistingWorkPolicy.REPLACE, request)
+                .enqueueUniqueWork(workName(target), policy, request)
             return request.id
         }
 
         internal fun workName(target: File): String = "convert_to_webm:${target.absolutePath}"
+
+        /**
+         * The notification of the conversion [workId]. Each conversion has its own, so that videos
+         * converted at the same time each show their progress, with a Cancel that stops only them.
+         */
+        internal fun notificationIdOf(workId: UUID): Int = workId.hashCode()
     }
 }

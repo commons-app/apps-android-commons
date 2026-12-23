@@ -64,6 +64,20 @@ object PickedFiles : Constants {
     fun singleFileList(file: UploadableFile): List<UploadableFile> = listOf(file)
 
     /**
+     * Prepares a shared phone video (MP4) to be converted to WebM. Nothing is copied: the video
+     * is read straight from [videoUri], and the WebM is written next to the other upload copies,
+     * so the same cleanup removes it.
+     */
+    @JvmStatic
+    fun videoToConvert(
+        context: Context,
+        videoUri: Uri,
+    ): UploadableFile =
+        UploadableFile(videoUri, File(tempImageDirectory(context), "${UUID.randomUUID()}.webm")).apply {
+            convertsFromVideo = true
+        }
+
+    /**
      * pickedExistingPicture
      * Convert the image into uploadable file.
      */

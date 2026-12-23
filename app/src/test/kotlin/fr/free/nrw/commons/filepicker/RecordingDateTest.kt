@@ -60,6 +60,12 @@ class RecordingDateTest {
     }
 
     @Test
+    fun anMp4WithNoDateGivesNothing() {
+        // What Android gives for an MP4 whose date was left empty
+        assertNull(parseRecordingDate("19040101T000000.000Z"))
+    }
+
+    @Test
     fun aYearAloneGivesNothing() {
         // Only a whole day can be written on the file page, as for photos
         assertNull(parseRecordingDate("2025"))

@@ -144,6 +144,54 @@
       android:text="@string/upload_cannot_play_file"
       android:textColor="?android:attr/textColorSecondary"
       android:visibility="gone" />
+
+    <!-- Shown while a phone video is converted to WebM, which Commons accepts -->
+    <LinearLayout
+      android:id="@+id/ll_conversion"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/standard_gap"
+      android:orientation="vertical"
+      android:visibility="gone">
+
+      <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+          android:id="@+id/tv_conversion_status"
+          android:layout_width="0dp"
+          android:layout_height="wrap_content"
+          android:layout_weight="1"
+          tools:text="Converting to WebM… 45%" />
+
+        <Button
+          android:id="@+id/btn_conversion_cancel"
+          style="?android:attr/borderlessButtonStyle"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:text="@string/cancel"
+          android:textColor="?attr/colorAccent" />
+      </LinearLayout>
+
+      <ProgressBar
+        android:id="@+id/pb_conversion"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:max="100"
+        tools:progress="45" />
+
+      <TextView
+        android:id="@+id/tv_conversion_note"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/dimen_6"
+        android:textColor="?android:attr/textColorSecondary"
+        tools:text="@string/upload_conversion_note" />
+    </LinearLayout>
   </LinearLayout>
 
   <androidx.cardview.widget.CardView

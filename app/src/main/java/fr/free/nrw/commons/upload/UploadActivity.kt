@@ -118,6 +118,9 @@ class UploadActivity private constructor(
 
     @Suppress("ktlint:standard:backing-property-naming")
     private var _binding: ActivityUploadBinding? = null
+
+    /** Whether Upload was tapped for converted videos, so that their WebMs are kept. */
+    internal var isUploadSubmitted = false
     internal val binding: ActivityUploadBinding get() = _binding!!
     private lateinit var onBackPressedCallback: OnBackPressedCallback
     private val addMoreImagesLauncher =
@@ -274,6 +277,7 @@ class UploadActivity private constructor(
             }
             // wipe the shared model and the ui lists
             presenter?.cleanup()
+            stopVideoConversions()
             uploadView.uploadableFiles.clear()
             uploadView.fragments = null
             uploadView.uploadImagesAdapter = null
@@ -343,6 +347,7 @@ class UploadActivity private constructor(
         store!!.clearAll()
         if (isFinishing) {
             presenter?.cleanup()
+            stopVideoConversions()
         }
         presenter!!.onDetachView()
         compositeDisposable.clear()
