@@ -7,15 +7,15 @@
 <resources>
   <string name="preference_category_sync">Резервна копија и усогласување во облак</string>
   <string name="backup_settings">Направи резервен примерок на поставките на Ризницата</string>
-  <string name="backup_settings_summary">Зачувајте ги поставките на прилогот и обележувачите во вашата корисничка страница на Ризницата</string>
+  <string name="backup_settings_summary" fuzzy="true">Зачувајте ги поставките на прилогот и обележувачите во вашата корисничка страница на Ризницата</string>
   <string name="restore_settings">Поврати поставки од Ризницата</string>
-  <string name="restore_settings_summary">Повратете ги поставките на прилогот и обележувачите од вашата корисничка страница на Ризницата</string>
+  <string name="restore_settings_summary" fuzzy="true">Повратете ги поставките на прилогот и обележувачите од вашата корисничка страница на Ризницата</string>
   <string name="sync_backup_confirm_title">Да направам резервен примерок на поставките во корисничката страница?</string>
-  <string name="sync_backup_confirm_message">Ова ќе ги зачува поставките на вашиот прилог и обележаните места (вкл. координати) во User:%1$s/commons-android-app.json. Имајте на ум дека корисничките страници на Викимедија се јавно достапни.</string>
+  <string name="sync_backup_confirm_message" fuzzy="true">Ова ќе ги зачува поставките на вашиот прилог и обележаните места (вкл. координати) во User:%1$s/commons-android-app.json. Имајте на ум дека корисничките страници на Викимедија се јавно достапни.</string>
   <string name="sync_backup_success">Поставките се успешно зачувани во вашата корисничка страница!</string>
   <string name="sync_backup_failed">Не успеав да ги зачувам поставките: %1$s</string>
   <string name="sync_restore_confirm_title">Да ги повратам поставките од корисничката страница?</string>
-  <string name="sync_restore_confirm_message">Ова ќе ги поврати вашите поставки на прилогот и ќе ги спои обележаните места од User:%1$s/commons-android-app.json.</string>
+  <string name="sync_restore_confirm_message" fuzzy="true">Ова ќе ги поврати вашите поставки на прилогот и ќе ги спои обележаните места од User:%1$s/commons-android-app.json.</string>
   <string name="sync_restore_success">Поставките и обележувачите се успешно повратени!</string>
   <string name="sync_restore_failed">Не успеав да ги повратам поставките: %1$s</string>
   <string name="sync_no_backup_found">Не најдов резервен примерок на поставки на корисничката страница</string>
@@ -468,7 +468,6 @@
   <string name="speedy_deletion_file_in_use">Оваа податотека се користи на вики, и затоа не може да се избрише бргу. Изберете друга причина за да побарате нејзино бришење.</string>
   <string name="speedy_deletion_failed">Не можеше да се  побара брзо бришење. Обидете се пак или изберете друга причина.</string>
   <string name="speedy_deletion_usage_unknown">Не можев да проверам дали оваа податотека е во употреба. Обидете се пак или изберете друга причина.</string>
-  <string name="uploaded_by_myself">Подигнато од мене на %1$s, и се користи во барем {{PLURAL:%2$d|one=една статија|%2$d статии}}.</string>
   <string name="no_uploads">Добре дојдовте на Ризницата!\n\nПодигнете ја вашата прва слика или снимка допирајќи го копчето за додавање.</string>
   <string name="no_categories_selected">Не се избрани категории</string>
   <string name="no_categories_selected_warning_desc">Некатегоризираните слики ретко се употребливи. Дали сигурно сакате да продолжите без да ставите категории?</string>
@@ -985,4 +984,5 @@
   <string name="save_as_gpx_file">Зачувај како GPX-податотека</string>
   <string name="save_as_kml_file">Зачувај како KML-податотека</string>
   <string name="autodetect_initial_percent">0 %</string>
+  <string name="add_more_images">Додај уште слики</string>
 </resources>

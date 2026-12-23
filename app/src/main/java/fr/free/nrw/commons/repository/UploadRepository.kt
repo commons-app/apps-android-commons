@@ -12,6 +12,7 @@ import fr.free.nrw.commons.location.LatLng
 import fr.free.nrw.commons.nearby.NearbyPlaces
 import fr.free.nrw.commons.nearby.Place
 import fr.free.nrw.commons.upload.ImageCoordinates
+import fr.free.nrw.commons.upload.PendingWikidataItem
 import fr.free.nrw.commons.upload.SAME_PLACE_RADIUS_IN_METRES
 import fr.free.nrw.commons.upload.SimilarImageInterface
 import fr.free.nrw.commons.upload.UploadController
@@ -359,6 +360,7 @@ class DefaultUploadDepictionOperations(
     }
 
     override fun getPlaceDepictions(): Single<List<DepictedItem>> {
+        val pendingPlaceholder = uploadModel.pendingWikidataItem?.toPlaceholderDepictedItem()
         val qids = mutableSetOf<String>()
         uploadModel.uploads.forEach { item ->
             item.place?.let {
@@ -367,7 +369,12 @@ class DefaultUploadDepictionOperations(
                 }
             }
         }
-        return depictModel.getPlaceDepictions(qids.toList())
+        val base = depictModel.getPlaceDepictions(qids.toList())
+        return if (pendingPlaceholder != null) {
+            base.map { items -> (listOf(pendingPlaceholder) + items).distinctBy(DepictedItem::id) }
+        } else {
+            base
+        }
     }
 
     override fun getDepictions(depictionsQIDs: List<String>): Flowable<List<DepictedItem>> {
@@ -517,6 +524,13 @@ class UploadRepository
         fun saveContribution(contribution: Contribution) {
             contributionDao.save(contribution).blockingAwait()
         }
+
+        /** Pending Wikidata item entered in the Nearby wizard for this upload session, if any. */
+        var pendingWikidataItem: PendingWikidataItem?
+            get() = uploadModel.pendingWikidataItem
+            set(value) {
+                uploadModel.pendingWikidataItem = value
+            }
 
         /**
          * Fetches and returns all the Upload Items

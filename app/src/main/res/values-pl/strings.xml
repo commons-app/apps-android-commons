@@ -478,7 +478,6 @@
   <string name="deletion_reason_bad_for_my_privacy">Zdjęcie to narusza moją prywatność</string>
   <string name="deletion_reason_no_longer_want_public">Cofam zgodę na publiczne udostępnienie pliku</string>
   <string name="deletion_reason_not_interesting">Przepraszamy, to zdjęcie nie jest interesujące dla encyklopedii</string>
-  <string name="uploaded_by_myself">Przesłane przeze mnie %1$s, używane w przynajmniej %2$d artykułach.</string>
   <string name="no_uploads">Witaj w Commons!\n\nPrześlij swoje pierwsze multimedia, dotykając przycisku Dodaj.</string>
   <string name="no_categories_selected">Nie wybrano kategorii</string>
   <string name="no_categories_selected_warning_desc">Obrazy bez kategorii rzadko nadają się do użycia. Czy na pewno chcesz kontynuować bez wybierania kategorii?</string>

@@ -16,6 +16,7 @@ import com.hannesdorfmann.adapterdelegates4.dsl.AdapterDelegateViewBindingViewHo
 import com.hannesdorfmann.adapterdelegates4.dsl.adapterDelegateViewBinding
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.bookmarks.locations.BookmarkLocationsDao
+import fr.free.nrw.commons.bookmarks.locations.bookmarkKey
 import fr.free.nrw.commons.databinding.ItemPlaceBinding
 import kotlinx.coroutines.launch
 
@@ -86,7 +87,7 @@ fun placeAdapterDelegate(
 
             scope?.launch {
                 bookmarkButtonImage.setImageResource(
-                    if (bookmarkLocationDao.findBookmarkLocation(item.name)) {
+                    if (bookmarkLocationDao.findBookmarkLocation(item.bookmarkKey())) {
                         R.drawable.ic_round_star_filled_24px
                     } else {
                         R.drawable.ic_round_star_border_24px

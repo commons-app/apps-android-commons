@@ -37,15 +37,15 @@
 <resources>
   <string name="preference_category_sync">النسخة الاحتياطية والمزامنة السحابية</string>
   <string name="backup_settings">إعدادات النسخة الاحتياطية إلى المشترك</string>
-  <string name="backup_settings_summary">حفظ إعدادات التطبيقات ومعلامات التطبيبات إلى صفحة المستخدم الخاص بك على ويكيميديا كومونز</string>
+  <string name="backup_settings_summary" fuzzy="true">حفظ إعدادات التطبيقات ومعلامات التطبيبات إلى صفحة المستخدم الخاص بك على ويكيميديا كومونز</string>
   <string name="restore_settings">استعادة الإعدادات من المجمعات</string>
-  <string name="restore_settings_summary">استعادة إعدادات التطبيقات ومعلامات التطبيبات من صفحة المستخدم الخاص بك على ويكيميديا كومونز</string>
+  <string name="restore_settings_summary" fuzzy="true">استعادة إعدادات التطبيقات ومعلامات التطبيبات من صفحة المستخدم الخاص بك على ويكيميديا كومونز</string>
   <string name="sync_backup_confirm_title">إعدادات النسخة الاحتياطية إلى صفحة المستخدم؟</string>
-  <string name="sync_backup_confirm_message">هذا سيوفر إعدادات التطبيق الخاص بك ومواقع المشاركة (بما في ذلك الإحداثيات) إلى المستخدم:%1$s/commons-android-app.json. لاحظ أن صفحات مستخدم ويكيميديا متاحة للجمهور.</string>
+  <string name="sync_backup_confirm_message" fuzzy="true">هذا سيوفر إعدادات التطبيق الخاص بك ومواقع المشاركة (بما في ذلك الإحداثيات) إلى المستخدم:%1$s/commons-android-app.json. لاحظ أن صفحات مستخدم ويكيميديا متاحة للجمهور.</string>
   <string name="sync_backup_success">إعدادات مدخنة بنجاح على صفحة المستخدم الخاص بك!</string>
   <string name="sync_backup_failed">فشل في حفظ الإعدادات: %1$s</string>
   <string name="sync_restore_confirm_title">استعادة الإعدادات من صفحة المستخدم؟</string>
-  <string name="sync_restore_confirm_message">هذا سيستعيد إعدادات التطبيق الخاص بك ويشمل المواقع المحددة من المستخدم:%1$s/commons-android-app.json.</string>
+  <string name="sync_restore_confirm_message" fuzzy="true">هذا سيستعيد إعدادات التطبيق الخاص بك ويشمل المواقع المحددة من المستخدم:%1$s/commons-android-app.json.</string>
   <string name="sync_restore_success">إعدادات ومعلامات الموقع تم استعادتها بنجاح!</string>
   <string name="sync_restore_failed">فشل في استعادة الإعدادات: %1$s</string>
   <string name="sync_no_backup_found">لا يوجد نسخة احتياطية من الإعدادات في صفحة المستخدم</string>
@@ -510,7 +510,6 @@
   <string name="speedy_deletion_file_in_use">يُستخدم هذا الملف في موقع ويكي، لذا لا يمكن حذفه بسرعة. يُرجى اختيار سبب آخر لطلب حذفه.</string>
   <string name="speedy_deletion_failed">تعذر طلب الحذف السريع. يرجى المحاولة مرة أخرى، أو اختيار سبب آخر.</string>
   <string name="speedy_deletion_usage_unknown">تعذر التحقق مما إذا كان هذا الملف مستخدمًا. يرجى المحاولة مرة أخرى، أو اختيار سبب آخر.</string>
-  <string name="uploaded_by_myself">تم تحميله بواسطة نفسي على %1$s، وتم استخدامه في %2$d مقالة على الأقل.</string>
   <string name="no_uploads">مرحبا بك في كومنز! \n\nارفع الوسائط الأولى عن طريق النقر على زر الإضافة.</string>
   <string name="no_categories_selected">لا توجد تصنيفات مختارة</string>
   <string name="no_categories_selected_warning_desc">نادرًا ما تكون الصور الخالية من التصنيفات قابلة للاستخدام، هل أنت متأكد أنك تريد الإرسال دون تحديد التصنيفات؟</string>

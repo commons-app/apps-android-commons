@@ -2,6 +2,7 @@ package fr.free.nrw.commons.wikidata
 
 import fr.free.nrw.commons.wikidata.model.Entities
 import fr.free.nrw.commons.wikidata.model.WbCreateClaimResponse
+import fr.free.nrw.commons.wikidata.model.WbCreateEntityResponse
 import fr.free.nrw.commons.wikidata.mwapi.MwQueryResponse
 import io.reactivex.Observable
 import io.reactivex.Single
@@ -39,4 +40,18 @@ interface WikidataInterface {
         @Field("token") token: String,
         @Field("baserevid") baseRevision: Long,
     ): Observable<WbCreateClaimResponse>
+
+    /**
+     * Creates a new Wikidata item with labels, descriptions, and claims via `wbeditentity`.
+     */
+    @Headers("Cache-Control: no-cache")
+    @POST(WikidataConstants.MW_API_PREFIX + "action=wbeditentity&new=item")
+    @FormUrlEncoded
+    fun postCreateItem(
+        @Field("token") editToken: String,
+        @Field("data") data: String,
+        @Field("summary") summary: String,
+        @Field("tags") tags: String,
+        @Field("captchaword") captchaWord: String?,
+    ): Observable<WbCreateEntityResponse>
 }

@@ -70,15 +70,15 @@
 <resources>
   <string name="preference_category_sync">云备份与同步</string>
   <string name="backup_settings">备份设置到共享资源</string>
-  <string name="backup_settings_summary">将应用设置和书签保存到您在维基共享资源的用户页</string>
+  <string name="backup_settings_summary" fuzzy="true">将应用设置和书签保存到您在维基共享资源的用户页</string>
   <string name="restore_settings">从共享资源恢复设置</string>
-  <string name="restore_settings_summary">从您在维基共享资源的用户页恢复应用设置和书签</string>
+  <string name="restore_settings_summary" fuzzy="true">从您在维基共享资源的用户页恢复应用设置和书签</string>
   <string name="sync_backup_confirm_title">要备份设置到用户页吗？</string>
-  <string name="sync_backup_confirm_message">这会将您的应用设置和添加到书签的地点（包括坐标）保存到User:%1$s/commons-android-app.json。请注意，维基媒体用户页可公开访问。</string>
+  <string name="sync_backup_confirm_message" fuzzy="true">这会将您的应用设置和添加到书签的地点（包括坐标）保存到User:%1$s/commons-android-app.json。请注意，维基媒体用户页可公开访问。</string>
   <string name="sync_backup_success">设置已成功保存到您的用户页！</string>
   <string name="sync_backup_failed">设置保存失败：%1$s</string>
   <string name="sync_restore_confirm_title">要从用户页恢复设置吗？</string>
-  <string name="sync_restore_confirm_message">这会恢复您的应用设置，并从User:%1$s/commons-android-app.json中合并添加到书签的地点。</string>
+  <string name="sync_restore_confirm_message" fuzzy="true">这会恢复您的应用设置，并从User:%1$s/commons-android-app.json中合并添加到书签的地点。</string>
   <string name="sync_restore_success">设置和书签已成功恢复！</string>
   <string name="sync_restore_failed">设置恢复失败：%1$s</string>
   <string name="sync_no_backup_found">未在用户页找到设置备份。</string>
@@ -531,7 +531,6 @@
   <string name="speedy_deletion_file_in_use">此文件已在wiki上使用，因此无法快速删除。请选择其他请求删除理由。</string>
   <string name="speedy_deletion_failed">无法请求快速删除。请重试，或选择其他理由。</string>
   <string name="speedy_deletion_usage_unknown">无法检查此文件是否被使用。请重试，或选择其他理由。</string>
-  <string name="uploaded_by_myself">由我自己上传在%1$s，使用于至少%2$d个条目。</string>
   <string name="no_uploads">欢迎使用共享资源！\n\n通过点击添加按钮以上传您的首个媒体。</string>
   <string name="no_categories_selected">未提交分类</string>
   <string name="no_categories_selected_warning_desc">不带分类的图片很难有机会被利用到，您确定您要不选择分类来继续吗？</string>
@@ -1039,4 +1038,5 @@
   <string name="show_more_licenses">（更多）</string>
   <string name="save_as_gpx_file">另存为GPX文件</string>
   <string name="save_as_kml_file">另存为KML文件</string>
+  <string name="add_more_images">添加更多图像</string>
 </resources>

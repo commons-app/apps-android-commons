@@ -5,15 +5,15 @@
 <resources>
   <string name="preference_category_sync">Còpia e sincronisassion an sla nìvola</string>
   <string name="backup_settings">Paràmeter ëd còpia ansima a Commons</string>
-  <string name="backup_settings_summary">Argistré j\'ampostassion e ij marcapàgine ëd l\'aplicassion ansima a soa pàgina d\'utent su Wikimedia Commons</string>
+  <string name="backup_settings_summary" fuzzy="true">Argistré j\'ampostassion e ij marcapàgine ëd l\'aplicassion ansima a soa pàgina d\'utent su Wikimedia Commons</string>
   <string name="restore_settings">Ripristiné j\'ampostassion da Commons</string>
-  <string name="restore_settings_summary">Ripristiné j\'ampostassion e ij marcapàgine ëd l\'aplicassion da soa pàgina utent su Wikimedia Commons</string>
+  <string name="restore_settings_summary" fuzzy="true">Ripristiné j\'ampostassion e ij marcapàgine ëd l\'aplicassion da soa pàgina utent su Wikimedia Commons</string>
   <string name="sync_backup_confirm_title">Ampostassion ëd còpia a la pàgina utent?</string>
-  <string name="sync_backup_confirm_message">Sòn a argistrà ij sò ampostassion e marcapàgine ëd l\'aplicassion (comprèise le coordinà) a User:%1$s/commons-android-app.json. Ch\'a nòta che le pàgine utent ëd Wikimedia a son acessìbij da tuti.</string>
+  <string name="sync_backup_confirm_message" fuzzy="true">Sòn a argistrà ij sò ampostassion e marcapàgine ëd l\'aplicassion (comprèise le coordinà) a User:%1$s/commons-android-app.json. Ch\'a nòta che le pàgine utent ëd Wikimedia a son acessìbij da tuti.</string>
   <string name="sync_backup_success">Ampostassion argistrà për da bin su soa pàgina utent!</string>
   <string name="sync_backup_failed">Falì a argistré j\'ampostassion: %1$s</string>
   <string name="sync_restore_confirm_title">Ripristiné j\'ampostassion da la pàgina utent?</string>
-  <string name="sync_restore_confirm_message">Sòn a ripristinërà soe ampostassion dl\'aplicassion e a fondrà ansem ij pòst argistrà da User:%1$s/commons-android-app.json.</string>
+  <string name="sync_restore_confirm_message" fuzzy="true">Sòn a ripristinërà soe ampostassion dl\'aplicassion e a fondrà ansem ij pòst argistrà da User:%1$s/commons-android-app.json.</string>
   <string name="sync_restore_success">Ampostassion e marcapàgine ripristinà për da bin!</string>
   <string name="sync_restore_failed">Falì a ripristiné j\'ampostassion: %1$s</string>
   <string name="sync_no_backup_found">Gnun-a còpia dj\'ampostassion trovà an sla pàgina utent.</string>
@@ -465,7 +465,6 @@
   <string name="speedy_deletion_file_in_use">Cost archivi-sì a l\'é dovrà ansima a na wiki, parèj a peul pa esse dëscancelà an pressa. Për piasì, ch\'a serna n\'àutra rason për ciamé sò dëscancelament.</string>
   <string name="speedy_deletion_failed">Impossìbil ciamé un dëscancelament lest. Për piasì, ch\'a preuva torna o ch\'a serna n\'àutra rason.</string>
   <string name="speedy_deletion_usage_unknown">Impossìbil controlé si cost archivi a l\'é dovrà. Për piasì, ch\'a preuva torna o ch\'a serna n\'àutra rason.</string>
-  <string name="uploaded_by_myself">Carià da mi-midem ai %1$s, dovrà an almanch %2$d artìcoj.</string>
   <string name="no_uploads">Bin-ëvnù su Commons!\n\nCh\'a caria sò prim archivi multimedial an sgnacand an sël boton për gionté.</string>
   <string name="no_categories_selected">Gnun-a categorìa selessionà</string>
   <string name="no_categories_selected_warning_desc">Le plance sensa categorìa, a so da ràir dovràbij. É-lo sigur ëd vorèj continué sensa serne dle categorìe?</string>
@@ -720,6 +719,7 @@
   <string name="limited_connection_is_on">Ël meud ëd conession limità a l\'e ativ.</string>
   <string name="media_details_tooltip">Për piasì, ch\'a scriva na curta legenda ch\'a disa lòn ch\'a smon la plancia. Ant la descrission, ch\'a disa lòn ch\'a rend la plancia anteressanta o tìpica o ràira, e ch\'a spiega ël contest, visìbil o pa. Dovré na terminologìa pi precisa ch\'a peul.</string>
   <string name="depicts_tooltip">Për piasì, ch\'a treuva tuti ij concet che costa plancia a arpresenta. Ch\'a sia pi spessìfich ch\'a peul. Si la plancia a arpresenta vàire element, ch\'a-j serna con na rason. Ch\'a serna nen dle tichëtte genériche s\'a-i na j\'é ëd pi spessìfiche disponìbij.</string>
+  <string name="depicts_location_tooltip">Sgnaché për vàire temp ansima a n\'element për dovrelo coma pòst andoa a l\'é stàita fàita la fòto.</string>
   <string name="categories_tooltip">Për piasì, ch\'a selession-a dle categorìe apropià. A diferensa da le descrission, le categorìe a son mach an anglèis.</string>
   <string name="license_tooltip">Comun a rend soe plance dovràbij e adatà a tutin. Veul-lo arnonsié a tuti ij drit? Veul-lo esse arconossù për sò travaj? Veul-lo dj\'adatament për dovré la midema licensa?</string>
   <string name="depicts_step_title">A arpresenta</string>
@@ -889,6 +889,8 @@
   <string name="grey_pin">An camin ch\'as verìfica si cost pòst -sì a l\'ha dle fòto.</string>
   <string name="error_while_loading">Eror durant ël cariament</string>
   <string name="play_video">Vëdde ël filmà</string>
+  <string name="play_audio">Fé andé ël sonor</string>
+  <string name="video_unavailable">Filmà nen disponìbil. Sgnaché për prové torna.</string>
   <string name="no_usages_found">Gnun usagi trovà</string>
   <string name="usages_on_commons_heading">Commons</string>
   <string name="usages_on_other_wikis_heading">Àutre wiki</string>

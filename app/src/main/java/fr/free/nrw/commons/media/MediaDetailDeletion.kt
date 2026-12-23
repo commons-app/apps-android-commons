@@ -168,16 +168,19 @@ internal fun MediaDetailFragment.onDeleteClicked(
     )
     enableProgressBar()
     val reason: String = reasonListEnglishMappings[spinner.selectedItemPosition - reasonOffset]
-    val finalReason: String = reason
     val resultSingle: Single<Boolean> =
         reasonBuilder
             .getReason(media, reason)
-            .flatMap {
-                deleteHelper.makeDeletion(
-                    context,
-                    media,
-                    finalReason,
-                )
+            .flatMap { finalReason ->
+                if (finalReason.isBlank()) {
+                    Single.just(false)
+                } else {
+                    deleteHelper.makeDeletion(
+                        context,
+                        media,
+                        finalReason,
+                    ) ?: Single.just(false)
+                }
             }
     resultSingle
         .subscribeOn(Schedulers.io())
@@ -248,12 +251,16 @@ internal fun MediaDetailFragment.onDeleteClickedDialogText(reason: String) {
     val resultSingletext: Single<Boolean> =
         reasonBuilder
             .getReason(media, reason)
-            .flatMap { _ ->
-                deleteHelper.makeDeletion(
-                    context,
-                    media,
-                    reason,
-                )
+            .flatMap { finalReason ->
+                if (finalReason.isBlank()) {
+                    Single.just(false)
+                } else {
+                    deleteHelper.makeDeletion(
+                        context,
+                        media,
+                        finalReason,
+                    ) ?: Single.just(false)
+                }
             }
     resultSingletext
         .subscribeOn(Schedulers.io())

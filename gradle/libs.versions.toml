@@ -22,7 +22,6 @@ coreKtx = "1.16.0"
 coreTesting = "2.2.0"
 dagger = "2.23"
 databindingCompiler = "8.0.2"
-dexterVersion = "5.0.0"
 espresso = "3.6.1"
 exifinterface = "1.3.7"
 fragmentTesting = "1.6.2"
@@ -183,7 +182,6 @@ androidx-cardview = { module = "androidx.cardview:cardview", version.ref = "card
 android-material = { group = "com.google.android.material", name = "material", version.ref = "material" }
 adapterdelegates4-kotlin-dsl-viewbinding = { module = "com.hannesdorfmann:adapterdelegates4-kotlin-dsl-viewbinding", version.ref = "adapterdelegates" }
 adapterdelegates4-pagination = { module = "com.hannesdorfmann:adapterdelegates4-pagination", version.ref = "adapterdelegates" }
-dexter = { module = "com.karumi:dexter", version.ref = "dexterVersion" }
 recyclerview-fastscroll = { module = "com.simplecityapps:recyclerview-fastscroll", version.ref = "recyclerviewFastscroll" }
 swipelayout-library = { module = "com.daimajia.swipelayout:library", version.ref = "swipelayout" }
 viewpagerindicator-library = { module = "fr.avianey.com.viewpagerindicator:library", version.ref = "viewpagerIndicator" }

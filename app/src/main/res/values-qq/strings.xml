@@ -31,11 +31,11 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="all">
   <string name="preference_category_sync">Title for the preference category that lets users backup and restore app settings and bookmarks to their user page on Wikimedia Commons.</string>
   <string name="backup_settings">Title for the setting item that saves user settings and bookmarks to the user subpage on Commons.</string>
-  <string name="backup_settings_summary">Summary for the setting item that saves user settings and bookmarks to the user subpage on Commons.</string>
+  <string name="backup_settings_summary">Summary for the setting item that saves user settings, bookmarks and handled pictures to the user subpage on Commons.</string>
   <string name="restore_settings">Title for the setting item that restores user settings and bookmarks from the user subpage on Commons.</string>
-  <string name="restore_settings_summary">Summary for the setting item that restores user settings and bookmarks from the user subpage on Commons.</string>
+  <string name="restore_settings_summary">Summary for the setting item that restores user settings, bookmarks and handled pictures from the user subpage on Commons.</string>
   <string name="sync_backup_confirm_title">Title of the confirmation dialog when backing up settings to user page.</string>
-  <string name="sync_backup_confirm_message">Message of the confirmation dialog when backing up settings, warning that bookmarked places and coordinates will be published to a public user page. %1$s is replaced by the username.</string>
+  <string name="sync_backup_confirm_message">Message of the confirmation dialog when backing up settings, warning that bookmarked places, coordinates and picture checksums will be published to a public user page. %1$s is replaced by the username.</string>
   <string name="sync_backup_success">Toast message shown when settings are successfully saved to the user page.</string>
   <string name="sync_backup_failed">Toast message shown when saving settings fails. %1$s is replaced by the error message.</string>
   <string name="sync_restore_confirm_title">Title of the confirmation dialog when restoring settings from user page.</string>
@@ -481,7 +481,6 @@
   <string name="speedy_deletion_file_in_use">Message shown after the user chose {{msg-wm|Commons-android-strings-deletion reason speedy g7}}, when the file turns out to be used on a wiki. Speedy deletion is only allowed for unused files.</string>
   <string name="speedy_deletion_failed">Message shown after the user chose {{msg-wm|Commons-android-strings-deletion reason speedy g7}}, when adding the speedy deletion template to the file page failed, for example because of a network or login problem.</string>
   <string name="speedy_deletion_usage_unknown">Message shown after the user chose {{msg-wm|Commons-android-strings-deletion reason speedy g7}}, when the app could not check whether the file is used on a wiki.</string>
-  <string name="uploaded_by_myself">* %1$s is a date.\n* %2$d is the number of articles in which the image is used.</string>
   <string name="no_uploads">Shown in the contributions view when the user has no contributions.</string>
   <string name="no_categories_selected">Warning.</string>
   <string name="no_categories_selected_warning_desc">Warning explanation.</string>
@@ -991,4 +990,28 @@
   <string name="save_as_gpx_file">Menu item on the Nearby screen. Exports places to a GPX file. GPX is a file format name.</string>
   <string name="save_as_kml_file">Menu item on the Nearby screen. Exports places to a KML file. KML is a file format name.</string>
   <string name="add_more_images">Button label and content description for selecting additional images during the upload steps.</string>
+  <string name="new_wikidata_item_wizard_title">Activity title for the wizard that lets users create a new Wikidata place from the Nearby map.</string>
+  <string name="new_wikidata_item_intro_title">Heading on page 1 of the new Wikidata place wizard, asking the user to confirm they want to create a new place.</string>
+  <string name="new_wikidata_item_intro_body">Explanatory paragraph on page 1 of the new Wikidata place wizard advising users to only create missing, publicly verifiable places.</string>
+  <string name="new_wikidata_item_intro_guidelines">Guideline paragraph on page 1 of the new Wikidata place wizard listing good examples and what not to add.</string>
+  <string name="new_wikidata_item_intro_photo_note">Note on page 1 of the new Wikidata place wizard explaining that the Wikidata item is created only after the photo upload succeeds.</string>
+  <string name="new_wikidata_item_coordinates">Label on page 1 of the new Wikidata place wizard showing the coordinates pressed on the map. %1$s is replaced by latitude and longitude, e.g. 35.6580, 139.7016.</string>
+  <string name="new_wikidata_item_form_title">Heading on page 2 of the new Wikidata place wizard where the user enters item metadata.</string>
+  <string name="new_wikidata_item_form_example">Example text shown on page 2 of the new Wikidata place wizard illustrating label, description, language, and class.</string>
+  <string name="new_wikidata_item_label_hint">Input hint for the Wikidata item label (place name) on page 2 of the wizard.</string>
+  <string name="new_wikidata_item_description_hint">Input hint for the short Wikidata item description on page 2 of the wizard.</string>
+  <string name="new_wikidata_item_language_label">Section label above the language picker button on page 2 of the new Wikidata place wizard.</string>
+  <string name="new_wikidata_item_class_hint">Input hint for searching the Wikidata class (instance of / P31) on page 2 of the wizard.</string>
+  <string name="new_wikidata_item_selected_class">Confirmation text showing the selected Wikidata class. %1$s is the class label and %2$s is its QID, e.g. Q24354.</string>
+  <string name="new_wikidata_item_error_label_required">Validation error shown when the user tries to continue without entering a place name.</string>
+  <string name="new_wikidata_item_error_description_required">Validation error shown when the user tries to continue without entering a short description.</string>
+  <string name="new_wikidata_item_error_class_required">Validation error shown when the user tries to continue without selecting a Wikidata class.</string>
+  <string name="new_wikidata_item_duplicate_title">Title of the warning dialog shown when the user long-presses on the Nearby map close to an existing Wikidata item.</string>
+  <string name="new_wikidata_item_duplicate_message">Message of the warning dialog asking whether to continue creating a new Wikidata place even though an existing item is nearby. %1$s is the existing place name.</string>
+  <string name="new_wikidata_item_photo_source_title">Title of the dialog shown after completing the new Wikidata place wizard, asking how to pick a photo.</string>
+  <string name="new_wikidata_item_photo_source_camera">Dialog button to open the camera to take a photo for the new Wikidata place.</string>
+  <string name="new_wikidata_item_photo_source_gallery">Dialog button to choose an existing photo from the gallery for the new Wikidata place.</string>
+  <string name="wikidata_item_error_permission_denied">Error message shown when Wikidata rejects item creation with a permissiondenied error after the photo upload already succeeded.</string>
+  <string name="wikidata_item_error_blocked">Error message shown when Wikidata rejects item creation because the user account is blocked, after the photo upload already succeeded.</string>
+  <string name="wikidata_item_error_rate_limited">Error message shown when Wikidata rejects item creation due to rate limiting, after the photo upload already succeeded.</string>
 </resources>

@@ -3,15 +3,15 @@
   <!--accessibility UI description strings-->
   <string name="preference_category_sync">Cloud Backup &amp; Sync</string>
   <string name="backup_settings">Backup settings to Commons</string>
-  <string name="backup_settings_summary">Save app settings and bookmarks to your user page on Wikimedia Commons</string>
+  <string name="backup_settings_summary">Save app settings, bookmarks and handled pictures to your user page on Wikimedia Commons</string>
   <string name="restore_settings">Restore settings from Commons</string>
-  <string name="restore_settings_summary">Restore app settings and bookmarks from your user page on Wikimedia Commons</string>
+  <string name="restore_settings_summary">Restore app settings, bookmarks and handled pictures from your user page on Wikimedia Commons</string>
   <string name="sync_backup_confirm_title">Backup Settings to User Page?</string>
-  <string name="sync_backup_confirm_message">This will save your app settings and bookmarked places (including coordinates) to User:%1$s/commons-android-app.json. Note that Wikimedia user pages are publicly accessible.</string>
+  <string name="sync_backup_confirm_message">This will save your app settings, bookmarked places (including coordinates) and checksums of your uploaded and \"not for upload\" pictures to User:%1$s/commons-android-app.json. Note that Wikimedia user pages are publicly accessible.</string>
   <string name="sync_backup_success">Settings successfully saved to your user page!</string>
   <string name="sync_backup_failed">Failed to save settings: %1$s</string>
   <string name="sync_restore_confirm_title">Restore Settings from User Page?</string>
-  <string name="sync_restore_confirm_message">This will restore your app settings and merge bookmarked places from User:%1$s/commons-android-app.json.</string>
+  <string name="sync_restore_confirm_message">This will restore your app settings and merge bookmarked places and picture checksums from User:%1$s/commons-android-app.json.</string>
   <string name="sync_restore_success">Settings and bookmarks successfully restored!</string>
   <string name="sync_restore_failed">Failed to restore settings: %1$s</string>
   <string name="sync_no_backup_found">No settings backup found on user page.</string>
@@ -493,8 +493,6 @@
   <string name="speedy_deletion_file_in_use">This file is used on a wiki, so it cannot be deleted quickly. Please choose another reason to request its deletion.</string>
   <string name="speedy_deletion_failed">Could not request speedy deletion. Please try again, or choose another reason.</string>
   <string name="speedy_deletion_usage_unknown">Could not check whether this file is used. Please try again, or choose another reason.</string>
-
-  <string name="uploaded_by_myself">Uploaded by myself on %1$s, used in %2$d article(s) at least.</string>
 
   <string name="no_uploads">Welcome to Commons!\n
 Upload your first media by tapping on the add button.</string>
@@ -1049,4 +1047,28 @@ Upload your first media by tapping on the add button.</string>
   <string name="save_as_kml_file">Save as KML file</string>
   <string name="autodetect_initial_percent" translatable="false">0%</string>
   <string name="add_more_images">Add more images</string>
+  <string name="new_wikidata_item_wizard_title">Create Wikidata place</string>
+  <string name="new_wikidata_item_intro_title">Create a new Wikidata place?</string>
+  <string name="new_wikidata_item_intro_body">Only add places that do not already exist on Wikidata and are clearly notable or publicly verifiable.</string>
+  <string name="new_wikidata_item_intro_guidelines">Good examples include theatres, museums, parks, bridges, monuments, stations, schools, and historic buildings. Do not add private homes, temporary events, or personal spots.</string>
+  <string name="new_wikidata_item_intro_photo_note">The Wikidata item will only be created after your photo finishes uploading to Wikimedia Commons.</string>
+  <string name="new_wikidata_item_coordinates">Selected location: %1$s</string>
+  <string name="new_wikidata_item_form_title">Describe the place</string>
+  <string name="new_wikidata_item_form_example">Example: Orb theatre / theatre in Shibuya / english / musical theater</string>
+  <string name="new_wikidata_item_label_hint">Label (name of the place)</string>
+  <string name="new_wikidata_item_description_hint">Short description</string>
+  <string name="new_wikidata_item_language_label">Language</string>
+  <string name="new_wikidata_item_class_hint">Type of place (instance of)</string>
+  <string name="new_wikidata_item_selected_class">Selected type: %1$s (%2$s)</string>
+  <string name="new_wikidata_item_error_label_required">Please enter a name for the place.</string>
+  <string name="new_wikidata_item_error_description_required">Please enter a short description.</string>
+  <string name="new_wikidata_item_error_class_required">Please search and select a type of place.</string>
+  <string name="new_wikidata_item_duplicate_title">Nearby item already exists</string>
+  <string name="new_wikidata_item_duplicate_message">\"%1$s\" is already within 50 meters of this point. Do you still want to create a new Wikidata place?</string>
+  <string name="new_wikidata_item_photo_source_title">Add a photo for the new place</string>
+  <string name="new_wikidata_item_photo_source_camera">Take photo</string>
+  <string name="new_wikidata_item_photo_source_gallery">Choose from gallery</string>
+  <string name="wikidata_item_error_permission_denied">Your account does not have permission to create this Wikidata item. Your photo is uploaded and you can retry later.</string>
+  <string name="wikidata_item_error_blocked">Your account is currently blocked from creating this Wikidata item. Your photo is uploaded and you can retry later.</string>
+  <string name="wikidata_item_error_rate_limited">Wikidata rate limit reached. Your photo is uploaded and item creation will retry later.</string>
 </resources>

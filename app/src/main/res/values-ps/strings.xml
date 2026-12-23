@@ -12,15 +12,15 @@
 <resources>
   <string name="preference_category_sync">د کلاوډ بيارغونه او همغږي‌کول</string>
   <string name="backup_settings">د ټولگړي‌خونديځ د بيارغونې اوڼنې</string>
-  <string name="backup_settings_summary">د کاريال اوڼنې او کتاب‌نښې په ويکي‌رسنۍ ټولگړي‌خونديځ کې خپل کارن مخ ته خوندي‌ کړئ</string>
+  <string name="backup_settings_summary" fuzzy="true">د کاريال اوڼنې او کتاب‌نښې په ويکي‌رسنۍ ټولگړي‌خونديځ کې خپل کارن مخ ته خوندي‌ کړئ</string>
   <string name="restore_settings">له ټولگړي‌خونديځ څخه اوڼنې بيازېرمل</string>
-  <string name="restore_settings_summary">په ويکي‌رسنۍ ټولگړي‌خونديځ کې د خپل کارن مخ څخه د کاريال اوڼنې او کتاب‌نښې بيازېرمل</string>
+  <string name="restore_settings_summary" fuzzy="true">په ويکي‌رسنۍ ټولگړي‌خونديځ کې د خپل کارن مخ څخه د کاريال اوڼنې او کتاب‌نښې بيازېرمل</string>
   <string name="sync_backup_confirm_title">د کارن مخ اوڼنې بيا ورغوي؟</string>
-  <string name="sync_backup_confirm_message">دا به ستاسو د کاريال اوڼنې او کتاب‌نښه‌شوي ځايونه (د همغږۍ په گډون) کارن:%1$s/commons-android-app.json ته خوندي کړي. په ياد ولرئ چې د ويکي‌رسنۍ کارن مخونه به په ټولواله ډول د لاسرسي وړ وي.</string>
+  <string name="sync_backup_confirm_message" fuzzy="true">دا به ستاسو د کاريال اوڼنې او کتاب‌نښه‌شوي ځايونه (د همغږۍ په گډون) کارن:%1$s/commons-android-app.json ته خوندي کړي. په ياد ولرئ چې د ويکي‌رسنۍ کارن مخونه به په ټولواله ډول د لاسرسي وړ وي.</string>
   <string name="sync_backup_success">اوڼنې په برياليتوب سره ستاسو کارن مخ ته خوندي شوې!</string>
   <string name="sync_backup_failed">د اوڼنو خوندي کولو کې پاتې راغی: %1$s</string>
   <string name="sync_restore_confirm_title">له کارن مخ څخه اوڼنې بيا وزېرمي؟</string>
-  <string name="sync_restore_confirm_message">دا به ستاسو د کاريال اوڼنې وزېرمي او په User:%1$s/commons-android-app.json کې نښه‌شوي ځايونه به واخږي.</string>
+  <string name="sync_restore_confirm_message" fuzzy="true">دا به ستاسو د کاريال اوڼنې وزېرمي او په User:%1$s/commons-android-app.json کې نښه‌شوي ځايونه به واخږي.</string>
   <string name="sync_restore_success">اوڼنې او کتاب‌نښې په برياليتوب سره وزېرمل شوې!</string>
   <string name="sync_restore_failed">د اوڼنو بيازېرملو کې پاتې راغی: %1$s</string>
   <string name="sync_no_backup_found">په کارن مخ کې هېڅ د اوڼنو بيارغونه ونه موندل شوه.</string>
@@ -478,7 +478,6 @@
   <string name="speedy_deletion_file_in_use">دا دوتنه په ويکي کې کارول کېږي؛ نو دا په چټکۍ سره ړنگېدی نشي. مهرباني وکړئ د دې د ړنگېدو د غوښتنې لپاره بل لامل غوره کړئ.</string>
   <string name="speedy_deletion_failed">د چټک ړنگېدو غوښتنه نشي کېدای. مهرباني وکړئ بيا هڅه وکړئ يا بل لامل غوره کړئ.</string>
   <string name="speedy_deletion_usage_unknown">د دې دوتنې د کارېدو سم‌کتنه نشي کېدای. مهرباني وکړئ بيا هڅه وکړئ يا بل لامل غوره کړئ.</string>
-  <string name="uploaded_by_myself">زما له‌خوا په %1$s راپورته‌شوی، لږ تر لږه په %2$d ليکنه(ليکنو) کې کارول شوی.</string>
   <string name="no_uploads">ټولگړي‌خونديځ ته ښه راغلاست!\n\nخپله لومړۍ رسنۍ د ورگډول تڼۍ کېکاږلو سره راپورته کړئ.</string>
   <string name="no_categories_selected">هېڅ وېشنيزې نه دې ټاکل شوې</string>
   <string name="no_categories_selected_warning_desc">پرته له وېشنيزو انځورونه ډېر لږ کارول کېږي. ايا تاسو ډاډه ياست چې پرته د وېشنيزو له ټاکلو دوام ورکړئ؟</string>
@@ -996,4 +995,5 @@
   <string name="save_as_gpx_file">د جي‌پي‌اېکس دوتنې په بڼه يې خوندي کړئ</string>
   <string name="save_as_kml_file">د کی‌اېم‌اېل دوتنې په بڼه يې خوندي کړئ</string>
   <string name="autodetect_initial_percent">۰٪</string>
+  <string name="add_more_images">نور انځورونه ورگډ کړئ</string>
 </resources>

@@ -31,6 +31,12 @@ data class UploadMediaDetail(
         place?.name ?: "",
     )
 
+    constructor(pendingItem: PendingWikidataItem) : this(
+        pendingItem.languageCode.ifEmpty { null },
+        pendingItem.description,
+        pendingItem.label,
+    )
+
     /**
      * The index of the language selected in a spinner with [SpinnerLanguagesAdapter].
      */

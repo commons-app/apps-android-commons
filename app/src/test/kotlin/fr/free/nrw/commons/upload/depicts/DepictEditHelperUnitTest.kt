@@ -62,9 +62,12 @@ class DepictEditHelperUnitTest {
     @Test
     @Throws(Exception::class)
     fun testMakeDepictEdit() {
-        whenever(wikidataEditService.updateDepictsProperty(media.filename, listOf("Q12")))
+        whenever(media.pageId).thenReturn("123")
+        whenever(media.depictionIds).thenReturn(listOf("Q34"))
+        whenever(wikidataEditService.updateDepictsProperty("123", listOf("Q12"), listOf("Q34")))
             .thenReturn(Observable.just(true))
         helper.makeDepictionEdit(context, media, listOf("Q12"))
+        Mockito.verify(wikidataEditService).updateDepictsProperty("123", listOf("Q12"), listOf("Q34"))
         Mockito.verify(viewUtilWrapper, Mockito.times(1)).showShortToast(
             context,
             context.getString(R.string.depictions_edit_helper_make_edit_toast),

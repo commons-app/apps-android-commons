@@ -10,6 +10,7 @@ import fr.free.nrw.commons.actions.PageEditClient
 import fr.free.nrw.commons.auth.SessionManager
 import fr.free.nrw.commons.bookmarks.category.BookmarksCategoryModal
 import fr.free.nrw.commons.bookmarks.locations.BookmarksLocations
+import fr.free.nrw.commons.bookmarks.locations.bookmarkLocationKey
 import fr.free.nrw.commons.bookmarks.models.Bookmark
 import fr.free.nrw.commons.bookmarks.pictures.BookmarkPicturesContentProvider
 import fr.free.nrw.commons.category.CategoryItem
@@ -38,10 +39,12 @@ class UserSettingsSyncManager
         private val sessionManager: SessionManager,
         @param:Named("commons-page-edit") private val pageEditClient: PageEditClient,
         @param:Named("default_preferences") private val defaultKvStore: JsonKvStore,
-        private val bookmarkDaos: BookmarkDaos,
+        private val dataSources: SyncDataSources,
         private val gson: Gson,
     ) {
         companion object {
+            // MediaWiki refuses pages over 2 MiB
+            private const val MAX_PAGE_BYTES = 2 * 1024 * 1024
             private const val EDIT_SUMMARY_BACKUP = "Backing up Commons Android App settings and bookmarks"
             private val SYNCABLE_PREFERENCE_KEYS =
                 setOf(
@@ -99,7 +102,10 @@ class UserSettingsSyncManager
                             preferences = preferencesMap,
                             bookmarks = bookmarksData,
                         )
-                    gson.toJson(userSettingsData)
+                    // Doubled because the stored page is pretty-printed
+                    val bytesLeft = MAX_PAGE_BYTES - 2 * gson.toJson(userSettingsData).toByteArray().size
+                    val checksums = runBlocking { dataSources.pictureChecksums.collect(bytesLeft) }
+                    gson.toJson(userSettingsData.copy(pictureChecksums = checksums))
                 }.flatMap { jsonContent ->
                     pageEditClient
                         .edit(pageTitle, jsonContent, EDIT_SUMMARY_BACKUP)
@@ -147,6 +153,7 @@ class UserSettingsSyncManager
 
                             applyPreferences(parsedPrefs)
                             applyBookmarks(userSettingsData.bookmarks)
+                            runBlocking { dataSources.pictureChecksums.restore(userSettingsData.pictureChecksums) }
                             true
                         }
                     }
@@ -176,7 +183,7 @@ class UserSettingsSyncManager
         private fun collectBookmarks(): BookmarksData =
             runBlocking {
                 val locations =
-                    bookmarkDaos.locationsDao.getAllBookmarksLocations().map { loc ->
+                    dataSources.locationsDao.getAllBookmarksLocations().map { loc ->
                         BookmarkLocationDto(
                             name = loc.locationName,
                             language = loc.locationLanguage,
@@ -196,14 +203,14 @@ class UserSettingsSyncManager
                     }
 
                 val categories =
-                    bookmarkDaos.categoriesDao
+                    dataSources.categoriesDao
                         .getAllCategories()
                         .firstOrNull()
                         ?.map { it.categoryName }
                         ?: emptyList()
 
                 val items =
-                    bookmarkDaos.itemsDao.getAllBookmarksItems().map { item ->
+                    dataSources.itemsDao.getAllBookmarksItems().map { item ->
                         BookmarkItemDto(
                             id = item.id,
                             name = item.name,
@@ -223,7 +230,7 @@ class UserSettingsSyncManager
                     }
 
                 val pictures =
-                    bookmarkDaos.picturesDao.getAllBookmarks().map { pic ->
+                    dataSources.picturesDao.getAllBookmarks().map { pic ->
                         BookmarkPictureDto(
                             mediaName = pic.mediaName,
                             mediaCreator = pic.mediaCreator,
@@ -291,9 +298,11 @@ class UserSettingsSyncManager
             runBlocking {
                 // Restore Location Bookmarks
                 for (loc in bookmarks.locations) {
-                    if (!bookmarkDaos.locationsDao.findBookmarkLocation(loc.name)) {
-                        bookmarkDaos.locationsDao.addBookmarkLocation(
+                    val key = bookmarkLocationKey(loc.wikidataLink, loc.name, loc.lat, loc.long)
+                    if (!dataSources.locationsDao.findBookmarkLocation(key)) {
+                        dataSources.locationsDao.addBookmarkLocation(
                             BookmarksLocations(
+                                locationKey = key,
                                 locationName = loc.name,
                                 locationLanguage = loc.language,
                                 locationDescription = loc.description,
@@ -304,7 +313,7 @@ class UserSettingsSyncManager
                                 locationLabelIcon = loc.labelIcon,
                                 locationImageUrl = loc.imageUrl,
                                 locationWikipediaLink = loc.wikipediaLink,
-                                locationWikidataLink = loc.wikidataLink,
+                                locationWikidataLink = loc.wikidataLink.orEmpty(),
                                 locationCommonsLink = loc.commonsLink,
                                 locationPic = loc.pic,
                                 locationExists = loc.exists,
@@ -315,15 +324,15 @@ class UserSettingsSyncManager
 
                 // Restore Category Bookmarks
                 for (catName in bookmarks.categories) {
-                    if (!bookmarkDaos.categoriesDao.doesExist(catName)) {
-                        bookmarkDaos.categoriesDao.insert(BookmarksCategoryModal(catName))
+                    if (!dataSources.categoriesDao.doesExist(catName)) {
+                        dataSources.categoriesDao.insert(BookmarksCategoryModal(catName))
                     }
                 }
 
                 // Restore Item Bookmarks
                 for (itemDto in bookmarks.items) {
-                    if (!bookmarkDaos.itemsDao.findBookmarkItem(itemDto.id)) {
-                        bookmarkDaos.itemsDao.updateBookmarkItem(itemDto.toDepictedItem())
+                    if (!dataSources.itemsDao.findBookmarkItem(itemDto.id)) {
+                        dataSources.itemsDao.updateBookmarkItem(itemDto.toDepictedItem())
                     }
                 }
 
@@ -335,8 +344,8 @@ class UserSettingsSyncManager
                             picDto.mediaCreator,
                             BookmarkPicturesContentProvider.uriForName(picDto.mediaName),
                         )
-                    if (!bookmarkDaos.picturesDao.findBookmark(bookmark)) {
-                        bookmarkDaos.picturesDao.updateBookmark(bookmark)
+                    if (!dataSources.picturesDao.findBookmark(bookmark)) {
+                        dataSources.picturesDao.updateBookmark(bookmark)
                     }
                 }
             }

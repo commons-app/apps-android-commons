@@ -74,6 +74,11 @@ class UploadModel
         var selectedLocationOfCreation: DepictedItem? = null
 
         /**
+         * Pending Wikidata place entered from the Nearby map wizard, created only after upload succeeds.
+         */
+        var pendingWikidataItem: PendingWikidataItem? = null
+
+        /**
          * Existing depicts which are selected
          */
         var selectedExistingDepictions: MutableList<String> = mutableListOf()
@@ -104,6 +109,7 @@ class UploadModel
             selectedCategories.clear()
             selectedDepictions.clear()
             selectedLocationOfCreation = null
+            pendingWikidataItem = null
             selectedExistingDepictions.clear()
         }
 
@@ -167,7 +173,13 @@ class UploadModel
                 return items[items.indexOf(uploadItem)]
             }
 
-            uploadItem.uploadMediaDetails[0] = UploadMediaDetail(place)
+            val pendingItem = pendingWikidataItem
+            uploadItem.uploadMediaDetails[0] =
+                if (place == null && pendingItem != null) {
+                    UploadMediaDetail(pendingItem)
+                } else {
+                    UploadMediaDetail(place)
+                }
             if (!items.contains(uploadItem)) {
                 items.add(uploadItem)
             }
@@ -190,6 +202,7 @@ class UploadModel
                         buildList { addAll(selectedCategories) },
                         imageSHA1,
                         selectedLocationOfCreation,
+                        pendingWikidataItem,
                     )
                 contribution.media.filename = fileNames[index]
 
