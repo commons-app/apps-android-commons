@@ -81,6 +81,7 @@
   <string name="menu_settings">Label for menu item to show settings.\n{{Identical|Settings}}</string>
   <string name="intent_share_upload_label">Label of option to upload to Commons when sharing from another app.</string>
   <string name="upload_in_progress">Title in window.</string>
+  <string name="conversion_in_progress">Title of the notification shown while a phone video (MP4) is converted to WebM, a format Commons accepts, before it is uploaded.</string>
   <string name="username">{{Identical|Username}}</string>
   <string name="password">{{Identical|Password}}</string>
   <string name="login_credential">Log in call to action in testing mode.</string>
