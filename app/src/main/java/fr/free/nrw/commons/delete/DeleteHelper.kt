@@ -22,6 +22,7 @@ import fr.free.nrw.commons.notification.NotificationHelper.Companion.NOTIFICATIO
 import fr.free.nrw.commons.review.ReviewController
 import fr.free.nrw.commons.utils.LangCodeUtils.getLocalizedResources
 import fr.free.nrw.commons.utils.ViewUtilWrapper
+import fr.free.nrw.commons.wikidata.mwapi.MwException
 import io.reactivex.Observable
 import io.reactivex.Single
 import io.reactivex.android.schedulers.AndroidSchedulers
@@ -138,26 +139,18 @@ class DeleteHelper
                 media.getAuthorOrUser()
                     ?: error("Failed to nominate for deletion")
 
+            // Reserve the discussion first. A stale screen must never overwrite another nomination
+            // or add a second deletion tag when the request already exists.
             return pageEditClient
-                .prependEdit(
-                    media.filename!!,
-                    "$fileDeleteString\n",
+                .createOnly(
+                    "Commons:Deletion_requests/${media.filename}",
+                    "$subpageString\n",
                     summary,
-                ).onErrorResumeNext { throwable: Throwable ->
-                    if (throwable is InvalidLoginTokenException) {
-                        Observable.error(throwable)
-                    } else {
-                        Observable.error(throwable)
-                    }
-                }.flatMap { result: Boolean ->
+                ).flatMap { result: Boolean ->
                     if (result) {
-                        pageEditClient.edit(
-                            "Commons:Deletion_requests/${media.filename}",
-                            "$subpageString\n",
-                            summary,
-                        )
+                        pageEditClient.prependEdit(media.filename!!, "$fileDeleteString\n", summary)
                     } else {
-                        Observable.error(RuntimeException("Failed to nominate for deletion"))
+                        Observable.error(RuntimeException("Failed to create deletion request"))
                     }
                 }.flatMap { result: Boolean ->
                     if (result) {
@@ -296,12 +289,7 @@ class DeleteHelper
                         .subscribeOn(Schedulers.io())
                         .observeOn(AndroidSchedulers.mainThread())
                         .subscribe({ reviewCallback.onSuccess() }, { throwable ->
-                            when (throwable) {
-                                is InvalidLoginTokenException ->
-                                    reviewCallback.onTokenException(throwable)
-                                else -> reviewCallback.onFailure()
-                            }
-                            reviewCallback.enableButtons()
+                            handleReviewNominationFailure(context, viewUtil, reviewCallback, throwable)
                         })
                 }
             }
@@ -411,3 +399,22 @@ class DeleteHelper
          */
         fun getListener(): DialogInterface.OnMultiChoiceClickListener? = listener
     }
+
+/** Handles rejected or failed nominations from the peer review screen. */
+private fun handleReviewNominationFailure(
+    context: Context,
+    viewUtil: ViewUtilWrapper,
+    reviewCallback: ReviewController.ReviewCallback,
+    throwable: Throwable,
+) {
+    when {
+        throwable is InvalidLoginTokenException -> reviewCallback.onTokenException(throwable)
+        throwable is MwException && throwable.errorCode == "articleexists" -> {
+            viewUtil.showShortToast(context, context.getString(R.string.nominated_for_deletion))
+            reviewCallback.onSuccess()
+            return
+        }
+        else -> reviewCallback.onFailure()
+    }
+    reviewCallback.enableButtons()
+}
