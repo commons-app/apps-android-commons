@@ -34,17 +34,17 @@ class CommonsLogSender
 
         /**
          * Builds the subject when the email is sent, so that it names the current user.
-         * @return The subject of the log email.
          */
-        override fun buildEmailSubject(): String {
-            val format =
-                if (ConfigUtils.isBetaFlavour) {
-                    BETA_LOGS_PRIVATE_EMAIL_SUBJECT
-                } else {
-                    LOGS_PRIVATE_EMAIL_SUBJECT
-                }
-            return format.format(sessionManager.userName)
-        }
+        override val currentEmailSubject: String
+            get() {
+                val format =
+                    if (ConfigUtils.isBetaFlavour) {
+                        BETA_LOGS_PRIVATE_EMAIL_SUBJECT
+                    } else {
+                        LOGS_PRIVATE_EMAIL_SUBJECT
+                    }
+                return format.format(sessionManager.userName)
+            }
 
         /**
          * Attach any extra meta information about the user or device that might help in debugging.

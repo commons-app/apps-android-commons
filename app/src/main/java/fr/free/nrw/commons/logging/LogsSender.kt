@@ -78,9 +78,10 @@ abstract class LogsSender(
     protected abstract fun getExtraInfo(): String
 
     /**
-     * Returns the subject of the log email. Called when the email is sent.
+     * Subject of the log email. Evaluated when the email is sent.
      */
-    protected open fun buildEmailSubject(): String? = emailSubject
+    protected open val currentEmailSubject: String?
+        get() = emailSubject
 
     /**
      * Fires an intent to send an email with logs.
@@ -96,7 +97,7 @@ abstract class LogsSender(
             Intent(Intent.ACTION_SEND).apply {
                 type = "message/rfc822"
                 putExtra(Intent.EXTRA_EMAIL, arrayOf(mailTo))
-                putExtra(Intent.EXTRA_SUBJECT, buildEmailSubject())
+                putExtra(Intent.EXTRA_SUBJECT, currentEmailSubject)
                 putExtra(Intent.EXTRA_TEXT, getExtraInfo())
                 putExtra(Intent.EXTRA_STREAM, logFileUri)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
