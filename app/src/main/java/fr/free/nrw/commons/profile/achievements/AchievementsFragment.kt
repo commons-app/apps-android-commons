@@ -131,9 +131,6 @@ class AchievementsFragment : CommonsDaggerSupportFragment() {
                                 setUploadCount(Achievements.from(response))
                             } else {
                                 Timber.d("Success")
-                                // TODO Create a Method to Hide all the Statistics
-//                                binding.layoutImageReverts.visibility = View.INVISIBLE
-//                                binding.achievementBadgeImage.visibility = View.INVISIBLE
                                 // If the number of edits made by the user are more than 150,000
                                 // in some cases such high number of wiki edit counts cause the
                                 // achievements calculator to fail in some cases, for more details
