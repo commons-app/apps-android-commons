@@ -12,6 +12,7 @@
 * Steenth
 -->
 <resources>
+  <string name="preference_category_sync">Cloud-backup &amp; Synkronisering</string>
   <string name="commons_facebook">Commons Facebook-side</string>
   <string name="commons_github">Commons Github-kildekode</string>
   <string name="commons_logo">Commons-logo</string>
@@ -906,4 +907,18 @@
   <string name="unsupported_format_desc">De valgte filer kunne ikke åbnes. Wikimedia Commons kræver følgende formater:\n\n%s</string>
   <string name="unsupported_files_skipped_title">Ikke-understøttede filer sprunget over</string>
   <string name="unsupported_files_skipped_desc">Nogle filer blev sprunget over på grund af et ikke-understøttet format. Appen vil fortsætte med at uploade resterende filer, der matcher følgende understøttede formater:\n\n %s</string>
+  <string name="upload_problem_file_duplicate">Filen er allerede på Commons.</string>
+  <string name="upload_problem_do_you_continue_file">Vil du stadig uploade denne fil?</string>
+  <string name="menu_resume_upload">Genoptag</string>
+  <string name="feedback_comments_hint">Kommentarer</string>
+  <string name="feedback_send_button">Send</string>
+  <string name="show_more_licenses">(mere)</string>
+  <string name="save_as_gpx_file">Gem som GPX-fil</string>
+  <string name="save_as_kml_file">Gem som KML-fil</string>
+  <string name="autodetect_initial_percent">0%</string>
+  <string name="add_more_images">Tilføj flere billeder</string>
+  <string name="new_wikidata_item_wizard_title">Opret Wikidata-sted</string>
+  <string name="new_wikidata_item_intro_title">Oprette et nyt Wikidata-sted?</string>
+  <string name="new_wikidata_item_description_hint">Kort beskrivelse</string>
+  <string name="new_wikidata_item_language_label">Sprog</string>
 </resources>

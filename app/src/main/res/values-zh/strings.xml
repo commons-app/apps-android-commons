@@ -22,6 +22,7 @@
 * Kichin
 * Kuailong
 * Lantianjialiang
+* Libamidi
 * LittlePaw365
 * Liuxinyu970226
 * Looong
@@ -70,15 +71,15 @@
 <resources>
   <string name="preference_category_sync">云备份与同步</string>
   <string name="backup_settings">备份设置到共享资源</string>
-  <string name="backup_settings_summary" fuzzy="true">将应用设置和书签保存到您在维基共享资源的用户页</string>
+  <string name="backup_settings_summary">将应用设置、书签和已处理的图片保存到您在维基共享资源上的用户页</string>
   <string name="restore_settings">从共享资源恢复设置</string>
-  <string name="restore_settings_summary" fuzzy="true">从您在维基共享资源的用户页恢复应用设置和书签</string>
+  <string name="restore_settings_summary">从您在维基共享资源的用户页恢复应用设置、书签和已处理的图片</string>
   <string name="sync_backup_confirm_title">要备份设置到用户页吗？</string>
-  <string name="sync_backup_confirm_message" fuzzy="true">这会将您的应用设置和添加到书签的地点（包括坐标）保存到User:%1$s/commons-android-app.json。请注意，维基媒体用户页可公开访问。</string>
+  <string name="sync_backup_confirm_message">这会将您的应用设置、添加到书签的地点（包括坐标）以及已上传和“不上传”的图片的校验和保存到User:%1$s/commons-android-app.json。请注意，维基媒体用户页可公开访问。</string>
   <string name="sync_backup_success">设置已成功保存到您的用户页！</string>
   <string name="sync_backup_failed">设置保存失败：%1$s</string>
   <string name="sync_restore_confirm_title">要从用户页恢复设置吗？</string>
-  <string name="sync_restore_confirm_message" fuzzy="true">这会恢复您的应用设置，并从User:%1$s/commons-android-app.json中合并添加到书签的地点。</string>
+  <string name="sync_restore_confirm_message">这会恢复您的应用设置，并从User:%1$s/commons-android-app.json中合并添加到书签的地点和图片校验和。</string>
   <string name="sync_restore_success">设置和书签已成功恢复！</string>
   <string name="sync_restore_failed">设置恢复失败：%1$s</string>
   <string name="sync_no_backup_found">未在用户页找到设置备份。</string>
@@ -1039,4 +1040,28 @@
   <string name="save_as_gpx_file">另存为GPX文件</string>
   <string name="save_as_kml_file">另存为KML文件</string>
   <string name="add_more_images">添加更多图像</string>
+  <string name="new_wikidata_item_wizard_title">创建维基数据地点</string>
+  <string name="new_wikidata_item_intro_title">要创建新的维基数据地点吗？</string>
+  <string name="new_wikidata_item_intro_body">请仅添加维基数据上尚不存在且具有关注度或可公开验证的地点。</string>
+  <string name="new_wikidata_item_intro_guidelines">好的例子包括剧院、博物馆、公园、桥梁、纪念碑、车站、学校和历史建筑。请勿添加私人住宅、临时活动或私人场所。</string>
+  <string name="new_wikidata_item_intro_photo_note">仅在您的照片上传到维基共享资源后，才会创建维基数据项。</string>
+  <string name="new_wikidata_item_coordinates">选择的位置：%1$s</string>
+  <string name="new_wikidata_item_form_title">描述该地点</string>
+  <string name="new_wikidata_item_form_example">示例：Orb剧院/涩谷的剧院/英语/音乐剧院</string>
+  <string name="new_wikidata_item_label_hint">标签（地点名称）</string>
+  <string name="new_wikidata_item_description_hint">简短描述</string>
+  <string name="new_wikidata_item_language_label">语言</string>
+  <string name="new_wikidata_item_class_hint">地点类型（为一个）</string>
+  <string name="new_wikidata_item_selected_class">选择的类型：%1$s（%2$s）</string>
+  <string name="new_wikidata_item_error_label_required">请输入地点名称。</string>
+  <string name="new_wikidata_item_error_description_required">请输入简短描述。</string>
+  <string name="new_wikidata_item_error_class_required">请搜索并选择地点类型。</string>
+  <string name="new_wikidata_item_duplicate_title">附近项已存在</string>
+  <string name="new_wikidata_item_duplicate_message">“%1$s”已在距离此点位50米以内。您是否仍要创建新的维基数据地点？</string>
+  <string name="new_wikidata_item_photo_source_title">为该新地点添加照片</string>
+  <string name="new_wikidata_item_photo_source_camera">拍照</string>
+  <string name="new_wikidata_item_photo_source_gallery">从图库选择</string>
+  <string name="wikidata_item_error_permission_denied">您的账号没有创建此维基数据项的权限。您的照片已上传，可以稍后重试。</string>
+  <string name="wikidata_item_error_blocked">您的账号目前已被禁止创建此维基数据条目。您的照片已上传，可以稍后重试。</string>
+  <string name="wikidata_item_error_rate_limited">已达到维基数据速率限制。您的照片已上传，数据项的创建会在稍后重试。</string>
 </resources>

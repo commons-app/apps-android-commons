@@ -5,15 +5,15 @@
 <resources>
   <string name="preference_category_sync">Còpia e sincronisassion an sla nìvola</string>
   <string name="backup_settings">Paràmeter ëd còpia ansima a Commons</string>
-  <string name="backup_settings_summary" fuzzy="true">Argistré j\'ampostassion e ij marcapàgine ëd l\'aplicassion ansima a soa pàgina d\'utent su Wikimedia Commons</string>
+  <string name="backup_settings_summary">Argistré j\'ampostassion ëd l\'aplicassion, ij marcapàgine e le plance tratà ansima a soa pàgina d\'utent su Wikimedia Commons</string>
   <string name="restore_settings">Ripristiné j\'ampostassion da Commons</string>
-  <string name="restore_settings_summary" fuzzy="true">Ripristiné j\'ampostassion e ij marcapàgine ëd l\'aplicassion da soa pàgina utent su Wikimedia Commons</string>
+  <string name="restore_settings_summary">Ripristiné j\'ampostassion ëd l\'aplicassion, ij marcapàgine e le plance tratà da soa pàgina utent su Wikimedia Commons</string>
   <string name="sync_backup_confirm_title">Ampostassion ëd còpia a la pàgina utent?</string>
-  <string name="sync_backup_confirm_message" fuzzy="true">Sòn a argistrà ij sò ampostassion e marcapàgine ëd l\'aplicassion (comprèise le coordinà) a User:%1$s/commons-android-app.json. Ch\'a nòta che le pàgine utent ëd Wikimedia a son acessìbij da tuti.</string>
+  <string name="sync_backup_confirm_message">Sòn a argistrà ij sò ampostassion ëd l\'aplicassion, pòst marcà (comprèise le coordinà) e ël bilansi ëd soe fòro carià e «nen da carié» a User:%1$s/commons-android-app.json. Ch\'a nòta che le pàgine utent ëd Wikimedia a son acessìbij da tuti.</string>
   <string name="sync_backup_success">Ampostassion argistrà për da bin su soa pàgina utent!</string>
   <string name="sync_backup_failed">Falì a argistré j\'ampostassion: %1$s</string>
   <string name="sync_restore_confirm_title">Ripristiné j\'ampostassion da la pàgina utent?</string>
-  <string name="sync_restore_confirm_message" fuzzy="true">Sòn a ripristinërà soe ampostassion dl\'aplicassion e a fondrà ansem ij pòst argistrà da User:%1$s/commons-android-app.json.</string>
+  <string name="sync_restore_confirm_message">Sòn a ripristinërà soe ampostassion dl\'aplicassion e a fondrà ansem ij pòst argistrà e ij bilansi dle plance da User:%1$s/commons-android-app.json.</string>
   <string name="sync_restore_success">Ampostassion e marcapàgine ripristinà për da bin!</string>
   <string name="sync_restore_failed">Falì a ripristiné j\'ampostassion: %1$s</string>
   <string name="sync_no_backup_found">Gnun-a còpia dj\'ampostassion trovà an sla pàgina utent.</string>
@@ -69,6 +69,7 @@
   <string name="menu_settings">Paràmeter</string>
   <string name="intent_share_upload_label">Carié su Commons</string>
   <string name="upload_in_progress">Cariament an cors</string>
+  <string name="conversion_in_progress">Conversion dël filmà an WebM</string>
   <string name="username">Stranòm</string>
   <string name="password">Ciav</string>
   <string name="login_credential">Ch\'a intra an sò cont Comun beta</string>
@@ -644,6 +645,8 @@
   <string name="upload_nearby_place_found_title">Trovà un pòst davzin</string>
   <string name="upload_nearby_place_found_description_plural">Son-lo le fòto ëd %1$s?</string>
   <string name="upload_nearby_place_found_description_singular">É-lo na fòto ëd %1$s?</string>
+  <string name="upload_nearby_place_found_description_plural_file">Costi archivi, smon-lo %1$s?</string>
+  <string name="upload_nearby_place_found_description_singular_file">Cost archivi, smon-lo %1$s?</string>
   <string name="title_app_shortcut_bookmark">Marcapàgine</string>
   <string name="title_app_shortcut_setting">Paràmeter</string>
   <string name="remove_bookmark">Gavà dai marca-pàgina</string>
@@ -891,6 +894,7 @@
   <string name="play_video">Vëdde ël filmà</string>
   <string name="play_audio">Fé andé ël sonor</string>
   <string name="video_unavailable">Filmà nen disponìbil. Sgnaché për prové torna.</string>
+  <string name="audio_unavailable">Sonor nen disponìbil. Sgnaché për prové torna.</string>
   <string name="no_usages_found">Gnun usagi trovà</string>
   <string name="usages_on_commons_heading">Commons</string>
   <string name="usages_on_other_wikis_heading">Àutre wiki</string>
@@ -905,11 +909,13 @@
   <string name="congratulations_all_pictures_in_this_album_have_been_either_uploaded_or_marked_as_not_for_upload">Congratulassion, tute le fòto ëd s\'àlbom a son ëstàita carià opura marcà coma da nen carié.</string>
   <string name="show_in_explore">Smon-e andrinta a Explore</string>
   <string name="nearby_show_only_needs_photo">Smon-e mach ij pòst che a l\'han damanca ëd na fòto</string>
+  <string name="nearby_show_all_places">Smon-e tuti ij pòst</string>
   <string name="show_in_nearby">Smon-e andrinta a Nearby</string>
   <string name="image_tag_line_created_and_uploaded_by">Creà e carià da: %1$s</string>
   <string name="image_tag_line_created_by_and_uploaded_by">Creà da %1$s e carià da %2$s</string>
   <string name="nominated_for_deletion_btn">Nominà për esse dëscancelà</string>
   <string name="custom_selector_max_image_limit_reached">A peul selessioné al màssim %d plance.</string>
+  <string name="upload_limit_exceeded">Mach le prime %1$d plance a saran carià.</string>
   <string name="edit_unsupported_format_explanation">Le modìfiche andrinta a l\'aplicassion a son disponìbij mach për j\'archivi JPEG. Për modifiché d\'àutri formà, për piasì ch\'a deuvra n\'utiss estern.</string>
   <string name="license_cc0_description">Gnun drit d\'autor. Chiel a conced tuti ij drit, parèj che tuti a peulo dovré cost travaj an qualsëssìa manera.</string>
   <string name="license_cc_by_description">Atribussion. J\'àutri a son lìber ëd partagé e adaté, për tant che a-j dan l\'arconossiment.</string>
@@ -926,8 +932,30 @@
   <string name="format_png">PNG</string>
   <string name="format_svg">SVG</string>
   <string name="format_ogg_audio">OGG (sonor)</string>
+  <string name="format_ogg_video">OGG (Filmà)</string>
   <string name="unsupported_format_title">Formà nen mantnù</string>
   <string name="unsupported_format_desc">J\'archivi selessionà a son nen podusse duverté. Wikimedia Commons a ciama për fòrsa ij formà sì-dapress:\n\n%s</string>
   <string name="unsupported_files_skipped_title">Archivi nen mantnù sautà</string>
   <string name="unsupported_files_skipped_desc">Chèich archivi a son ëstàit sautà për via dël formà nen mantnù. L\'aplicassion a andrà anans a carié j\'archivi ch\'a-i resto che a van d\'acòrd con ij formà mantnù sì-dapress:\n\n%s</string>
+  <string name="upload_file_too_large_title">Archivi tròp gròss</string>
+  <string name="upload_file_too_large_desc">Wikimedia Commons a aceta nen j\'archivi pi gròss che 5 GiB. J\'archivi ch\'a sorpasso costa taja a son ëstàit sautà.</string>
+  <string name="upload_mp4_not_accepted_title">MP4 e M4A nen acetà</string>
+  <string name="upload_mp4_not_accepted_desc">Wikimedia Commons a aceta nen j\'archivi MP4 e M4A, antlora a costi a son ëstàit sautà. Për piasì, ch\'a convertissa ij filmà an WebM e j\'argistrassion sonore an Ogg, peui ch\'a-j partagia torna.</string>
+  <string name="upload_play_file">Anandié</string>
+  <string name="upload_cannot_play_file">Cost archivi a peul pa esse duvertà su cost teléfon, ma a peul istess carielo.</string>
+  <string name="upload_conversion_progress">Conversion an WebM… %1$d%%</string>
+  <string name="upload_conversion_note">Commons a aceta nen l\'MP4, antlora l\'aplicassion a-j convertiss. Antratant chiel a peul buteje ij detaj.</string>
+  <string name="upload_conversion_done">Convertì an WebM</string>
+  <string name="upload_conversion_ready">Pront da carié.</string>
+  <string name="upload_conversion_failed">Nen podù convertisse an WebM</string>
+  <string name="custom_selector_folder_handled">Tute le fòto an cost dossié a son ëstàite carià o marcà për nen esse carià</string>
+  <string name="no_depictions_selected_warning_desc_file">J\'archivi con dle descrission a l\'é pi bel fé troveje e a l\'é pi probàbil ch\'as deuvro. É-lo sigur ëd vorèj continué sensa selessioné dla descrission?</string>
+  <string name="no_categories_selected_warning_desc_file">J\'archivi sensa categorìe, a so da ràir dovràbij. É-lo sigur ëd vorèj continué sensa serne dle categorìe?</string>
+  <string name="media_upload_policy_file">An mandand cost archivi, i diciaro ch\'a l\'é euvra ëd mè travaj, ch\'a conten nen d\'element sota drit d\'autor o d\'àuto-scat, e che comsëssìa a l\'é conforma a le &lt;a href=\"https://commons.wikimedia.org/wiki/Commons:Policies_and_guidelines\"&gt;régole ëd Wikimedia Commons&lt;/a&gt;.</string>
+  <string name="upload_problem_file">Trovà dij problema con l\'archivi</string>
+  <string name="upload_problem_exist_file">Problema potensiaj con cost archivi:</string>
+  <string name="upload_problem_file_duplicate">L\'archivi a l\'é già su Commons.</string>
+  <string name="upload_problem_do_you_continue_file">Veul-lo istess carié cost archivi?</string>
+  <string name="media_details_tooltip_file">Për piasì, ch\'a scriva na curta legenda ch\'a disa ëd lòn ch\'a trata l\'archivi. Ant la descrission, ch\'a disa lòn ch\'a rend l\'archivi anteressant o tìpich o ràir, e ch\'a spiega ël contest, visìbil o pa. Dovré na terminologìa pi precisa ch\'a peul.</string>
+  <string name="caption_info_file">Për piasì, ch\'a scriva na curta descrission ëd l\'archivi. La prima legenda a sarà dovrà tanme tìtol ëd l\'archivi. Lìmit a 255 caràter.</string>
 </resources>

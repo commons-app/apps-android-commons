@@ -770,4 +770,7 @@
   <string name="license_cc_by_description">Ауторство. Други могу делити и мењати докле год вас наводе као аутора.</string>
   <string name="license_cc_by_sa_description">Ауторство-Делити под истим условима. Други могу делити и мењати али под истом лиценцом и наводити вас као аутора.</string>
   <string name="license_cc0_long_description">Ова лиценца дозвољава безусловно дељење, мењање и коришћење у другим материјалима и било ком медију [CD, флеш] или формату.</string>
+  <string name="upload_conversion_stop">Заустави</string>
+  <string name="upload_conversion_remove">Уклони</string>
+  <string name="new_wikidata_item_language_label">Језик</string>
 </resources>

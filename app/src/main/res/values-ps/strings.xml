@@ -12,15 +12,15 @@
 <resources>
   <string name="preference_category_sync">د کلاوډ بيارغونه او همغږي‌کول</string>
   <string name="backup_settings">د ټولگړي‌خونديځ د بيارغونې اوڼنې</string>
-  <string name="backup_settings_summary" fuzzy="true">د کاريال اوڼنې او کتاب‌نښې په ويکي‌رسنۍ ټولگړي‌خونديځ کې خپل کارن مخ ته خوندي‌ کړئ</string>
+  <string name="backup_settings_summary">د کاريال اوڼنې، کتاب‌نښې او سمبال شوي انځورونه په ويکي‌رسنۍ ټولگړي‌خونديځ کې خپل کارن مخ ته خوندي‌ کړئ</string>
   <string name="restore_settings">له ټولگړي‌خونديځ څخه اوڼنې بيازېرمل</string>
-  <string name="restore_settings_summary" fuzzy="true">په ويکي‌رسنۍ ټولگړي‌خونديځ کې د خپل کارن مخ څخه د کاريال اوڼنې او کتاب‌نښې بيازېرمل</string>
+  <string name="restore_settings_summary">په ويکي‌رسنۍ ټولگړي‌خونديځ کې د خپل کارن مخ څخه د کاريال اوڼنې، کتاب‌نښې او سمبال شوي انځورونه بيازېرمل</string>
   <string name="sync_backup_confirm_title">د کارن مخ اوڼنې بيا ورغوي؟</string>
-  <string name="sync_backup_confirm_message" fuzzy="true">دا به ستاسو د کاريال اوڼنې او کتاب‌نښه‌شوي ځايونه (د همغږۍ په گډون) کارن:%1$s/commons-android-app.json ته خوندي کړي. په ياد ولرئ چې د ويکي‌رسنۍ کارن مخونه به په ټولواله ډول د لاسرسي وړ وي.</string>
+  <string name="sync_backup_confirm_message">دا به ستاسو د کاريال اوڼنې او کتاب‌نښه‌شوي ځايونه (د همغږۍ په گډون) او د خپلو راپورته‌کېدنو د سم کتنې لنډيزونه او \"د راپورته‌کېدلو لپاره نه دی\" انځورونه کارن:%1$s/commons-android-app.json ته خوندي کړي. په ياد ولرئ چې د ويکي‌رسنۍ کارن مخونه به په ټولواله ډول د لاسرسي وړ وي.</string>
   <string name="sync_backup_success">اوڼنې په برياليتوب سره ستاسو کارن مخ ته خوندي شوې!</string>
   <string name="sync_backup_failed">د اوڼنو خوندي کولو کې پاتې راغی: %1$s</string>
   <string name="sync_restore_confirm_title">له کارن مخ څخه اوڼنې بيا وزېرمي؟</string>
-  <string name="sync_restore_confirm_message" fuzzy="true">دا به ستاسو د کاريال اوڼنې وزېرمي او په User:%1$s/commons-android-app.json کې نښه‌شوي ځايونه به واخږي.</string>
+  <string name="sync_restore_confirm_message">دا به ستاسو د کاريال اوڼنې وزېرمي او په User:%1$s/commons-android-app.json کې نښه‌شوي ځايونه او انځور سم‌کتنې‌لنډيزونه به واخږي.</string>
   <string name="sync_restore_success">اوڼنې او کتاب‌نښې په برياليتوب سره وزېرمل شوې!</string>
   <string name="sync_restore_failed">د اوڼنو بيازېرملو کې پاتې راغی: %1$s</string>
   <string name="sync_no_backup_found">په کارن مخ کې هېڅ د اوڼنو بيارغونه ونه موندل شوه.</string>
@@ -996,4 +996,28 @@
   <string name="save_as_kml_file">د کی‌اېم‌اېل دوتنې په بڼه يې خوندي کړئ</string>
   <string name="autodetect_initial_percent">۰٪</string>
   <string name="add_more_images">نور انځورونه ورگډ کړئ</string>
+  <string name="new_wikidata_item_wizard_title">ويکي‌اومتوک ځای جوړ کړئ</string>
+  <string name="new_wikidata_item_intro_title">د ويکي‌اومتوک نوی ځای جوړ کړي؟</string>
+  <string name="new_wikidata_item_intro_body">يوازې هغه ځايونه ورگډ کړئ چې دمخه په ويکي‌اومتوک کې شتون نلري او په څرگنده توگه د پام وړ يا په ټولواله توگه د تاييد وړ وي.</string>
+  <string name="new_wikidata_item_intro_guidelines">ښې بېلگې يې تياترونه، پارکونه، پولونه، يادگارونه، تم‌ځايونه، ښوونځي او تاريخي ودانۍ دي. شخصي کورونه، لنډمهاله پېښې، يا شخصي ځايونه مه ورگډوئ.</string>
+  <string name="new_wikidata_item_intro_photo_note">د ويکي‌اومتوک توکي به يوازې وروسته له هغې جوړ شي، کله چې ستاسو انځور په ويکي‌رسنۍ ټولگړي‌خونديځ کې راپورته شي.</string>
+  <string name="new_wikidata_item_coordinates">ټاکلی ځای: %1$s</string>
+  <string name="new_wikidata_item_form_title">ځای څرگند کړئ</string>
+  <string name="new_wikidata_item_form_example">د بېلگې په توگه: اورب تياتر / په شيوبا کې تياتر / د موسيقۍ تياتر</string>
+  <string name="new_wikidata_item_label_hint">نښکه (د ځای نوم)</string>
+  <string name="new_wikidata_item_description_hint">لنډ څرگنداوی</string>
+  <string name="new_wikidata_item_language_label">ژبه</string>
+  <string name="new_wikidata_item_class_hint">د ځای ډول (د بېلگې په توگه)</string>
+  <string name="new_wikidata_item_selected_class">ټاکل شوی ډول: %1$s (%2$s)</string>
+  <string name="new_wikidata_item_error_label_required">مهرباني وکړئ د ځای نوم وليکئ.</string>
+  <string name="new_wikidata_item_error_description_required">مهرباني وکړئ لنډ څرگنداوی وليکئ.</string>
+  <string name="new_wikidata_item_error_class_required">مهرباني وکړئ د ځای ډول وپلټئ او غوره يې کړئ.</string>
+  <string name="new_wikidata_item_duplicate_title">څېرمه توکي لادمخه شتون لري</string>
+  <string name="new_wikidata_item_duplicate_message">\"%1$s\" لادمخه د دې ټکي څخه ۵۰ متره دننه دی. ايا تاسو لا هم غواړئ د ويکي‌اومتوک نوی ځای جوړ کړئ؟</string>
+  <string name="new_wikidata_item_photo_source_title">نوي ځای لپاره انځور ورگډ کړئ</string>
+  <string name="new_wikidata_item_photo_source_camera">انځور واخلئ</string>
+  <string name="new_wikidata_item_photo_source_gallery">له انځورتونه يې خوښ کړئ</string>
+  <string name="wikidata_item_error_permission_denied">ستاسو گڼون د دې ويکي‌اومتوک توکي جوړولو پرېښله نلري. ستاسو انځور راپورته‌شوی او تاسو کولی شئ وروسته بيا هڅه وکړئ.</string>
+  <string name="wikidata_item_error_blocked">ستاسو پر گڼون وسهمال په دې ويکي‌اومتوک کې د توکي جوړولو بنديز لگېدلی. ستاسو انځور راپورته‌شوی او تاسو کولی شئ وروسته بيا هڅه وکړئ.</string>
+  <string name="wikidata_item_error_rate_limited">د ويکي‌اومتوک د نرخ بريد ته ورسېد. ستاسو انځور راپورته شوی او د توکي جوړولو هڅه به وروسته بيا وشي.</string>
 </resources>

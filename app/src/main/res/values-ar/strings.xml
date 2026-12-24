@@ -15,6 +15,7 @@
 * LaMagiaaa
 * Lolekek
 * Meno25
+* Micharalo
 * Mido
 * Mohammed Qays
 * Monrokhoury
@@ -992,5 +993,9 @@
   <string name="unsupported_format_desc">تعذر فتح الملفات المحددة. يتطلب ويكيميديا كومنز التنسيقات التالية بشكل صارم: \n\n%s</string>
   <string name="unsupported_files_skipped_title">تم تخطي الملفات غير المدعومة</string>
   <string name="unsupported_files_skipped_desc">تم تخطي بعض الملفات بسبب عدم توافق تنسيقها. سيستمر التطبيق في تحميل الملفات المتبقية التي تتوافق مع التنسيقات المدعومة التالية: \n\n%s</string>
+  <string name="upload_conversion_progress">جارٍ التحويل إلى WebM… %1$d% %</string>
+  <string name="upload_conversion_ready">جاهز للتحميل.</string>
+  <string name="upload_conversion_failed">تعذر التحويل إلى WebM</string>
   <string name="custom_selector_folder_handled">جميع الصور في هذا المجلد تم تحميلها أو تم وضع علامة على أنها غير قابلة للتحميل</string>
+  <string name="new_wikidata_item_language_label">اللغة</string>
 </resources>
