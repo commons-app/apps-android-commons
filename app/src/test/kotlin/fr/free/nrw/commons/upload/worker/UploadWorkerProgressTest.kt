@@ -81,12 +81,14 @@ class UploadWorkerProgressTest {
 
     @Test
     fun progressIsShownAndSavedOnlyWhenThePercentageChanges() {
-        val shown = sendInBlocks(FILE_SIZE)
+        val saved = mutableListOf<Long>()
+        val shown = sendInBlocks(FILE_SIZE) { saved += dao.getContribution(PAGE_ID).transferred }
 
         // 512 blocks of 8 KB, but only 0% to 100% can be shown
         assertTrue("progress was shown ${shown.size} times", shown.size <= PERCENTAGES)
         assertEquals(FILE_SIZE, shown.last())
-        assertEquals(FILE_SIZE, dao.getContribution(PAGE_ID).transferred)
+        // After every block the database holds the last progress shown, and nothing else
+        assertEquals(shown, saved.distinct())
     }
 
     @Test
@@ -99,7 +101,10 @@ class UploadWorkerProgressTest {
     }
 
     /** Reports the progress after every 8 KB block, as OkHttp does, and returns what was shown. */
-    private fun sendInBlocks(total: Long): List<Long> {
+    private fun sendInBlocks(
+        total: Long,
+        afterEachBlock: () -> Unit = {},
+    ): List<Long> {
         val contribution = queued(total)
         dao.saveSynchronous(contribution)
         val worker = TestListenableWorkerBuilder<UploadWorker>(context).build()
@@ -109,6 +114,7 @@ class UploadWorkerProgressTest {
         while (sent < total) {
             sent = minOf(sent + BLOCK, total)
             listener.onProgress(sent, total)
+            afterEachBlock()
         }
 
         val transferred = argumentCaptor<Long>()
