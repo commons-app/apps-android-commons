@@ -10,15 +10,15 @@
 <resources>
   <string name="preference_category_sync">Varnostno kopiranje in sinhronizacija v oblaku</string>
   <string name="backup_settings">Nastavitve za varnostno kopiranje v Zbirko</string>
-  <string name="backup_settings_summary" fuzzy="true">Obnovite nastavitve aplikacij in zaznamke na svojo uporabniško stran v Wikimedijini zbirki</string>
+  <string name="backup_settings_summary">Obnovite nastavitve aplikacij, zaznamke in obdelane slike na svojo uporabniško stran v Wikimedijini zbirki</string>
   <string name="restore_settings">Obnova nastavitev iz Zbirke</string>
   <string name="restore_settings_summary" fuzzy="true">Obnovite nastavitve aplikacij in zaznamke z vaše uporabniške strani v Wikimedijini zbirki</string>
   <string name="sync_backup_confirm_title">Želite varnostno kopirati nastavitve na uporabniško stran?</string>
-  <string name="sync_backup_confirm_message" fuzzy="true">S tem boste shranili nastavitve aplikacije in zaznamke krajev (vključno s koordinatami) v datoteko User:%1$s/commons-android-app.json. Upoštevajte, da so uporabniške strani Wikimedie javno dostopne.</string>
+  <string name="sync_backup_confirm_message">S tem boste shranili nastavitve aplikacije, zaznamke krajev (vključno s koordinatami) in kontrolne vsote naloženih in »nenaloženih« slik v v datoteko User:%1$s/commons-android-app.json. Upoštevajte, da so uporabniške strani Wikimedie javno dostopne.</string>
   <string name="sync_backup_success">Nastavitve so bile uspešno shranjene na vašo uporabniško stran!</string>
   <string name="sync_backup_failed">Shranjevanje nastavitev ni uspelo: %1$s</string>
   <string name="sync_restore_confirm_title">Želite obnoviti nastavitve z uporabniške strani?</string>
-  <string name="sync_restore_confirm_message" fuzzy="true">To bo obnovilo vaše nastavitve aplikacij in združilo zaznamke krajev iz User:%1$s/commons-android-app.json.</string>
+  <string name="sync_restore_confirm_message">To bo obnovilo vaše nastavitve aplikacij in združilo zaznamke krajev in kontrolne vsote slik iz User:%1$s/commons-android-app.json.</string>
   <string name="sync_restore_success">Nastavitve in zaznamki so bili uspešno obnovljeni!</string>
   <string name="sync_restore_failed">Obnova nastavitev ni uspela: %1$s</string>
   <string name="sync_no_backup_found">Na uporabniški strani ni bila najdena varnostna kopija nastavitev.</string>
@@ -90,6 +90,7 @@
   <string name="menu_settings">Nastavitve</string>
   <string name="intent_share_upload_label">Naloži v Zbirko</string>
   <string name="upload_in_progress">Nalaganje poteka</string>
+  <string name="conversion_in_progress">Pretvorba videa v WebM</string>
   <string name="username">Uporabniško ime</string>
   <string name="password">Geslo</string>
   <string name="login_credential">Prijavite se v svoj betaračun v Zbirki</string>

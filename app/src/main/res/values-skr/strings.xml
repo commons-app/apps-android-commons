@@ -6,15 +6,15 @@
 <resources>
   <string name="preference_category_sync">کلاؤڈ بیک اپ تے ہم آہنگی</string>
   <string name="backup_settings">Commons تے سیٹنگز دا بیک اپ گھنو</string>
-  <string name="backup_settings_summary" fuzzy="true">اپݨی ایپ سیٹنگز تے بک مارکس کوں Wikimedia Commons تے اپݨے صارف صفحے تے محفوظ کرو</string>
+  <string name="backup_settings_summary">اپݨی ایپ سیٹنگز، بک مارکس تے سنبھالیاں ڳئیاں تصویراں کوں Wikimedia Commons تے اپݨے ورتکار ورقے تے محفوظ کرو</string>
   <string name="restore_settings">Commons توں سیٹنگز بحال کرو</string>
-  <string name="restore_settings_summary" fuzzy="true">اپݨی ایپ سیٹنگز تے بک مارکس کوں Wikimedia Commons تے اپݨے صارف صفحے توں بحال کرو</string>
+  <string name="restore_settings_summary">اپݨی ایپ سیٹنگز، بک مارکس تے سنبھالیاں ڳئیاں تصویراں کوں Wikimedia Commons تے اپݨے ورتکار ورقے توں بحال کرو</string>
   <string name="sync_backup_confirm_title">صارف صفحے تے سیٹنگز دا بیک اپ گھنو؟</string>
-  <string name="sync_backup_confirm_message" fuzzy="true">اے تہاڈی ایپ سیٹنگز تے بک مارک کیتے ڳئے مقامات (کوآرڈینیٹس سمیت) کوں User:%1$s/commons-android-app.json تے محفوظ کر ݙیسی۔ نوٹ کرو جو Wikimedia دے صارف صفحات عوامی طور تے قابل رسائی ہن۔</string>
+  <string name="sync_backup_confirm_message">اے تہاݙی ایپ سیٹنگز، بک مارک کیتے ڳئے مقامات (کوآرڈینیٹس سمیت) تے تہاݙیاں اپ لوڈ کیتیاں ڳئیاں تے \"اپ لوڈ کیتے کائنی\" تصویراں دے چیک سم User:%1$s/commons-android-app.json تے محفوظ کر ݙیسی۔ نوٹ کرو جو Wikimedia دے ورتکار ورقے عوامی طور تے قابل رسائی ہن۔</string>
   <string name="sync_backup_success">سیٹنگز کامیابی نال تہاڈے صارف صفحے تے محفوظ تھی ڳئیاں!</string>
   <string name="sync_backup_failed">سیٹنگز محفوظ کرݨ وچ ناکامی: %1$s</string>
   <string name="sync_restore_confirm_title">صارف صفحے توں سیٹنگز بحال کرو؟</string>
-  <string name="sync_restore_confirm_message" fuzzy="true">اے تہاڈی ایپ سیٹنگز بحال کر ݙیسی تے User:%1$s/commons-android-app.json توں بک مارک کیتے ڳئے مقامات کوں ضم کر ݙیسی۔</string>
+  <string name="sync_restore_confirm_message">اے تہاݙی ایپ سیٹنگز بحال کر ݙیسی تے User:%1$s/commons-android-app.json توں بک مارک کیتے ڳئے مقامات تے تصویراں دے چیک سم ضم کر ݙیسی۔</string>
   <string name="sync_restore_success">سیٹنگز تے بک مارکس کامیابی نال بحال تھی ڳئے!</string>
   <string name="sync_restore_failed">سیٹنگز بحال کرݨ وچ ناکامی: %1$s</string>
   <string name="sync_no_backup_found">صارف صفحے تے سیٹنگز دا کوئی بیک اپ کائنی لبھیا۔</string>
@@ -978,4 +978,28 @@
   <string name="save_as_kml_file">KML فائل دے طور تے محفوظ کرو</string>
   <string name="autodetect_initial_percent">0%</string>
   <string name="add_more_images">ٻیاں تصویراں شامل کرو</string>
+  <string name="new_wikidata_item_wizard_title">Wikidata تھاں بݨاؤ</string>
+  <string name="new_wikidata_item_intro_title">نواں Wikidata تھاں بݨاؤ؟</string>
+  <string name="new_wikidata_item_intro_body">صرف او تھاں شامل کرو جیڑھے پہلے توں Wikidata تے موجود کائنی تے واضح طور تے قابل ذکر یا عوامی طور تے تصدیق دے قابل ہن۔</string>
+  <string name="new_wikidata_item_intro_guidelines">چنگیاں مثالاں وچ تھیٹر، عجائب گھر، پارک، پل، یادگاراں، سٹیشن، سکول تے تاریخی عمارتاں شامل ہن۔</string>
+  <string name="new_wikidata_item_intro_photo_note">Wikidata آئٹم صرف اوں ویلے بݨایا ویسی جݙاں تہاݙی تصویر Wikimedia Commons تے اپ لوڈ تھی ونڄے۔</string>
+  <string name="new_wikidata_item_coordinates">چݨیا ڳیا تھاں: %1$s</string>
+  <string name="new_wikidata_item_form_title">تھاں دی وضاحت کرو</string>
+  <string name="new_wikidata_item_form_example">مثال: Orb theatre / Shibuya وچ تھیٹر / english / musical theater</string>
+  <string name="new_wikidata_item_label_hint">لیبل (تھاں دا ناں)</string>
+  <string name="new_wikidata_item_description_hint">مختصر وضاحت</string>
+  <string name="new_wikidata_item_language_label">ٻولی</string>
+  <string name="new_wikidata_item_class_hint">تھاں دی ونکی (instance of)</string>
+  <string name="new_wikidata_item_selected_class">چݨی ڳئی ونکی: %1$s (%2$s)</string>
+  <string name="new_wikidata_item_error_label_required">مہربانی کر تے تھاں دا ناں درج کرو۔</string>
+  <string name="new_wikidata_item_error_description_required">مہربانی کر تے مختصر وضاحت درج کرو۔</string>
+  <string name="new_wikidata_item_error_class_required">مہربانی کر تے تھاں دی ونکی ڳولو تے چݨو۔</string>
+  <string name="new_wikidata_item_duplicate_title">نیڑے آئٹم پہلے توں موجود ہے</string>
+  <string name="new_wikidata_item_duplicate_message">\"%1$s\" ایں نقطے دے 50 میٹر اندر پہلے توں موجود ہے۔ کیا تساں ہالی وی نواں Wikidata تھاں بݨاوݨ چاہندے ہو؟</string>
+  <string name="new_wikidata_item_photo_source_title">نویں تھاں کیتے تصویر شامل کرو</string>
+  <string name="new_wikidata_item_photo_source_camera">تصویر گھنو</string>
+  <string name="new_wikidata_item_photo_source_gallery">گیلری وچوں چݨو</string>
+  <string name="wikidata_item_error_permission_denied">تہاݙے کھاتے کوں ایہ Wikidata آئٹم بݨاوݨ دی اجازت کائنی۔ تہاݙی تصویر اپ لوڈ تھی ڳئی ہے تے تساں بعد وچ ول کوشش کر سڳدو۔</string>
+  <string name="wikidata_item_error_blocked">تہاݙا کھاتہ ہݨ ایہ Wikidata آئٹم بݨاوݨ توں روکیا ڳیا ہے۔ تہاݙی تصویر اپ لوڈ تھی ڳئی ہے تے تساں بعد وچ ول کوشش کر سڳدو۔</string>
+  <string name="wikidata_item_error_rate_limited">Wikidata شرح حد پوری تھی ڳئی ہے۔ تہاݙی تصویر اپ لوڈ تھی ڳئی ہے تے آئٹم بݨاوݨ بعد وچ ول کوشش کریسی۔</string>
 </resources>

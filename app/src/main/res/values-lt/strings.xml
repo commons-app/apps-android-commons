@@ -2,6 +2,7 @@
 <!-- Authors:
 * Babellini
 * Eitvys200
+* Hugo.arg
 * Mantak111
 * Manvydasz
 * Naktis
@@ -12,6 +13,16 @@
 * Zygimantus
 -->
 <resources>
+  <string name="preference_category_sync">Atsarginė kopija ir sinchronizavimas debesyje</string>
+  <string name="backup_settings">Atsarginių kopijų nustatymų kūrimas Vikitekai</string>
+  <string name="backup_settings_summary">Išsaugokite programos nustatymus, žymes ir tvarkomas nuotraukas savo naudotojo puslapyje Vikitekoje</string>
+  <string name="restore_settings">Atkurti nustatymus iš Vikitekos</string>
+  <string name="restore_settings_summary">Atkurkti programos nustatymus, žymes ir tvarkytus paveikslėlius iš savo naudotojo puslapio Vikitekoje</string>
+  <string name="sync_backup_confirm_title">Kurti atsarginę nustatymų kopiją naudotojo puslapyje?</string>
+  <string name="sync_backup_confirm_message">Taip bus išsaugoti jūsų programėlės nustatymai, pažymėtos vietos (įskaitant koordinates) ir įkeltų bei „neskirtų įkelti“ nuotraukų kontrolinės sumos naudotojui: %1$s /commons-android-app.json. Atminkite, kad Vikitekos naudotojų puslapiai yra viešai prieinami.</string>
+  <string name="sync_backup_success">Nustatymai sėkmingai išsaugoti jūsų naudotojo puslapyje!</string>
+  <string name="sync_backup_failed">Nepavyko išsaugoti nustatymų: %1$s</string>
+  <string name="sync_restore_confirm_title">Atkurti nustatymus iš naudotojo puslapio?</string>
   <string name="commons_facebook">Vikitekos Facebook puslapis</string>
   <string name="commons_github">Vikitekos GitHub šaltinio kodas</string>
   <string name="commons_logo">Vikitekos logotipas</string>
@@ -913,4 +924,6 @@
   <string name="unsupported_format_desc">Pasirinktų failų atidaryti nepavyko. Vikiteka griežtai reikalauja šių formatų:\n\n %s</string>
   <string name="unsupported_files_skipped_title">Nepalaikomi failai praleisti</string>
   <string name="unsupported_files_skipped_desc">Kai kurie failai buvo praleisti dėl nepalaikomo formato. Programa toliau įkels likusius failus, kurie atitinka šiuos palaikomus formatus:\n\n %s</string>
+  <string name="upload_file_too_large_title">Byla per didelė</string>
+  <string name="upload_play_file">Leisti</string>
 </resources>
