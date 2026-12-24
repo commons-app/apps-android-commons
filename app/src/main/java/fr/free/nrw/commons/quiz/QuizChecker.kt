@@ -22,8 +22,8 @@ import javax.inject.Singleton
 /**
  * Fetches the number of images uploaded and number of images reverted.
  * Then it calculates the percentage of the images reverted.
- * If the percentage of images reverted after the last quiz exceeds 50% and number of images uploaded is
- * greater than 50, then the quiz is popped up.
+ * If at least [UPLOAD_COUNT_THRESHOLD] images were uploaded after the last quiz and
+ * [QUIZ_REVERT_PERCENTAGE_THRESHOLD] percent or more of them were reverted, then the quiz is popped up.
  */
 @Singleton
 class QuizChecker
@@ -39,9 +39,6 @@ class QuizChecker
         private var isUploadCountFetched = false
 
         private val compositeDisposable = CompositeDisposable()
-
-        private val uploadCountThreshold = 5
-        private val revertPercentageForMessage = "50%"
 
         /**
          * Initializes quiz check by calculating revert parameters and showing quiz if necessary
@@ -133,7 +130,7 @@ class QuizChecker
 
             val areCountsFetched = isRevertCountFetched && isUploadCountFetched
             if (areCountsFetched &&
-                isRevertRateHigh(revertCount, totalUploadCount, uploadCountThreshold)
+                isRevertRateHigh(revertCount, totalUploadCount, UPLOAD_COUNT_THRESHOLD)
             ) {
                 callQuiz(activity)
             }
@@ -147,7 +144,7 @@ class QuizChecker
             DialogUtil.showAlertDialog(
                 activity,
                 activity.getString(R.string.quiz),
-                activity.getString(R.string.quiz_alert_message, revertPercentageForMessage),
+                activity.getString(R.string.quiz_alert_message, "$QUIZ_REVERT_PERCENTAGE_THRESHOLD%"),
                 activity.getString(R.string.about_translate_proceed),
                 activity.getString(R.string.cancel),
                 { startQuizActivity(activity) },
@@ -175,10 +172,11 @@ class QuizChecker
         companion object {
             private const val PERCENT = 100
             private const val QUIZ_REVERT_PERCENTAGE_THRESHOLD = 50
+            private const val UPLOAD_COUNT_THRESHOLD = 5
 
             /**
              * Returns true if the user has uploaded at least [uploadCountThreshold] images
-             * and 50% or more of them have been reverted
+             * and [QUIZ_REVERT_PERCENTAGE_THRESHOLD] percent or more of them have been reverted
              */
             internal fun isRevertRateHigh(
                 revertCount: Int,

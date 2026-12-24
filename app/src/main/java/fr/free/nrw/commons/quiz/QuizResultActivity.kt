@@ -32,8 +32,6 @@ import java.io.IOException
  */
 class QuizResultActivity : AppCompatActivity() {
     private var binding: ActivityQuizResultBinding? = null
-    private val numberOfQuestions = 5
-    private val multiplierToGetPercentage = 20
 
     public override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -93,9 +91,9 @@ class QuizResultActivity : AppCompatActivity() {
      */
     @SuppressLint("StringFormatInvalid", "SetTextI18n")
     fun setScore(score: Int) {
-        val scorePercent = score * multiplierToGetPercentage
+        val scorePercent = score * PERCENT / NUMBER_OF_QUESTIONS
         binding?.resultProgressBar?.progress = scorePercent
-        binding?.tvResultProgress?.text = "$score / $numberOfQuestions"
+        binding?.tvResultProgress?.text = "$score / $NUMBER_OF_QUESTIONS"
         val message = resources.getString(R.string.congratulatory_message_quiz, "$scorePercent%")
         binding?.congratulatoryMessage?.text = message
     }
@@ -120,6 +118,9 @@ class QuizResultActivity : AppCompatActivity() {
      * @param flags A variable number of intent flags to apply to the Intent.
      */
     companion object {
+        private const val NUMBER_OF_QUESTIONS = 5
+        private const val PERCENT = 100
+
         fun <T> startActivityWithFlags(
             context: Context,
             cls: Class<T>,
