@@ -3,6 +3,7 @@ package fr.free.nrw.commons.upload.mediaDetails
 import android.content.Context
 import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
+import androidx.fragment.app.FragmentActivity
 import androidx.fragment.app.FragmentManager
 import androidx.test.core.app.ApplicationProvider
 import com.nhaarman.mockitokotlin2.mock
@@ -12,10 +13,12 @@ import fr.free.nrw.commons.databinding.FragmentUploadMediaDetailFragmentBinding
 import fr.free.nrw.commons.upload.UploadItem
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.text.SimpleDateFormat
@@ -58,6 +61,35 @@ class UploadDateTest {
         val firstOfMarch = timeIn(utc, "2025-03-01 00:00")
         assertEquals(firstOfMarch, toPickerDay(justAfterMidnight, lagos))
         assertEquals(firstOfMarch, toPickerDay(lateEvening, lagos))
+    }
+
+    @Test
+    fun pickedDayIsTheSameDayOnTheFilePageInAnyTimeZone() {
+        val firstOfMarch = timeIn(utc, "2025-03-01 00:00")
+
+        for (zone in listOf("America/New_York", "Africa/Lagos", "Pacific/Auckland")) {
+            val timeZone = TimeZone.getTimeZone(zone)
+            val onFilePage =
+                SimpleDateFormat("yyyy-MM-dd", Locale.ENGLISH)
+                    .apply { this.timeZone = timeZone }
+                    .format(pickedDayToDate(firstOfMarch, timeZone))
+            assertEquals(zone, "2025-03-01", onFilePage)
+        }
+    }
+
+    @Test
+    fun tappingTheFieldOpensTheCalendarWithTheAppTheme() {
+        val controller = Robolectric.buildActivity(FragmentActivity::class.java)
+        val activity = controller.get()
+        activity.setTheme(R.style.LightAppTheme)
+        controller.setup()
+        val field = FragmentUploadMediaDetailFragmentBinding.inflate(activity.layoutInflater)
+        field.showUploadDate(uploadItem(-1L), activity.supportFragmentManager)
+
+        field.uploadDateEditText.performClick()
+        activity.supportFragmentManager.executePendingTransactions()
+
+        assertNotNull(activity.supportFragmentManager.findFragmentByTag("upload_date_picker"))
     }
 
     @Test

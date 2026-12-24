@@ -9,6 +9,7 @@ import fr.free.nrw.commons.databinding.FragmentUploadMediaDetailFragmentBinding
 import fr.free.nrw.commons.upload.UploadItem
 import java.text.DateFormat
 import java.util.Calendar
+import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
@@ -33,6 +34,23 @@ internal fun toPickerDay(
             clear()
             set(local.get(Calendar.YEAR), local.get(Calendar.MONTH), local.get(Calendar.DAY_OF_MONTH))
         }.timeInMillis
+}
+
+/**
+ * Turns a day picked in the Date field (midnight UTC) into that same day at local midnight, so
+ * the file page gets the day the user picked in any time zone.
+ */
+internal fun pickedDayToDate(
+    day: Long,
+    timeZone: TimeZone = TimeZone.getDefault(),
+): Date {
+    val picked = Calendar.getInstance(UTC).apply { timeInMillis = day }
+    return Calendar
+        .getInstance(timeZone)
+        .apply {
+            clear()
+            set(picked.get(Calendar.YEAR), picked.get(Calendar.MONTH), picked.get(Calendar.DAY_OF_MONTH))
+        }.time
 }
 
 /** Writes a day from the date picker like "1 March 2025", in the phone language. */
@@ -83,6 +101,7 @@ internal fun FragmentUploadMediaDetailFragmentBinding.showUploadDate(
         val picker =
             MaterialDatePicker.Builder
                 .datePicker()
+                .setTheme(com.google.android.material.R.style.ThemeOverlay_MaterialComponents_MaterialCalendar)
                 .setTitleText(R.string.upload_date_picker_title)
                 .setSelection(uploadItem.pickedDate ?: foundDay ?: MaterialDatePicker.todayInUtcMilliseconds())
                 .setCalendarConstraints(
