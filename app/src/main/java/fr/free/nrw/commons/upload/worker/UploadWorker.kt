@@ -125,8 +125,9 @@ class UploadWorker(
             transferred: Long,
             total: Long,
         ) {
-            // OkHttp reports every 8 KB, thousands of times for a video, but only 0-100% can be
-            // shown. The end is always shown, even when it rounds to the percentage before it.
+            // This is called each time OkHttp writes a block (every 8 KB), thousands of times for a
+            // video, but only 0-100% can be shown. The end is always shown, even when it rounds to
+            // the percentage before it.
             val percent = if (total > 0) transferred * PERCENT / total else 0
             if (percent == lastPercent && transferred < total) {
                 return
