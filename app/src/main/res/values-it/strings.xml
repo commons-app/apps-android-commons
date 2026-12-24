@@ -894,7 +894,10 @@
   <string name="failed_to_apply_crop">Impossibile applicare il ritaglio</string>
   <string name="failed_to_save_image">Impossibile salvare l\'immagine</string>
   <string name="upload_file_too_large_title">File troppo grande</string>
+  <string name="upload_conversion_ready">Pronto per il caricamento.</string>
+  <string name="upload_conversion_remove">Rimuovi</string>
   <string name="upload_problem_file">Problemi trovati nel file</string>
   <string name="upload_problem_exist_file">Potenziali problemi con questo file:</string>
   <string name="upload_problem_file_duplicate">Il file è già su Commons.</string>
+  <string name="new_wikidata_item_language_label">Lingua</string>
 </resources>

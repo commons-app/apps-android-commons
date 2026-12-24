@@ -52,8 +52,12 @@ class ContributionCameraCoordinator
             inAppCameraLocationPermissionLauncher: ActivityResultLauncher<Array<String>>,
             resultLauncher: ActivityResultLauncher<Intent>,
         ) {
-            pendingVideoCapture = true
-            initiateCameraPick(activity, inAppCameraLocationPermissionLauncher, resultLauncher)
+            startCameraFlow(
+                activity,
+                inAppCameraLocationPermissionLauncher,
+                resultLauncher,
+                isVideo = true,
+            )
         }
 
         /**
@@ -68,6 +72,21 @@ class ContributionCameraCoordinator
             inAppCameraLocationPermissionLauncher: ActivityResultLauncher<Array<String>>,
             resultLauncher: ActivityResultLauncher<Intent>,
         ) {
+            startCameraFlow(
+                activity,
+                inAppCameraLocationPermissionLauncher,
+                resultLauncher,
+                isVideo = false,
+            )
+        }
+
+        private fun startCameraFlow(
+            activity: Activity,
+            inAppCameraLocationPermissionLauncher: ActivityResultLauncher<Array<String>>,
+            resultLauncher: ActivityResultLauncher<Intent>,
+            isVideo: Boolean,
+        ) {
+            pendingVideoCapture = isVideo
             val useExtStorage = defaultKvStore.useExternalStorage
             if (!useExtStorage) {
                 initiateCameraUpload(activity, resultLauncher)

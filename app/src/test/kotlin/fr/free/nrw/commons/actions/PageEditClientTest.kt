@@ -96,6 +96,18 @@ class PageEditClientTest {
         verify(pageEditInterface).postEdit(eq("test"), eq("test"), eq("test"), isNull(), eq("test"))
     }
 
+    @Test
+    fun createOnlyUsesGuardedEndpoint() {
+        whenever(csrfTokenClient.getTokenBlocking()).thenReturn("test")
+        whenever(pageEditInterface.postCreateOnly("title", "summary", "text", null, "test"))
+            .thenReturn(Observable.just(edit))
+        whenever(edit.getEditResult()).thenReturn(editResult)
+        whenever(editResult.editSucceeded()).thenReturn(true)
+
+        pageEditClient.createOnly("title", "text", "summary").test().assertValue(true)
+        verify(pageEditInterface).postCreateOnly("title", "summary", "text", null, "test")
+    }
+
     /**
      * Test appendEdit
      */

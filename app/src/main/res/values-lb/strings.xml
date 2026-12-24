@@ -64,6 +64,7 @@
   <string name="menu_settings">Astellungen</string>
   <string name="intent_share_upload_label">Op Commons eroplueden</string>
   <string name="upload_in_progress">Eroplueden amgaang</string>
+  <string name="conversion_in_progress">Video gëtt als WebM konvertéiert</string>
   <string name="username">Benotzernumm</string>
   <string name="password">Passwuert</string>
   <string name="login_credential">Loggt Iech an Äre Commons-Beta-Benotzerkont an</string>
@@ -534,6 +535,8 @@
   <string name="upload_nearby_place_found_title">Plaz an der Géigend fonnt</string>
   <string name="upload_nearby_place_found_description_plural">Sinn dëst Biller vun %1$s?</string>
   <string name="upload_nearby_place_found_description_singular">Ass dëst e Bild vun %1$s?</string>
+  <string name="upload_nearby_place_found_description_plural_file">Weisen dës Fichieren %1$s?</string>
+  <string name="upload_nearby_place_found_description_singular_file">Weist dëse Fichier %1$s?</string>
   <string name="title_app_shortcut_bookmark">Lieszeechen</string>
   <string name="title_app_shortcut_setting">Astellungen</string>
   <string name="remove_bookmark">Vun de Lieszeechen ewechgeholl</string>
@@ -777,6 +780,20 @@
   <string name="upload_mp4_not_accepted_desc">Wikimedia Commons akzeptéiert keng MP4- oder M4A-Fichiere, dowéinst goufe se iwwersprongen. Konvertéiert wgl. Videoen als WebM an Audioen als Ogg an deelt se dann nach eng Kéier.</string>
   <string name="upload_play_file">Ofspillen</string>
   <string name="upload_cannot_play_file">Dëse Fichier kann op dësem Apparat net ofgespillt ginn. Dir kënnt en trotzdeem eroplueden.</string>
+  <string name="upload_conversion_progress">Gëtt als WebM konvertéiert… %1$d %%</string>
+  <string name="upload_conversion_note">Commons akzeptéiert keen MP4, dowéinst konvertéiert d\'App de Fichier. Dir kënnt an Tëschenzäit d\'Detailer ausfëllen.</string>
+  <string name="upload_conversion_done">Als WebM konvertéiert</string>
+  <string name="upload_conversion_ready">Prett fir eropzelueden.</string>
+  <string name="upload_conversion_failed">Konnt net als WebM konvertéieren</string>
+  <string name="upload_conversion_failed_desc">Dëse Video kann net eropgeluede ginn. Huelt en aus dësem Upload eraus.</string>
+  <string name="upload_conversion_failed_no_space">Et ass net genuch fräi Späicherplaz um Apparat, fir dëse Video ze konvertéieren.</string>
+  <string name="upload_conversion_stop_title">Ophale mat Konvertéieren?</string>
+  <string name="upload_conversion_stop_desc">De Video gëtt aus dësem Upload erausgeholl. Seng Beschrëftung a Beschreiwung gi verluer.</string>
+  <string name="upload_conversion_keep">Weider konvertéieren</string>
+  <string name="upload_conversion_stop">Ophalen</string>
+  <string name="upload_conversion_remove">Ewechhuelen</string>
+  <string name="upload_conversion_waiting">D\'Konvertéierung vum Video gëtt ofgeschloss… %1$d %%</string>
+  <string name="upload_conversion_failed_upload">Ee Video konnt net als WebM konvertéiert ginn an dowéinst konnt den Upload net ufänken. Huelt en aus dësem Upload eraus a probéiert et nach eng Kéier.</string>
   <string name="custom_selector_folder_handled">All d\'Biller an dësem Dossier goufen entweeder eropgelueden oder als net fir eropzeluede markéiert</string>
   <string name="no_depictions_selected_warning_desc_file">Fichiere mat Motiver si méi einfach ze fannen a ginn éischter benotzt. Sidd Dir sécher, datt Dir virufuere wëllt, ouni Motiver auszewielen?</string>
   <string name="no_categories_selected_warning_desc_file">Fichieren ouni Kategorië si meeschtens net benotzbar. Sidd Dir sécher, datt Dir weider maache wëllt, ouni eng Kategorie auszewielen?</string>
@@ -804,4 +821,16 @@
   <string name="save_as_kml_file">Als KML-Fichier späicheren</string>
   <string name="autodetect_initial_percent">0 %</string>
   <string name="add_more_images">Méi Biller derbäisetzen</string>
+  <string name="new_wikidata_item_wizard_title">Wikidata-Plaz uleeën</string>
+  <string name="new_wikidata_item_intro_title">Eng nei Wikidata-Plaz uleeën?</string>
+  <string name="new_wikidata_item_intro_guidelines">Gutt Beispiller sinn ë. a. Theateren, Muséeën, Parken, Brécken, Monumenter, Garen, Schoulen an historesch Gebaier. Setzt kee privat Doheem, temporär Evenementer oder perséinlech Plazen derbäi.</string>
+  <string name="new_wikidata_item_intro_photo_note">D\'Wikidata-Element gëtt eréischt ugeluecht, nodeems Är Foto fäerdeg op Wikimedia Commons eropgeluede gouf.</string>
+  <string name="new_wikidata_item_form_title">Beschreift d\'Plaz</string>
+  <string name="new_wikidata_item_label_hint">Etikett (Numm vun der Plaz)</string>
+  <string name="new_wikidata_item_description_hint">Kuerzbeschreiwung</string>
+  <string name="new_wikidata_item_language_label">Sprooch</string>
+  <string name="new_wikidata_item_error_label_required">Gitt wgl. en Numm fir d\'Plaz an.</string>
+  <string name="new_wikidata_item_error_description_required">Gitt wgl. eng Kuerzbeschreiwung an.</string>
+  <string name="new_wikidata_item_photo_source_title">Setzt eng Foto fir déi nei Plaz derbäi</string>
+  <string name="new_wikidata_item_photo_source_camera">Foto maachen</string>
 </resources>

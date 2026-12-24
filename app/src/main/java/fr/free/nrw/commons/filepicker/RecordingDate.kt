@@ -10,6 +10,9 @@ import java.util.Locale
 
 private const val DAY_LENGTH = 8
 
+// MP4 files count time from 1 January 1904, so one with no date says it was recorded then
+private const val MP4_NO_DATE = "19040101"
+
 /** True for sounds and videos, the files that keep a recording date instead of EXIF. */
 internal fun isAudioOrVideo(mimeType: String?): Boolean =
     mimeType != null &&
@@ -46,6 +49,7 @@ internal fun parseRecordingDate(value: String?): DateTimeWithSource? {
             ?.takeWhile { it.isDigit() }
             ?.takeIf { it.length >= DAY_LENGTH }
             ?.take(DAY_LENGTH)
+            ?.takeUnless { it == MP4_NO_DATE }
     val date = day?.let { parseDay(it) }
     return date?.let {
         val dateString = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(it)

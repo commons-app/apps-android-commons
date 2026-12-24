@@ -211,7 +211,9 @@ class UploadMediaDetailFragment private constructor(
         }
 
         try {
+            // A video being converted is checked once it WebM is complete
             if (indexOfFragment >= 0 &&
+                uploadableFile?.convertsFromVideo != true &&
                 !presenter.getImageQuality(indexOfFragment, inAppPictureLocation, requireActivity())
             ) {
                 Timber.d("Image quality check failed, redirecting to MainActivity")

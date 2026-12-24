@@ -98,5 +98,10 @@ class ContributionCameraCoordinatorTest {
             RecordVideoActivity::class.java.name,
             videoIntent.firstValue.component?.className,
         )
+
+        // Calling initiateCameraPick afterwards must reset pendingVideoCapture and launch image camera.
+        cameraCoordinator.initiateCameraPick(activity, locationPermissionLauncher, resultLauncher)
+        verify(resultLauncher, org.mockito.Mockito.times(2)).launch(videoIntent.capture())
+        assertEquals(MediaStore.ACTION_IMAGE_CAPTURE, videoIntent.lastValue.action)
     }
 }

@@ -65,7 +65,7 @@ class RecordVideoActivity : AppCompatActivity() {
         binding.btnClose.setOnClickListener { cancelAndFinish() }
         binding.btnSwitchCamera.setOnClickListener {
             if (!isRecording && binding.textureView.isAvailable) {
-                recorder.switchCamera()
+                recorder.switchCamera(currentDisplayRotation())
             }
         }
         binding.btnRecord.setOnClickListener {
@@ -99,8 +99,9 @@ class RecordVideoActivity : AppCompatActivity() {
     }
 
     private fun openCameraWhenReady() {
+        recorder.startBackgroundThread()
         if (binding.textureView.isAvailable) {
-            recorder.openCamera()
+            recorder.openCamera(currentDisplayRotation())
             return
         }
         binding.textureView.surfaceTextureListener =
@@ -110,14 +111,16 @@ class RecordVideoActivity : AppCompatActivity() {
                     width: Int,
                     height: Int,
                 ) {
-                    recorder.openCamera()
+                    recorder.openCamera(currentDisplayRotation())
                 }
 
                 override fun onSurfaceTextureSizeChanged(
                     surface: SurfaceTexture,
                     width: Int,
                     height: Int,
-                ) = Unit
+                ) {
+                    recorder.configureTransform(width, height, currentDisplayRotation())
+                }
 
                 override fun onSurfaceTextureDestroyed(surface: SurfaceTexture): Boolean = true
 

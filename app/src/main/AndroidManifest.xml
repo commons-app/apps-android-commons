@@ -29,6 +29,7 @@
   <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED"
     android:minSdkVersion="34"/>
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROCESSING" />
   <uses-permission android:name="android.permission.CAMERA" />
   <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
@@ -128,7 +129,7 @@
         <data android:mimeType="video/ogg" />
         <data android:mimeType="video/webm" />
         <data android:mimeType="video/mpeg" />
-        <!-- Commons does not accept MP4 and M4A, but the app is offered so that it can tell the user to convert them -->
+        <!-- Commons does not accept MP4 and M4A: the app converts MP4 videos to WebM (Android 10+) and tells the user to convert the others -->
         <data android:mimeType="video/mp4" />
         <data android:mimeType="audio/mp4" />
       </intent-filter>
@@ -148,7 +149,7 @@
         <data android:mimeType="video/ogg" />
         <data android:mimeType="video/webm" />
         <data android:mimeType="video/mpeg" />
-        <!-- Commons does not accept MP4 and M4A, but the app is offered so that it can tell the user to convert them -->
+        <!-- Commons does not accept MP4 and M4A: the app converts MP4 videos to WebM (Android 10+) and tells the user to convert the others -->
         <data android:mimeType="video/mp4" />
         <data android:mimeType="audio/mp4" />
       </intent-filter>
@@ -241,7 +242,7 @@
     
     <service
       android:name="androidx.work.impl.foreground.SystemForegroundService"
-      android:foregroundServiceType="dataSync" />
+      android:foregroundServiceType="dataSync|mediaProcessing" />
 
     <provider
       android:name=".filepicker.ExtendedFileProvider"

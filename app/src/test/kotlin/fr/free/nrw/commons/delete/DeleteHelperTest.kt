@@ -94,7 +94,7 @@ class DeleteHelperTest {
         ).thenReturn(Observable.just(true))
 
         whenever(
-            pageEditClient.edit(
+            pageEditClient.createOnly(
                 ArgumentMatchers.anyString(),
                 ArgumentMatchers.anyString(),
                 ArgumentMatchers.anyString(),
@@ -134,6 +134,45 @@ class DeleteHelperTest {
         verifyFileTag()
     }
 
+    @Test
+    fun existingDiscussionStopsAllOtherNominationEdits() {
+        whenever(media.filename).thenReturn("File:Test.jpg")
+        whenever(media.getAuthorOrUser()).thenReturn("Creator")
+        whenever(media.displayTitle).thenReturn("Test")
+        whenever(pageEditClient.createOnly(any(), any(), any())).thenReturn(Observable.just(false))
+
+        deleteHelper
+            .makeDeletion(context, media, "Test reason")!!
+            .test()
+            .assertError(RuntimeException::class.java)
+
+        verify(pageEditClient).createOnly(eq("Commons:Deletion_requests/File:Test.jpg"), any(), any())
+        org.mockito.Mockito.verifyNoMoreInteractions(pageEditClient)
+    }
+
+    @Test
+    fun concurrentNominationDoesNotModifyExistingRequestOrFile() {
+        whenever(media.filename).thenReturn("File:Test.jpg")
+        whenever(media.getAuthorOrUser()).thenReturn("Creator")
+        whenever(media.displayTitle).thenReturn("Test")
+        val error =
+            org.junit.Assert.assertThrows(fr.free.nrw.commons.wikidata.mwapi.MwException::class.java) {
+                fr.free.nrw.commons.wikidata.GsonUtil.defaultGson.fromJson(
+                    """{"errors":[{"code":"articleexists","text":"The page already exists."}]}""",
+                    fr.free.nrw.commons.wikidata.model.edit.Edit::class.java,
+                )
+            }
+        whenever(pageEditClient.createOnly(any(), any(), any())).thenReturn(Observable.error(error))
+
+        deleteHelper
+            .makeDeletion(context, media, "Test reason")!!
+            .test()
+            .assertError(error)
+
+        verify(pageEditClient).createOnly(eq("Commons:Deletion_requests/File:Test.jpg"), any(), any())
+        org.mockito.Mockito.verifyNoMoreInteractions(pageEditClient)
+    }
+
     private fun verifyFileTag() {
         val tag = argumentCaptor<String>()
         verify(pageEditClient).prependEdit(
@@ -161,7 +200,7 @@ class DeleteHelperTest {
                 ),
             ).thenReturn(Observable.just(true))
             whenever(
-                pageEditClient.edit(
+                pageEditClient.createOnly(
                     ArgumentMatchers.anyString(),
                     ArgumentMatchers.anyString(),
                     ArgumentMatchers.anyString(),
@@ -215,7 +254,7 @@ class DeleteHelperTest {
         ).thenReturn(Observable.just(true))
 
         whenever(
-            pageEditClient.edit(
+            pageEditClient.createOnly(
                 ArgumentMatchers.anyString(),
                 ArgumentMatchers.anyString(),
                 ArgumentMatchers.anyString(),
@@ -246,7 +285,7 @@ class DeleteHelperTest {
             ),
         ).thenReturn(Observable.just(true))
         whenever(
-            pageEditClient.edit(
+            pageEditClient.createOnly(
                 ArgumentMatchers.anyString(),
                 ArgumentMatchers.anyString(),
                 ArgumentMatchers.anyString(),
@@ -276,7 +315,7 @@ class DeleteHelperTest {
             ),
         ).thenReturn(Observable.just(false))
         whenever(
-            pageEditClient.edit(
+            pageEditClient.createOnly(
                 ArgumentMatchers.anyString(),
                 ArgumentMatchers.anyString(),
                 ArgumentMatchers.anyString(),
@@ -402,7 +441,7 @@ class DeleteHelperTest {
             ),
         ).thenReturn(Observable.just(true))
         whenever(
-            pageEditClient.edit(
+            pageEditClient.createOnly(
                 ArgumentMatchers.anyString(),
                 ArgumentMatchers.anyString(),
                 ArgumentMatchers.anyString(),

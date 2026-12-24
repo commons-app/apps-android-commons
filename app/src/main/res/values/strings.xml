@@ -73,6 +73,7 @@
   <string name="menu_settings">Settings</string>
   <string name="intent_share_upload_label">Upload to Commons</string>
   <string name="upload_in_progress">Upload in progress</string>
+  <string name="conversion_in_progress">Converting video to WebM</string>
   <string name="username">Username</string>
   <string name="password">Password</string>
   <string name="login_credential">Log in to your Commons Beta account</string>
@@ -693,6 +694,8 @@ Upload your first media by tapping on the add button.</string>
   <string name="upload_nearby_place_found_title">Nearby Place Found</string>
   <string name="upload_nearby_place_found_description_plural">Are these pictures of %1$s?</string>
   <string name="upload_nearby_place_found_description_singular">Is this a picture of %1$s?</string>
+  <string name="upload_nearby_place_found_description_plural_file">Do these files show %1$s?</string>
+  <string name="upload_nearby_place_found_description_singular_file">Does this file show %1$s?</string>
   <string name="title_app_shortcut_bookmark">Bookmarks</string>
   <string name="title_app_shortcut_setting">Settings</string>
   <string name="remove_bookmark">Removed from bookmarks</string>
@@ -1012,6 +1015,20 @@ Upload your first media by tapping on the add button.</string>
   <string name="upload_mp4_not_accepted_desc">Wikimedia Commons does not accept MP4 and M4A files, so they were skipped. Please convert videos to WebM and sounds to Ogg, then share them again.</string>
   <string name="upload_play_file">Play</string>
   <string name="upload_cannot_play_file">This file can\'t be played on this phone. You can still upload it.</string>
+  <string name="upload_conversion_progress">Converting to WebM… %1$d%%</string>
+  <string name="upload_conversion_note">Commons does not accept MP4, so the app converts it. You can fill in the details meanwhile.</string>
+  <string name="upload_conversion_done">Converted to WebM</string>
+  <string name="upload_conversion_ready">Ready to upload.</string>
+  <string name="upload_conversion_failed">Could not convert to WebM</string>
+  <string name="upload_conversion_failed_desc">This video can\'t be uploaded. Remove it from this upload.</string>
+  <string name="upload_conversion_failed_no_space">There is not enough free space on the phone to convert this video.</string>
+  <string name="upload_conversion_stop_title">Stop converting?</string>
+  <string name="upload_conversion_stop_desc">The video will be removed from this upload. Its caption and description will be lost.</string>
+  <string name="upload_conversion_keep">Keep converting</string>
+  <string name="upload_conversion_stop">Stop</string>
+  <string name="upload_conversion_remove">Remove</string>
+  <string name="upload_conversion_waiting">Finishing the video conversion… %1$d%%</string>
+  <string name="upload_conversion_failed_upload">A video could not be converted to WebM, so the upload can\'t start. Remove it from this upload and try again.</string>
   <string name="custom_selector_folder_handled">All pictures in this folder have been uploaded or marked as not for upload</string>
   <string name="no_depictions_selected_warning_desc_file">Files with depictions are more easily found and more likely to be used. Are you sure you want to continue without selecting depictions?</string>
   <string name="no_categories_selected_warning_desc_file">Files without categories are rarely usable. Are you sure you want to continue without selecting categories?</string>

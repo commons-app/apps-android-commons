@@ -2,6 +2,8 @@ package fr.free.nrw.commons.filepicker
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Matrix
+import android.graphics.RectF
 import android.hardware.camera2.CameraAccessException
 import android.hardware.camera2.CameraCaptureSession
 import android.hardware.camera2.CameraCharacteristics
@@ -24,7 +26,7 @@ import java.util.Locale
 import java.util.UUID
 
 /**
- * Manages Camera2 preview and MediaRecorder WebM (VP8 + Vorbis) video recording.
+ * Manages Camera2 preview and MediaRecorder WebM (VP8 + Opus/Vorbis) video recording.
  */
 @Suppress("TooManyFunctions")
 internal class WebmVideoRecorder(
@@ -45,6 +47,7 @@ internal class WebmVideoRecorder(
         private set
 
     fun startBackgroundThread() {
+        if (backgroundThread?.isAlive == true) return
         backgroundThread =
             HandlerThread(THREAD_NAME).also {
                 it.start()
@@ -53,7 +56,8 @@ internal class WebmVideoRecorder(
     }
 
     @SuppressLint("MissingPermission")
-    fun openCamera() {
+    fun openCamera(displayRotation: Int) {
+        startBackgroundThread()
         val cameraId = selectCameraId() ?: return onError()
         val characteristics = cameraManager.getCameraCharacteristics(cameraId)
         sensorOrientation = characteristics.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 0
@@ -63,6 +67,10 @@ internal class WebmVideoRecorder(
                 ?.getOutputSizes(MediaRecorder::class.java)
                 ?.let { chooseVideoSize(it) }
                 ?: Size(TARGET_WIDTH, TARGET_HEIGHT)
+
+        textureView.post {
+            configureTransform(textureView.width, textureView.height, displayRotation)
+        }
 
         try {
             cameraManager.openCamera(
@@ -98,10 +106,27 @@ internal class WebmVideoRecorder(
         }
     }
 
-    fun switchCamera() {
+    fun switchCamera(displayRotation: Int) {
         useFrontCamera = !useFrontCamera
         closeCamera()
-        openCamera()
+        openCamera(displayRotation)
+    }
+
+    fun configureTransform(
+        viewWidth: Int,
+        viewHeight: Int,
+        displayRotation: Int,
+    ) {
+        if (viewWidth == 0 || viewHeight == 0) return
+        val matrix =
+            computePreviewTransform(
+                viewWidth = viewWidth,
+                viewHeight = viewHeight,
+                bufferWidth = videoSize.width,
+                bufferHeight = videoSize.height,
+                displayRotation = displayRotation,
+            )
+        textureView.setTransform(matrix)
     }
 
     fun startRecording(displayRotation: Int): Boolean {
@@ -111,11 +136,11 @@ internal class WebmVideoRecorder(
         if (camera != null && texture != null) {
             started =
                 try {
-                    closeSession()
                     val file = createVideoOutputFile(context)
                     outputFile = file
                     val recorder = createConfiguredRecorder(file, displayRotation)
                     mediaRecorder = recorder
+                    closeSession()
                     texture.setDefaultBufferSize(videoSize.width, videoSize.height)
                     val previewSurface = Surface(texture)
                     val recorderSurface = recorder.surface
@@ -130,15 +155,15 @@ internal class WebmVideoRecorder(
                     true
                 } catch (e: IOException) {
                     Timber.e(e, "Failed to start WebM recording")
-                    deleteOutputFile()
+                    cleanupFailedRecording()
                     false
                 } catch (e: IllegalStateException) {
                     Timber.e(e, "MediaRecorder in invalid state")
-                    deleteOutputFile()
+                    cleanupFailedRecording()
                     false
                 } catch (e: CameraAccessException) {
                     Timber.e(e, "Camera access failed when starting recording")
-                    deleteOutputFile()
+                    cleanupFailedRecording()
                     false
                 }
         }
@@ -182,6 +207,12 @@ internal class WebmVideoRecorder(
     fun deleteOutputFile() {
         outputFile?.takeIf { it.exists() }?.delete()
         outputFile = null
+    }
+
+    private fun cleanupFailedRecording() {
+        mediaRecorder?.release()
+        mediaRecorder = null
+        deleteOutputFile()
     }
 
     private fun startPreview() {
@@ -245,6 +276,12 @@ internal class WebmVideoRecorder(
             } else {
                 MediaRecorder()
             }
+        val audioEncoder =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                MediaRecorder.AudioEncoder.OPUS
+            } else {
+                MediaRecorder.AudioEncoder.VORBIS
+            }
         return recorder.apply {
             setAudioSource(MediaRecorder.AudioSource.MIC)
             setVideoSource(MediaRecorder.VideoSource.SURFACE)
@@ -253,7 +290,7 @@ internal class WebmVideoRecorder(
             setVideoFrameRate(DEFAULT_FRAME_RATE)
             setVideoSize(videoSize.width, videoSize.height)
             setVideoEncoder(MediaRecorder.VideoEncoder.VP8)
-            setAudioEncoder(MediaRecorder.AudioEncoder.VORBIS)
+            setAudioEncoder(audioEncoder)
             setOutputFile(file.absolutePath)
             setOrientationHint(computeOrientationHint(sensorOrientation, displayRotation, useFrontCamera))
             prepare()
@@ -318,6 +355,48 @@ internal class WebmVideoRecorder(
                     .maxByOrNull { it.width * it.height }
                 ?: choices.firstOrNull()
                 ?: Size(TARGET_WIDTH, TARGET_HEIGHT)
+        }
+
+        /**
+         * Computes the TextureView transform matrix to preserve aspect ratio and display rotation.
+         */
+        fun computePreviewTransform(
+            viewWidth: Int,
+            viewHeight: Int,
+            bufferWidth: Int,
+            bufferHeight: Int,
+            displayRotation: Int,
+        ): Matrix {
+            val matrix = Matrix()
+            val viewRect = RectF(0f, 0f, viewWidth.toFloat(), viewHeight.toFloat())
+            val bufferRect = RectF(0f, 0f, bufferHeight.toFloat(), bufferWidth.toFloat())
+            val centerX = viewRect.centerX()
+            val centerY = viewRect.centerY()
+
+            if (displayRotation == Surface.ROTATION_90 || displayRotation == Surface.ROTATION_270) {
+                bufferRect.offset(centerX - bufferRect.centerX(), centerY - bufferRect.centerY())
+                matrix.setRectToRect(viewRect, bufferRect, Matrix.ScaleToFit.FILL)
+                val scale =
+                    maxOf(
+                        viewHeight.toFloat() / bufferHeight,
+                        viewWidth.toFloat() / bufferWidth,
+                    )
+                matrix.postScale(scale, scale, centerX, centerY)
+                matrix.postRotate(
+                    RIGHT_ANGLE_DEGREES * (displayRotation - 2).toFloat(),
+                    centerX,
+                    centerY,
+                )
+            } else {
+                val scaleX = viewWidth.toFloat() / bufferHeight
+                val scaleY = viewHeight.toFloat() / bufferWidth
+                val scale = maxOf(scaleX, scaleY)
+                matrix.setScale(scale / scaleX, scale / scaleY, centerX, centerY)
+                if (displayRotation == Surface.ROTATION_180) {
+                    matrix.postRotate(HALF_CIRCLE_DEGREES.toFloat(), centerX, centerY)
+                }
+            }
+            return matrix
         }
 
         /**
