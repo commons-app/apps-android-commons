@@ -39,10 +39,7 @@ class ContributionController
              */
             get() {
                 val pagedListConfig =
-                    (PagedList.Config.Builder())
-                        .setPrefetchDistance(50)
-                        .setPageSize(10)
-                        .build()
+                    contributionsPagedListConfig()
                 val factory =
                     repository!!.fetchContributionsWithStates(
                         Arrays.asList(
@@ -64,10 +61,7 @@ class ContributionController
              */
             get() {
                 val pagedListConfig =
-                    (PagedList.Config.Builder())
-                        .setPrefetchDistance(50)
-                        .setPageSize(10)
-                        .build()
+                    contributionsPagedListConfig()
                 val factory =
                     repository!!.fetchContributionsWithStates(
                         listOf(Contribution.STATE_FAILED),
