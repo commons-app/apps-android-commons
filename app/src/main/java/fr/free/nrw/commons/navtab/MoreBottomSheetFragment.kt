@@ -148,7 +148,7 @@ class MoreBottomSheetFragment : BottomSheetDialogFragment() {
                 }
             },
         ).apply {
-            setCancelable(false)
+            setCanceledOnTouchOutside(false)
             show()
         }
     }
