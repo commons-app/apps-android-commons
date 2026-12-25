@@ -12,6 +12,8 @@ Initially started by the Wikimedia Foundation, this app is now maintained by gra
 <img src="https://upload.wikimedia.org/wikipedia/commons/archive/9/96/20200131184248%21%22Get_it_on_F-droid%22_Badge.png" alt="Get it on F-Droid" height="90"/></a>
 <a href="https://play.google.com/store/apps/details?id=fr.free.nrw.commons" target="_blank">
 <img src="https://play.google.com/intl/en_us/badges/images/generic/en-play-badge.png" alt="Get it on Google Play" height="90"/></a>
+<a href="https://github.com/commons-app/apps-android-commons/actions/workflows/android.yml?query=branch%3Amain+is%3Asuccess" target="_blank">
+<img src="https://upload.wikimedia.org/wikipedia/commons/1/14/Get-prod-debug-apk.png" alt="Download latest prodDebug APK" height="90"/></a>
 
 ## Documentation
 
