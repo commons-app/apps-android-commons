@@ -201,18 +201,28 @@ class EditViewModel : ViewModel() {
      * Blurs the specified regions of the image file.
      * The blurred file becomes the current [imagePath].
      *
+     * Strength is applied as lossless ajpegtran pixelization via
+     * [BlurRegion.blockWidth] / [BlurRegion.blockHeight]: 100% fills the
+     * selection with one average color (-1); lower values use strength-mapped
+     * MCU-aligned mosaic blocks so mid settings stay partly readable.
+     *
      * @param regions The list of regions to blur.
      * @param savePath The directory to save the blurred image in.
+     * @param strength Blur strength in `0`..`100`.
      * @return The blurred image File.
      */
     fun blurImage(
         regions: List<BlurRegion>,
         savePath: File,
+        strength: Int = BlurStrength.DEFAULT_PROGRESS,
     ): File {
-        Timber.tag("Trying to blur image").d("Starting blur of ${regions.size} regions")
-        val imagePath = "blurred_${System.currentTimeMillis()}.jpg"
-        val output = File(savePath, imagePath)
-        jpegtran!!.blur(regions)
+        Timber.tag("Trying to blur image").d(
+            "Starting blur of ${regions.size} regions at strength=$strength",
+        )
+        val output = File(savePath, "blurred_${System.currentTimeMillis()}.jpg")
+        val clamped = strength.coerceIn(0, BlurStrength.MAX_PROGRESS)
+        val pixelized = regions.flatMap { region -> BlurStrength.toBlurRegions(region, clamped) }
+        jpegtran!!.blur(pixelized)
         jpegtran!!.save(output.toUri())
         this.imagePath = output.absolutePath
         return output
