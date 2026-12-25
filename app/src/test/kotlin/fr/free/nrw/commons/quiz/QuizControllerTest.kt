@@ -1,6 +1,7 @@
 package fr.free.nrw.commons.quiz
 
 import android.content.Context
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Before
 import org.junit.Test
@@ -27,6 +28,14 @@ class QuizControllerTest {
     @Test
     fun testInitialise() {
         quizController.initialize(context)
+    }
+
+    @Test
+    fun testInitialiseNumbersQuestionsInOrder() {
+        quizController.initialize(context)
+        val quiz = quizController.getQuiz()
+        assertEquals(listOf(1, 2, 3, 4, 5), quiz.map { it.questionNumber })
+        assertEquals(listOf(false, true, false, false, true), quiz.map { it.isAnswer })
     }
 
     @Test
