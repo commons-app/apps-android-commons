@@ -14,6 +14,8 @@ import fr.free.nrw.commons.actions.HCaptchaSolver
 import fr.free.nrw.commons.actions.PageEditClient
 import fr.free.nrw.commons.actions.PageEditInterface
 import fr.free.nrw.commons.actions.ThanksInterface
+import fr.free.nrw.commons.auth.OAuthTokenAuthenticator
+import fr.free.nrw.commons.auth.OAuthTokenInterceptor
 import fr.free.nrw.commons.auth.SessionManager
 import fr.free.nrw.commons.auth.csrf.CsrfTokenClient
 import fr.free.nrw.commons.auth.csrf.CsrfTokenInterface
@@ -68,6 +70,7 @@ class NetworkingModule {
     fun provideOkHttpClient(
         context: Context,
         httpLoggingInterceptor: HttpLoggingInterceptor,
+        sessionManager: SessionManager,
     ): OkHttpClient =
         OkHttpClient
             .Builder()
@@ -75,6 +78,8 @@ class NetworkingModule {
             .writeTimeout(120, TimeUnit.SECONDS)
             .addInterceptor(httpLoggingInterceptor)
             .addInterceptor(ForceCacheInterceptor())
+            .addInterceptor(OAuthTokenInterceptor(sessionManager))
+            .authenticator(OAuthTokenAuthenticator(sessionManager))
             .addInterceptor(CommonHeaderRequestInterceptor())
             .readTimeout(120, TimeUnit.SECONDS)
             .cache(Cache(File(context.cacheDir, "okHttpCache"), OK_HTTP_CACHE_SIZE))
