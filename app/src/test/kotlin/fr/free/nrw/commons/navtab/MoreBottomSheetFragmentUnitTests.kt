@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Looper
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
 import android.widget.Button
 import androidx.appcompat.app.AlertDialog
@@ -115,6 +116,29 @@ class MoreBottomSheetFragmentUnitTests {
         Shadows.shadowOf(Looper.getMainLooper()).idle()
         fragment.onFeedbackClicked()
         ShadowDialog.getLatestDialog().findViewById<Button>(R.id.btn_submit_feedback).performClick()
+    }
+
+    @Test
+    @Suppress("DEPRECATION")
+    fun testBackClosesTheFeedbackDialog() {
+        fragment.onFeedbackClicked()
+        val dialog = ShadowDialog.getLatestDialog()
+
+        dialog.onBackPressed()
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+        Assert.assertFalse(dialog.isShowing)
+    }
+
+    @Test
+    fun testTouchingOutsideKeepsTheFeedbackDialogOpen() {
+        fragment.onFeedbackClicked()
+        val dialog = ShadowDialog.getLatestDialog()
+
+        dialog.onTouchEvent(MotionEvent.obtain(0, 0, MotionEvent.ACTION_DOWN, -1000f, -1000f, 0))
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+        Assert.assertTrue(dialog.isShowing)
     }
 
     @Test

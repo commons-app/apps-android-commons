@@ -13,13 +13,9 @@ class SettingsLanguageDialogFragment : DialogFragment() {
     private val languageController: SettingsLanguageController
         get() = (requireParentFragment() as SettingsFragment).languageController
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        isCancelable = false
-    }
-
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val dialog = languageController.createLanguageDialog(requireArguments().getString(ARG_PREFERENCE_KEY)!!)
+        dialog.setCanceledOnTouchOutside(false)
         if (savedInstanceState?.getBoolean(STATE_RECENT_LANGUAGES_HIDDEN) == true) {
             languageController.hideRecentLanguagesSection()
         }
