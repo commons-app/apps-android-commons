@@ -117,11 +117,22 @@ class UploadWorker(
         private var notificationFinishingTitle: String?,
         var contribution: Contribution?,
     ) {
+        /** The last whole percentage shown, so that the same one is not shown and saved again */
+        private var lastPercent = -1L
+
         @SuppressLint("MissingPermission")
         fun onProgress(
             transferred: Long,
             total: Long,
         ) {
+            // This is called each time OkHttp writes a block (every 8 KB), thousands of times for a
+            // video, but only 0-100% can be shown. The end is always shown, even when it rounds to
+            // the percentage before it.
+            val percent = if (total > 0) transferred * PERCENT / total else 0
+            if (percent == lastPercent && transferred < total) {
+                return
+            }
+            lastPercent = percent
             notificationHelper.updateProgress(
                 transferred,
                 total,
@@ -830,5 +841,7 @@ class UploadWorker(
         // Uploads (pageIds) this process is sending right now. Uploads still marked in progress
         // that are not in here were interrupted, so they can go back in the queue.
         internal val uploadsInThisProcess: MutableSet<String> = Collections.synchronizedSet(HashSet())
+
+        private const val PERCENT = 100L
     }
 }
