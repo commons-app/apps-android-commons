@@ -13,6 +13,7 @@ import fr.free.nrw.commons.nearby.Place
 import fr.free.nrw.commons.settings.Prefs
 import fr.free.nrw.commons.upload.FileUtils.getSHA1
 import fr.free.nrw.commons.upload.conversion.readSourceVideoMetadata
+import fr.free.nrw.commons.upload.mediaDetails.pickedDayToDate
 import fr.free.nrw.commons.upload.structure.depictions.DepictedItem
 import io.reactivex.Observable
 import io.reactivex.disposables.CompositeDisposable
@@ -248,6 +249,12 @@ class UploadModel
                     contribution.dateCreated = item.createdTimestamp?.let { Date(it) }
                     contribution.dateCreatedSource = item.createdTimestampSource
                     // Set the date only if you have it, else the upload service is gonna try it the other way
+                }
+
+                // A day picked in the Date field of step 1 replaces the date found in the file
+                item.pickedDate?.let {
+                    contribution.dateCreated = pickedDayToDate(it)
+                    contribution.dateCreatedSource = UploadableFile.DateTimeWithSource.USER_SOURCE
                 }
 
                 if (contribution.wikidataPlace != null) {
