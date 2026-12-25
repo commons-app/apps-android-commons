@@ -22,6 +22,9 @@ import java.util.UUID
  * Process the upload items.
  */
 object PickedFiles : Constants {
+    private const val COPY_BUFFER_SIZE_BYTES = 1024
+    private const val HEIC_JPEG_QUALITY = 95
+
     /**
      * tempImageDirectory
      * @return directory for the copies of pictures to upload, where exif changes are made.
@@ -47,7 +50,7 @@ object PickedFiles : Constants {
     ) {
         inputStream.use { input ->
             FileOutputStream(file).use { output ->
-                val buffer = ByteArray(1024)
+                val buffer = ByteArray(COPY_BUFFER_SIZE_BYTES)
                 var length: Int
                 while (input.read(buffer).also { length = it } > 0) {
                     output.write(buffer, 0, length)
@@ -130,7 +133,7 @@ object PickedFiles : Constants {
         ) {
             val src = android.graphics.ImageDecoder.createSource(cr, uri)
             val bmp = android.graphics.ImageDecoder.decodeBitmap(src)
-            FileOutputStream(outFile).use { bmp.compress(Bitmap.CompressFormat.JPEG, 95, it) }
+            FileOutputStream(outFile).use { bmp.compress(Bitmap.CompressFormat.JPEG, HEIC_JPEG_QUALITY, it) }
         }
     }
 

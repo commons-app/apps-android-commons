@@ -372,8 +372,6 @@
     <ID>MagicNumber:PasteSensitiveTextInputEditText.kt$PasteSensitiveTextInputEditText$23</ID>
     <ID>MagicNumber:PendingUploadsPresenter.kt$PendingUploadsPresenter$10</ID>
     <ID>MagicNumber:PendingUploadsPresenter.kt$PendingUploadsPresenter$50</ID>
-    <ID>MagicNumber:PickedFiles.kt$PickedFiles$1024</ID>
-    <ID>MagicNumber:PickedFiles.kt$PickedFiles.HeicApi28$95</ID>
     <ID>MagicNumber:QuizChecker.kt$QuizChecker$5</ID>
     <ID>MagicNumber:QuizChecker.kt$QuizChecker$50</ID>
     <ID>MagicNumber:QuizController.kt$QuizController$3</ID>
@@ -412,11 +410,6 @@
     <ID>MagicNumber:UploadWorker.kt$UploadWorker$10000</ID>
     <ID>MagicNumber:UploadWorker.kt$UploadWorker$101</ID>
     <ID>MagicNumber:UploadWorker.kt$UploadWorker$90000</ID>
-    <ID>MagicNumber:UploadableFile.kt$UploadableFile$10</ID>
-    <ID>MagicNumber:UploadableFile.kt$UploadableFile$4</ID>
-    <ID>MagicNumber:UploadableFile.kt$UploadableFile$5</ID>
-    <ID>MagicNumber:UploadableFile.kt$UploadableFile$7</ID>
-    <ID>MagicNumber:UploadableFile.kt$UploadableFile$8</ID>
     <ID>MagicNumber:WikiSite.kt$WikiSite.Companion$3</ID>
     <ID>NestedBlockDepth:ImageLoader.kt$ImageLoader$suspend fun nextActionableImage( allImages: List&lt;Image&gt;, ioDispatcher: CoroutineDispatcher, defaultDispatcher: CoroutineDispatcher, nextImagePosition: Int, currentlyUploadingImages: List&lt;Contribution&gt;, ): Int</ID>
     <ID>NestedBlockDepth:ImageUtils.kt$ImageUtils$@JvmStatic private fun checkIfImageIsDark(bitmap: Bitmap?): Boolean</ID>
