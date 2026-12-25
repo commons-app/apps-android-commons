@@ -156,6 +156,7 @@ class UploadableFile : Parcelable {
             const val EXIF_SOURCE = "exif"
             const val RECORDING_SOURCE = "recording"
             const val FILENAME_SOURCE = "filename"
+            const val USER_SOURCE = "user"
         }
 
         val epochDate: Long
