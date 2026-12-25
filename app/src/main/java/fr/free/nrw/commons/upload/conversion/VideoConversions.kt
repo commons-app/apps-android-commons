@@ -47,6 +47,21 @@ object VideoConversions {
         }
     }
 
+    /**
+     * Converts [file] again, keeping only [trim] of it, or all of it when [trim] is null. The
+     * earlier WebM is deleted first, so it is not taken for the new one.
+     */
+    fun restart(
+        context: Context,
+        file: UploadableFile,
+        trim: TrimRange?,
+    ) {
+        if (file.convertsFromVideo) {
+            file.file.delete()
+            ConversionWorker.enqueue(context, file.contentUri, file.file, ExistingWorkPolicy.REPLACE, trim)
+        }
+    }
+
     /** Stops converting [file]. The worker deletes the half-made WebM. */
     fun cancel(
         context: Context,
