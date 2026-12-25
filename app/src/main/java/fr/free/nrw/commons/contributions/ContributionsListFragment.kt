@@ -31,6 +31,9 @@ import fr.free.nrw.commons.wikidata.model.WikiSite
 import javax.inject.Inject
 import javax.inject.Named
 
+private const val SPAN_COUNT_LANDSCAPE = 3
+private const val SPAN_COUNT_PORTRAIT = 1
+
 /**
  * Created by root on 01.06.2018.
  */
@@ -75,9 +78,6 @@ class ContributionsListFragment :
 
     private lateinit var inAppCameraLocationPermissionLauncher:
         ActivityResultLauncher<Array<String>>
-
-    private val spanCountLandscape = 3
-    private val spanCountPortrait = 1
 
     private var userName: String? = null
 
@@ -368,9 +368,9 @@ class ContributionsListFragment :
 
     private fun getSpanCount(orientation: Int): Int =
         if (orientation == Configuration.ORIENTATION_LANDSCAPE) {
-            spanCountLandscape
+            SPAN_COUNT_LANDSCAPE
         } else {
-            spanCountPortrait
+            SPAN_COUNT_PORTRAIT
         }
 
     override fun onConfigurationChanged(newConfig: Configuration) {

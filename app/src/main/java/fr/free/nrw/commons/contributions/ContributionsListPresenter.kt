@@ -39,10 +39,7 @@ class ContributionsListPresenter
             isSelf: Boolean,
         ) {
             val pagedListConfig =
-                (PagedList.Config.Builder())
-                    .setPrefetchDistance(50)
-                    .setPageSize(10)
-                    .build()
+                contributionsPagedListConfig()
             val factory: DataSource.Factory<Int, Contribution>
             val shouldSetBoundaryCallback: Boolean
             if (!isSelf) {
