@@ -21,7 +21,8 @@ internal object EditAutoBlurHelper {
 
     /**
      * Runs [AutoBlurDetector] on [imagePath] while showing a modal progress dialog, then
-     * enters blur mode and adds any detected regions to [binding].
+     * enters blur mode and adds any detected regions to [binding]. Shows a message instead if
+     * the detection library can't run on this device.
      *
      * @param activity Hosting activity used for dialog inflation, UI thread updates, and toasts.
      * @param binding Activity view binding containing the preview image and blur overlay.
@@ -36,11 +37,25 @@ internal object EditAutoBlurHelper {
     ) {
         val (progressDialog, progressBar, percentView) = showProgressDialog(activity)
         val detections =
-            AutoBlurDetector(activity.applicationContext).detect(imagePath) { percent ->
-                activity.runOnUiThread {
-                    progressBar?.progress = percent
-                    percentView?.text = "$percent%"
+            try {
+                AutoBlurDetector(activity.applicationContext).detect(imagePath) { percent ->
+                    activity.runOnUiThread {
+                        progressBar?.progress = percent
+                        percentView?.text = "$percent%"
+                    }
                 }
+            } catch (e: LinkageError) {
+                // commons-ml has no native libraries for this device's processor type.
+                // The first attempt throws UnsatisfiedLinkError, later ones NoClassDefFoundError.
+                Timber.e(e, "AutoBlur: the detection library can't be loaded")
+                progressDialog.dismiss()
+                Toast
+                    .makeText(
+                        activity,
+                        activity.getString(R.string.autoblur_not_available),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                return
             }
         if (detections == null) {
             progressDialog.dismiss()
