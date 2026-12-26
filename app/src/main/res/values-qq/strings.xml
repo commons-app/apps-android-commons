@@ -1035,4 +1035,10 @@
   <string name="wikidata_item_error_permission_denied">Error message shown when Wikidata rejects item creation with a permissiondenied error after the photo upload already succeeded.</string>
   <string name="wikidata_item_error_blocked">Error message shown when Wikidata rejects item creation because the user account is blocked, after the photo upload already succeeded.</string>
   <string name="wikidata_item_error_rate_limited">Error message shown when Wikidata rejects item creation due to rate limiting, after the photo upload already succeeded.</string>
+  <string name="add_contribution_from_video">Content description and toast for the floating action button that opens the in-app video recorder.</string>
+  <string name="video_camera_permission_rationale">Message shown when camera or microphone permission is denied before recording a video.</string>
+  <string name="video_recording_failed">Toast message shown when in-app video recording fails to start or save.</string>
+  <string name="switch_camera">Content description for the button that toggles between front and rear cameras while recording video.</string>
+  <string name="start_recording">Content description for the button that starts recording a video.</string>
+  <string name="stop_recording">Content description for the button that stops recording a video.</string>
 </resources>

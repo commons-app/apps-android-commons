@@ -7,6 +7,7 @@ import com.nhaarman.mockitokotlin2.argumentCaptor
 import com.nhaarman.mockitokotlin2.verify
 import fr.free.nrw.commons.TestCommonsApplication
 import fr.free.nrw.commons.filepicker.FilePicker
+import fr.free.nrw.commons.filepicker.RecordVideoActivity
 import fr.free.nrw.commons.kvstore.JsonKvStore
 import fr.free.nrw.commons.location.LatLng
 import fr.free.nrw.commons.location.LocationServiceManager
@@ -78,5 +79,29 @@ class ContributionCameraCoordinatorTest {
         assertEquals(location, metadata.locationBeforeImageCapture)
         assertTrue(metadata.isInAppCameraUpload)
         assertFalse(cameraCoordinator.takeUploadMetadata().isInAppCameraUpload)
+    }
+
+    /**
+     * Launches RecordVideoActivity when initiating in-app video recording.
+     */
+    @Test
+    fun videoRecordLaunchesRecordVideoActivity() {
+        val activity = Robolectric.buildActivity(ProfileActivity::class.java).create().get()
+        `when`(defaultKvStore.getBoolean("useExternalStorage", true)).thenReturn(false)
+        `when`(defaultKvStore.getBoolean("inAppCameraLocationPref", false)).thenReturn(false)
+
+        cameraCoordinator.initiateVideoRecord(activity, locationPermissionLauncher, resultLauncher)
+
+        val videoIntent = argumentCaptor<Intent>()
+        verify(resultLauncher).launch(videoIntent.capture())
+        assertEquals(
+            RecordVideoActivity::class.java.name,
+            videoIntent.firstValue.component?.className,
+        )
+
+        // Calling initiateCameraPick afterwards must reset pendingVideoCapture and launch image camera.
+        cameraCoordinator.initiateCameraPick(activity, locationPermissionLauncher, resultLauncher)
+        verify(resultLauncher, org.mockito.Mockito.times(2)).launch(videoIntent.capture())
+        assertEquals(MediaStore.ACTION_IMAGE_CAPTURE, videoIntent.lastValue.action)
     }
 }
