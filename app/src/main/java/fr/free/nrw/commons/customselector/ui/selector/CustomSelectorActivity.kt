@@ -274,7 +274,7 @@ class CustomSelectorActivity :
      * Gets selected images and proceed for database operations
      */
     private fun onClickNotForUpload() {
-        val selectedImages = viewModel.selectedImages.value ?: arrayListOf()
+        val selectedImages = ArrayList(viewModel.selectedImages.value ?: emptyList())
         val hasSelectedImages = selectedImages.isNotEmpty()
         selectedImages.removeAll { !File(it.path).exists() }
 
@@ -291,11 +291,11 @@ class CustomSelectorActivity :
                     selectedImages.forEach { image ->
                         imageFragment?.removeImage(image)
                     }
-                    imageFragment?.clearSelectedImages()
                 } else {
                     // Refresh the UI
                     imageFragment?.refresh()
                 }
+                imageFragment?.clearSelectedImages()
             }
 
             withContext(Dispatchers.Main) {
