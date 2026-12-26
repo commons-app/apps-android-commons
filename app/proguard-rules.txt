@@ -98,3 +98,6 @@
 -keepclassmembers class * implements android.os.Parcelable {
     static ** CREATOR;
 }
+
+# --- Custom Drawables inflated from XML ---
+-keep class fr.free.nrw.commons.ui.widget.LoadingCircleDrawable { *; }
