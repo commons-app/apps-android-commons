@@ -116,12 +116,12 @@ class UploadableFile : Parcelable {
         return try {
             val exif = ExifInterface(file.absolutePath)
             val dateTimeSubString = exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL)
-            if (dateTimeSubString != null && dateTimeSubString.length >= 10) {
-                val year = dateTimeSubString.substring(0, 4).toInt()
-                val month = dateTimeSubString.substring(5, 7).toInt()
-                val day = dateTimeSubString.substring(8, 10).toInt()
+            if (dateTimeSubString != null && dateTimeSubString.length >= EXIF_DATE_LENGTH) {
+                val year = dateTimeSubString.substring(0, EXIF_YEAR_END_INDEX).toInt()
+                val month = dateTimeSubString.substring(EXIF_MONTH_START_INDEX, EXIF_MONTH_END_INDEX).toInt()
+                val day = dateTimeSubString.substring(EXIF_DAY_START_INDEX, EXIF_DATE_LENGTH).toInt()
                 val dateCreatedString = "%04d-%02d-%02d".format(Locale.ROOT, year, month, day)
-                if (dateCreatedString.length == 10) {
+                if (dateCreatedString.length == ISO_DATE_LENGTH) {
                     @SuppressLint("RestrictedApi")
                     val dateTime = exif.dateTimeOriginal
                     if (dateTime != null) {
@@ -181,6 +181,13 @@ class UploadableFile : Parcelable {
     }
 
     companion object CREATOR : Parcelable.Creator<UploadableFile> {
+        private const val EXIF_DATE_LENGTH = 10
+        private const val EXIF_YEAR_END_INDEX = 4
+        private const val EXIF_MONTH_START_INDEX = 5
+        private const val EXIF_MONTH_END_INDEX = 7
+        private const val EXIF_DAY_START_INDEX = 8
+        private const val ISO_DATE_LENGTH = 10
+
         override fun createFromParcel(parcel: Parcel): UploadableFile = UploadableFile(parcel)
 
         override fun newArray(size: Int): Array<UploadableFile?> = arrayOfNulls(size)

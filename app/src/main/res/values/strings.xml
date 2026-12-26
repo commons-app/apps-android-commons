@@ -412,6 +412,7 @@
   <string name="autodetect_description">You can discard false positives using the ❌ button of each blurring area.</string>
   <string name="autoblur_failed_to_load">Failed to load image for AutoBlur</string>
   <string name="autoblur_no_region_detected">No regions detected for AutoBlur</string>
+  <string name="autoblur_not_available">AutoBlur is not available on this device</string>
 
   <string name="error_fetching_nearby_places">Could not load nearby places</string>
   <string name="no_pictures_in_this_area">No pictures in this area</string>

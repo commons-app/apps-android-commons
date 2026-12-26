@@ -410,6 +410,7 @@
   <string name="autodetect_description">Text in the progress dialog under {{msg-wm|Commons-android-strings-autodetect title}}. The ❌ button is shown on each area marked for blurring and removes that mark before the blur is applied.</string>
   <string name="autoblur_failed_to_load">Short error pop-up on the image edit screen when the image could not be loaded for {{msg-wm|Commons-android-strings-autoblur}}.</string>
   <string name="autoblur_no_region_detected">Short pop-up message on the image edit screen when {{msg-wm|Commons-android-strings-autoblur}} found no faces or license plates in the image.</string>
+  <string name="autoblur_not_available">Short error pop-up on the image edit screen when {{msg-wm|Commons-android-strings-autoblur}} cannot run because the processor type of the device is not supported.</string>
   <string name="error_fetching_nearby_places">Error message.</string>
   <string name="no_pictures_in_this_area">Notice.</string>
   <string name="no_nearby_places_around">Notice (toast) when the Nearby map shows a region in which there are no places at all.</string>
