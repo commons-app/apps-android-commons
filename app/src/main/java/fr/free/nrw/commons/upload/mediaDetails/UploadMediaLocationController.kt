@@ -145,7 +145,6 @@ internal class UploadMediaLocationController : UploadMediaDetailsContract.Locati
      */
     private fun removeLocation() {
         val gpsCoords = view.currentUploadItem()?.gpsCoords ?: return
-        gpsCoords.decimalCoords = null
         fragment.handleUploadExceptions(
             action = {
                 val filePath = fragment.uploadableFile!!.getFilePath()
@@ -159,6 +158,7 @@ internal class UploadMediaLocationController : UploadMediaDetailsContract.Locati
                     binding.locationTextView.setText(R.string.add_location)
                 }
 
+                gpsCoords.decimalCoords = null
                 gpsCoords.decLatitude = 0.0
                 gpsCoords.decLongitude = 0.0
                 gpsCoords.imageCoordsExists = false

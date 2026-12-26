@@ -160,13 +160,15 @@ object RandomAccessFileExifWriter {
     }
 
     /**
-     * Strips all GPS location metadata from a JPEG file.
+     * Strips all GPS location metadata from a JPEG or PNG file.
      */
     fun removeLocation(file: File) {
         if (!file.exists() || file.length() < MIN_FILE_SIZE) return
 
-        val updates = TAG_REGISTRY
-            .filter { it.value.ifd == IfdGroup.GPS }
+        val gpsTags = TAG_REGISTRY.filterValues { it.ifd == IfdGroup.GPS }
+        if (redactPng(file, gpsTags.keys)) return
+
+        val updates = gpsTags
             .map { it.value.id }
             .plus(TAG_ID_GPS_IFD_POINTER)
             .associateWith { null as String? }
@@ -180,6 +182,7 @@ object RandomAccessFileExifWriter {
      */
     fun redactTags(file: File, redactTags: Set<String>) {
         if (!file.exists() || file.length() < MIN_FILE_SIZE || redactTags.isEmpty()) return
+        if (redactPng(file, redactTags)) return
 
         val updates = mutableMapOf<Int, String?>()
         for (name in redactTags) {
@@ -188,9 +191,9 @@ object RandomAccessFileExifWriter {
             updates[spec.id] = targetValue
             if (spec.ifd == IfdGroup.GPS) updates[TAG_ID_GPS_IFD_POINTER] = null
         }
-        if (updates.isEmpty()) return
-
-        writeTagsInternal(file, updates)
+        if (updates.isNotEmpty()) {
+            writeTagsInternal(file, updates)
+        }
     }
 
     /**
@@ -398,4 +401,22 @@ private object App1SegmentProcessor {
         readU16(raf, order) // skip magic 42
         return ExifLocation(tiffBase, readU32(raf, order), order)
     }
+}
+
+/** PNG requires rewriting the eXIf chunk and its checksum. */
+private fun redactPng(file: File, tags: Set<String>): Boolean {
+    val signature = file.inputStream().use { java.io.DataInputStream(it).readInt() }
+    if (signature != 0x89504E47.toInt()) return false
+
+    val exif = ExifInterface(file)
+    val present = tags.filter { exif.getAttribute(it) != null }
+    if (present.isNotEmpty()) {
+        present.forEach { exif.setAttribute(it, null) }
+        exif.saveAttributes()
+        val saved = ExifInterface(file)
+        if (present.any { saved.getAttribute(it) != null }) {
+            throw IOException("PNG EXIF redaction failed")
+        }
+    }
+    return true
 }
