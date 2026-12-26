@@ -1035,4 +1035,10 @@
   <string name="wikidata_item_error_permission_denied">Error message shown when Wikidata rejects item creation with a permissiondenied error after the photo upload already succeeded.</string>
   <string name="wikidata_item_error_blocked">Error message shown when Wikidata rejects item creation because the user account is blocked, after the photo upload already succeeded.</string>
   <string name="wikidata_item_error_rate_limited">Error message shown when Wikidata rejects item creation due to rate limiting, after the photo upload already succeeded.</string>
+  <string name="upload_trim_video">Button under a video on the upload screen, and title of the dialog it opens. Verb: cut off the start or end of the video.</string>
+  <string name="upload_trim_apply">Button of the \"Trim video\" dialog that keeps the chosen part. Verb.</string>
+  <string name="upload_trim_reset">Button of the \"Trim video\" dialog that undoes trimming, so all of the video is uploaded.</string>
+  <string name="upload_trim_selection">Shown in the \"Trim video\" dialog: the part of the video that is kept. %1$s is where it starts, %2$s where it ends and %3$s how long it is, each a time such as 00:05.</string>
+  <string name="upload_trim_too_short">Shown in the \"Trim video\" dialog instead of the slider, for a video shorter than one second.</string>
+  <string name="upload_trim_not_ready">Short pop-up message shown when the user taps Next while a video is converted again after trimming.</string>
 </resources>

@@ -140,6 +140,28 @@ class VideoConversionsTest {
         assertTrue(picture.file.exists())
     }
 
+    @Test
+    fun theTrimIsKeptWhenTheScreenIsRecreated() {
+        val file = PickedFiles.videoToConvert(context, Uri.parse("content://com.example.files/video.mp4"))
+        file.trim = TrimRange(2_000_000L, 5_000_000L)
+        val parcel = Parcel.obtain()
+        file.writeToParcel(parcel, 0)
+        parcel.setDataPosition(0)
+
+        val restored = UploadableFile.CREATOR.createFromParcel(parcel)
+
+        assertEquals(TrimRange(2_000_000L, 5_000_000L), restored.trim)
+        parcel.recycle()
+    }
+
+    @Test
+    fun anEarlierSuccessWithoutItsWebmIsNotDone() {
+        assertEquals(
+            ConversionState.Converting(0f),
+            VideoConversions.toState(workInfo(WorkInfo.State.SUCCEEDED), File(folder.root, "deleted.webm")),
+        )
+    }
+
     private fun workInfo(
         state: WorkInfo.State,
         output: Data = Data.EMPTY,

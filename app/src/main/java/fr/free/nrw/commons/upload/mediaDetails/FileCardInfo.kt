@@ -9,9 +9,7 @@ import android.text.format.DateUtils
 import android.text.format.Formatter
 import android.view.Gravity
 import android.view.View
-import android.view.ViewGroup
 import android.widget.FrameLayout
-import android.widget.LinearLayout
 import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.LifecycleCoroutineScope
 import fr.free.nrw.commons.R
@@ -203,10 +201,7 @@ private suspend fun FragmentUploadMediaDetailFragmentBinding.showWaveform(path: 
  * so the icon stays next to the file name.
  */
 internal fun FragmentUploadMediaDetailFragmentBinding.fillFilePreviewSpace(fill: Boolean) {
-    flFilePreview.updateLayoutParams<LinearLayout.LayoutParams> {
-        height = if (fill) 0 else ViewGroup.LayoutParams.WRAP_CONTENT
-        weight = if (fill) 1f else 0f
-    }
+    llFileCard.fillPreview = fill
     btnPlayFile.updateLayoutParams<FrameLayout.LayoutParams> {
         gravity = if (fill) Gravity.CENTER else Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
     }

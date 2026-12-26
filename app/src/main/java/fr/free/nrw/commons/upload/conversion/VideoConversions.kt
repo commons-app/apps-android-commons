@@ -43,7 +43,21 @@ object VideoConversions {
         file: UploadableFile,
     ) {
         if (file.convertsFromVideo) {
-            ConversionWorker.enqueue(context, file.contentUri, file.file, ExistingWorkPolicy.KEEP)
+            ConversionWorker.enqueue(context, file.contentUri, file.file, ExistingWorkPolicy.KEEP, file.trim)
+        }
+    }
+
+    /**
+     * Converts [file] again after its trim changed. The earlier WebM is deleted first, so it is
+     * not taken for the new one.
+     */
+    fun restart(
+        context: Context,
+        file: UploadableFile,
+    ) {
+        if (file.convertsFromVideo) {
+            file.file.delete()
+            ConversionWorker.enqueue(context, file.contentUri, file.file, ExistingWorkPolicy.REPLACE, file.trim)
         }
     }
 
@@ -95,7 +109,8 @@ object VideoConversions {
             null -> if (target.exists()) ConversionState.Done else ConversionState.Converting(0f)
             WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED, WorkInfo.State.RUNNING ->
                 ConversionState.Converting(info.progress.getFloat(ConversionWorker.KEY_PROGRESS, 0f))
-            WorkInfo.State.SUCCEEDED -> ConversionState.Done
+            WorkInfo.State.SUCCEEDED ->
+                if (target.exists()) ConversionState.Done else ConversionState.Converting(0f)
             WorkInfo.State.FAILED -> ConversionState.Failed(info.outputData.getString(ConversionWorker.KEY_ERROR))
             WorkInfo.State.CANCELLED -> ConversionState.Cancelled
         }

@@ -29,6 +29,7 @@ import fr.free.nrw.commons.upload.UploadMediaDetail
 import fr.free.nrw.commons.upload.UploadMediaDetailAdapter
 import fr.free.nrw.commons.upload.mediaDetails.UploadMediaPresenter.Companion.presenterCallback
 import fr.free.nrw.commons.utils.ActivityUtils.startActivityWithFlags
+import fr.free.nrw.commons.utils.ViewUtil.showLongToast
 import fr.free.nrw.commons.utils.handleKeyboardInsets
 import okhttp3.OkHttpClient
 import timber.log.Timber
@@ -101,6 +102,7 @@ class UploadMediaDetailFragment private constructor(
 
     private var basicKvStore: BasicKvStore? = null
     internal var uploadableFile: UploadableFile? = null
+    internal var hasChangedTrim = false
     internal var place: Place? = null
     internal var pendingWikidataItem: PendingWikidataItem? = null
     private lateinit var uploadMediaDetailAdapter: UploadMediaDetailAdapter
@@ -115,6 +117,7 @@ class UploadMediaDetailFragment private constructor(
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         lifecycle.addObserver(filePlayer)
+        mediaView.listenForTrim()
 
         if (savedInstanceState != null && uploadableFile == null) {
             uploadableFile = savedInstanceState.getParcelable(UPLOADABLE_FILE)
@@ -266,6 +269,8 @@ class UploadMediaDetailFragment private constructor(
             val isJpeg = listOf(".jpeg", ".jpg").any { filePath.endsWith(it, ignoreCase = true) }
             // "Edit Image" and "Add Location" are only for pictures, not for audio or video
             llContainerActions.visibility = if (isImage) View.VISIBLE else View.GONE
+            // Audio and video need the room above the card for their preview and progress
+            mediaDetailCardView.limitHeight = !isImage
             llEditImage.alpha = if (isJpeg) 1.0f else 0.5f
             // update the click listener to handle the both cases
             llEditImage.setOnClickListener {
@@ -421,6 +426,12 @@ internal fun UploadMediaDetailFragment.refreshStepHeader() {
 
 /** Runs the same validation checks as pressing Next before leaving this media step. */
 internal fun UploadMediaDetailFragment.validateForNavigation() {
+    // A trimmed video has no WebM until its new conversion is complete
+    if (isTrimPending) {
+        fragmentCallback?.clearPendingThumbnailNavigation()
+        showLongToast(requireContext(), R.string.upload_trim_not_ready)
+        return
+    }
     presenter.displayLocDialog(
         indexOfFragment,
         inAppPictureLocation,
