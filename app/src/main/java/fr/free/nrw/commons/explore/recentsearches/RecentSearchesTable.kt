@@ -55,23 +55,9 @@ object RecentSearchesTable {
         from: Int,
         to: Int,
     ) {
-        if (from == to) {
-            return
-        }
-        if (from < 6) {
-            // doesn't exist yet
-            onUpdate(db, from + 1, to)
-            return
-        }
-        if (from == 6) {
-            // table added in version 7
+        // table added in version 7
+        if (from < 7 && to >= 7) {
             onCreate(db)
-            onUpdate(db, from + 1, to)
-            return
-        }
-        if (from == 7) {
-            onUpdate(db, from + 1, to)
-            return
         }
     }
 }

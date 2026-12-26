@@ -35,26 +35,9 @@ object BookmarksTable {
         from: Int,
         to: Int,
     ) {
-        if (from == to) {
-            return
-        }
-
-        if (from < 7) {
-            // doesn't exist yet
-            onUpdate(db, from + 1, to)
-            return
-        }
-
-        if (from == 7) {
-            // table added in version 8
+        // table added in version 8
+        if (from < 8 && to >= 8) {
             onCreate(db)
-            onUpdate(db, from + 1, to)
-            return
-        }
-
-        if (from == 8) {
-            onUpdate(db, from + 1, to)
-            return
         }
     }
 }

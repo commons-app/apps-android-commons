@@ -43,7 +43,6 @@
     <ID>MagicNumber:BookmarkItemsTable.kt$BookmarkItemsTable$18</ID>
     <ID>MagicNumber:BookmarkListRootFragment.kt$BookmarkListRootFragment$3</ID>
     <ID>MagicNumber:BookmarksPagerAdapter.kt$BookmarksPagerAdapter$3</ID>
-    <ID>MagicNumber:BookmarksTable.kt$BookmarksTable$7</ID>
     <ID>MagicNumber:BookmarksTable.kt$BookmarksTable$8</ID>
     <ID>MagicNumber:CategoryTable.kt$CategoryTable$17</ID>
     <ID>MagicNumber:CategoryTable.kt$CategoryTable$4</ID>
@@ -386,7 +385,6 @@
     <ID>MagicNumber:ReasonBuilder.kt$ReasonBuilder$10</ID>
     <ID>MagicNumber:RecentLanguagesTable.kt$RecentLanguagesTable$19</ID>
     <ID>MagicNumber:RecentSearchesFragment.kt$RecentSearchesFragment$10</ID>
-    <ID>MagicNumber:RecentSearchesTable.kt$RecentSearchesTable$6</ID>
     <ID>MagicNumber:RecentSearchesTable.kt$RecentSearchesTable$7</ID>
     <ID>MagicNumber:ReviewActivity.kt$ReviewActivity$3</ID>
     <ID>MagicNumber:ReviewImageFragment.kt$ReviewImageFragment$0.5f</ID>
@@ -445,7 +443,6 @@
     <ID>ReturnCount:AchievementsFragment.kt$AchievementsFragment$private fun checkAccount(): Boolean</ID>
     <ID>ReturnCount:BlurOverlayView.kt$BlurOverlayView$@SuppressLint("ClickableViewAccessibility") override fun onTouchEvent(event: MotionEvent): Boolean</ID>
     <ID>ReturnCount:BookmarkPicturesFragment.kt$BookmarkPicturesFragment$private fun handleSuccess(collection: List&lt;Media&gt;?)</ID>
-    <ID>ReturnCount:BookmarksTable.kt$BookmarksTable$fun onUpdate( db: SupportSQLiteDatabase, from: Int, to: Int, )</ID>
     <ID>ReturnCount:CategoriesModel.kt$CategoriesModel$fun isSpammyCategory(item: String): Boolean</ID>
     <ID>ReturnCount:CommonsDaggerSupportFragment.kt$CommonsDaggerSupportFragment$private fun findHasFragmentInjector(): HasSupportFragmentInjector</ID>
     <ID>ReturnCount:CoordinateEditHelper.kt$CoordinateEditHelper$private fun getFormattedWikiText( wikiText: String, editedLocation: String, ): String</ID>
@@ -459,7 +456,6 @@
     <ID>ReturnCount:ExploreMapRootFragment.kt$ExploreMapRootFragment$fun backPressed(): Boolean</ID>
     <ID>ReturnCount:FolderDeletionHelper.kt$FolderDeletionHelper$private fun trashImagesInFolder( context: Context, folder: File, trashFolderLauncher: ActivityResultLauncher&lt;IntentSenderRequest&gt;, ): Boolean</ID>
     <ID>ReturnCount:GridViewAdapter.kt$GridViewAdapter$fun containsAll(images: List&lt;Media&gt;?): Boolean</ID>
-    <ID>ReturnCount:IdAndLabels.kt$IdAndLabels$fun getLocalizedLabel(locale: String): String?</ID>
     <ID>ReturnCount:ImageLoader.kt$ImageLoader$fun getResultFromUploadedStatus(uploadedStatus: UploadedStatus): Result</ID>
     <ID>ReturnCount:ImageUtils.kt$ImageUtils$@JvmStatic private fun checkIfImageIsDark(bitmap: Bitmap?): Boolean</ID>
     <ID>ReturnCount:LeaderboardFragment.kt$LeaderboardFragment$private fun checkAccount(): Boolean</ID>
@@ -478,7 +474,6 @@
     <ID>ReturnCount:NearbyParentFragmentPresenter.kt$NearbyParentFragmentPresenter$override fun updateMapAndList(locationChangeType: LocationChangeType?)</ID>
     <ID>ReturnCount:NetworkUtils.kt$NetworkUtils$@JvmStatic fun getNetworkType(context: Context): NetworkConnectionType</ID>
     <ID>ReturnCount:RecentLanguagesDao.kt$RecentLanguagesDao$fun findRecentLanguage(languageCode: String?): Boolean</ID>
-    <ID>ReturnCount:RecentSearchesTable.kt$RecentSearchesTable$fun onUpdate( db: SupportSQLiteDatabase, from: Int, to: Int, )</ID>
     <ID>ReturnCount:SingleWebViewActivity.kt$SingleWebViewActivity.&lt;no name provided&gt;$override fun shouldOverrideUrlLoading( view: WebView?, request: WebResourceRequest? ): Boolean</ID>
     <ID>ReturnCount:UploadClient.kt$UploadClient$@Throws(IOException::class) fun uploadFileToStash( filename: String, contribution: Contribution, notificationUpdater: NotificationUpdateProgressListener, ): Observable&lt;StashUploadResult&gt;</ID>
     <ID>ReturnCount:UploadMediaDetailInputFilter.kt$UploadMediaDetailInputFilter$override fun filter( source: CharSequence, start: Int, end: Int, dest: Spanned, dstart: Int, dend: Int, ): CharSequence?</ID>
