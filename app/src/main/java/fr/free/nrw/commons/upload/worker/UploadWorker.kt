@@ -523,7 +523,11 @@ class UploadWorker(
     ) {
         Timber.e("""upload file to stash failed with status: ${stashUploadResult.state}""")
 
-        contribution.chunkInfo = null
+        // The chunks already on the server stay usable after a server problem or a dropped
+        // connection, so Retry goes on from the next one. A stash error makes them useless.
+        if (stashUploadResult.errorMessage in stashErrorCodes) {
+            contribution.chunkInfo = null
+        }
         if (restartsFromFirstChunk(resumedFromChunks, stashUploadResult.errorMessage)) {
             // Put it back in the queue without its chunks, so the loop sends it again
             // from the start. It has no chunks now, so this happens only once.
