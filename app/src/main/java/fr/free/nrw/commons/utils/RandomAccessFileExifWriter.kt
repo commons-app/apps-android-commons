@@ -191,27 +191,9 @@ object RandomAccessFileExifWriter {
             updates[spec.id] = targetValue
             if (spec.ifd == IfdGroup.GPS) updates[TAG_ID_GPS_IFD_POINTER] = null
         }
-        if (updates.isEmpty()) return
-
-        writeTagsInternal(file, updates)
-    }
-
-    /** PNG requires rewriting the eXIf chunk and its checksum. */
-    private fun redactPng(file: File, tags: Set<String>): Boolean {
-        val signature = file.inputStream().use { java.io.DataInputStream(it).readInt() }
-        if (signature != 0x89504E47.toInt()) return false
-
-        val exif = ExifInterface(file)
-        val present = tags.filter { exif.getAttribute(it) != null }
-        if (present.isEmpty()) return true
-
-        present.forEach { exif.setAttribute(it, null) }
-        exif.saveAttributes()
-        val saved = ExifInterface(file)
-        if (present.any { saved.getAttribute(it) != null }) {
-            throw IOException("PNG EXIF redaction failed")
+        if (updates.isNotEmpty()) {
+            writeTagsInternal(file, updates)
         }
-        return true
     }
 
     /**
@@ -419,4 +401,22 @@ private object App1SegmentProcessor {
         readU16(raf, order) // skip magic 42
         return ExifLocation(tiffBase, readU32(raf, order), order)
     }
+}
+
+/** PNG requires rewriting the eXIf chunk and its checksum. */
+private fun redactPng(file: File, tags: Set<String>): Boolean {
+    val signature = file.inputStream().use { java.io.DataInputStream(it).readInt() }
+    if (signature != 0x89504E47.toInt()) return false
+
+    val exif = ExifInterface(file)
+    val present = tags.filter { exif.getAttribute(it) != null }
+    if (present.isNotEmpty()) {
+        present.forEach { exif.setAttribute(it, null) }
+        exif.saveAttributes()
+        val saved = ExifInterface(file)
+        if (present.any { saved.getAttribute(it) != null }) {
+            throw IOException("PNG EXIF redaction failed")
+        }
+    }
+    return true
 }

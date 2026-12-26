@@ -32,7 +32,8 @@ class PngExifRedactionTest {
         val file = File.createTempFile("gps", ".png", context.cacheDir)
         try {
             file.outputStream().use {
-                Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888)
+                Bitmap
+                    .createBitmap(16, 16, Bitmap.Config.ARGB_8888)
                     .compress(Bitmap.CompressFormat.PNG, 100, it)
             }
             ExifInterface(file).apply {
