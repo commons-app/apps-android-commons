@@ -41,12 +41,11 @@ class RecordVideoActivity : AppCompatActivity() {
 
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
-            if (results.values.all { it }) {
-                openCameraWhenReady()
-            } else {
+            if (!results.values.all { it }) {
                 showLongToast(this, R.string.video_camera_permission_rationale)
                 cancelAndFinish()
             }
+            // When granted, onResume() runs immediately after the permission dialog and opens the camera once.
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {

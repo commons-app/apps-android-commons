@@ -57,6 +57,7 @@ internal class WebmVideoRecorder(
 
     @SuppressLint("MissingPermission")
     fun openCamera(displayRotation: Int) {
+        if (cameraDevice != null) return
         startBackgroundThread()
         val cameraId = selectCameraId() ?: return onError()
         val characteristics = cameraManager.getCameraCharacteristics(cameraId)
@@ -243,7 +244,7 @@ internal class WebmVideoRecorder(
             surfaces,
             object : CameraCaptureSession.StateCallback() {
                 override fun onConfigured(session: CameraCaptureSession) {
-                    if (cameraDevice == null) return
+                    if (camera != cameraDevice) return
                     captureSession = session
                     requestBuilder.set(
                         CaptureRequest.CONTROL_MODE,
@@ -254,6 +255,8 @@ internal class WebmVideoRecorder(
                         onConfiguredCallback?.invoke()
                     } catch (e: CameraAccessException) {
                         Timber.e(e, "Failed to update camera preview")
+                    } catch (e: IllegalStateException) {
+                        Timber.w(e, "Camera session closed before repeating request")
                     }
                 }
 

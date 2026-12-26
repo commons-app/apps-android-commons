@@ -311,6 +311,7 @@
     <activity
       android:name=".filepicker.RecordVideoActivity"
       android:exported="false"
+      android:screenOrientation="landscape"
       android:theme="@style/Theme.AppCompat.NoActionBar" />
   </application>
 
