@@ -31,7 +31,7 @@ data class SyncUIContext(
 )
 
 /**
- * UI delegate handling backup/restore dialog flows and preferences for SettingsFragment.
+ * UI delegate handling the backup/restore preferences and progress for SettingsFragment.
  */
 @Singleton
 class SettingsSyncUIHandler
@@ -43,10 +43,20 @@ class SettingsSyncUIHandler
     ) {
         private var activeProgressDialog: AlertDialog? = null
 
+        /** The sync that is running, kept here so that it survives the screen being recreated. */
+        private var activeSync: ActiveSync? = null
+
+        /**
+         * Sets up the backup and restore preferences, and shows the progress again if a sync is
+         * still running, e.g. after a rotation.
+         *
+         * @param confirm asks the user to confirm the operation on the page of the given user
+         */
         fun setupSyncPreferences(
             backupPref: Preference?,
             restorePref: Preference?,
             uiContext: SyncUIContext,
+            confirm: (operation: SyncOperation, userName: String) -> Unit,
         ) {
             if (defaultKvStore.loginSkipped || !sessionManager.isUserLoggedIn) {
                 backupPref?.isEnabled = false
@@ -55,38 +65,34 @@ class SettingsSyncUIHandler
             }
 
             backupPref?.setOnPreferenceClickListener {
-                val userName = sessionManager.userName ?: ""
-                showSyncConfirmationDialog(
-                    SyncDialogParams(
-                        titleRes = R.string.sync_backup_confirm_title,
-                        messageRes = R.string.sync_backup_confirm_message,
-                        userName = userName,
-                        syncAction = { userSettingsSyncManagerProvider.get().backupToUserPage() },
-                        successMsgRes = R.string.sync_backup_success,
-                        failedMsgRes = R.string.sync_backup_failed,
-                        shouldRecreate = false,
-                    ),
-                    uiContext,
-                )
+                confirm(SyncOperation.BACKUP, sessionManager.userName ?: "")
                 true
             }
 
             restorePref?.setOnPreferenceClickListener {
-                val userName = sessionManager.userName ?: ""
-                showSyncConfirmationDialog(
-                    SyncDialogParams(
-                        titleRes = R.string.sync_restore_confirm_title,
-                        messageRes = R.string.sync_restore_confirm_message,
-                        userName = userName,
-                        syncAction = { userSettingsSyncManagerProvider.get().restoreFromUserPage() },
-                        successMsgRes = R.string.sync_restore_success,
-                        failedMsgRes = R.string.sync_restore_failed,
-                        shouldRecreate = true,
-                    ),
-                    uiContext,
-                )
+                confirm(SyncOperation.RESTORE, sessionManager.userName ?: "")
                 true
             }
+
+            activeSync?.let { observeSync(it, uiContext) }
+        }
+
+        /** Starts the operation and shows its progress and result. */
+        fun startSync(
+            operation: SyncOperation,
+            uiContext: SyncUIContext,
+        ) {
+            val syncManager = userSettingsSyncManagerProvider.get()
+            val result =
+                when (operation) {
+                    SyncOperation.BACKUP -> syncManager.backupToUserPage()
+                    SyncOperation.RESTORE -> syncManager.restoreFromUserPage()
+                }
+            // Cached, so that a recreated screen gets the result of the same sync, and so that
+            // the sync isn't cancelled halfway when the old screen stops waiting for it
+            val sync = ActiveSync(operation, result.cache())
+            activeSync = sync
+            observeSync(sync, uiContext)
         }
 
         fun dismissProgressDialog() {
@@ -94,71 +100,69 @@ class SettingsSyncUIHandler
             activeProgressDialog = null
         }
 
-        private fun showSyncConfirmationDialog(
-            params: SyncDialogParams,
+        private fun observeSync(
+            sync: ActiveSync,
             uiContext: SyncUIContext,
         ) {
-            AlertDialog
-                .Builder(uiContext.context)
-                .setTitle(params.titleRes)
-                .setMessage(uiContext.context.getString(params.messageRes, params.userName))
-                .setNegativeButton(R.string.cancel) { dialog, _ -> dialog.dismiss() }
-                .setPositiveButton(R.string.submit) { dialog, _ ->
-                    dialog.dismiss()
-                    val dialogBinding = ProgressDialogBinding.inflate(uiContext.layoutInflater)
-                    dialogBinding.progressDialogText.text = uiContext.context.getString(R.string.sync_in_progress)
-                    activeProgressDialog =
-                        AlertDialog
-                            .Builder(uiContext.context)
-                            .setView(dialogBinding.root)
-                            .setCancelable(false)
-                            .create()
-                    activeProgressDialog?.show()
-
-                    uiContext.compositeDisposable.add(
-                        params
-                            .syncAction()
-                            .observeOn(AndroidSchedulers.mainThread())
-                            .subscribe(
-                                { success ->
-                                    dismissProgressDialog()
-                                    if (!uiContext.isFragmentAdded()) return@subscribe
-                                    if (success) {
-                                        ViewUtil.showLongToast(
-                                            uiContext.context,
-                                            uiContext.context.getString(params.successMsgRes),
-                                        )
-                                        if (params.shouldRecreate) {
-                                            uiContext.activity.recreate()
-                                        }
-                                    } else {
-                                        ViewUtil.showLongToast(
-                                            uiContext.context,
-                                            uiContext.context.getString(params.failedMsgRes, ""),
-                                        )
-                                    }
-                                },
-                                { throwable ->
-                                    dismissProgressDialog()
-                                    if (!uiContext.isFragmentAdded()) return@subscribe
-                                    val errorMsg = throwable.localizedMessage ?: ""
-                                    ViewUtil.showLongToast(
-                                        uiContext.context,
-                                        uiContext.context.getString(params.failedMsgRes, errorMsg),
-                                    )
-                                },
-                            ),
-                    )
-                }.show()
+            showProgressDialog(uiContext)
+            uiContext.compositeDisposable.add(
+                sync.result
+                    .observeOn(AndroidSchedulers.mainThread())
+                    .subscribe(
+                        { success ->
+                            finishSync()
+                            if (!uiContext.isFragmentAdded()) return@subscribe
+                            if (success) {
+                                ViewUtil.showLongToast(
+                                    uiContext.context,
+                                    uiContext.context.getString(sync.operation.successMsgRes),
+                                )
+                                if (sync.operation == SyncOperation.RESTORE) {
+                                    uiContext.activity.recreate()
+                                }
+                            } else {
+                                showFailure(sync.operation, "", uiContext)
+                            }
+                        },
+                        { throwable ->
+                            finishSync()
+                            if (!uiContext.isFragmentAdded()) return@subscribe
+                            showFailure(sync.operation, throwable.localizedMessage ?: "", uiContext)
+                        },
+                    ),
+            )
         }
 
-        private data class SyncDialogParams(
-            val titleRes: Int,
-            val messageRes: Int,
-            val userName: String,
-            val syncAction: () -> Single<Boolean>,
-            val successMsgRes: Int,
-            val failedMsgRes: Int,
-            val shouldRecreate: Boolean,
+        private fun showProgressDialog(uiContext: SyncUIContext) {
+            val dialogBinding = ProgressDialogBinding.inflate(uiContext.layoutInflater)
+            dialogBinding.progressDialogText.text = uiContext.context.getString(R.string.sync_in_progress)
+            activeProgressDialog =
+                AlertDialog
+                    .Builder(uiContext.context)
+                    .setView(dialogBinding.root)
+                    .setCancelable(false)
+                    .create()
+            activeProgressDialog?.show()
+        }
+
+        private fun finishSync() {
+            activeSync = null
+            dismissProgressDialog()
+        }
+
+        private fun showFailure(
+            operation: SyncOperation,
+            reason: String,
+            uiContext: SyncUIContext,
+        ) {
+            ViewUtil.showLongToast(
+                uiContext.context,
+                uiContext.context.getString(operation.failedMsgRes, reason),
+            )
+        }
+
+        private class ActiveSync(
+            val operation: SyncOperation,
+            val result: Single<Boolean>,
         )
     }
