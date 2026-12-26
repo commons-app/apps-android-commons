@@ -14,7 +14,7 @@
     app:actualImageScaleType="fitXY" />
 
   <!-- Shown instead of the picture preview for audio and video -->
-  <LinearLayout
+  <fr.free.nrw.commons.upload.mediaDetails.FileCardLayout
     android:id="@+id/ll_file_card"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -114,26 +114,61 @@
         android:visibility="gone"
         app:tint="@color/white" />
     </FrameLayout>
+      <!-- Scrolls when the card is too small for all of it -->
+      <ScrollView
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content">
 
-    <TextView
-      android:id="@+id/tv_file_name"
-      android:layout_width="wrap_content"
-      android:layout_height="wrap_content"
-      android:layout_marginTop="@dimen/standard_gap"
-      android:ellipsize="middle"
-      android:gravity="center"
-      android:maxLines="2"
-      android:textAppearance="?android:attr/textAppearanceMedium"
-      tools:text="recording.ogg" />
+      <LinearLayout
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:gravity="center_horizontal"
+          android:orientation="vertical">
 
-    <TextView
-      android:id="@+id/tv_file_details"
-      android:layout_width="wrap_content"
-      android:layout_height="wrap_content"
-      android:gravity="center"
-      android:textColor="?android:attr/textColorSecondary"
-      tools:text="03:12 · 4.2 MB" />
+      <!-- The trim button sits beside the name, so it takes almost no height of its own -->
+      <LinearLayout
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="@dimen/tiny_gap"
+          android:gravity="center_vertical"
+          android:orientation="horizontal">
 
+          <LinearLayout
+              android:layout_width="0dp"
+              android:layout_height="wrap_content"
+              android:layout_weight="1"
+              android:gravity="center_horizontal"
+              android:orientation="vertical">
+
+              <TextView
+                  android:id="@+id/tv_file_name"
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:ellipsize="middle"
+                  android:gravity="center"
+                  android:maxLines="2"
+                  android:textAppearance="?android:attr/textAppearanceMedium"
+                  tools:text="recording.ogg" />
+
+              <TextView
+                  android:id="@+id/tv_file_details"
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:gravity="center"
+                  android:textColor="?android:attr/textColorSecondary"
+                  tools:text="03:12 · 4.2 MB" />
+          </LinearLayout>
+
+          <!-- Only for phone videos, to choose the part that is converted and uploaded -->
+          <Button
+              android:id="@+id/btn_trim_video"
+              style="?android:attr/borderlessButtonStyle"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:text="@string/upload_trim_video"
+              android:textColor="?attr/colorAccent"
+              android:visibility="gone" />
+      </LinearLayout>
     <!-- Shown with a greyed out Play when the phone can't play the file -->
     <TextView
       android:id="@+id/tv_cannot_preview"
@@ -150,7 +185,7 @@
       android:id="@+id/ll_conversion"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
-      android:layout_marginTop="@dimen/standard_gap"
+      android:layout_marginTop="@dimen/tiny_gap"
       android:orientation="vertical"
       android:visibility="gone">
 
@@ -176,6 +211,8 @@
           android:textColor="?attr/colorAccent" />
       </LinearLayout>
 
+
+
       <ProgressBar
         android:id="@+id/pb_conversion"
         style="?android:attr/progressBarStyleHorizontal"
@@ -184,17 +221,18 @@
         android:max="100"
         tools:progress="45" />
 
-      <TextView
-        android:id="@+id/tv_conversion_note"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/dimen_6"
-        android:textColor="?android:attr/textColorSecondary"
-        tools:text="@string/upload_conversion_note" />
+        <TextView
+            android:id="@+id/tv_conversion_note"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/dimen_6"
+            android:textColor="?android:attr/textColorSecondary"
+            tools:text="@string/upload_conversion_note" />
     </LinearLayout>
-  </LinearLayout>
-
-  <androidx.cardview.widget.CardView
+      </LinearLayout>
+      </ScrollView>
+  </fr.free.nrw.commons.upload.mediaDetails.FileCardLayout>
+  <fr.free.nrw.commons.upload.mediaDetails.MediaDetailCardView
     android:id="@+id/media_detail_card_view"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -267,8 +305,10 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
+        android:fadeScrollbars="false"
         android:fillViewport="false"
-        android:overScrollMode="never">
+        android:overScrollMode="never"
+        android:scrollbars="vertical">
 
         <LinearLayout
           android:id="@+id/ll_container_media_detail"
@@ -428,5 +468,5 @@
       </androidx.core.widget.NestedScrollView>
     </LinearLayout>
 
-  </androidx.cardview.widget.CardView>
+  </fr.free.nrw.commons.upload.mediaDetails.MediaDetailCardView>
 </RelativeLayout>

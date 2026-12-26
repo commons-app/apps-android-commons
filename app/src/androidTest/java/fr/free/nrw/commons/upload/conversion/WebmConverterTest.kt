@@ -3,6 +3,7 @@ package fr.free.nrw.commons.upload.conversion
 import android.content.Context
 import android.media.MediaExtractor
 import android.media.MediaFormat
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -64,6 +65,22 @@ class WebmConverterTest {
         }
 
     @Test
+    fun trimmedMp4KeepsOnlyTheChosenPartWithSound() =
+        runBlocking {
+            val progress = mutableListOf<Float>()
+
+            WebmConverter(context).convert(Uri.fromFile(input), output, TrimRange(1_000_000L, 3_000_000L)) {
+                progress.add(it)
+            }
+
+            val mimeTypes = trackFormats(output).map { it.getString(MediaFormat.KEY_MIME) }
+            assertTrue(MediaFormat.MIMETYPE_VIDEO_VP8 in mimeTypes)
+            assertTrue(MediaFormat.MIMETYPE_AUDIO_OPUS in mimeTypes)
+            assertEquals(2_000.0, durationMs(output).toDouble(), 200.0)
+            assertEquals(1f, progress.last())
+        }
+
+    @Test
     fun cancellingDeletesTheHalfWrittenFile() =
         runBlocking {
             val result =
@@ -78,6 +95,16 @@ class WebmConverterTest {
             assertTrue(result.exceptionOrNull() is CancellationException)
             assertFalse(output.exists())
         }
+
+    private fun durationMs(file: File): Long {
+        val retriever = MediaMetadataRetriever()
+        try {
+            retriever.setDataSource(file.path)
+            return retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)!!.toLong()
+        } finally {
+            retriever.release()
+        }
+    }
 
     private fun trackFormats(file: File): List<MediaFormat> {
         val extractor = MediaExtractor()

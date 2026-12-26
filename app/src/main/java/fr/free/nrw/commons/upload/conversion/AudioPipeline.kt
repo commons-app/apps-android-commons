@@ -67,10 +67,14 @@ internal class AudioPipeline private constructor(
         if (pending == null && !decoderDone) {
             takeDecodedSound(decoder)
         }
+        // The sound ended before the trimmed part, or starts after it, or the file had none:
+        // the muxer must not hold the whole video in memory while it waits for a sound track
+        if (decoderDone && firstTimeUs < 0) {
+            muxer.expectsAudio = false
+            isDone = true
+        }
         val encoder = encoder
-        if (encoder == null) {
-            // The file ended before any sound came out
-            isDone = decoderDone
+        if (encoder == null || isDone) {
             return
         }
         if (pending != null || (decoderDone && !endSent)) {

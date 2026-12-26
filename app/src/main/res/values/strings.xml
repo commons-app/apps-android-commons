@@ -1092,4 +1092,10 @@ Upload your first media by tapping on the add button.</string>
   <string name="wikidata_item_error_permission_denied">Your account does not have permission to create this Wikidata item. Your photo is uploaded and you can retry later.</string>
   <string name="wikidata_item_error_blocked">Your account is currently blocked from creating this Wikidata item. Your photo is uploaded and you can retry later.</string>
   <string name="wikidata_item_error_rate_limited">Wikidata rate limit reached. Your photo is uploaded and item creation will retry later.</string>
+  <string name="upload_trim_video">Trim video</string>
+  <string name="upload_trim_apply">Trim</string>
+  <string name="upload_trim_reset">Use whole video</string>
+  <string name="upload_trim_selection">%1$s to %2$s (%3$s)</string>
+  <string name="upload_trim_too_short">This video is too short to trim.</string>
+  <string name="upload_trim_not_ready">Wait until the trimmed video is ready.</string>
 </resources>

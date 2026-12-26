@@ -16,8 +16,14 @@ import java.nio.ByteBuffer
  */
 internal class WebmMuxer(
     target: File,
-    private val hasAudio: Boolean,
+    hasAudio: Boolean,
 ) {
+    /** Whether to wait for a sound track before starting. Set to false when there is no sound. */
+    var expectsAudio = hasAudio
+        set(value) {
+            field = value
+            startIfReady()
+        }
     private val muxer = MediaMuxer(target.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_WEBM)
     private var videoTrack = -1
     private var audioTrack = -1
@@ -72,7 +78,7 @@ internal class WebmMuxer(
     fun release() = muxer.release()
 
     private fun startIfReady() {
-        val tracksKnown = videoTrack >= 0 && (!hasAudio || audioTrack >= 0)
+        val tracksKnown = videoTrack >= 0 && (!expectsAudio || audioTrack >= 0)
         if (!started && tracksKnown) {
             start()
         }
