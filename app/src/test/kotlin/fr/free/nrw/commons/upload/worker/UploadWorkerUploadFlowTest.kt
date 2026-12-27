@@ -228,9 +228,40 @@ class UploadWorkerUploadFlowTest {
         val saved = dao.getContribution(PAGE_ID)
         assertEquals(Contribution.STATE_FAILED, saved.state)
         assertEquals("some error", saved.errorInfo)
-        assertNull(saved.chunkInfo)
+        // Kept, so that Retry goes on from the next chunk
+        assertEquals(CHUNKS.indexOfNextChunkToUpload, saved.chunkInfo?.indexOfNextChunkToUpload)
         verify(notifications).showErrorNotification(any())
         verify(application, never()).clearApplicationData(any(), any())
+    }
+
+    @Test
+    fun serverErrorKeepsTheSentChunksSoRetryContinues() {
+        stashReturns(StashUploadResult(StashUploadState.FAILED, null, "Unsuccessful response: HTTP 503"))
+        dao.saveSynchronous(queued(chunkInfo = CHUNKS))
+
+        runWorker()
+
+        val saved = dao.getContribution(PAGE_ID)
+        assertEquals(Contribution.STATE_FAILED, saved.state)
+        // The chunks already on the server are still there, so Retry goes on from the next one
+        assertEquals(CHUNKS.indexOfNextChunkToUpload, saved.chunkInfo?.indexOfNextChunkToUpload)
+        assertEquals(CHUNKS.uploadResult?.filekey, saved.chunkInfo?.uploadResult?.filekey)
+    }
+
+    @Test
+    fun stashErrorDropsTheSentChunks() {
+        // The chunks were saved while this upload was being sent, then the stash failed
+        whenever(uploadClient.uploadFileToStash(any(), any(), any())).thenAnswer {
+            it.getArgument<Contribution>(1).chunkInfo = CHUNKS
+            Observable.just(StashUploadResult(StashUploadState.FAILED, null, "stashfailed"))
+        }
+        dao.saveSynchronous(queued())
+
+        runWorker()
+
+        val saved = dao.getContribution(PAGE_ID)
+        assertEquals(Contribution.STATE_FAILED, saved.state)
+        assertNull(saved.chunkInfo)
     }
 
     @Test
