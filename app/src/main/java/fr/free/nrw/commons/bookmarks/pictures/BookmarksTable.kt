@@ -6,6 +6,7 @@ object BookmarksTable {
     const val TABLE_NAME: String = "bookmarks"
     const val COLUMN_MEDIA_NAME: String = "media_name"
     const val COLUMN_CREATOR: String = "media_creator"
+    private const val TABLE_CREATED_IN_VERSION = 8
 
     // NOTE! KEEP IN SAME ORDER AS THEY ARE DEFINED UP THERE. HELPS HARD CODE COLUMN INDICES.
     val ALL_FIELDS =
@@ -36,7 +37,7 @@ object BookmarksTable {
         to: Int,
     ) {
         // table added in version 8
-        if (from < 8 && to >= 8) {
+        if (from < TABLE_CREATED_IN_VERSION && to >= TABLE_CREATED_IN_VERSION) {
             onCreate(db)
         }
     }
