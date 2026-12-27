@@ -288,6 +288,9 @@ class ImageSelectionManager(
         numberOfSelectedImagesMarkedAsNotForUpload = 0
         selectedImages.clear()
         selectedImages = arrayListOf()
+        // The listener may still hold an older selection list (reset() replaces the list without
+        // clearing it), so tell it that nothing is selected any more.
+        imageSelectListener.onSelectedImagesChanged(selectedImages, 0)
     }
 
     /**
