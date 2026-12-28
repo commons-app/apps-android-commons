@@ -121,9 +121,11 @@ class ImageSelectionManagerTest {
     fun testClearSelectedImages() {
         selectionManager.setSelectedImages(arrayListOf(image))
         selectionManager.numberOfSelectedImagesMarkedAsNotForUpload = 2
+        Mockito.clearInvocations(imageSelectListener)
         selectionManager.clearSelectedImages()
         Assertions.assertEquals(0, selectionManager.selectedImages.size)
         Assertions.assertEquals(0, selectionManager.numberOfSelectedImagesMarkedAsNotForUpload)
+        Mockito.verify(imageSelectListener).onSelectedImagesChanged(arrayListOf(), 0)
     }
 
     /**
