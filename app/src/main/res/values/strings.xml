@@ -1098,4 +1098,10 @@ Upload your first media by tapping on the add button.</string>
   <string name="upload_trim_selection">%1$s to %2$s (%3$s)</string>
   <string name="upload_trim_too_short">This video is too short to trim.</string>
   <string name="upload_trim_not_ready">Wait until the trimmed video is ready.</string>
+  <string name="add_contribution_from_video">Record video</string>
+  <string name="video_camera_permission_rationale">Camera and microphone permissions are needed to record a video.</string>
+  <string name="video_recording_failed">Could not record video</string>
+  <string name="switch_camera">Switch camera</string>
+  <string name="start_recording">Start recording</string>
+  <string name="stop_recording">Stop recording</string>
 </resources>

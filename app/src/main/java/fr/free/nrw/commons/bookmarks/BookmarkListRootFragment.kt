@@ -46,7 +46,7 @@ class BookmarkListRootFragment :
         when (order) {
             0 -> listFragment = BookmarkPicturesFragment()
             1 -> listFragment = BookmarkLocationsFragment()
-            3 -> listFragment = BookmarkCategoriesFragment()
+            CATEGORIES_PAGE_ORDER -> listFragment = BookmarkCategoriesFragment()
         }
         if (orderItem == 2) {
             listFragment = BookmarkItemsFragment()

@@ -16,6 +16,7 @@ object BookmarkItemsTable {
     const val COLUMN_CATEGORIES_THUMBNAIL_LIST = "item_thumbnail_categories"
     const val COLUMN_IS_SELECTED = "item_is_selected"
     const val COLUMN_ID = "item_id"
+    private const val LAST_VERSION_WITHOUT_TABLE = 18
 
     val ALL_FIELDS =
         arrayOf(
@@ -82,13 +83,13 @@ object BookmarkItemsTable {
             return
         }
 
-        if (from < 18) {
+        if (from < LAST_VERSION_WITHOUT_TABLE) {
             // doesn't exist yet
             onUpdate(db, from + 1, to)
             return
         }
 
-        if (from == 18) {
+        if (from == LAST_VERSION_WITHOUT_TABLE) {
             // table added in version 19
             onCreate(db)
             onUpdate(db, from + 1, to)

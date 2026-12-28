@@ -1041,4 +1041,10 @@
   <string name="upload_trim_selection">Shown in the \"Trim video\" dialog: the part of the video that is kept. %1$s is where it starts, %2$s where it ends and %3$s how long it is, each a time such as 00:05.</string>
   <string name="upload_trim_too_short">Shown in the \"Trim video\" dialog instead of the slider, for a video shorter than one second.</string>
   <string name="upload_trim_not_ready">Short pop-up message shown when the user taps Next while a video is converted again after trimming.</string>
+  <string name="add_contribution_from_video">Content description and toast for the floating action button that opens the in-app video recorder.</string>
+  <string name="video_camera_permission_rationale">Message shown when camera or microphone permission is denied before recording a video.</string>
+  <string name="video_recording_failed">Toast message shown when in-app video recording fails to start or save.</string>
+  <string name="switch_camera">Content description for the button that toggles between front and rear cameras while recording video.</string>
+  <string name="start_recording">Content description for the button that starts recording a video.</string>
+  <string name="stop_recording">Content description for the button that stops recording a video.</string>
 </resources>

@@ -198,13 +198,10 @@ fun checkWhetherFileIsUsedInWikis(
         return true
     }
 
-    if (fileUsages.isNullOrEmpty()) {
-        return false
-    }
-
     /* Ignore usage under https://commons.wikimedia.org/wiki/User:Didym/Mobile_upload/
        which has been a gallery of all of our uploads since 2014 */
     return fileUsages
+        .orEmpty()
         .filterNot {
             it.title().contains("User:Didym/Mobile upload")
         }.isNotEmpty()

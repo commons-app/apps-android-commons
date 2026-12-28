@@ -996,6 +996,7 @@
   <string name="upload_conversion_progress">جارٍ التحويل إلى WebM… %1$d% %</string>
   <string name="upload_conversion_ready">جاهز للتحميل.</string>
   <string name="upload_conversion_failed">تعذر التحويل إلى WebM</string>
+  <string name="upload_conversion_remove">إزالة</string>
   <string name="custom_selector_folder_handled">جميع الصور في هذا المجلد تم تحميلها أو تم وضع علامة على أنها غير قابلة للتحميل</string>
   <string name="new_wikidata_item_language_label">اللغة</string>
 </resources>
