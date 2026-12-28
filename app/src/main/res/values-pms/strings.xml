@@ -120,6 +120,10 @@
   <string name="file_name_banned_extension_toast">Costa legenda a conten na sòrt d\'archivi tanme «.com». Për piasì, ch\'a la modìfica.</string>
   <string name="share_description_hint">Descrission</string>
   <string name="share_caption_hint">Legenda</string>
+  <string name="upload_date_label">Dàita</string>
+  <string name="upload_date_hint">Cand a l\'é stàit argistrà? (opsional)</string>
+  <string name="upload_date_found">Dàita trovà ant l\'archivi. Cangela s\'a l\'é sbalià.</string>
+  <string name="upload_date_picker_title">Cand a l\'é stàit argistrà sòn?</string>
   <string name="login_failed_network">Impossìbil rintré ant ël sistema - la rej a marcia nen</string>
   <string name="login_failed_throttled">Tròpi tentativ falì. Për piasì, ch\'a preuva torna da-sì chèiche minute.</string>
   <string name="login_failed_blocked">An dëspias, s\'utent-sì a l\'é stàit blocà ansima a Commons</string>
@@ -392,6 +396,7 @@
   <string name="autodetect_description">A peul ëscarté ij fàuss positiv dovrand ël boton ❌ ëd minca n\'àrea ëd turbolensa.</string>
   <string name="autoblur_failed_to_load">Falì a carié la plancia për la turbolensa automàtica</string>
   <string name="autoblur_no_region_detected">Gnun-e region trovà për la turbolensa automàtica</string>
+  <string name="autoblur_not_available">AutoBlur a l\'é nen disponìbil su cost angign</string>
   <string name="error_fetching_nearby_places">Impossìbil carié j\'anviron.</string>
   <string name="no_pictures_in_this_area">Gnun-e plance an cost\'àrea</string>
   <string name="no_nearby_places_around">Gnun pòst sì-davzin</string>
@@ -948,6 +953,10 @@
   <string name="upload_conversion_done">Convertì an WebM</string>
   <string name="upload_conversion_ready">Pront da carié.</string>
   <string name="upload_conversion_failed">Nen podù convertisse an WebM</string>
+  <string name="upload_conversion_failed_desc">Cost filmà-sì a peul pa esse carià. Ch\'a lo gava dal càrich.</string>
+  <string name="upload_conversion_failed_no_space">A-i é nen a basta dë spassi lìber an sël teléfon për convertì cost filmà.</string>
+  <string name="upload_conversion_stop_title">Fërmé la conversion?</string>
+  <string name="upload_conversion_stop_desc">Ël filmà a sarà gavà da cost càrich. Soe legenda e descrission a saran përdùe.</string>
   <string name="custom_selector_folder_handled">Tute le fòto an cost dossié a son ëstàite carià o marcà për nen esse carià</string>
   <string name="no_depictions_selected_warning_desc_file">J\'archivi con dle descrission a l\'é pi bel fé troveje e a l\'é pi probàbil ch\'as deuvro. É-lo sigur ëd vorèj continué sensa selessioné dla descrission?</string>
   <string name="no_categories_selected_warning_desc_file">J\'archivi sensa categorìe, a so da ràir dovràbij. É-lo sigur ëd vorèj continué sensa serne dle categorìe?</string>
