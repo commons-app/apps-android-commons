@@ -9,6 +9,8 @@ import androidx.fragment.app.FragmentPagerAdapter
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.bookmarks.pictures.BookmarkPicturesFragment
 
+internal const val CATEGORIES_PAGE_ORDER = 3
+
 class BookmarksPagerAdapter internal constructor(
     fm: FragmentManager,
     context: Context,
@@ -64,7 +66,7 @@ class BookmarksPagerAdapter internal constructor(
                 BookmarkListRootFragment(
                     bundleOf(
                         "categoryName" to context.getString(R.string.title_page_bookmarks_categories),
-                        "order" to 3,
+                        "order" to CATEGORIES_PAGE_ORDER,
                     ),
                     this,
                 ),
