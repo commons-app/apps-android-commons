@@ -26,6 +26,8 @@ object CryptoUtils {
     private const val KEY_ALIAS = "commons_cookie_store_key"
     private const val TRANSFORMATION = "AES/GCM/NoPadding"
     private const val IV_LENGTH = 12
+    private const val KEY_SIZE_BITS = 256
+    private const val GCM_TAG_LENGTH_BITS = 128
 
     private fun getOrGenerateKey(): SecretKey {
         val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
@@ -38,7 +40,7 @@ object CryptoUtils {
         )
             .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
             .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-            .setKeySize(256)
+            .setKeySize(KEY_SIZE_BITS)
             .build()
         keyGenerator.init(spec)
         return keyGenerator.generateKey()
@@ -75,7 +77,7 @@ object CryptoUtils {
             val iv = combined.copyOfRange(0, IV_LENGTH)
             val ciphertext = combined.copyOfRange(IV_LENGTH, combined.size)
             val cipher = Cipher.getInstance(TRANSFORMATION)
-            val spec = GCMParameterSpec(128, iv)
+            val spec = GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv)
             cipher.init(Cipher.DECRYPT_MODE, getOrGenerateKey(), spec)
             val plaintext = cipher.doFinal(ciphertext)
             String(plaintext, Charsets.UTF_8)
