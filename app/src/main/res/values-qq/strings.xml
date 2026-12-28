@@ -1041,4 +1041,7 @@
   <string name="switch_camera">Content description for the button that toggles between front and rear cameras while recording video.</string>
   <string name="start_recording">Content description for the button that starts recording a video.</string>
   <string name="stop_recording">Content description for the button that stops recording a video.</string>
+  <string name="nearby_report_tap_map_hint">Hint shown above the map when reporting that a Nearby place has moved, instructing the user to tap the new location.</string>
+  <string name="nearby_report_no_location_selected">Placeholder text shown under the map before the user taps a new location.</string>
+  <string name="nearby_report_new_coordinates">Text showing the pinpointed coordinates when reporting a moved Nearby place. %1$s is replaced by latitude, longitude.</string>
 </resources>
