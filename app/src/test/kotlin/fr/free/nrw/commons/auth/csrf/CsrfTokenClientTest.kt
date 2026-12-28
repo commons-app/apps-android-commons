@@ -6,9 +6,11 @@ import fr.free.nrw.commons.auth.SessionManager
 import fr.free.nrw.commons.auth.login.LoginClient
 import fr.free.nrw.commons.auth.login.LoginFailedException
 import fr.free.nrw.commons.wikidata.mwapi.MwException
+import fr.free.nrw.commons.wikidata.mwapi.MwQueryResponse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.eq
@@ -18,7 +20,9 @@ import org.mockito.Mockito.mock
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
+import retrofit2.Call
 import java.io.IOException
+import java.net.UnknownHostException
 
 class CsrfTokenClientTest : MockWebServerTest() {
     private val cb = mock(CsrfTokenClient.Callback::class.java)
@@ -86,6 +90,25 @@ class CsrfTokenClientTest : MockWebServerTest() {
             }
 
         assertSame(loginFailure, thrown.cause)
+    }
+
+    @Test
+    @Throws(Throwable::class)
+    fun testGetTokenBlockingKeepsNoInternetAsCause() {
+        val noInternet = UnknownHostException("Unable to resolve host \"commons.wikimedia.org\"")
+        val tokenCall = mock(Call::class.java)
+        `when`(tokenCall.execute()).thenThrow(noInternet)
+        @Suppress("UNCHECKED_CAST")
+        `when`(tokenInterface.getCsrfTokenCall()).thenReturn(tokenCall as Call<MwQueryResponse?>)
+        doThrow(noInternet).`when`(loginClient).loginBlocking("", "")
+
+        val thrown =
+            assertThrows(InvalidLoginTokenException::class.java) {
+                subject.getTokenBlocking()
+            }
+
+        // So the upload can tell the user there is no internet instead of a login problem
+        assertTrue(generateSequence<Throwable>(thrown) { it.cause }.any { it is UnknownHostException })
     }
 
     @Test
