@@ -131,9 +131,9 @@ class UploadModel
             similarImageInterface: SimilarImageInterface?,
             inAppPictureLocation: LatLng?,
         ): Observable<UploadItem> =
-            Observable.just(
-                createAndAddUploadItem(uploadableFile, place, similarImageInterface, inAppPictureLocation),
-            )
+            Observable.fromCallable {
+                createAndAddUploadItem(uploadableFile, place, similarImageInterface, inAppPictureLocation)
+            }
 
         private fun createAndAddUploadItem(
             uploadableFile: UploadableFile?,

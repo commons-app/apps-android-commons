@@ -123,6 +123,19 @@ class UploadMediaPresenterTest {
         verify(view).onImageProcessed(isA())
     }
 
+    @Test
+    fun receiveImageReportsRedactionFailure() {
+        whenever(repository.preProcessImage(uploadableFile, place, uploadMediaPresenter, location))
+            .thenReturn(Observable.error(java.io.IOException("EXIF redaction failed")))
+
+        uploadMediaPresenter.receiveImage(uploadableFile, place, location)
+        testScheduler.triggerActions()
+
+        verify(view).showProgress(false)
+        verify(view).showMessage(R.string.error_processing_image, R.color.color_error)
+        verify(view, never()).onImageProcessed(isA())
+    }
+
     /**
      * unit test for method UploadMediaPresenter.getImageQuality (For else case)
      */
