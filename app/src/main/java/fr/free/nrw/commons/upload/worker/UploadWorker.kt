@@ -98,6 +98,9 @@ class UploadWorker(
 
     private val statesToProcess = ArrayList<Int>()
 
+    /** Set when an upload could not reach Commons, so the queue is not sent again while offline */
+    private var waitingForConnection = false
+
     init {
         ApplicationlessInjection
             .getInstance(appContext)
@@ -214,19 +217,8 @@ class UploadWorker(
         // Stop taking new uploads once this worker is stopped. A blocking upload
         // keeps running after the coroutine is cancelled, so without this check
         // a stopped worker could keep looping next to the one replacing it.
-        while (!isStopped &&
-            contributionDao
-                .getContribution(statesToProcess)
-                .blockingGet()
-                .size > 0 &&
-            contributionDao
-                .getContribution(
-                    arrayListOf(
-                        Contribution.STATE_IN_PROGRESS,
-                    ),
-                ).blockingGet()
-                .size == 0
-        ) {
+        // Stops too when an upload could not reach Commons, the next ones could not either
+        while (!isStopped && !waitingForConnection && hasUploadToStart()) {
             /*
             queuedContributions receives the results from a one-shot query.
             This means that once the list has been fetched from the database,
@@ -283,6 +275,19 @@ class UploadWorker(
             processingUploadsNotificationId,
         )
     }
+
+    /**
+     * True when an upload is queued and none is in progress
+     */
+    private fun hasUploadToStart(): Boolean =
+        contributionDao
+            .getContribution(statesToProcess)
+            .blockingGet()
+            .isNotEmpty() &&
+            contributionDao
+                .getContribution(listOf(Contribution.STATE_IN_PROGRESS))
+                .blockingGet()
+                .isEmpty()
 
     /**
      * Create new notification for foreground service
@@ -352,7 +357,10 @@ class UploadWorker(
                     publishFromStash(contribution, filename, stashUploadResult.fileKey)
                 }
                 StashUploadState.PAUSED -> {
-                    notificationHelper.showPausedNotification(contribution)
+                    notificationHelper.showPausedNotification(
+                        contribution,
+                        R.string.upload_paused_notification_subtitle,
+                    )
                     contribution.state = Contribution.STATE_PAUSED
                     contributionDao.saveSynchronous(contribution)
                 }
@@ -366,6 +374,10 @@ class UploadWorker(
         } catch (exception: Exception) {
             Timber.e(exception)
             Timber.e("Stash upload failed for contribution: $filename")
+            if (exception.isConnectionProblem()) {
+                waitForConnection(contribution)
+                return
+            }
             notificationHelper.showFailedNotification(contribution)
             contribution.errorInfo = exception.failureReason()
             contribution.setRetryWait(exception.retryAfterMillis())
@@ -522,6 +534,10 @@ class UploadWorker(
         resumedFromChunks: Boolean,
     ) {
         Timber.e("""upload file to stash failed with status: ${stashUploadResult.state}""")
+        if (stashUploadResult.errorMessage == NO_CONNECTION) {
+            waitForConnection(contribution)
+            return
+        }
 
         // The chunks already on the server stay usable after a server problem or a dropped
         // connection, so Retry goes on from the next one. A stash error makes them useless.
@@ -633,6 +649,19 @@ class UploadWorker(
         errorCode: String? = errorInfo,
     ) {
         retryNotBefore = nextAutomaticRetry(errorCode, retryAfterMillis, retries, System.currentTimeMillis())
+    }
+
+    /**
+     * Puts an upload that failed only because the phone could not reach Commons back in the queue,
+     * with the chunks it already sent, and stops taking uploads. doWork then asks WorkManager to
+     * run the worker again, which waits until the phone is online.
+     */
+    private fun waitForConnection(contribution: Contribution) {
+        Timber.w("Could not reach Commons, %s waits in the queue", contribution.media.filename)
+        contribution.state = Contribution.STATE_QUEUED
+        contributionDao.saveSynchronous(contribution)
+        notificationHelper.showPausedNotification(contribution, R.string.upload_waiting_for_connection)
+        waitingForConnection = true
     }
 
     private fun clearChunks(contribution: Contribution) {
