@@ -39,6 +39,9 @@ import fr.free.nrw.commons.R
 import fr.free.nrw.commons.category.CategoryDetailsActivity
 import javax.inject.Inject
 
+private const val DARK_THEME_EMPTY_TEXT_COLOR = 0xB3FFFFFF
+private const val LIGHT_THEME_EMPTY_TEXT_COLOR = 0x8A000000
+
 /**
  * Tab fragment to show list of bookmarked Categories
  */
@@ -81,10 +84,10 @@ class BookmarkCategoriesFragment : DaggerFragment() {
                                     style = MaterialTheme.typography.bodyMedium,
                                     color =
                                         if (isSystemInDarkTheme()) {
-                                            Color(0xB3FFFFFF)
+                                            Color(DARK_THEME_EMPTY_TEXT_COLOR)
                                         } else {
                                             Color(
-                                                0x8A000000,
+                                                LIGHT_THEME_EMPTY_TEXT_COLOR,
                                             )
                                         },
                                 )

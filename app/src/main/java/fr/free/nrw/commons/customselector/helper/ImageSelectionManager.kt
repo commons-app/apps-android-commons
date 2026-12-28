@@ -286,8 +286,8 @@ class ImageSelectionManager(
      */
     fun clearSelectedImages() {
         numberOfSelectedImagesMarkedAsNotForUpload = 0
-        selectedImages.clear()
         selectedImages = arrayListOf()
+        imageSelectListener.onSelectedImagesChanged(selectedImages, 0)
     }
 
     /**
