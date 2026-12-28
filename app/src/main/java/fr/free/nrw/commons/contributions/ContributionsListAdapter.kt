@@ -29,7 +29,8 @@ class ContributionsListAdapter internal constructor(
         holder.updateAttribution()
     }
 
-    fun getContributionForPosition(position: Int): Contribution? = getItem(position)
+    fun getContributionForPosition(position: Int): Contribution? =
+        if (position in 0 until itemCount) getItem(position) else null
 
     /**
      * Creates the new View Holder which will be used to display items(contributions) using the

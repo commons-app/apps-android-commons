@@ -48,6 +48,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.os.BundleCompat
 import androidx.core.view.doOnNextLayout
 import androidx.fragment.app.viewModels
 import com.facebook.drawee.controller.BaseControllerListener
@@ -85,13 +86,15 @@ import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Named
 
+private const val SAVED_MEDIA_KEY = "media"
+
 /** Hosts the Media details view and its lifecycle. */
 class MediaDetailFragment :
     CommonsDaggerSupportFragment(),
     CategoryEditHelper.Callback {
     private var editable: Boolean = false
     internal var isCategoryImage: Boolean = false
-    private var detailProvider: MediaDetailProvider? = null
+    internal var detailProvider: MediaDetailProvider? = null
     internal var index: Int = 0
     internal var isDeleted: Boolean = false
     internal var isNominatedForDeletion: Boolean = false
@@ -184,7 +187,7 @@ class MediaDetailFragment :
     internal var descriptionHtmlCode: String? = null
 
     internal val categoryNames: ArrayList<String> = ArrayList()
-    private val fragmentHandler = Handler(Looper.getMainLooper())
+    internal val fragmentHandler = Handler(Looper.getMainLooper())
 
     /**
      * Depicts is a feature part of Structured data.
@@ -198,13 +201,14 @@ class MediaDetailFragment :
     // kept while it loads again
     internal var restoredPictureSize: Size? = null
     internal var restoredPictureFilename: String? = null
-    private var oldWidthOfImageView: Int = 0
+    internal var oldWidthOfImageView: Int = 0
     private var newWidthOfImageView: Int = 0
     private var heightVerifyingBoolean: Boolean = true // helps in maintaining aspect ratio
 
     // Had to make this class variable, to implement various onClicks, which access the media,
     // also I fell why make separate variables when one can serve the purpose
     internal var media: Media? = null
+    internal var restoredMedia: Media? = null
 
     internal val mediaDetailPlayer by lazy {
         MediaDetailPlayer(requireContext(), playbackHttpClient, ::handleMediaUnavailable)
@@ -240,6 +244,7 @@ class MediaDetailFragment :
         scrollPosition
         outState.putInt("listTop", initialListTop)
         savePictureSize(outState)
+        outState.putParcelable(SAVED_MEDIA_KEY, media ?: restoredMedia)
     }
 
     private val scrollPosition: Unit
@@ -259,6 +264,7 @@ class MediaDetailFragment :
                 (parentFragment as MediaDetailPagerFragment).mediaDetailProvider
         }
         if (savedInstanceState != null) {
+            restoredMedia = BundleCompat.getParcelable(savedInstanceState, SAVED_MEDIA_KEY, Media::class.java)
             editable = savedInstanceState.getBoolean("editable")
             isCategoryImage = savedInstanceState.getBoolean("isCategoryImage")
             isWikipediaButtonDisplayed = savedInstanceState.getBoolean("isWikipediaButtonDisplayed")
@@ -300,25 +306,7 @@ class MediaDetailFragment :
         binding.copyWikicode.setOnClickListener { onCopyWikicodeClicked() }
 
         setUpFileUsagesView()
-
-        /**
-         * Gets the height of the frame layout as soon as the view is ready and updates aspect ratio
-         * of the picture.
-         */
-        fragmentHandler.post {
-            if (_binding == null) return@post
-
-            val width = binding.mediaDetailScrollView.width
-            if (width > 0) {
-                frameLayoutHeight = binding.mediaDetailFrameLayout.measuredHeight
-                updateAspectRatio(width)
-            } else {
-                fragmentHandler.postDelayed({
-                    if (_binding == null) return@postDelayed
-                    updateAspectRatio(binding.root.width)
-                }, 1)
-            }
-        }
+        scheduleInitialAspectRatioUpdate()
 
         return _binding?.root!!
     }
@@ -332,39 +320,22 @@ class MediaDetailFragment :
         }
 
         // detail provider is null when fragment is shown in review activity
+        val providerMedia = detailProvider?.getMediaAtPosition(index)
         media =
             if (detailProvider != null) {
-                detailProvider!!.getMediaAtPosition(index)
+                if (providerMedia != null) {
+                    restoredMedia = null
+                }
+                providerMedia ?: restoredMedia
             } else {
-                requireArguments().getParcelable("media")
+                BundleCompat.getParcelable(requireArguments(), SAVED_MEDIA_KEY, Media::class.java)
             }
 
-        if (media != null &&
-            applicationKvStore.getBoolean(
-                String.format(
-                    NOMINATING_FOR_DELETION_MEDIA,
-                    media!!.imageUrl,
-                ),
-                false,
-            )
-        ) {
-            enableProgressBar()
-        }
-
-        if (isOwnUpload()) {
-            binding.sendThanks.visibility = View.GONE
+        val currentMedia = media
+        if (currentMedia != null) {
+            bindLoadedMedia(currentMedia)
         } else {
             binding.sendThanks.visibility = View.VISIBLE
-        }
-
-        binding.mediaDetailScrollView.doOnNextLayout { view ->
-            if (_binding == null) return@doOnNextLayout
-            oldWidthOfImageView = view.width
-            if (media != null) {
-                keepPictureSpace(view.width)
-                displayMediaDetails()
-                fetchFileUsages(media?.filename!!)
-            }
         }
 
         binding.progressBarEdit.visibility = View.GONE
@@ -748,4 +719,70 @@ internal fun MediaDetailFragment.initDeletionReasons() {
     // Add corresponding mappings in english locale so that we can upload it in deletion request
     val englishResources = getLocalizedResources(requireContext(), Locale.ENGLISH)
     reasonListEnglishMappings = ArrayList(deletionReasonIds.map { englishResources.getString(it) })
+}
+
+/**
+ * Binds media from the provider once the parent list finishes reloading after process death.
+ */
+internal fun MediaDetailFragment.refreshMediaFromProviderIfMissing() {
+    if (currentBinding == null || media != null) return
+    val loadedMedia = detailProvider?.getMediaAtPosition(index) ?: return
+    media = loadedMedia
+    restoredMedia = null
+    bindLoadedMedia(loadedMedia)
+}
+
+/**
+ * Updates UI controls and triggers detail loading for a resolved [Media] instance.
+ */
+internal fun MediaDetailFragment.bindLoadedMedia(loadedMedia: Media) {
+    if (applicationKvStore.getBoolean(
+            String.format(
+                MediaDetailFragment.NOMINATING_FOR_DELETION_MEDIA,
+                loadedMedia.imageUrl,
+            ),
+            false,
+        )
+    ) {
+        enableProgressBar()
+    }
+    binding.sendThanks.visibility = if (isOwnUpload()) View.GONE else View.VISIBLE
+
+    val scrollView = binding.mediaDetailScrollView
+    if (scrollView.isLaidOut && scrollView.width > 0) {
+        oldWidthOfImageView = scrollView.width
+        keepPictureSpace(scrollView.width)
+        displayMediaDetails()
+        loadedMedia.filename?.let(::fetchFileUsages)
+    } else {
+        scrollView.doOnNextLayout { view ->
+            if (currentBinding == null || media == null) return@doOnNextLayout
+            oldWidthOfImageView = view.width
+            keepPictureSpace(view.width)
+            displayMediaDetails()
+            media?.filename?.let(::fetchFileUsages)
+        }
+    }
+}
+
+/** Schedules the initial aspect-ratio calculation once the view has a measured width. */
+private fun MediaDetailFragment.scheduleInitialAspectRatioUpdate() {
+    fragmentHandler.post {
+        if (currentBinding == null) return@post
+
+        val width = binding.mediaDetailScrollView.width
+        if (width > 0) {
+            frameLayoutHeight = binding.mediaDetailFrameLayout.measuredHeight
+            updateAspectRatio(width)
+        } else {
+            fragmentHandler.postDelayed({
+                if (currentBinding == null) return@postDelayed
+                val rootWidth = binding.root.width
+                if (rootWidth > 0) {
+                    frameLayoutHeight = binding.mediaDetailFrameLayout.measuredHeight
+                    updateAspectRatio(rootWidth)
+                }
+            }, 1)
+        }
+    }
 }

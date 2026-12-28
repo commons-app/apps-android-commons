@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.util.Size
 import android.view.LayoutInflater
 import android.view.View
+import androidx.core.os.BundleCompat
 import androidx.test.core.app.ApplicationProvider
 import com.facebook.drawee.backends.pipeline.Fresco
 import com.facebook.imagepipeline.image.ImageInfo
@@ -146,6 +147,64 @@ class MediaDetailLoadingTest {
 
         assertEquals(heightBefore, fragment.binding.mediaDetailImageViewSpacer.layoutParams.height)
         assertNull(fragment.restoredPictureSize)
+    }
+
+    @Test
+    fun updateAspectRatioSkipsZeroScrollWidthAndUnmeasuredFrameLayout() {
+        fragment.restoredPictureSize = Size(400, 300)
+        fragment.frameLayoutHeight = 0
+        val heightBefore = fragment.binding.mediaDetailImageViewSpacer.layoutParams.height
+
+        fragment.updateAspectRatio(scrollWidth = 0)
+
+        assertEquals(heightBefore, fragment.binding.mediaDetailImageViewSpacer.layoutParams.height)
+
+        fragment.updateAspectRatio(scrollWidth = 800)
+
+        assertEquals(600, fragment.binding.mediaDetailImageViewSpacer.layoutParams.height)
+        assertEquals(600, fragment.binding.mediaDetailMediaContainer.layoutParams.height)
+    }
+
+    @Test
+    fun onSaveInstanceStateSavesMediaAndOnResumeFallsBackToRestoredMedia() {
+        val originalMedia =
+            Media(
+                filename = "File:Restored.jpg",
+                thumbUrl = "https://example.org/thumb.jpg",
+            )
+        fragment.media = originalMedia
+        val savedState = Bundle()
+
+        fragment.onSaveInstanceState(savedState)
+
+        val parceled = BundleCompat.getParcelable(savedState, "media", Media::class.java)
+        assertEquals("File:Restored.jpg", parceled?.filename)
+
+        val emptyProvider = mock<MediaDetailProvider>()
+        whenever(emptyProvider.getMediaAtPosition(0)).thenReturn(null)
+        fragment.media = null
+        fragment.restoredMedia = parceled
+        fragment.detailProvider = emptyProvider
+        fragment.applicationKvStore = mock()
+
+        fragment.onResume()
+
+        assertEquals("File:Restored.jpg", fragment.media?.filename)
+    }
+
+    @Test
+    fun refreshMediaFromProviderIfMissingBindsMediaOnceProviderLoads() {
+        val loadedMedia = Media(filename = "File:LoadedLater.jpg")
+        val provider = mock<MediaDetailProvider>()
+        whenever(provider.getMediaAtPosition(0)).thenReturn(loadedMedia)
+        fragment.media = null
+        fragment.restoredMedia = null
+        fragment.detailProvider = provider
+        fragment.applicationKvStore = mock()
+
+        fragment.refreshMediaFromProviderIfMissing()
+
+        assertEquals("File:LoadedLater.jpg", fragment.media?.filename)
     }
 
     private fun layOutPage() {
