@@ -34,8 +34,8 @@ internal fun isAudioFile(
 ): Boolean =
     when {
         mimeType == null -> false
-        // .ogg files are audio, some file managers share them with this type
-        mimeType.startsWith("audio/") || mimeType == "application/ogg" -> true
+        // .ogg and .flac files are audio, some file managers share them with these types
+        mimeType.startsWith("audio/") || mimeType == "application/ogg" || mimeType == "application/x-flac" -> true
         path == null -> false
         mimeType == "video/webm" -> audioOnlyByPath.getOrPut(path) { !hasVideoTrack(path) }
         mimeType == "video/ogg" || mimeType == "video/mpeg" ->

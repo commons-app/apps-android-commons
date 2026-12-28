@@ -26,6 +26,7 @@ class AudioFileTest {
     fun audioTypesAreAudio() {
         assertTrue(isAudioFile("audio/ogg", null))
         assertTrue(isAudioFile("application/ogg", null))
+        assertTrue(isAudioFile("application/x-flac", null))
     }
 
     @Test
