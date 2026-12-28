@@ -120,7 +120,7 @@ class ImageLoader
                         uploadedStatus.modifiedImageSHA1
                     } ?: run {
                         if (mapHolderImage[holder] == image) {
-                            getSHA1(image, defaultDispatcher)
+                            getSHA1(image, defaultDispatcher).orEmpty()
                         } else {
                             ""
                         }
@@ -257,10 +257,9 @@ class ImageLoader
                     )
             return notForUploadStatusDao.find(imageSHA1) <= 0 &&
                 uploadedStatusDao.countUploadedBySourceSHA1(imageSHA1) <= 0 &&
-                uploadedStatusDao.findByModifiedImageSHA1(
-                    getSHA1(image, defaultDispatcher),
-                    true,
-                ) <= 0
+                getSHA1(image, defaultDispatcher)?.let { modified ->
+                    uploadedStatusDao.findByModifiedImageSHA1(modified, true) == 0
+                } == true
         }
 
         /**
@@ -271,7 +270,7 @@ class ImageLoader
         suspend fun getSHA1(
             image: Image,
             defaultDispatcher: CoroutineDispatcher,
-        ): String {
+        ): String? {
             mapModifiedImageSHA1[image]?.let {
                 return it
             }
@@ -284,7 +283,7 @@ class ImageLoader
                         fileProcessor,
                         fileUtilsWrapper,
                     )
-            mapModifiedImageSHA1[image] = sha1
+            if (sha1 != null) mapModifiedImageSHA1[image] = sha1
             return sha1
         }
 
