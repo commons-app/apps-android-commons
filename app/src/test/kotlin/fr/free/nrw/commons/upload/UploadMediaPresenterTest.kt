@@ -124,6 +124,30 @@ class UploadMediaPresenterTest {
     }
 
     @Test
+    fun receiveImageAddsItemBeforeTheDetailScreenChecksQuality() {
+        val model =
+            UploadModel(
+                UploadModelLicenseDependencies(emptyList(), mock(), emptyMap()),
+                UploadModelServiceDependencies(mock(), mock(), mock(), mock()),
+            )
+        val realRepository = UploadRepository(model, mock(), mock(), mock(), mock(), mock())
+        val presenter = UploadMediaPresenter(realRepository, testScheduler, testScheduler)
+        presenter.onAttachView(view)
+        whenever(uploadableFile.getFilePath()).thenReturn("photo.png")
+        whenever(model.fileProcessor.processFileCoordinates(presenter, "photo.png", null))
+            .thenReturn(imageCoordinates)
+
+        presenter.receiveImage(uploadableFile, null, null)
+
+        // The fragment checks the list before the scheduled presenter callbacks run.
+        val item = realRepository.getUploads().single()
+        verify(view, never()).onImageProcessed(isA())
+        testScheduler.triggerActions()
+        verify(view).onImageProcessed(item)
+        assertEquals(1, realRepository.getUploads().size)
+    }
+
+    @Test
     fun receiveImageReportsRedactionFailure() {
         whenever(repository.preProcessImage(uploadableFile, place, uploadMediaPresenter, location))
             .thenReturn(Observable.error(java.io.IOException("EXIF redaction failed")))
