@@ -40,16 +40,19 @@ class MainNavigationHelper(
         args: Bundle? = null,
     ): Boolean {
         if (fragment == null) {
-            if (showBottom) {
-                val isLoggedOut = activity.applicationKvStore?.loginSkipped == true
+            val isLoggedOut = activity.applicationKvStore?.loginSkipped == true
+            val tag = if (isLoggedOut) "MoreBottomSheetLoggedOut" else "MoreBottomSheet"
+            val fm = activity.supportFragmentManager
+            // The sheet is added at once with showNow, so a second quick tap on "More"
+            // finds it and does not open a second sheet on top of it.
+            if (showBottom && fm.findFragmentByTag(tag) == null) {
                 val bottomSheet =
                     if (isLoggedOut) {
                         MoreBottomSheetLoggedOutFragment()
                     } else {
                         MoreBottomSheetFragment()
                     }
-                val tag = if (isLoggedOut) "MoreBottomSheetLoggedOut" else "MoreBottomSheet"
-                bottomSheet.show(activity.supportFragmentManager, tag)
+                bottomSheet.showNow(fm, tag)
             }
         } else if (args != null) {
             fragment.arguments = args
