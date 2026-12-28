@@ -19,6 +19,18 @@ class LocationServiceManager(
         // Maybe these values can be improved for efficiency
         private const val MIN_LOCATION_UPDATE_REQUEST_TIME_IN_MILLIS = 10 * 100L
         private const val MIN_LOCATION_UPDATE_REQUEST_DISTANCE_IN_METERS = 1f
+
+        /** A new fix whose accuracy is worse than the current one by more than this is ignored. */
+        private const val SIGNIFICANT_ACCURACY_LOSS_IN_METERS = 200
+
+        /** Size of the results array filled by [Location.distanceBetween]. */
+        private const val DISTANCE_RESULTS_SIZE = 5
+
+        /** Moves shorter than this count as a slight location change. */
+        private const val SLIGHT_CHANGE_MAX_DISTANCE_IN_METERS = 1000
+
+        /** Moves of at least this distance count as a medium location change. */
+        private const val MEDIUM_CHANGE_MIN_DISTANCE_IN_METERS = 500
     }
 
     private val locationManager: LocationManager =
@@ -133,10 +145,10 @@ class LocationServiceManager(
         val isNewer = timeDelta > 0
         val accuracyDelta = (location.accuracy - currentBestLocation.accuracy).toInt()
         val isMoreAccurate = accuracyDelta < 0
-        val isSignificantlyLessAccurate = accuracyDelta > 200
+        val isSignificantlyLessAccurate = accuracyDelta > SIGNIFICANT_ACCURACY_LOSS_IN_METERS
         val isFromSameProvider = isSameProvider(location.provider, currentBestLocation.provider)
 
-        val results = FloatArray(5)
+        val results = FloatArray(DISTANCE_RESULTS_SIZE)
         Location.distanceBetween(
             currentBestLocation.latitude,
             currentBestLocation.longitude,
@@ -149,7 +161,7 @@ class LocationServiceManager(
             isSignificantlyNewer ||
                 isMoreAccurate ||
                 (isNewer && !isSignificantlyLessAccurate && isFromSameProvider) -> {
-                if (results[0] < 1000) {
+                if (results[0] < SLIGHT_CHANGE_MAX_DISTANCE_IN_METERS) {
                     LocationChangeType.LOCATION_SLIGHTLY_CHANGED
                 } else {
                     LocationChangeType.LOCATION_SIGNIFICANTLY_CHANGED
@@ -206,7 +218,7 @@ class LocationServiceManager(
         if (changeType == LocationChangeType.LOCATION_SIGNIFICANTLY_CHANGED) {
             lastLocationVar = location
             locationListeners.forEach { it.onLocationChangedSignificantly(LatLng.from(location)) }
-        } else if (lastLocationVar?.let { location.distanceTo(it) >= 500 } == true) {
+        } else if (lastLocationVar?.let { location.distanceTo(it) >= MEDIUM_CHANGE_MIN_DISTANCE_IN_METERS } == true) {
             lastLocationVar = location
             locationListeners.forEach { it.onLocationChangedMedium(LatLng.from(location)) }
         } else if (changeType == LocationChangeType.LOCATION_SLIGHTLY_CHANGED) {

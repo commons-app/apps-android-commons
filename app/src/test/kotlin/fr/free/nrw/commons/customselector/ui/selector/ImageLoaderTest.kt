@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
 import com.nhaarman.mockitokotlin2.any
+import com.nhaarman.mockitokotlin2.never
+import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import fr.free.nrw.commons.TestCommonsApplication
 import fr.free.nrw.commons.TestUtility.setFinalStatic
@@ -196,6 +198,8 @@ class ImageLoaderTest {
             whenever(notForUploadStatusDao.find(any())).thenReturn(0)
             whenever(uploadedStatusDao.countUploadedBySourceSHA1("sourceHash")).thenReturn(0)
             whenever(uploadedStatusDao.findByModifiedImageSHA1(any(), any())).thenReturn(0)
+            mapResult["sourceHash"] = ImageLoader.Result.FALSE
+            mapResult["modifiedHash"] = ImageLoader.Result.FALSE
 
             suspend fun nextIndex() =
                 imageLoader.nextActionableImage(listOf(image), testDispacher, testDispacher, 0, emptyList())
@@ -212,6 +216,49 @@ class ImageLoaderTest {
             whenever(uploadedStatusDao.countUploadedBySourceSHA1("sourceHash")).thenReturn(0)
             whenever(uploadedStatusDao.findByModifiedImageSHA1("modifiedHash", true)).thenReturn(1)
             Assert.assertEquals(-1, nextIndex())
+        }
+
+    /**
+     * Test nextActionableImage skips an image that is on Commons although the tables do not know it
+     * yet, and keeps the answer in the uploaded status table.
+     */
+    @Test
+    fun testNextActionableImageSkipsImageFoundOnCommons() =
+        TestScope(testDispacher).runTest {
+            mapImageSHA1[uri] = "sourceHash"
+            mapModifiedImageSHA1[image] = "modifiedHash"
+            whenever(notForUploadStatusDao.find(any())).thenReturn(0)
+            whenever(uploadedStatusDao.countUploadedBySourceSHA1(any())).thenReturn(0)
+            whenever(uploadedStatusDao.findByModifiedImageSHA1(any(), any())).thenReturn(0)
+            whenever(uploadedStatusDao.getUploadedFromImageSHA1(any())).thenReturn(null)
+            mapResult["sourceHash"] = ImageLoader.Result.TRUE
+
+            Assert.assertEquals(
+                -1,
+                imageLoader.nextActionableImage(listOf(image), testDispacher, testDispacher, 0, emptyList()),
+            )
+            verify(uploadedStatusDao).insertUploaded(any())
+        }
+
+    /**
+     * Test nextActionableImage trusts a recent "not on Commons" answer and does not ask again.
+     */
+    @Test
+    fun testNextActionableImageTrustsRecentNotFoundAnswer() =
+        TestScope(testDispacher).runTest {
+            mapImageSHA1[uri] = "sourceHash"
+            mapModifiedImageSHA1[image] = "modifiedHash"
+            whenever(notForUploadStatusDao.find(any())).thenReturn(0)
+            whenever(uploadedStatusDao.countUploadedBySourceSHA1(any())).thenReturn(0)
+            whenever(uploadedStatusDao.findByModifiedImageSHA1(any(), any())).thenReturn(0)
+            whenever(uploadedStatusDao.getUploadedFromImageSHA1("sourceHash")).thenReturn(uploadedStatus)
+            mapResult["sourceHash"] = ImageLoader.Result.TRUE
+
+            Assert.assertEquals(
+                0,
+                imageLoader.nextActionableImage(listOf(image), testDispacher, testDispacher, 0, emptyList()),
+            )
+            verify(uploadedStatusDao, never()).insertUploaded(any())
         }
 
     /**
