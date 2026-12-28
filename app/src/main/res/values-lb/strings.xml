@@ -107,6 +107,10 @@
   <string name="add_caption_toast">Gitt wgl. eng Beschrëftung fir dëse Fichier un</string>
   <string name="share_description_hint">Beschreiwung</string>
   <string name="share_caption_hint">Beschrëftung</string>
+  <string name="upload_date_label">Datum</string>
+  <string name="upload_date_hint">Wéini gouf et opgeholl? (fakultativ)</string>
+  <string name="upload_date_found">Datum am Fichier fonnt. Ännert en, falls e falsch ass.</string>
+  <string name="upload_date_picker_title">Wéini gouf et opgeholl?</string>
   <string name="login_failed_network">Aloggen huet net funktionéiert – Problemer mam Reseau</string>
   <string name="login_failed_throttled">Ze dacks ouni Succès probéiert. Probéiert wgl. an e puer Minutten nach eng Kéier.</string>
   <string name="login_failed_blocked">Pardon, dëse Benotzer ass op Commons gespaart</string>

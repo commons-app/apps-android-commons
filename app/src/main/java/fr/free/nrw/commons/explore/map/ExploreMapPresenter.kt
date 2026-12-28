@@ -13,6 +13,8 @@ import java.lang.reflect.Method
 import java.lang.reflect.Proxy
 import java.util.concurrent.Callable
 
+private const val SEARCH_RADIUS_THRESHOLD_FRACTION = 0.75
+
 class ExploreMapPresenter private constructor(
     var bookmarkLocationDao: BookmarkLocationsDao,
     private val markerHandler: ExploreMapMarkerHandler,
@@ -170,7 +172,7 @@ class ExploreMapPresenter private constructor(
 
         val distance = mylocation.distanceTo(destLocation)
 
-        return !(distance > 2000.0 * 3 / 4)
+        return !(distance > SEARCH_THIS_AREA_THRESHOLD_METERS * SEARCH_RADIUS_THRESHOLD_FRACTION)
     }
 
     companion object {
