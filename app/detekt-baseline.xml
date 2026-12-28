@@ -90,11 +90,6 @@
     <ID>MagicNumber:ImageCoordinates.kt$ImageCoordinates$16.0</ID>
     <ID>MagicNumber:ImageCoordinates.kt$ImageCoordinates$3600</ID>
     <ID>MagicNumber:ImageCoordinates.kt$ImageCoordinates$60</ID>
-    <ID>MagicNumber:LatLng.kt$LatLng$10000</ID>
-    <ID>MagicNumber:LatLng.kt$LatLng$179.999</ID>
-    <ID>MagicNumber:LatLng.kt$LatLng$180.0</ID>
-    <ID>MagicNumber:LatLng.kt$LatLng$360.0</ID>
-    <ID>MagicNumber:LatLng.kt$LatLng$90.0</ID>
     <ID>MagicNumber:LeaderboardFragment.kt$LeaderboardFragment$200</ID>
     <ID>MagicNumber:LevelController.kt$LevelController.LevelInfo.LEVEL_1$20</ID>
     <ID>MagicNumber:LevelController.kt$LevelController.LevelInfo.LEVEL_1$5</ID>
@@ -202,10 +197,6 @@
     <ID>MagicNumber:LevelController.kt$LevelController.LevelInfo.LEVEL_9$90</ID>
     <ID>MagicNumber:LicenseAdapter.kt$LicenseAdapter$180f</ID>
     <ID>MagicNumber:LocationPickerActivity.kt$LocationPickerActivity$14.0</ID>
-    <ID>MagicNumber:LocationServiceManager.kt$LocationServiceManager$1000</ID>
-    <ID>MagicNumber:LocationServiceManager.kt$LocationServiceManager$200</ID>
-    <ID>MagicNumber:LocationServiceManager.kt$LocationServiceManager$5</ID>
-    <ID>MagicNumber:LocationServiceManager.kt$LocationServiceManager$500</ID>
     <ID>MagicNumber:LogsSender.kt$LogsSender$1024</ID>
     <ID>MagicNumber:MediaDetailAdapter.kt$MediaDetailAdapter$5</ID>
     <ID>MagicNumber:MediaDetailFragment.kt$0xFF5A6AEC</ID>
