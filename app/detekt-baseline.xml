@@ -85,31 +85,6 @@
     <ID>MagicNumber:EditViewModel.kt$EditViewModel$270</ID>
     <ID>MagicNumber:EditViewModel.kt$EditViewModel$360</ID>
     <ID>MagicNumber:EditViewModel.kt$EditViewModel$90</ID>
-    <ID>MagicNumber:ExploreMapController.kt$ExploreMapController$3</ID>
-    <ID>MagicNumber:ExploreMapController.kt$ExploreMapController.Companion$5</ID>
-    <ID>MagicNumber:ExploreMapController.kt$ExploreMapController.Companion$96</ID>
-    <ID>MagicNumber:ExploreMapController.kt$ExploreMapController.Companion.&lt;no name provided&gt;$6</ID>
-    <ID>MagicNumber:ExploreMapFragment.kt$ExploreMapFragment$0.07483536015053005</ID>
-    <ID>MagicNumber:ExploreMapFragment.kt$ExploreMapFragment$128</ID>
-    <ID>MagicNumber:ExploreMapFragment.kt$ExploreMapFragment$15</ID>
-    <ID>MagicNumber:ExploreMapFragment.kt$ExploreMapFragment$1700</ID>
-    <ID>MagicNumber:ExploreMapFragment.kt$ExploreMapFragment$200</ID>
-    <ID>MagicNumber:ExploreMapFragment.kt$ExploreMapFragment$2000</ID>
-    <ID>MagicNumber:ExploreMapFragment.kt$ExploreMapFragment$2000.0</ID>
-    <ID>MagicNumber:ExploreMapFragment.kt$ExploreMapFragment$22.0</ID>
-    <ID>MagicNumber:ExploreMapFragment.kt$ExploreMapFragment$24</ID>
-    <ID>MagicNumber:ExploreMapFragment.kt$ExploreMapFragment$25</ID>
-    <ID>MagicNumber:ExploreMapFragment.kt$ExploreMapFragment$250</ID>
-    <ID>MagicNumber:ExploreMapFragment.kt$ExploreMapFragment$255</ID>
-    <ID>MagicNumber:ExploreMapFragment.kt$ExploreMapFragment$40</ID>
-    <ID>MagicNumber:ExploreMapFragment.kt$ExploreMapFragment$43</ID>
-    <ID>MagicNumber:ExploreMapFragment.kt$ExploreMapFragment$5</ID>
-    <ID>MagicNumber:ExploreMapFragment.kt$ExploreMapFragment$51.506255446947776</ID>
-    <ID>MagicNumber:ExploreMapFragment.kt$ExploreMapFragment$900</ID>
-    <ID>MagicNumber:ExploreMapFragment.kt$ExploreMapFragment.&lt;no name provided&gt;$2000.0</ID>
-    <ID>MagicNumber:ExploreMapPresenter.kt$ExploreMapPresenter$2000.0</ID>
-    <ID>MagicNumber:ExploreMapPresenter.kt$ExploreMapPresenter$3</ID>
-    <ID>MagicNumber:ExploreMapPresenter.kt$ExploreMapPresenter$4</ID>
     <ID>MagicNumber:FileLoggingTree.kt$FileLoggingTree$4</ID>
     <ID>MagicNumber:FileProcessor.kt$FileProcessor$1000.0</ID>
     <ID>MagicNumber:FileProcessor.kt$FileProcessor$1000L</ID>
@@ -452,7 +427,6 @@
     <ID>ReturnCount:MediaDetailFragment.kt$MediaDetailFragment$private fun chooseDescription(media: Media): String?</ID>
     <ID>ReturnCount:MediaDetailFragment.kt$MediaDetailFragment$private fun getDepictionCaption( idAndCaption: IdAndLabels, locale: String, ): String?</ID>
     <ID>ReturnCount:MediaDetailPagerFragment.kt$MediaDetailPagerFragment$override fun onOptionsItemSelected(item: MenuItem): Boolean</ID>
-    <ID>ReturnCount:MwQueryPage.kt$@VisibleForTesting fun checkWhetherFileIsUsedInWikis( globalUsages: List&lt;GlobalUsage&gt;?, fileUsages: List&lt;MwQueryPage.FileUsage&gt;?, ): Boolean</ID>
     <ID>ReturnCount:NearbyParentFragment.kt$NearbyParentFragment$@DrawableRes private fun getIconFor( place: Place, isBookmarked: Boolean, ): Int</ID>
     <ID>ReturnCount:NearbyParentFragment.kt$NearbyParentFragment$fun saveFile( string: String, fileName: String?, ): Boolean</ID>
     <ID>ReturnCount:NearbyParentFragment.kt$NearbyParentFragment$override fun getScreenBottomLeft(): LatLng?</ID>
