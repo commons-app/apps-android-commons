@@ -131,6 +131,22 @@ object FilePickerIntents {
     }
 
     /**
+     * Creates the intent that opens the in-app WebM video recorder.
+     *
+     * @param context The context used to store the caller type
+     * @param type Custom type of the caller, which is returned with the recorded video
+     * @return The intent targeting [RecordVideoActivity]
+     */
+    @JvmStatic
+    internal fun createVideoRecordIntent(
+        context: Context,
+        type: Int,
+    ): Intent {
+        storeType(context, type)
+        return Intent(context, RecordVideoActivity::class.java)
+    }
+
+    /**
      * Grants read and write permission on the uri to every app that can handle the intent.
      *
      * @param context The context used to look up the apps and grant the permission
