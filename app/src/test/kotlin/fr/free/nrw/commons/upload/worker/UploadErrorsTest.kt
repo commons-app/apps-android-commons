@@ -18,6 +18,9 @@ import org.junit.Test
 import retrofit2.HttpException
 import retrofit2.Response
 import java.io.IOException
+import java.net.ConnectException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import java.util.Date
 
 class UploadErrorsTest {
@@ -50,6 +53,23 @@ class UploadErrorsTest {
         val exception = IllegalStateException("Something else went wrong")
 
         assertEquals("Something else went wrong", exception.uploadErrorCode())
+    }
+
+    @Test
+    fun `uploadErrorCode says no connection when the phone could not reach the server`() {
+        val noAddress = UnknownHostException("Unable to resolve host \"commons.wikimedia.org\"")
+
+        assertEquals("no-connection", noAddress.uploadErrorCode())
+        assertEquals("no-connection", RuntimeException(SocketTimeoutException("timeout")).uploadErrorCode())
+        assertEquals("no-connection", ConnectException("Failed to connect").uploadErrorCode())
+    }
+
+    @Test
+    fun `failureReason says no connection also when the error is wrapped in another one`() {
+        val offlineToken = IOException("App believes we're logged in, but got anonymous token.", UnknownHostException())
+
+        assertEquals("no-connection", offlineToken.failureReason())
+        assertEquals("Something else went wrong", IllegalStateException("Something else went wrong").failureReason())
     }
 
     @Test
@@ -113,6 +133,14 @@ class UploadErrorsTest {
 
         assertEquals(FRIENDLY_503, uploadErrorMessage(context, "Unsuccessful response: HTTP 503"))
         assertEquals(FRIENDLY_503, uploadErrorMessage(context, "HTTP 503 "))
+    }
+
+    @Test
+    fun `uploadErrorMessage shows a clear message when the phone could not reach the server`() {
+        val context = mockk<Context>()
+        every { context.getString(R.string.upload_failed_no_connection) } returns NO_CONNECTION_MESSAGE
+
+        assertEquals(NO_CONNECTION_MESSAGE, uploadErrorMessage(context, "no-connection"))
     }
 
     @Test
@@ -204,5 +232,6 @@ class UploadErrorsTest {
     private companion object {
         const val NOW = 1_000_000_000_000L
         const val FRIENDLY_503 = "Commons could not handle the request right now. Please try again later. (HTTP 503)"
+        const val NO_CONNECTION_MESSAGE = "Could not connect to Commons. Check your internet connection and try again."
     }
 }
