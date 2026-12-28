@@ -49,5 +49,8 @@ internal fun SimpleDraweeView.showUploadThumbnail(contribution: Contribution) {
                 ImageRequest.fromFile(File(source))
             },
         )
+    } else {
+        // The row may have shown another upload's picture before being reused
+        setImageURI(null as Uri?)
     }
 }

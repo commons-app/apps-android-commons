@@ -5,11 +5,13 @@ import android.net.Uri
 import android.view.LayoutInflater
 import android.webkit.MimeTypeMap
 import com.facebook.drawee.backends.pipeline.Fresco
+import com.facebook.drawee.controller.AbstractDraweeController
 import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.TestCommonsApplication
 import fr.free.nrw.commons.contributions.Contribution
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -70,17 +72,32 @@ class UploadListThumbnailTest {
         assertTrue(holder.itemImage.hierarchy.hasPlaceholderImage())
     }
 
+    @Test
+    fun reusedRowDropsThePreviousPictureWhenTheUploadHasNoFile() {
+        val holder = pendingRow()
+        holder.bind(upload("file:///data/CommonsContributions/photo.jpg"))
+        val photoRequest = requestId(holder)
+
+        holder.bind(upload(null))
+
+        assertNotEquals(photoRequest, requestId(holder))
+    }
+
+    // Fresco reuses the controller object, but gives it a new id for each new image
+    private fun requestId(holder: PendingUploadsAdapter.ViewHolder): String =
+        (holder.itemImage.controller as AbstractDraweeController<*, *>).id
+
     private fun pendingRow(): PendingUploadsAdapter.ViewHolder =
         PendingUploadsAdapter.ViewHolder(
             LayoutInflater.from(activity).inflate(R.layout.item_pending_upload, null, false),
         )
 
     // Like a new upload: the type is not saved, only the app copy of the file, which keeps its extension
-    private fun upload(localUri: String) =
+    private fun upload(localUri: String?) =
         Contribution(
             media = Media(pageId = "list-test", filename = "List test"),
             pageId = "list-test",
             state = Contribution.STATE_IN_PROGRESS,
-            localUri = Uri.parse(localUri),
+            localUri = localUri?.let { Uri.parse(it) },
         )
 }
