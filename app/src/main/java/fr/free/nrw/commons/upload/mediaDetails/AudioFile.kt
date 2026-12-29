@@ -21,9 +21,14 @@ private const val MPEG_VIDEO_PACKET = 0xE0
 private const val MPEG_VIDEO_HEADER = 0xB3
 private const val BYTE_MASK = 0xFF
 
+// Android calls these files video even when they only have sound
+private val TYPES_TO_OPEN = setOf("video/webm", "video/ogg", "video/mpeg")
+
 /**
  * Whether a file is sound only. Android calls .webm, .ogv and .mpg files video even when they
  * only have sound, so these files are opened to look for a video track.
+ *
+ * Opening a file is slow, so call this off the UI thread, or use [knownAudioFile] there.
  *
  * @param mimeType The type Android gives the file
  * @param path The app copy of the file, or null to go by the type only
@@ -32,16 +37,34 @@ internal fun isAudioFile(
     mimeType: String?,
     path: String?,
 ): Boolean =
+    knownAudioFile(mimeType, path)
+        ?: audioOnlyByPath.getOrPut(checkNotNull(path)) { !hasVideo(checkNotNull(mimeType), path) }
+
+/**
+ * Whether a file is sound only, when that is known without opening the file: from its type, or
+ * because the file was opened before.
+ *
+ * @param mimeType The type Android gives the file
+ * @param path The app copy of the file, or null to go by the type only
+ * @return null when the file has to be opened first, see [isAudioFile]
+ */
+internal fun knownAudioFile(
+    mimeType: String?,
+    path: String?,
+): Boolean? =
     when {
         mimeType == null -> false
         // .ogg and .flac files are audio, some file managers share them with these types
         mimeType.startsWith("audio/") || mimeType == "application/ogg" || mimeType == "application/x-flac" -> true
         path == null -> false
-        mimeType == "video/webm" -> audioOnlyByPath.getOrPut(path) { !hasVideoTrack(path) }
-        mimeType == "video/ogg" || mimeType == "video/mpeg" ->
-            audioOnlyByPath.getOrPut(path) { !startHasVideo(mimeType, path) }
+        mimeType in TYPES_TO_OPEN -> audioOnlyByPath[path]
         else -> false
     }
+
+private fun hasVideo(
+    mimeType: String,
+    path: String,
+): Boolean = if (mimeType == "video/webm") hasVideoTrack(path) else startHasVideo(mimeType, path)
 
 private val MIDI_TYPES = setOf("audio/midi", "audio/x-midi", "audio/mid", "audio/sp-midi")
 private val MIDI_EXTENSIONS = setOf("mid", "midi")
