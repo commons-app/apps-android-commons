@@ -56,6 +56,9 @@ class UserSettingsSyncManagerTest {
     @Mock
     private lateinit var bookmarkPicturesDao: BookmarkPicturesDao
 
+    @Mock
+    private lateinit var pictureChecksumsBackup: PictureChecksumsBackup
+
     private val gson = Gson()
 
     private lateinit var userSettingsSyncManager: UserSettingsSyncManager
@@ -65,12 +68,13 @@ class UserSettingsSyncManagerTest {
         MockitoAnnotations.openMocks(this)
         RxJavaPlugins.setIoSchedulerHandler { Schedulers.trampoline() }
 
-        val bookmarkDaos =
-            BookmarkDaos(
+        val dataSources =
+            SyncDataSources(
                 bookmarkLocationsDao,
                 bookmarkCategoriesDao,
                 bookmarkItemsDao,
                 bookmarkPicturesDao,
+                pictureChecksumsBackup,
             )
 
         userSettingsSyncManager =
@@ -79,9 +83,12 @@ class UserSettingsSyncManagerTest {
                 sessionManager,
                 pageEditClient,
                 defaultKvStore,
-                bookmarkDaos,
+                dataSources,
                 gson,
             )
+        runBlocking {
+            whenever(pictureChecksumsBackup.collect(any())).thenReturn(PictureChecksumsData())
+        }
     }
 
     @Test
@@ -272,5 +279,46 @@ class UserSettingsSyncManagerTest {
         verify(bookmarkItemsDao).updateBookmarkItem(restoredBookmark.capture())
         assertEquals("Q123", restoredBookmark.firstValue.id)
         assertTrue(restoredBookmark.firstValue.commonsCategories.isEmpty())
+    }
+
+    @Test
+    fun backupAndRestore_includesPictureChecksums() {
+        val pageTitle = "User:TestUser/commons-android-app.json"
+        val checksums = PictureChecksumsData(notForUpload = listOf("aaa"), uploaded = listOf("bbb:ccc"))
+        whenever(sessionManager.isUserLoggedIn).thenReturn(true)
+        whenever(sessionManager.userName).thenReturn("TestUser")
+        whenever(defaultKvStore.all).thenReturn(emptyMap<String, Any?>())
+        runBlocking {
+            whenever(bookmarkLocationsDao.getAllBookmarksLocations()).thenReturn(emptyList())
+            whenever(pictureChecksumsBackup.collect(any())).thenReturn(checksums)
+        }
+        whenever(bookmarkCategoriesDao.getAllCategories()).thenReturn(flowOf(emptyList()))
+        whenever(bookmarkItemsDao.getAllBookmarksItems()).thenReturn(emptyList())
+        whenever(bookmarkPicturesDao.getAllBookmarks()).thenReturn(emptyList())
+        whenever(pageEditClient.edit(eq(pageTitle), any(), any()))
+            .thenReturn(Observable.just(true))
+
+        userSettingsSyncManager.backupToUserPage().test().assertResult(true)
+
+        val backupJson = argumentCaptor<String>()
+        verify(pageEditClient).edit(eq(pageTitle), backupJson.capture(), any())
+        whenever(pageEditClient.getCurrentWikiText(pageTitle))
+            .thenReturn(Single.just(backupJson.firstValue))
+
+        userSettingsSyncManager.restoreFromUserPage().test().assertResult(true)
+
+        runBlocking { verify(pictureChecksumsBackup).restore(checksums) }
+    }
+
+    @Test
+    fun restoreFromUserPage_backupWithoutPictureChecksums_restoresNone() {
+        whenever(sessionManager.isUserLoggedIn).thenReturn(true)
+        whenever(sessionManager.userName).thenReturn("TestUser")
+        whenever(pageEditClient.getCurrentWikiText("User:TestUser/commons-android-app.json"))
+            .thenReturn(Single.just("""{"schemaVersion":1,"preferences":{}}"""))
+
+        userSettingsSyncManager.restoreFromUserPage().test().assertResult(true)
+
+        runBlocking { verify(pictureChecksumsBackup).restore(PictureChecksumsData()) }
     }
 }

@@ -34,7 +34,15 @@ class BookmarkedImageClaimTest {
                     .create(WikidataInterface::class.java)
             val preferences: JsonKvStore = mock()
             whenever(preferences.getBoolean("Picture_Has_Correct_Location", true)).thenReturn(true)
-            val edits = WikidataEditService(mock(), null, preferences, mock(), WikidataClient(api, gson), mock())
+            val edits =
+                WikidataEditService(
+                    mock(),
+                    null,
+                    preferences,
+                    mock(),
+                    WikidataClient(api, gson, mock()),
+                    mock(),
+                )
             val savedPlace = WikidataPlace("Q42", "Test place", null, null)
 
             edits.createClaim(savedPlace, "First.jpg", mapOf("en" to "First photo"), "image/jpeg")

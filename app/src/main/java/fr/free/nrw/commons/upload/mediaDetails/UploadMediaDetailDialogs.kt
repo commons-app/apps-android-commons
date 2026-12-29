@@ -95,9 +95,16 @@ internal class UploadMediaDetailDialogs : UploadMediaDetailsContract.Dialogs {
         place: Place,
         uploadItem: UploadItem?,
     ) {
-        val customLayout = fragment.layoutInflater.inflate(R.layout.custom_nearby_found, null)
-        val nearbyFoundImage = customLayout.findViewById<ImageView>(R.id.nearbyItemImage)
-        nearbyFoundImage.setImageURI(uploadItem!!.mediaUri)
+        val isImage = uploadItem!!.mimeType?.startsWith("image/") ?: true
+        // Only a picture can be shown in the dialog: for audio and video it would stay empty
+        val customLayout =
+            if (isImage) {
+                fragment.layoutInflater.inflate(R.layout.custom_nearby_found, null).also {
+                    it.findViewById<ImageView>(R.id.nearbyItemImage).setImageURI(uploadItem.mediaUri)
+                }
+            } else {
+                null
+            }
 
         val activity: Activity? = fragment.activity
 
@@ -110,14 +117,26 @@ internal class UploadMediaDetailDialogs : UploadMediaDetailsContract.Dialogs {
                     // Use plural message if multiple files are selected
                     String.format(
                         Locale.getDefault(),
-                        fragment.getString(R.string.upload_nearby_place_found_description_plural),
+                        fragment.getString(
+                            if (isImage) {
+                                R.string.upload_nearby_place_found_description_plural
+                            } else {
+                                R.string.upload_nearby_place_found_description_plural_file
+                            },
+                        ),
                         place.getName(),
                     )
                 } else {
                     // Use singular message if only one file is selected
                     String.format(
                         Locale.getDefault(),
-                        fragment.getString(R.string.upload_nearby_place_found_description_singular),
+                        fragment.getString(
+                            if (isImage) {
+                                R.string.upload_nearby_place_found_description_singular
+                            } else {
+                                R.string.upload_nearby_place_found_description_singular_file
+                            },
+                        ),
                         place.getName(),
                     )
                 }

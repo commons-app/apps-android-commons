@@ -14,6 +14,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.File
+import java.io.IOException
+import java.io.InputStream
 
 class FileUtilsTest {
     @Test
@@ -112,6 +114,15 @@ class FileUtilsTest {
     @Test
     fun testReadFromResourceReturnsEmptyContentForMissingResource() {
         assertEquals("", FileUtils.readFromResource("/queries/missing.rq"))
+    }
+
+    @Test
+    fun getSHA1ReturnsEmptyTextWhenReadingFails() {
+        val brokenStream =
+            object : InputStream() {
+                override fun read(): Int = throw IOException("broken")
+            }
+        assertEquals("", FileUtils.getSHA1(brokenStream))
     }
 
     private fun isSupportedFileType(

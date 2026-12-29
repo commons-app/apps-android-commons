@@ -111,6 +111,21 @@ class ContributionsListFragment :
             }
         }
 
+    private val videoRecordLauncherForResult =
+        registerForActivityResult<Intent, ActivityResult>(
+            StartActivityForResult(),
+        ) { result: ActivityResult? ->
+            uploadCoordinator!!.handleActivityResultWithCallback(
+                requireActivity(),
+            ) { callbacks: FilePicker.Callbacks? ->
+                fr.free.nrw.commons.filepicker.RecordVideoActivity.onVideoRecordedFromCamera(
+                    result!!,
+                    requireActivity(),
+                    callbacks!!,
+                )
+            }
+        }
+
     @SuppressLint("NewApi")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -144,6 +159,7 @@ class ContributionsListFragment :
             ContributionsListFabHelper.Launchers(
                 inAppCameraLocationPermissionLauncher = inAppCameraLocationPermissionLauncher,
                 cameraPickLauncherForResult = cameraPickLauncherForResult,
+                videoRecordLauncherForResult = videoRecordLauncherForResult,
                 galleryPickLauncherForResult = galleryPickLauncherForResult,
             )
         fabHelper =

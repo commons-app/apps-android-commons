@@ -10,9 +10,11 @@ import fr.free.nrw.commons.filepicker.FilePicker.HandleActivityResult
 import fr.free.nrw.commons.filepicker.UploadableFile
 import fr.free.nrw.commons.kvstore.JsonKvStore
 import fr.free.nrw.commons.nearby.Place
+import fr.free.nrw.commons.upload.PendingWikidataItem
 import fr.free.nrw.commons.upload.UploadActivity
 import fr.free.nrw.commons.utils.ViewUtil.showLongToast
 import fr.free.nrw.commons.utils.ViewUtil.showShortToast
+import fr.free.nrw.commons.wikidata.WikidataConstants.PENDING_WIKIDATA_ITEM
 import fr.free.nrw.commons.wikidata.WikidataConstants.PLACE_OBJECT
 import javax.inject.Inject
 import javax.inject.Named
@@ -53,6 +55,7 @@ class ContributionUploadCoordinator
                         super.onCanceled(source, type)
                         isInternalUploadInProgress = false
                         defaultKvStore.remove(PLACE_OBJECT)
+                        defaultKvStore.remove(PENDING_WIKIDATA_ITEM)
                     }
 
                     /**
@@ -99,6 +102,14 @@ class ContributionUploadCoordinator
 
                         if (place != null) {
                             shareIntent.putExtra(PLACE_OBJECT, place)
+                        }
+                        val pendingItem =
+                            defaultKvStore.getJson<PendingWikidataItem>(
+                                PENDING_WIKIDATA_ITEM,
+                                PendingWikidataItem::class.java,
+                            )
+                        if (pendingItem != null) {
+                            shareIntent.putExtra(PENDING_WIKIDATA_ITEM, pendingItem)
                         }
 
                         if (cameraMetadata.locationBeforeImageCapture != null) {

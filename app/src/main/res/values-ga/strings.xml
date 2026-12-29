@@ -433,7 +433,6 @@
   <string name="deletion_reason_bad_for_my_privacy">Thuig mé go bhfuil sé dona do mo phríobháideacht</string>
   <string name="deletion_reason_no_longer_want_public">D\'athraigh mé m\'intinn, níl mé ag iarraidh go mbeadh sé le feiceáil go poiblí a thuilleadh.</string>
   <string name="deletion_reason_not_interesting">Ár leithscéal, níl an pictiúr seo suimiúil do chiclipéid</string>
-  <string name="uploaded_by_myself">Uaslódáilte agam féin ar %1$s, úsáidte i %2$d alt(anna) ar a laghad.</string>
   <string name="no_uploads">Fáilte go Commons!\n\nUaslódáil do chéad mheán trí thapáil ar an gcnaipe cuir leis.</string>
   <string name="no_categories_selected">Gan aon Chatagóirí Roghnaithe</string>
   <string name="no_categories_selected_warning_desc">Is annamh a bhíonn íomhánna gan chatagóirí inúsáidte. An bhfuil tú cinnte gur mhaith leat leanúint ar aghaidh gan catagóirí a roghnú?</string>

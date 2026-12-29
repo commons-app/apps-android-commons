@@ -387,7 +387,6 @@ dependencies {
 
     implementation(libs.timber)
     implementation(libs.android.material)
-    implementation(libs.dexter)
 
     // Jetpack Compose
     implementation(libs.androidx.core.ktx)

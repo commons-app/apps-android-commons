@@ -8,6 +8,7 @@ import fr.free.nrw.commons.location.LatLng
 import fr.free.nrw.commons.nearby.Place
 import fr.free.nrw.commons.repository.UploadRepository
 import fr.free.nrw.commons.upload.ImageCoordinates
+import fr.free.nrw.commons.upload.PendingWikidataItem
 import fr.free.nrw.commons.upload.UploadActivity.Companion.setUploadIsOfAPlace
 import fr.free.nrw.commons.upload.UploadItem
 import fr.free.nrw.commons.upload.UploadMediaDetail
@@ -88,6 +89,12 @@ class UploadMediaPresenter
             }
         }
 
+        override var pendingWikidataItem: PendingWikidataItem?
+            get() = repository.pendingWikidataItem
+            set(value) {
+                repository.pendingWikidataItem = value
+            }
+
         /**
          * Receives the corresponding uploadable file, processes it and return the view with and uplaod item
          */
@@ -130,7 +137,9 @@ class UploadMediaPresenter
 
                         // Only check for nearby places if image has coordinates AND no place was pre-selected
                         // This prevents the popup from appearing when uploading from Nearby feature
-                        if (hasImageCoordinates && place == null && uploadItem.place == null) {
+                        val noPlaceSelected = place == null && uploadItem.place == null
+                        val noPendingItem = repository.pendingWikidataItem == null
+                        if (hasImageCoordinates && noPlaceSelected && noPendingItem) {
                             checkNearbyPlaces(uploadItem)
                         }
                     }, { throwable: Throwable? ->

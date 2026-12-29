@@ -16,6 +16,7 @@ import fr.free.nrw.commons.explore.depictions.WikidataItemDetailsActivity
 import fr.free.nrw.commons.locationpicker.LocationPickerActivity
 import fr.free.nrw.commons.media.DeletedFileActivity
 import fr.free.nrw.commons.media.ZoomableActivity
+import fr.free.nrw.commons.nearby.NewWikidataItemWizardActivity
 import fr.free.nrw.commons.nearby.WikidataFeedback
 import fr.free.nrw.commons.notification.NotificationActivity
 import fr.free.nrw.commons.profile.ProfileActivity
@@ -67,6 +68,9 @@ abstract class ActivityBuilderModule {
 
     @ContributesAndroidInjector
     abstract fun bindDepictsPickerActivity(): DepictsPickerActivity
+
+    @ContributesAndroidInjector
+    abstract fun bindNewWikidataItemWizardActivity(): NewWikidataItemWizardActivity
 
     @ContributesAndroidInjector
     abstract fun bindSearchActivity(): SearchActivity

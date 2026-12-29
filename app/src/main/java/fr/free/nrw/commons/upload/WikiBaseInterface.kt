@@ -1,6 +1,7 @@
 package fr.free.nrw.commons.upload
 
 import fr.free.nrw.commons.upload.depicts.Claims
+import fr.free.nrw.commons.upload.depicts.EntityForEditResponse
 import fr.free.nrw.commons.wikidata.WikidataConstants
 import fr.free.nrw.commons.wikidata.mwapi.MwPostResponse
 import fr.free.nrw.commons.wikidata.mwapi.MwQueryResponse
@@ -24,6 +25,7 @@ interface WikiBaseInterface {
         @Field("token") editToken: String,
         @Field("data") data: String,
         @Field("captchaword") captchaWord: String?,
+        @Field("baserevid") baseRevision: Long? = null,
     ): Observable<MwPostResponse>
 
     /**
@@ -71,13 +73,10 @@ interface WikiBaseInterface {
         @Query("property") property: String,
     ): Observable<Claims>
 
+    /** Reads the statements and revision of a MediaInfo entity before editing it. */
     @Headers("Cache-Control: no-cache")
-    @FormUrlEncoded
-    @POST(WikidataConstants.MW_API_PREFIX + "action=wbeditentity")
-    fun postDeleteClaims(
-        @Field("token") editToken: String,
-        @Field("id") entityId: String,
-        @Field("data") data: String,
-        @Field("captchaword") captchaWord: String?,
-    ): Observable<MwPostResponse>
+    @GET(WikidataConstants.MW_API_PREFIX + "action=wbgetentities&props=info|claims")
+    fun getEntityForEdit(
+        @Query("ids") entityId: String,
+    ): Observable<EntityForEditResponse>
 }

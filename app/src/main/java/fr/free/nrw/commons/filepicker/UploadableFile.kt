@@ -21,6 +21,12 @@ class UploadableFile : Parcelable {
     val file: File
     var hasUnsupportedFormat: Boolean = false
 
+    /**
+     * True for a phone video (MP4) that the app converts, because Commons doesn't accept MP4.
+     * Then [contentUri] is the video and [file] is the WebM, which exists once it is converted.
+     */
+    var convertsFromVideo: Boolean = false
+
     constructor(contentUri: Uri, file: File) {
         this.contentUri = contentUri
         this.file = file
@@ -35,6 +41,7 @@ class UploadableFile : Parcelable {
         contentUri = parcel.readParcelable(Uri::class.java.classLoader)!!
         file = parcel.readSerializable() as File
         hasUnsupportedFormat = parcel.readInt() == 1
+        convertsFromVideo = parcel.readInt() == 1
     }
 
     fun getFilePath(): String = file.path
@@ -109,12 +116,12 @@ class UploadableFile : Parcelable {
         return try {
             val exif = ExifInterface(file.absolutePath)
             val dateTimeSubString = exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL)
-            if (dateTimeSubString != null && dateTimeSubString.length >= 10) {
-                val year = dateTimeSubString.substring(0, 4).toInt()
-                val month = dateTimeSubString.substring(5, 7).toInt()
-                val day = dateTimeSubString.substring(8, 10).toInt()
+            if (dateTimeSubString != null && dateTimeSubString.length >= EXIF_DATE_LENGTH) {
+                val year = dateTimeSubString.substring(0, EXIF_YEAR_END_INDEX).toInt()
+                val month = dateTimeSubString.substring(EXIF_MONTH_START_INDEX, EXIF_MONTH_END_INDEX).toInt()
+                val day = dateTimeSubString.substring(EXIF_DAY_START_INDEX, EXIF_DATE_LENGTH).toInt()
                 val dateCreatedString = "%04d-%02d-%02d".format(Locale.ROOT, year, month, day)
-                if (dateCreatedString.length == 10) {
+                if (dateCreatedString.length == ISO_DATE_LENGTH) {
                     @SuppressLint("RestrictedApi")
                     val dateTime = exif.dateTimeOriginal
                     if (dateTime != null) {
@@ -140,6 +147,7 @@ class UploadableFile : Parcelable {
         parcel.writeParcelable(contentUri, flags)
         parcel.writeSerializable(file)
         parcel.writeInt(if (hasUnsupportedFormat) 1 else 0)
+        parcel.writeInt(if (convertsFromVideo) 1 else 0)
     }
 
     class DateTimeWithSource {
@@ -148,6 +156,7 @@ class UploadableFile : Parcelable {
             const val EXIF_SOURCE = "exif"
             const val RECORDING_SOURCE = "recording"
             const val FILENAME_SOURCE = "filename"
+            const val USER_SOURCE = "user"
         }
 
         val epochDate: Long
@@ -172,6 +181,13 @@ class UploadableFile : Parcelable {
     }
 
     companion object CREATOR : Parcelable.Creator<UploadableFile> {
+        private const val EXIF_DATE_LENGTH = 10
+        private const val EXIF_YEAR_END_INDEX = 4
+        private const val EXIF_MONTH_START_INDEX = 5
+        private const val EXIF_MONTH_END_INDEX = 7
+        private const val EXIF_DAY_START_INDEX = 8
+        private const val ISO_DATE_LENGTH = 10
+
         override fun createFromParcel(parcel: Parcel): UploadableFile = UploadableFile(parcel)
 
         override fun newArray(size: Int): Array<UploadableFile?> = arrayOfNulls(size)

@@ -275,7 +275,6 @@
   <string name="deletion_reason_publicly_visible">공개가 되는줄 몰랐습니다</string>
   <string name="deletion_reason_no_longer_want_public">생각이 바뀌여서 더이상 공개하고싶지 않습니다</string>
   <string name="deletion_reason_not_interesting">죄송합니다. 이 화상은 백과사전의 관심 대상이 아닙니다</string>
-  <string name="uploaded_by_myself" fuzzy="true">나자신이 올리적재하였음</string>
   <string name="no_categories_selected">선택된 분류 없음</string>
   <string name="no_categories_selected_warning_desc" fuzzy="true">분류가 없는 그림은 거의 유용하지 않습니다. 분류를 선택하지 않고 제출하시겠습니까?</string>
   <string name="search_this_area">여기를 검색</string>

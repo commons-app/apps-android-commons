@@ -412,7 +412,6 @@
   <string name="deletion_reason_bad_for_my_privacy">Бул менин купуялыгым үчүн жакшы эместигин түшүндүм</string>
   <string name="deletion_reason_no_longer_want_public">Мен ойлогонумду өзгөрттүм, аны эми жалпыга көрүнүктүү кылууну каалабайм</string>
   <string name="deletion_reason_not_interesting">Кечиресиз, бул сүрөт энциклопедия үчүн кызыксыз</string>
-  <string name="uploaded_by_myself">%1$s күнү мен өзүм жүктөдүм, кеминде %2$d макалада колдонулган.</string>
   <string name="no_uploads">Виказынага кош келиңиз! \n\nБиринчи медиаңызды кошуу баскычын таптап жүктөңүз.</string>
   <string name="no_categories_selected">Категориялар тандалган жок</string>
   <string name="no_categories_selected_warning_desc">Категориялары жок сүрөттөр сейрек колдонулат. Категорияларды тандабастан уланткыңыз келеби?</string>

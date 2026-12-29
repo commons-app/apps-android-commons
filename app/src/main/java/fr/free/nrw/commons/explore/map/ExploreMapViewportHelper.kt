@@ -32,7 +32,7 @@ import org.osmdroid.views.overlay.TilesOverlay
 
 private const val DEFAULT_MAP_ACCURACY = 1f
 private const val DEFAULT_MAP_FOCUS_ACCURACY = 100f
-private const val SEARCH_THIS_AREA_THRESHOLD_METERS = 2000.0
+internal const val SEARCH_THIS_AREA_THRESHOLD_METERS = 2000.0
 private const val LOCATION_LAT_INDEX = 0
 private const val LOCATION_LNG_INDEX = 1
 

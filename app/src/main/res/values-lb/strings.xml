@@ -9,15 +9,15 @@
 <resources>
   <string name="preference_category_sync">Cloud-Backup &amp; Synchronisatioun</string>
   <string name="backup_settings">Backup vun den Astellungen op Commons</string>
-  <string name="backup_settings_summary">Späichert d\'App-Astellungen an d\'Lieszeechen op Ärer Benoztersäit op Wikimedia Commons</string>
+  <string name="backup_settings_summary" fuzzy="true">Späichert d\'App-Astellungen an d\'Lieszeechen op Ärer Benoztersäit op Wikimedia Commons</string>
   <string name="restore_settings">Astellunge vu Commons restauréieren</string>
-  <string name="restore_settings_summary">Restauréiert d\'App-Astellungen an d\'Lieszeeche vun Ärer Benotzersäit op Wikimedia Commons</string>
+  <string name="restore_settings_summary" fuzzy="true">Restauréiert d\'App-Astellungen an d\'Lieszeeche vun Ärer Benotzersäit op Wikimedia Commons</string>
   <string name="sync_backup_confirm_title">Backup vun den Astellungen op der Benotzersäit maachen?</string>
-  <string name="sync_backup_confirm_message">Doduerch ginn Är App-Astellungen a Plaze mat Lieszeechen (inklusiv Koordinaten) ënner User:%1$s/commons-android-app.json gespäichert. Bedenkt, datt Benotzersäiten ëffentlech zougänglech sinn.</string>
+  <string name="sync_backup_confirm_message" fuzzy="true">Doduerch ginn Är App-Astellungen a Plaze mat Lieszeechen (inklusiv Koordinaten) ënner User:%1$s/commons-android-app.json gespäichert. Bedenkt, datt Benotzersäiten ëffentlech zougänglech sinn.</string>
   <string name="sync_backup_success">D\'Astellunge goufen erfollegräich op Ärer Benoztersäit gespäichert!</string>
   <string name="sync_backup_failed">D\'Astellunge konnten net gespäichert ginn: %1$s</string>
   <string name="sync_restore_confirm_title">Astellunge vun der Benotzersäit restauréieren?</string>
-  <string name="sync_restore_confirm_message">Doduerch ginn op Basis vun der Säit User:%1$s/commons-android-app.json Är App-Astellunge restauréiert an d\'Plaze mat Lieszeechen zesummegeluecht.</string>
+  <string name="sync_restore_confirm_message" fuzzy="true">Doduerch ginn op Basis vun der Säit User:%1$s/commons-android-app.json Är App-Astellunge restauréiert an d\'Plaze mat Lieszeechen zesummegeluecht.</string>
   <string name="sync_restore_success">Astellungen a Lieszeechen erfollegräich restauréiert!</string>
   <string name="sync_restore_failed">D\'Astellunge konnten net restauréiert ginn: %1$s</string>
   <string name="sync_no_backup_found">Op der Benotzersäit gouf kee Backup vun den Astellunge fonnt.</string>
@@ -64,6 +64,7 @@
   <string name="menu_settings">Astellungen</string>
   <string name="intent_share_upload_label">Op Commons eroplueden</string>
   <string name="upload_in_progress">Eroplueden amgaang</string>
+  <string name="conversion_in_progress">Video gëtt als WebM konvertéiert</string>
   <string name="username">Benotzernumm</string>
   <string name="password">Passwuert</string>
   <string name="login_credential">Loggt Iech an Äre Commons-Beta-Benotzerkont an</string>
@@ -106,6 +107,10 @@
   <string name="add_caption_toast">Gitt wgl. eng Beschrëftung fir dëse Fichier un</string>
   <string name="share_description_hint">Beschreiwung</string>
   <string name="share_caption_hint">Beschrëftung</string>
+  <string name="upload_date_label">Datum</string>
+  <string name="upload_date_hint">Wéini gouf et opgeholl? (fakultativ)</string>
+  <string name="upload_date_found">Datum am Fichier fonnt. Ännert en, falls e falsch ass.</string>
+  <string name="upload_date_picker_title">Wéini gouf et opgeholl?</string>
   <string name="login_failed_network">Aloggen huet net funktionéiert – Problemer mam Reseau</string>
   <string name="login_failed_throttled">Ze dacks ouni Succès probéiert. Probéiert wgl. an e puer Minutten nach eng Kéier.</string>
   <string name="login_failed_blocked">Pardon, dëse Benotzer ass op Commons gespaart</string>
@@ -249,7 +254,7 @@
   <string name="upload_problem_exist">Potenziell Problemer mat dësem Bild:</string>
   <string name="upload_problem_image_dark">D\'Bild ass ze däischter.</string>
   <string name="upload_problem_image_blurry">Bild ass verschwommen.</string>
-  <string name="upload_problem_image_duplicate">Bild ass schonn op Commons.</string>
+  <string name="upload_problem_image_duplicate">D\'Bild ass schonn op Commons.</string>
   <string name="upload_problem_image_format_unsupported">Äert Bild ass an engem Format, dat vum Commons-Server net ënnerstëtzt gëtt, an dowéinst huet d\'App et an JPG ëmgewandelt.</string>
   <string name="upload_problem_different_geolocation">Dëst Bild gouf op enger anerer Plaz gemaach.</string>
   <string name="upload_problem_do_you_continue">Wëllt Dir dëst Bild nach ëmmer eroplueden?</string>
@@ -401,10 +406,9 @@
   <string name="deletion_reason_bad_for_my_privacy">Ech hu gemierkt, datt et schlecht fir meng Privatsphär ass</string>
   <string name="deletion_reason_no_longer_want_public">Ech hu meng Meenung geännert, ech wëll net méi, datt et ëffentlech siichtbar ass</string>
   <string name="deletion_reason_not_interesting">Pardon, dëst Bild ass net interessant fir eng Enzyklopedie</string>
-  <string name="uploaded_by_myself">Vu mir selwer de(n) %1$s eropgelueden, benotzt a mindestens %2$d Artikel(en).</string>
   <string name="no_uploads">Wëllkomm op Commons!\n\nLuet Är éischt Medien erop, andeems Dir op de Knäppche fir derbäizesetzen tippt.</string>
   <string name="no_categories_selected">Keng Kategorien erausgesicht</string>
-  <string name="no_categories_selected_warning_desc">Biller ouni Kategorië si meeschtens net benotzbar. Sidd Dir sécher, datt Dir weider maache wëllt ouni eng Kategorie auszewielen?</string>
+  <string name="no_categories_selected_warning_desc">Biller ouni Kategorië si meeschtens net benotzbar. Sidd Dir sécher, datt Dir weider maache wëllt, ouni eng Kategorie auszewielen?</string>
   <string name="no_depictions_selected">Keng Motiver ausgewielt</string>
   <string name="no_depictions_selected_warning_desc">Biller mat Motiver si méi einfach ze fannen a ginn éischter benotzt. Sidd Dir sécher, datt Dir virufuere wëllt, ouni Motiver auszewielen?</string>
   <string name="depictions_choose_from_map">Op der Kaart auswielen</string>
@@ -535,6 +539,8 @@
   <string name="upload_nearby_place_found_title">Plaz an der Géigend fonnt</string>
   <string name="upload_nearby_place_found_description_plural">Sinn dëst Biller vun %1$s?</string>
   <string name="upload_nearby_place_found_description_singular">Ass dëst e Bild vun %1$s?</string>
+  <string name="upload_nearby_place_found_description_plural_file">Weisen dës Fichieren %1$s?</string>
+  <string name="upload_nearby_place_found_description_singular_file">Weist dëse Fichier %1$s?</string>
   <string name="title_app_shortcut_bookmark">Lieszeechen</string>
   <string name="title_app_shortcut_setting">Astellungen</string>
   <string name="remove_bookmark">Vun de Lieszeechen ewechgeholl</string>
@@ -771,6 +777,64 @@
   <string name="unsupported_format_title">Net ënnerstëtzt Format</string>
   <string name="unsupported_format_desc">Déi ausgewielte Fichiere konnten net opgemaach ginn. Wikimedia Commons brauch onbedéngt déi follgend Formater:\n\n%s</string>
   <string name="unsupported_files_skipped_title">Net ënnerstëtzt Fichieren iwwersprongen</string>
+  <string name="unsupported_files_skipped_desc">Et goufen eng Rei Fichieren iwwersprongen, well hiert Format net ënnerstëtzt gëtt. D\'App wäert déi aner Fichiere weider eroplueden, déi ee vun de follgenden ënnerstëtzte Formater hunn:\n\n%s</string>
+  <string name="upload_file_too_large_title">Fichier ze grouss</string>
+  <string name="upload_file_too_large_desc">Wikimedia Commons akzeptéiert keng Fichieren, déi méi grouss wéi 5 GiB sinn. Fichieren iwwer dëser Gréisst goufen iwwersprongen.</string>
+  <string name="upload_mp4_not_accepted_title">MP4 an M4A net akzeptéiert</string>
+  <string name="upload_mp4_not_accepted_desc">Wikimedia Commons akzeptéiert keng MP4- oder M4A-Fichiere, dowéinst goufe se iwwersprongen. Konvertéiert wgl. Videoen als WebM an Audioen als Ogg an deelt se dann nach eng Kéier.</string>
+  <string name="upload_play_file">Ofspillen</string>
+  <string name="upload_cannot_play_file">Dëse Fichier kann op dësem Apparat net ofgespillt ginn. Dir kënnt en trotzdeem eroplueden.</string>
+  <string name="upload_conversion_progress">Gëtt als WebM konvertéiert… %1$d %%</string>
+  <string name="upload_conversion_note">Commons akzeptéiert keen MP4, dowéinst konvertéiert d\'App de Fichier. Dir kënnt an Tëschenzäit d\'Detailer ausfëllen.</string>
+  <string name="upload_conversion_done">Als WebM konvertéiert</string>
+  <string name="upload_conversion_ready">Prett fir eropzelueden.</string>
+  <string name="upload_conversion_failed">Konnt net als WebM konvertéieren</string>
+  <string name="upload_conversion_failed_desc">Dëse Video kann net eropgeluede ginn. Huelt en aus dësem Upload eraus.</string>
+  <string name="upload_conversion_failed_no_space">Et ass net genuch fräi Späicherplaz um Apparat, fir dëse Video ze konvertéieren.</string>
+  <string name="upload_conversion_stop_title">Ophale mat Konvertéieren?</string>
+  <string name="upload_conversion_stop_desc">De Video gëtt aus dësem Upload erausgeholl. Seng Beschrëftung a Beschreiwung gi verluer.</string>
+  <string name="upload_conversion_keep">Weider konvertéieren</string>
+  <string name="upload_conversion_stop">Ophalen</string>
+  <string name="upload_conversion_remove">Ewechhuelen</string>
+  <string name="upload_conversion_waiting">D\'Konvertéierung vum Video gëtt ofgeschloss… %1$d %%</string>
+  <string name="upload_conversion_failed_upload">Ee Video konnt net als WebM konvertéiert ginn an dowéinst konnt den Upload net ufänken. Huelt en aus dësem Upload eraus a probéiert et nach eng Kéier.</string>
   <string name="custom_selector_folder_handled">All d\'Biller an dësem Dossier goufen entweeder eropgelueden oder als net fir eropzeluede markéiert</string>
+  <string name="no_depictions_selected_warning_desc_file">Fichiere mat Motiver si méi einfach ze fannen a ginn éischter benotzt. Sidd Dir sécher, datt Dir virufuere wëllt, ouni Motiver auszewielen?</string>
+  <string name="no_categories_selected_warning_desc_file">Fichieren ouni Kategorië si meeschtens net benotzbar. Sidd Dir sécher, datt Dir weider maache wëllt, ouni eng Kategorie auszewielen?</string>
+  <string name="media_upload_policy_file">Andeems ech den heite Fichier eroplueden, erklären ech, datt et mäin eegent Wierk ass, datt et keen auteursrechtlech geschützt Material oder Selfien enthält an datt et och soss am Aklang mat de &lt;a href=\"https://commons.wikimedia.org/wiki/Commons:Policies_and_guidelines\"&gt;Wikimedia-Commons-Richtlinnen&lt;/a&gt; ass.</string>
+  <string name="upload_problem_file">Problemer am Fichier fonnt</string>
   <string name="upload_problem_exist_file">Potenziell Problemer mat dësem Fichier:</string>
+  <string name="upload_problem_file_duplicate">De Fichier ass schonn op Commons.</string>
+  <string name="upload_problem_do_you_continue_file">Wëllt Dir dëse Fichier nach ëmmer eroplueden?</string>
+  <string name="media_details_tooltip_file">Schreift wgl. eng kuerz Beschrëftung, déi ugëtt, wourëms et bei Ärem Fichier geet. Gitt an der Beschreiwung un, wat de Fichier interessant, typesch oder rar mécht, an erkläert de Kontext, ob e siichtbar ass oder net. Benotzt méiglechst prezis Begrëffer.</string>
+  <string name="caption_info_file">Gitt wgl. eng kuerz Beschreiwung vum Fichier un. Déi éischt Beschrëftung géif als Titel vum Fichier benotzt ginn. Héchstens 255 Zeechen.</string>
+  <string name="upload_flow_all_files_in_set">(Fir all d\'Ficiheren am Set)</string>
+  <string name="multiple_files_depiction_file">Denkt wgl. drun, datt all d\'Fichiere beim gläichzäitegen Eroplueden déi selwecht Kategorien a Motiver kréien. Wann d\'Fichieren net déi selwecht Motiver a Kategorien hunn, luet se wgl. eenzel erop.</string>
+  <string name="license_tooltip_file">Commons mécht, datt Är Fichiere vu jidderengem weiderbenotzt an adaptéiert kënne ginn. Wëllt Dir op all d\'Rechter verzichten? Wëllt Dir als Auteur genannt ginn? Wëllt Dir, datt Adaptatiounen déi selwecht Lizenz benotze mussen?</string>
+  <string name="suggest_unrestricted_mode_file">Méi wéi 3 Fichieren eropzeluede funktionéiert méi zouverléisseg, wann d\'Batterieoptiméierung desaktivéiert ass. Desaktivéiert wgl. an Ären Astellungen d\'Batterieoptiméierung fir d\'Commons-App fir e reiwungsloost Eroplued-Erliefnes.\n\nMéiglech Schrëtter fir d\'Batterieoptiméierung ze desaktivéieren:\n\nSchrëtt 1: Tippt op de Knäppche mat „Astellungen“ ënnen.\n\nSchrëtt 2: Wiesselt vun „Net optiméiert“ op „All Appen“.\n\nSchrëtt 3: Sicht no „Commons“ oder „fr.free.nrw.commons“.\n\nSchrëtt 4: Tippt drop a wielt „Net optiméieren“.\n\nSchrëtt 5: Tippt op „Fäerdeg“.</string>
+  <string name="upload_limit_exceeded_file">Nëmmen déi éischt %1$d Fichiere ginn eropgelueden.</string>
+  <string name="media_details_tooltip_audio">Schreift wgl. eng kuerz Beschrëftung, déi ugëtt, wourëms et bei Ärem Fichier geet. Gitt an der Beschreiwung un, wat de Fichier interessant, typesch oder rar mécht, an erkläert de Kontext, ob en héierbar ass oder net. Benotzt méiglechst prezis Begrëffer.</string>
+  <string name="location_of_creation_dialog_title_file">Hei opgeholl?</string>
+  <string name="menu_pause_upload">Pauséieren</string>
+  <string name="menu_resume_upload">Virufueren</string>
+  <string name="upload_progress_label">Fortschrëtt:</string>
+  <string name="feedback_comments_hint">Kommentaren</string>
+  <string name="feedback_send_button">Schécken</string>
+  <string name="show_more_licenses">(méi)</string>
+  <string name="save_as_gpx_file">Als GPX-Fichier späicheren</string>
+  <string name="save_as_kml_file">Als KML-Fichier späicheren</string>
+  <string name="autodetect_initial_percent">0 %</string>
+  <string name="add_more_images">Méi Biller derbäisetzen</string>
+  <string name="new_wikidata_item_wizard_title">Wikidata-Plaz uleeën</string>
+  <string name="new_wikidata_item_intro_title">Eng nei Wikidata-Plaz uleeën?</string>
+  <string name="new_wikidata_item_intro_guidelines">Gutt Beispiller sinn ë. a. Theateren, Muséeën, Parken, Brécken, Monumenter, Garen, Schoulen an historesch Gebaier. Setzt kee privat Doheem, temporär Evenementer oder perséinlech Plazen derbäi.</string>
+  <string name="new_wikidata_item_intro_photo_note">D\'Wikidata-Element gëtt eréischt ugeluecht, nodeems Är Foto fäerdeg op Wikimedia Commons eropgeluede gouf.</string>
+  <string name="new_wikidata_item_form_title">Beschreift d\'Plaz</string>
+  <string name="new_wikidata_item_label_hint">Etikett (Numm vun der Plaz)</string>
+  <string name="new_wikidata_item_description_hint">Kuerzbeschreiwung</string>
+  <string name="new_wikidata_item_language_label">Sprooch</string>
+  <string name="new_wikidata_item_error_label_required">Gitt wgl. en Numm fir d\'Plaz an.</string>
+  <string name="new_wikidata_item_error_description_required">Gitt wgl. eng Kuerzbeschreiwung an.</string>
+  <string name="new_wikidata_item_photo_source_title">Setzt eng Foto fir déi nei Plaz derbäi</string>
+  <string name="new_wikidata_item_photo_source_camera">Foto maachen</string>
 </resources>

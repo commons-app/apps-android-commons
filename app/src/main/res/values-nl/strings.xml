@@ -440,7 +440,6 @@
   <string name="deletion_reason_bad_for_my_privacy">Ik realiseerde me dat het slecht is voor mijn privacy</string>
   <string name="deletion_reason_no_longer_want_public">Ik ben van gedachten veranderd, ik wil niet dat het nog openbaar zichtbaar is</string>
   <string name="deletion_reason_not_interesting">Deze afbeelding is helaas niet interessant voor een encyclopedie</string>
-  <string name="uploaded_by_myself">Geüpload door mijzelf op %1$s, gebruikt in ten minste %2$d pagina\'s.</string>
   <string name="no_uploads">Welkom bij Commons!\n\nUpload uw eerste media door op de knop Toevoegen te klikken.</string>
   <string name="no_categories_selected">Geen categorieën geselecteerd</string>
   <string name="no_categories_selected_warning_desc">Afbeeldingen zonder categorieën zijn zelden bruikbaar. Weet u zeker dat u verder wilt gaan zonder categorieën te selecteren?</string>

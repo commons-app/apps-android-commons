@@ -250,6 +250,11 @@ class ContributionsListFragmentUnitTests {
 
             it
                 .requireView()
+                .findViewById<FloatingActionButton>(R.id.fab_video)
+                .performClick()
+
+            it
+                .requireView()
                 .findViewById<FloatingActionButton>(R.id.fab_camera)
                 .performClick()
 
@@ -259,6 +264,7 @@ class ContributionsListFragmentUnitTests {
                 .performClick()
         }
 
+        verify(cameraCoordinator).initiateVideoRecord(any<Activity>(), any(), any())
         verify(cameraCoordinator).initiateCameraPick(any<Activity>(), any(), any())
         verify(imagePicker).initiateGalleryPick(any(), any(), eq(true), eq(false))
     }

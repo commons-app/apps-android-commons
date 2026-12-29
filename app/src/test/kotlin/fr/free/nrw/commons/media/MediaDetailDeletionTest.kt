@@ -1,6 +1,7 @@
 package fr.free.nrw.commons.media
 
 import android.view.LayoutInflater
+import android.view.View
 import android.widget.Spinner
 import androidx.test.core.app.ApplicationProvider
 import com.facebook.drawee.backends.pipeline.Fresco
@@ -20,11 +21,17 @@ import fr.free.nrw.commons.delete.DeleteHelper
 import fr.free.nrw.commons.delete.ReasonBuilder
 import fr.free.nrw.commons.explore.SearchActivity
 import fr.free.nrw.commons.kvstore.JsonKvStore
+import fr.free.nrw.commons.wikidata.GsonUtil
+import fr.free.nrw.commons.wikidata.model.edit.Edit
+import fr.free.nrw.commons.wikidata.mwapi.MwException
 import io.reactivex.Single
 import io.reactivex.android.plugins.RxAndroidPlugins
 import io.reactivex.plugins.RxJavaPlugins
 import io.reactivex.schedulers.Schedulers
 import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -79,6 +86,23 @@ class MediaDetailDeletionTest {
     fun tearDown() {
         RxJavaPlugins.reset()
         RxAndroidPlugins.reset()
+    }
+
+    @Test
+    fun concurrentNominationShowsExistingRequest() {
+        val error =
+            assertThrows(MwException::class.java) {
+                GsonUtil.defaultGson.fromJson(
+                    """{"errors":[{"code":"articleexists","text":"The page already exists."}]}""",
+                    Edit::class.java,
+                )
+            }
+
+        fragment.handleDeletionError(error)
+
+        assertTrue(fragment.isNominatedForDeletion)
+        assertEquals(View.GONE, fragment.binding.nominateDeletion.visibility)
+        assertEquals(View.VISIBLE, fragment.binding.nominatedDeletionBanner.visibility)
     }
 
     @Test

@@ -441,7 +441,6 @@
   <string name="deletion_reason_bad_for_my_privacy">제 개인정보에 부적절하다는 것을 인식했습니다</string>
   <string name="deletion_reason_no_longer_want_public">생각이 바뀌어서 더 이상 공개하고 싶지 않습니다</string>
   <string name="deletion_reason_not_interesting">죄송합니다. 이 사진은 백과사전의 관심 대상이 아닙니다</string>
-  <string name="uploaded_by_myself">%1$s에 제가 직접 업로드했으며, 최소 %2$d개의 문서에서 사용되었습니다.</string>
   <string name="no_uploads">공용에 오신 것을 환영합니다!\n\n추가 버튼에 탭하여 당신의 첫 미디어를 올리십시오.</string>
   <string name="no_categories_selected">선택된 분류 없음</string>
   <string name="no_categories_selected_warning_desc">분류가 없는 그림은 거의 유용하지 않습니다. 분류를 선택하지 않고 제출하시겠습니까?</string>

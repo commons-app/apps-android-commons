@@ -14,6 +14,7 @@ import fr.free.nrw.commons.delete.SpeedyDeletionHelper
 import fr.free.nrw.commons.media.MediaDetailFragment.Companion.NOMINATING_FOR_DELETION_MEDIA
 import fr.free.nrw.commons.utils.DialogUtil.showAlertDialog
 import fr.free.nrw.commons.utils.ViewUtil
+import fr.free.nrw.commons.wikidata.mwapi.MwException
 import io.reactivex.Single
 import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.schedulers.Schedulers
@@ -220,6 +221,16 @@ internal fun MediaDetailFragment.handleDeletionResult(success: Boolean) {
 
 /** Restores the controls and reports a nomination failure. */
 internal fun MediaDetailFragment.handleDeletionError(throwable: Throwable) {
+    if (throwable is MwException && throwable.errorCode == "articleexists") {
+        isNominatedForDeletion = true
+        disableProgressBar()
+        checkAndClearDeletionFlag()
+        if (currentBinding != null) {
+            onDeletionPageExists(true)
+        }
+        view?.let { ViewUtil.showLongSnackbar(it, getString(R.string.nominated_for_deletion)) }
+        return
+    }
     throwable.printStackTrace()
     // The nomination dialog is blocked while isDeleted is set, so let the user try again
     isDeleted = false

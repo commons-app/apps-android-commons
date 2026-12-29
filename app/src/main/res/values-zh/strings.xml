@@ -22,6 +22,7 @@
 * Kichin
 * Kuailong
 * Lantianjialiang
+* Libamidi
 * LittlePaw365
 * Liuxinyu970226
 * Looong
@@ -70,15 +71,15 @@
 <resources>
   <string name="preference_category_sync">云备份与同步</string>
   <string name="backup_settings">备份设置到共享资源</string>
-  <string name="backup_settings_summary">将应用设置和书签保存到您在维基共享资源的用户页</string>
+  <string name="backup_settings_summary">将应用设置、书签和已处理的图片保存到您在维基共享资源上的用户页</string>
   <string name="restore_settings">从共享资源恢复设置</string>
-  <string name="restore_settings_summary">从您在维基共享资源的用户页恢复应用设置和书签</string>
+  <string name="restore_settings_summary">从您在维基共享资源的用户页恢复应用设置、书签和已处理的图片</string>
   <string name="sync_backup_confirm_title">要备份设置到用户页吗？</string>
-  <string name="sync_backup_confirm_message">这会将您的应用设置和添加到书签的地点（包括坐标）保存到User:%1$s/commons-android-app.json。请注意，维基媒体用户页可公开访问。</string>
+  <string name="sync_backup_confirm_message">这会将您的应用设置、添加到书签的地点（包括坐标）以及已上传和“不上传”的图片的校验和保存到User:%1$s/commons-android-app.json。请注意，维基媒体用户页可公开访问。</string>
   <string name="sync_backup_success">设置已成功保存到您的用户页！</string>
   <string name="sync_backup_failed">设置保存失败：%1$s</string>
   <string name="sync_restore_confirm_title">要从用户页恢复设置吗？</string>
-  <string name="sync_restore_confirm_message">这会恢复您的应用设置，并从User:%1$s/commons-android-app.json中合并添加到书签的地点。</string>
+  <string name="sync_restore_confirm_message">这会恢复您的应用设置，并从User:%1$s/commons-android-app.json中合并添加到书签的地点和图片校验和。</string>
   <string name="sync_restore_success">设置和书签已成功恢复！</string>
   <string name="sync_restore_failed">设置恢复失败：%1$s</string>
   <string name="sync_no_backup_found">未在用户页找到设置备份。</string>
@@ -133,6 +134,7 @@
   <string name="menu_settings">设置</string>
   <string name="intent_share_upload_label">上传到共享资源</string>
   <string name="upload_in_progress">上传中</string>
+  <string name="conversion_in_progress">正在转换视频为WebM格式</string>
   <string name="username">用户名</string>
   <string name="password">密码</string>
   <string name="login_credential">登录您的共享资源测试版账号</string>
@@ -183,6 +185,10 @@
   <string name="file_name_banned_extension_toast">此说明包含类似“.com”的文件类型。请更改。</string>
   <string name="share_description_hint">描述</string>
   <string name="share_caption_hint">说明</string>
+  <string name="upload_date_label">日期</string>
+  <string name="upload_date_hint">此文件是何时录制的？（可选）</string>
+  <string name="upload_date_found">日期是从文件中找到的。如果有误请修改。</string>
+  <string name="upload_date_picker_title">此文件是何时录制的？</string>
   <string name="login_failed_network">无法登录 - 网络故障</string>
   <string name="login_failed_throttled">失败次数过多。请在几分钟后重试。</string>
   <string name="login_failed_blocked">对不起，该用户已经被共享资源封禁</string>
@@ -455,6 +461,7 @@
   <string name="autodetect_description">您可以使用每个模糊区域的❌按钮来取消处理。</string>
   <string name="autoblur_failed_to_load">自动模糊加载图像失败</string>
   <string name="autoblur_no_region_detected">自动模糊未检测到区域</string>
+  <string name="autoblur_not_available">此设备不支持自动模糊</string>
   <string name="error_fetching_nearby_places">无法加载附近地点</string>
   <string name="no_pictures_in_this_area">此区域没有图片</string>
   <string name="no_nearby_places_around">找不到附近地点</string>
@@ -531,7 +538,6 @@
   <string name="speedy_deletion_file_in_use">此文件已在wiki上使用，因此无法快速删除。请选择其他请求删除理由。</string>
   <string name="speedy_deletion_failed">无法请求快速删除。请重试，或选择其他理由。</string>
   <string name="speedy_deletion_usage_unknown">无法检查此文件是否被使用。请重试，或选择其他理由。</string>
-  <string name="uploaded_by_myself">由我自己上传在%1$s，使用于至少%2$d个条目。</string>
   <string name="no_uploads">欢迎使用共享资源！\n\n通过点击添加按钮以上传您的首个媒体。</string>
   <string name="no_categories_selected">未提交分类</string>
   <string name="no_categories_selected_warning_desc">不带分类的图片很难有机会被利用到，您确定您要不选择分类来继续吗？</string>
@@ -711,6 +717,8 @@
   <string name="upload_nearby_place_found_title">找到附近地点</string>
   <string name="upload_nearby_place_found_description_plural">这些是%1$s的图片吗？</string>
   <string name="upload_nearby_place_found_description_singular">这是%1$s的图片吗？</string>
+  <string name="upload_nearby_place_found_description_plural_file">这些文件是否展示的是%1$s？</string>
+  <string name="upload_nearby_place_found_description_singular_file">此文件是否展示的是%1$s？</string>
   <string name="title_app_shortcut_bookmark">书签</string>
   <string name="title_app_shortcut_setting">设置</string>
   <string name="remove_bookmark">已从书签中移除</string>
@@ -1007,6 +1015,20 @@
   <string name="upload_mp4_not_accepted_desc">维基共享资源不接受MP4和M4A文件，因此这些文件已被跳过。请将视频转换为WebM格式，音频转换为Ogg格式，然后重新分享。</string>
   <string name="upload_play_file">播放</string>
   <string name="upload_cannot_play_file">此文件无法在此手机上播放。但您仍可以上传它。</string>
+  <string name="upload_conversion_progress">正在转换为WebM… %1$d%%</string>
+  <string name="upload_conversion_note">共享资源不接受MP4文件，所以应用会执行转换。您可以在转换时填写详细信息。</string>
+  <string name="upload_conversion_done">已转换为WebM</string>
+  <string name="upload_conversion_ready">准备上传。</string>
+  <string name="upload_conversion_failed">无法转换为WebM</string>
+  <string name="upload_conversion_failed_desc">无法上传此视频。请将其从本次上传中移除。</string>
+  <string name="upload_conversion_failed_no_space">手机上没有足够的空间来转换此视频。</string>
+  <string name="upload_conversion_stop_title">要停止转换吗？</string>
+  <string name="upload_conversion_stop_desc">该视频将会从本次上传中移除，其标题和说明也会丢失。</string>
+  <string name="upload_conversion_keep">继续转换</string>
+  <string name="upload_conversion_stop">停止</string>
+  <string name="upload_conversion_remove">移除</string>
+  <string name="upload_conversion_waiting">正在完成视频转换… %1$d%%</string>
+  <string name="upload_conversion_failed_upload">有视频无法转换为WebM格式，因此无法开始上传。请将其从本次上传中移除，然后重试。</string>
   <string name="custom_selector_folder_handled">此文件夹中的所有图片均已上传，或已标记为不需上传</string>
   <string name="no_depictions_selected_warning_desc_file">带有描述的文件更容易被发现并且更可能被使用。您确定不选择描述继续吗？</string>
   <string name="no_categories_selected_warning_desc_file">不带分类的文件很难有机会被利用到，您确定您要不选择分类来继续吗？</string>
@@ -1039,4 +1061,30 @@
   <string name="show_more_licenses">（更多）</string>
   <string name="save_as_gpx_file">另存为GPX文件</string>
   <string name="save_as_kml_file">另存为KML文件</string>
+  <string name="autodetect_initial_percent">0%</string>
+  <string name="add_more_images">添加更多图像</string>
+  <string name="new_wikidata_item_wizard_title">创建维基数据地点</string>
+  <string name="new_wikidata_item_intro_title">要创建新的维基数据地点吗？</string>
+  <string name="new_wikidata_item_intro_body">请仅添加维基数据上尚不存在且具有关注度或可公开验证的地点。</string>
+  <string name="new_wikidata_item_intro_guidelines">好的例子包括剧院、博物馆、公园、桥梁、纪念碑、车站、学校和历史建筑。请勿添加私人住宅、临时活动或私人场所。</string>
+  <string name="new_wikidata_item_intro_photo_note">仅在您的照片上传到维基共享资源后，才会创建维基数据项。</string>
+  <string name="new_wikidata_item_coordinates">选择的位置：%1$s</string>
+  <string name="new_wikidata_item_form_title">描述该地点</string>
+  <string name="new_wikidata_item_form_example">示例：Orb剧院/涩谷的剧院/英语/音乐剧院</string>
+  <string name="new_wikidata_item_label_hint">标签（地点名称）</string>
+  <string name="new_wikidata_item_description_hint">简短描述</string>
+  <string name="new_wikidata_item_language_label">语言</string>
+  <string name="new_wikidata_item_class_hint">地点类型（为一个）</string>
+  <string name="new_wikidata_item_selected_class">选择的类型：%1$s（%2$s）</string>
+  <string name="new_wikidata_item_error_label_required">请输入地点名称。</string>
+  <string name="new_wikidata_item_error_description_required">请输入简短描述。</string>
+  <string name="new_wikidata_item_error_class_required">请搜索并选择地点类型。</string>
+  <string name="new_wikidata_item_duplicate_title">附近项已存在</string>
+  <string name="new_wikidata_item_duplicate_message">“%1$s”已在距离此点位50米以内。您是否仍要创建新的维基数据地点？</string>
+  <string name="new_wikidata_item_photo_source_title">为该新地点添加照片</string>
+  <string name="new_wikidata_item_photo_source_camera">拍照</string>
+  <string name="new_wikidata_item_photo_source_gallery">从图库选择</string>
+  <string name="wikidata_item_error_permission_denied">您的账号没有创建此维基数据项的权限。您的照片已上传，可以稍后重试。</string>
+  <string name="wikidata_item_error_blocked">您的账号目前已被禁止创建此维基数据条目。您的照片已上传，可以稍后重试。</string>
+  <string name="wikidata_item_error_rate_limited">已达到维基数据速率限制。您的照片已上传，数据项的创建会在稍后重试。</string>
 </resources>

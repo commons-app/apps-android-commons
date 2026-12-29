@@ -279,4 +279,8 @@
         <item name="colorControlActivated">@color/primaryColor</item>
     </style>
 
+    <style name="ThemeOverlay.Commons.FeedbackDialog" parent="">
+        <item name="android:windowSoftInputMode">stateUnspecified|adjustResize</item>
+    </style>
+
 </resources>

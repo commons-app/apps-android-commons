@@ -2,6 +2,7 @@ package fr.free.nrw.commons.nearby.fragments
 
 import android.Manifest.permission
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.app.ProgressDialog
 import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
@@ -86,7 +87,9 @@ import fr.free.nrw.commons.navtab.NavTab
 import fr.free.nrw.commons.nearby.BottomSheetAdapter
 import fr.free.nrw.commons.nearby.CheckBoxTriStates
 import fr.free.nrw.commons.nearby.Label
+import fr.free.nrw.commons.nearby.NewWikidataItemWizardActivity
 import fr.free.nrw.commons.nearby.PlaceTypeLabelsClient
+import fr.free.nrw.commons.nearby.findNearbyDuplicatePlace
 import fr.free.nrw.commons.nearby.MarkerPlaceGroup
 import fr.free.nrw.commons.nearby.NearbyController
 import fr.free.nrw.commons.nearby.NearbyFilterSearchRecyclerViewAdapter
@@ -102,6 +105,7 @@ import fr.free.nrw.commons.nearby.model.NearbyQueryParams
 import fr.free.nrw.commons.nearby.presenter.NearbyFilterHandler
 import fr.free.nrw.commons.nearby.presenter.NearbyParentFragmentPresenter
 import fr.free.nrw.commons.upload.FileUtils
+import fr.free.nrw.commons.upload.PendingWikidataItem
 import fr.free.nrw.commons.utils.DialogUtil.showAlertDialog
 import fr.free.nrw.commons.utils.ExecutorUtils.get
 import fr.free.nrw.commons.utils.LayoutUtils.getScreenWidth
@@ -188,7 +192,35 @@ class NearbyParentFragment :
                     return true
                 }
 
-                override fun longPressHelper(p: GeoPoint): Boolean = false
+                override fun longPressHelper(p: GeoPoint): Boolean =
+                    if (isDepictsPickerMode) {
+                        false
+                    } else if (applicationKvStore.loginSkipped) {
+                        displayLoginSkippedWarning()
+                        true
+                    } else {
+                        val nearbyDuplicate =
+                            findNearbyDuplicatePlace(
+                                p.latitude,
+                                p.longitude,
+                                NearbyController.markerLabelList.map { it.place },
+                            )
+                        if (nearbyDuplicate != null) {
+                            showAlertDialog(
+                                requireActivity(),
+                                getString(R.string.new_wikidata_item_duplicate_title),
+                                getString(R.string.new_wikidata_item_duplicate_message, nearbyDuplicate.name),
+                                getString(R.string.continue_message),
+                                getString(R.string.cancel),
+                                { launchNewWikidataItemWizard(p) },
+                                null,
+                                null,
+                            )
+                        } else {
+                            launchNewWikidataItemWizard(p)
+                        }
+                        true
+                    }
             },
         )
 
@@ -295,6 +327,17 @@ class NearbyParentFragment :
     private var userLocationOverlay: Overlay? = null
     private var userLocationErrorOverlay: Overlay? = null
 
+    private val newWikidataItemWizardLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode != Activity.RESULT_OK) return@registerForActivityResult
+            @Suppress("DEPRECATION")
+            val pendingItem =
+                result.data?.getParcelableExtra<PendingWikidataItem>(
+                    NewWikidataItemWizardActivity.EXTRA_PENDING_ITEM,
+                ) ?: return@registerForActivityResult
+            showPendingItemPhotoSourceDialog(pendingItem)
+        }
+
     private val galleryPickLauncherForResult =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             uploadCoordinator.handleActivityResultWithCallback(
@@ -320,6 +363,24 @@ class NearbyParentFragment :
                     override fun onHandleActivityResult(callbacks: FilePicker.Callbacks) {
                         if (result != null) {
                             FilePicker.onPictureReturnedFromCamera(
+                                result,
+                                requireActivity(),
+                                callbacks,
+                            )
+                        }
+                    }
+                },
+            )
+        }
+
+    private val videoRecordLauncherForResult =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result: ActivityResult? ->
+            uploadCoordinator.handleActivityResultWithCallback(
+                requireActivity(),
+                object : FilePicker.HandleActivityResult {
+                    override fun onHandleActivityResult(callbacks: FilePicker.Callbacks) {
+                        if (result != null) {
+                            fr.free.nrw.commons.filepicker.RecordVideoActivity.onVideoRecordedFromCamera(
                                 result,
                                 requireActivity(),
                                 callbacks,
@@ -629,6 +690,7 @@ class NearbyParentFragment :
     }
 
     private fun hideViewsForDepictsPickerMode() {
+        binding?.fabVideo?.visibility = View.GONE
         binding?.fabCamera?.visibility = View.GONE
         binding?.fabPlus?.visibility = View.GONE
         binding?.fabLegend?.visibility = View.GONE
@@ -2112,6 +2174,11 @@ class NearbyParentFragment :
             binding!!.fabCamera,
             requireView().findViewById<View>(fr.free.nrw.commons.R.id.empty_view1).id,
         )
+
+        addAnchorToSmallFABs(
+            binding!!.fabVideo,
+            requireView().findViewById<View>(fr.free.nrw.commons.R.id.empty_view3).id,
+        )
     }
 
     /**
@@ -2123,8 +2190,10 @@ class NearbyParentFragment :
         if (!isFABsExpanded) {
             showFABs()
             binding!!.fabPlus.startAnimation(rotateForward)
+            binding!!.fabVideo.startAnimation(fabOpen)
             binding!!.fabCamera.startAnimation(fabOpen)
             binding!!.fabGallery.startAnimation(fabOpen)
+            binding!!.fabVideo.show()
             binding!!.fabCamera.show()
             binding!!.fabGallery.show()
             this.isFABsExpanded = true
@@ -2137,6 +2206,8 @@ class NearbyParentFragment :
     private fun hideFABs() {
         removeAnchorFromFAB(binding!!.fabPlus)
         binding!!.fabPlus.hide()
+        removeAnchorFromFAB(binding!!.fabVideo)
+        binding!!.fabVideo.hide()
         removeAnchorFromFAB(binding!!.fabCamera)
         binding!!.fabCamera.hide()
         removeAnchorFromFAB(binding!!.fabGallery)
@@ -2151,8 +2222,10 @@ class NearbyParentFragment :
     private fun collapseFABs(isFABsExpanded: Boolean) {
         if (isFABsExpanded) {
             binding!!.fabPlus.startAnimation(rotateBackward)
+            binding!!.fabVideo.startAnimation(fabClose)
             binding!!.fabCamera.startAnimation(fabClose)
             binding!!.fabGallery.startAnimation(fabClose)
+            binding!!.fabVideo.hide()
             binding!!.fabCamera.hide()
             binding!!.fabGallery.hide()
             this.isFABsExpanded = false
@@ -2696,6 +2769,21 @@ class NearbyParentFragment :
         }
 
     private fun setupUploadFabListeners() {
+        binding!!.fabVideo.setOnClickListener {
+            if (binding!!.fabVideo.isShown) {
+                val selected = placeSheet?.selectedPlace() ?: return@setOnClickListener
+                Timber.d("Video button tapped. Place: %s", selected.toString())
+                storeSharedPrefs(selected)
+                activity?.let {
+                    cameraCoordinator.initiateVideoRecord(
+                        it,
+                        inAppCameraLocationPermissionLauncher,
+                        videoRecordLauncherForResult,
+                    )
+                }
+            }
+        }
+
         binding!!.fabCamera.setOnClickListener {
             if (binding!!.fabCamera.isShown) {
                 val selected = placeSheet?.selectedPlace() ?: return@setOnClickListener
@@ -2820,7 +2908,44 @@ class NearbyParentFragment :
         childFragmentManager.executePendingTransactions()
     }
 
+    private fun launchNewWikidataItemWizard(point: GeoPoint) {
+        val intent = NewWikidataItemWizardActivity.createIntent(requireContext(), point.latitude, point.longitude)
+        newWikidataItemWizardLauncher.launch(intent)
+    }
+
+    private fun showPendingItemPhotoSourceDialog(pendingItem: PendingWikidataItem) {
+        val hostActivity = activity ?: return
+        val options =
+            arrayOf(
+                getString(R.string.new_wikidata_item_photo_source_camera),
+                getString(R.string.new_wikidata_item_photo_source_gallery),
+            )
+        AlertDialog
+            .Builder(hostActivity)
+            .setTitle(R.string.new_wikidata_item_photo_source_title)
+            .setItems(options) { _, which ->
+                applicationKvStore.remove(WikidataConstants.PLACE_OBJECT)
+                applicationKvStore.putJson(WikidataConstants.PENDING_WIKIDATA_ITEM, pendingItem)
+                uploadCoordinator.isInternalUploadInProgress = true
+                if (which == 0) {
+                    cameraCoordinator.initiateCameraPick(
+                        hostActivity,
+                        inAppCameraLocationPermissionLauncher,
+                        cameraPickLauncherForResult,
+                    )
+                } else {
+                    contributionImagePicker.initiateGalleryPick(
+                        hostActivity,
+                        galleryPickLauncherForResult,
+                        false,
+                    )
+                }
+            }.setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
     private fun storeSharedPrefs(selectedPlace: Place) {
+        applicationKvStore!!.remove(WikidataConstants.PENDING_WIKIDATA_ITEM)
         applicationKvStore!!.putJson<Place>(WikidataConstants.PLACE_OBJECT, selectedPlace)
         uploadCoordinator.isInternalUploadInProgress = true
         val place =
@@ -3138,6 +3263,7 @@ class NearbyParentFragment :
         val spacer1Px = res.getDimensionPixelSize(R.dimen.nearby_fab_spacer1_height)
         val spacer2Px = res.getDimensionPixelSize(R.dimen.nearby_fab_spacer2_height)
         val spacer3Px = res.getDimensionPixelSize(R.dimen.nearby_fab_spacer3_height)
+        val spacer4Px = res.getDimensionPixelSize(R.dimen.nearby_fab_spacer4_height)
         val spacingPx = res.getDimensionPixelSize(R.dimen.nearby_fab_spread_spacing)
         val marginPx = res.getDimensionPixelSize(R.dimen.nearby_fab_container_margin)
         val alignStart = res.getBoolean(R.bool.nearby_fab_container_align_start)
@@ -3148,6 +3274,8 @@ class NearbyParentFragment :
         binding!!.emptyView.requestLayout()
         binding!!.emptyView2.layoutParams.height = spacer3Px
         binding!!.emptyView2.requestLayout()
+        binding!!.emptyView3.layoutParams.height = spacer4Px
+        binding!!.emptyView3.requestLayout()
 
         binding!!.fabContainer.updateLayoutParams<RelativeLayout.LayoutParams> {
             if (alignStart) {
@@ -3164,6 +3292,7 @@ class NearbyParentFragment :
         }
 
         if (spacingPx == 0) {
+            binding!!.fabVideo.translationX = 0f
             binding!!.fabCamera.translationX = 0f
             binding!!.fabGallery.translationX = 0f
         } else {
@@ -3171,6 +3300,7 @@ class NearbyParentFragment :
             listOf(
                 binding!!.fabGallery,
                 binding!!.fabCamera,
+                binding!!.fabVideo,
             ).forEachIndexed { index, fab ->
                 fab.translationX = direction * spacingPx * (index + 1f)
             }

@@ -25,4 +25,4 @@ data class StatementPartial(
     val id: String? = null,
     val qualifiers: Map<String, List<SnakPartial>> = mapOf(),
     @SerializedName("qualifiers-order") val qualifiersOrder: List<String> = listOf(),
-)
+) : ClaimEdit

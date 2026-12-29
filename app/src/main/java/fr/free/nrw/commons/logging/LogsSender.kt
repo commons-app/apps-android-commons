@@ -28,7 +28,6 @@ abstract class LogsSender(
     var mailTo: String? = null
     var logFileName: String? = null
     var emailSubject: String? = null
-    var emailBody: String? = null
 
     /**
      * Zips the log files and opens an email app to send them.
@@ -79,6 +78,12 @@ abstract class LogsSender(
     protected abstract fun getExtraInfo(): String
 
     /**
+     * Subject of the log email. Evaluated when the email is sent.
+     */
+    protected open val currentEmailSubject: String?
+        get() = emailSubject
+
+    /**
      * Fires an intent to send an email with logs.
      *
      * @param context The context in which to send the email.
@@ -92,8 +97,8 @@ abstract class LogsSender(
             Intent(Intent.ACTION_SEND).apply {
                 type = "message/rfc822"
                 putExtra(Intent.EXTRA_EMAIL, arrayOf(mailTo))
-                putExtra(Intent.EXTRA_SUBJECT, emailSubject)
-                putExtra(Intent.EXTRA_TEXT, emailBody)
+                putExtra(Intent.EXTRA_SUBJECT, currentEmailSubject)
+                putExtra(Intent.EXTRA_TEXT, getExtraInfo())
                 putExtra(Intent.EXTRA_STREAM, logFileUri)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

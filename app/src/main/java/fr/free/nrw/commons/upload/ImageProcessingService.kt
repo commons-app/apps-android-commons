@@ -249,8 +249,10 @@ class ImageProcessingService
                     }.flatMap { inputStream ->
                         checkDuplicateImage(inputStream)
                     }.onErrorResumeNext { throwable ->
-                        if (throwable is FileNotFoundException) {
-                            Timber.d("Original file not found, treating as non-duplicate")
+                        // A shared file can no longer be read once the screen it was shared to
+                        // has closed, for example a shared video when its upload is retried
+                        if (throwable is FileNotFoundException || throwable is SecurityException) {
+                            Timber.d("Original file not readable, treating as non-duplicate")
                             Single.just(IMAGE_OK)
                         } else {
                             Single.error(throwable)

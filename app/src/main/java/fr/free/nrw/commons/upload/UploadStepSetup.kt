@@ -11,6 +11,7 @@ import fr.free.nrw.commons.kvstore.hasAlreadyLaunchedCategoriesDialog
 import fr.free.nrw.commons.upload.UploadActivity.Companion.KEY_FOR_CURRENT_UPLOAD_IMAGE_SIZE
 import fr.free.nrw.commons.upload.UploadActivity.Companion.uploadIsOfAPlace
 import fr.free.nrw.commons.upload.categories.UploadCategoriesFragment
+import fr.free.nrw.commons.upload.conversion.VideoConversions
 import fr.free.nrw.commons.upload.depicts.DepictsFragment
 import fr.free.nrw.commons.upload.license.MediaLicenseFragment
 import fr.free.nrw.commons.upload.mediaDetails.UploadMediaDetailFragment
@@ -18,6 +19,7 @@ import fr.free.nrw.commons.upload.mediaDetails.UploadMediaDetailFragment.UploadM
 import fr.free.nrw.commons.upload.mediaDetails.refreshStepHeader
 import fr.free.nrw.commons.utils.DialogUtil.showAlertDialog
 import fr.free.nrw.commons.utils.ViewUtil.showLongToast
+import fr.free.nrw.commons.wikidata.WikidataConstants.PENDING_WIKIDATA_ITEM
 import fr.free.nrw.commons.wikidata.WikidataConstants.SELECTED_NEARBY_PLACE
 import fr.free.nrw.commons.wikidata.WikidataConstants.SELECTED_NEARBY_PLACE_CATEGORY
 import java.io.File
@@ -179,6 +181,12 @@ internal class UploadStepSetup {
             view.fragments = mutableListOf()
         }
 
+        // Started now, so the videos convert while the user fills in the details. After the
+        // screen is rotated the conversions are already running.
+        if (!view.isFragmentsSaved) {
+            view.uploadableFiles.forEach { VideoConversions.start(activity, it) }
+        }
+
         view.uploadableFiles.forEachIndexed { index, file -> addMediaDetails(index, file) }
 
         // unregister location manager after loop if needed
@@ -218,6 +226,7 @@ internal class UploadStepSetup {
                 view.fragments!!.getOrNull(index) as? UploadMediaDetailFragment
                     ?: return
             fragment.place = view.place ?: fragment.place
+            fragment.pendingWikidataItem = view.pendingWikidataItem ?: fragment.pendingWikidataItem
             fragment.fragmentCallback = uploadMediaDetailFragmentCallback
             fragment.initializeFragment()
         } else {
@@ -240,6 +249,7 @@ internal class UploadStepSetup {
         view.depictsFragment = DepictsFragment()
         val placeBundle = Bundle()
         placeBundle.putParcelable(SELECTED_NEARBY_PLACE, view.place)
+        placeBundle.putParcelable(PENDING_WIKIDATA_ITEM, view.pendingWikidataItem)
         view.depictsFragment!!.arguments = placeBundle
         view.depictsFragment!!.callback = activity
 
@@ -298,7 +308,7 @@ internal class UploadStepSetup {
                             0,
                         )
                 } else {
-                    activity.presenter!!.handleSubmit()
+                    activity.submitWhenVideosAreConverted()
                 }
             }
 
@@ -391,10 +401,12 @@ private fun UploadStepSetup.refreshUiAfterAddingFiles(fragments: MutableList<Upl
     view.store?.putInt(KEY_FOR_CURRENT_UPLOAD_IMAGE_SIZE, view.uploadableFiles.size)
 }
 
+/** Phone videos are let through, because they are converted to WebM, which Commons accepts. */
 private fun UploadStepSetup.isSupportedUploadFile(file: UploadableFile): Boolean =
-    file.contentUri?.let { uri ->
-        FileUtils.isSupportedFileType(view.activity, uri)
-    } ?: false
+    file.convertsFromVideo ||
+        file.contentUri?.let { uri ->
+            FileUtils.isSupportedFileType(view.activity, uri)
+        } ?: false
 
 private fun UploadStepSetup.createMediaDetailFragment(
     uploadableFile: UploadableFile,
@@ -407,6 +419,7 @@ private fun UploadStepSetup.createMediaDetailFragment(
     return UploadMediaDetailFragment().apply {
         this.uploadableFile = uploadableFile
         this.place = activityView.place
+        this.pendingWikidataItem = activityView.pendingWikidataItem
         this.inAppPictureLocation =
             if (!uploadIsOfAPlace) {
                 activityView.input.handleLocation()
