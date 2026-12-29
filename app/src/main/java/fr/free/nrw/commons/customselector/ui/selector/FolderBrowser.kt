@@ -6,6 +6,7 @@ import android.view.View
 import android.widget.ImageButton
 import android.widget.PopupMenu
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
@@ -60,11 +61,6 @@ class FolderBrowser(
         private set
 
     /**
-     * Show delete button in folder
-     */
-    private var showOverflowMenu = false
-
-    /**
      * Set up view, default folder view.
      */
     fun setUpViews() {
@@ -100,7 +96,6 @@ class FolderBrowser(
         isImageFragmentOpen = true
 
         // show the overflow menu only when a folder is clicked
-        showOverflowMenu = true
         setUpToolbar()
     }
 
@@ -115,7 +110,6 @@ class FolderBrowser(
         }
 
         // hide overflow menu when not in folder
-        showOverflowMenu = false
         setUpToolbar()
     }
 
@@ -160,13 +154,8 @@ class FolderBrowser(
      */
     private fun setUpToolbar() {
         val back: ImageButton = activity.findViewById(R.id.back)
-        back.setOnClickListener { activity.onBackPressedDispatcher.onBackPressed() }
-
-        val switchToSystemPicker: ImageButton = activity.findViewById(R.id.switch_to_system_picker)
-
-        switchToSystemPicker.visibility = View.VISIBLE
-        switchToSystemPicker.setOnClickListener {
-            onSwitchToSystemPickerClick()
+        back.setOnClickListener {
+            activity.onBackPressedDispatcher.onBackPressed()
         }
 
         val limitError: ImageButton = activity.findViewById(R.id.image_limit_error)
@@ -184,12 +173,8 @@ class FolderBrowser(
         updateViewModeToggleIcon()
 
         val overflowMenu: ImageButton = activity.findViewById(R.id.menu_overflow)
-        if (defaultKvStore.displayDeletionButton) {
-            overflowMenu.visibility = if (showOverflowMenu) View.VISIBLE else View.INVISIBLE
-            overflowMenu.setOnClickListener { showPopupMenu(overflowMenu) }
-        } else {
-            overflowMenu.visibility = View.GONE
-        }
+        overflowMenu.visibility = View.VISIBLE
+        overflowMenu.setOnClickListener { showPopupMenu(overflowMenu) }
     }
 
     /**
@@ -217,15 +202,33 @@ class FolderBrowser(
         val popupMenu = PopupMenu(activity, anchorView)
         popupMenu.menuInflater.inflate(R.menu.menu_custom_selector, popupMenu.menu)
 
+        popupMenu.menu.findItem(R.id.action_delete_folder).isVisible =
+            defaultKvStore.displayDeletionButton &&
+            isImageFragmentOpen
+
         popupMenu.setOnMenuItemClickListener { item ->
             when (item.itemId) {
+                R.id.action_switch_to_system_picker -> {
+                    Toast
+                        .makeText(
+                            activity,
+                            R.string.system_picker_selected_message,
+                            Toast.LENGTH_LONG,
+                        ).show()
+
+                    onSwitchToSystemPickerClick()
+                    true
+                }
+
                 R.id.action_delete_folder -> {
                     deleteFolder()
                     true
                 }
+
                 else -> false
             }
         }
+
         popupMenu.show()
     }
 
@@ -282,7 +285,6 @@ class FolderBrowser(
 
         // reset toolbar and flags
         isImageFragmentOpen = false
-        showOverflowMenu = false
         setUpToolbar()
         changeTitle(activity.getString(R.string.custom_selector_title), 0)
 
