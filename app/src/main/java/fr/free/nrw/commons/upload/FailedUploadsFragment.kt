@@ -120,10 +120,10 @@ class FailedUploadsFragment :
     fun restartUploads() {
         if (!canRetryUploads(context)) return
         ViewUtil.showShortToast(context, R.string.retrying_failed_uploads)
-        pendingUploadsPresenter.restartUploadsWithState(
-            STATE_FAILED,
-            requireContext().applicationContext,
-        )
+        val appContext = requireContext().applicationContext
+        pendingUploadsPresenter.restartUploadsWithState(STATE_FAILED, appContext) {
+            ViewUtil.showShortToast(appContext, R.string.retry_could_not_connect)
+        }
     }
 
     /**
@@ -133,10 +133,10 @@ class FailedUploadsFragment :
         contribution?.let {
             if (!canRetryUploads(context)) return
             ViewUtil.showShortToast(context, R.string.retrying_upload)
-            pendingUploadsPresenter.restartUpload(
-                it,
-                requireContext().applicationContext,
-            )
+            val appContext = requireContext().applicationContext
+            pendingUploadsPresenter.restartUpload(it, appContext) {
+                ViewUtil.showShortToast(appContext, R.string.retry_could_not_connect)
+            }
         }
     }
 
@@ -194,11 +194,11 @@ class FailedUploadsFragment :
 }
 
 /**
- * A retry first asks Commons if the file is already there, so without internet it cannot start.
- * The user is told so, instead of seeing "Retrying" and nothing happening.
+ * A retry first asks Commons if the file is already there, so without a network it cannot start.
+ * The user is told so at once, instead of seeing "Retrying" and nothing happening.
  */
 private fun canRetryUploads(context: Context?): Boolean {
     if (NetworkUtils.isInternetConnectionEstablished(context)) return true
-    ViewUtil.showShortToast(context, R.string.retry_needs_internet)
+    ViewUtil.showShortToast(context, R.string.retry_could_not_connect)
     return false
 }
