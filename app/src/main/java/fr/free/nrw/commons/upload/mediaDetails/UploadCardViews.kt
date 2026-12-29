@@ -17,8 +17,9 @@ private const val DETAILS_SHARE = 0.45f
 private fun Configuration.isLandscape() = orientation == Configuration.ORIENTATION_LANDSCAPE
 
 /**
- * The media details card. With [limitHeight], for audio and video, it leaves room above it and
- * scrolls its content instead. It is not limited while the keyboard is open.
+ * The media details card. With [limitHeight], for audio and video in portrait, it leaves room
+ * above it and scrolls its content instead. It is not limited in landscape or while the
+ * keyboard is open.
  */
 class MediaDetailCardView(
     context: Context,
@@ -35,7 +36,8 @@ class MediaDetailCardView(
         heightMeasureSpec: Int,
     ) {
         val typing = ViewCompat.getRootWindowInsets(this)?.isVisible(WindowInsetsCompat.Type.ime()) == true
-        val limited = limitHeight && !typing && MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED
+        val roomToShare = !typing && !resources.configuration.isLandscape()
+        val limited = limitHeight && roomToShare && MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED
         val height =
             if (limited) {
                 val most = (MeasureSpec.getSize(heightMeasureSpec) * DETAILS_SHARE).toInt()
