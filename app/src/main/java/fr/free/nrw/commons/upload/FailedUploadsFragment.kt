@@ -16,6 +16,7 @@ import fr.free.nrw.commons.di.CommonsDaggerSupportFragment
 import fr.free.nrw.commons.media.MediaClient
 import fr.free.nrw.commons.profile.ProfileActivity
 import fr.free.nrw.commons.utils.DialogUtil
+import fr.free.nrw.commons.utils.NetworkUtils
 import fr.free.nrw.commons.utils.ViewUtil
 import org.apache.commons.lang3.StringUtils
 import java.util.Locale
@@ -117,6 +118,7 @@ class FailedUploadsFragment :
      * Restarts all the failed uploads.
      */
     fun restartUploads() {
+        if (!canRetryUploads(context)) return
         ViewUtil.showShortToast(context, R.string.retrying_failed_uploads)
         pendingUploadsPresenter.restartUploadsWithState(
             STATE_FAILED,
@@ -129,6 +131,7 @@ class FailedUploadsFragment :
      */
     override fun restartUpload(contribution: Contribution?) {
         contribution?.let {
+            if (!canRetryUploads(context)) return
             ViewUtil.showShortToast(context, R.string.retrying_upload)
             pendingUploadsPresenter.restartUpload(
                 it,
@@ -188,4 +191,14 @@ class FailedUploadsFragment :
             {},
         )
     }
+}
+
+/**
+ * A retry first asks Commons if the file is already there, so without internet it cannot start.
+ * The user is told so, instead of seeing "Retrying" and nothing happening.
+ */
+private fun canRetryUploads(context: Context?): Boolean {
+    if (NetworkUtils.isInternetConnectionEstablished(context)) return true
+    ViewUtil.showShortToast(context, R.string.retry_needs_internet)
+    return false
 }
