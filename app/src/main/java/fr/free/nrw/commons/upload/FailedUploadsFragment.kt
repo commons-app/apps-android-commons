@@ -108,7 +108,9 @@ class FailedUploadsFragment :
                 uploadProgressActivity.setErrorIconsVisibility(true)
                 binding.nofailedTextView.visibility = View.GONE
                 binding.failedUplaodsLl.visibility = View.VISIBLE
-                binding.failedUploadsRecyclerView.setAdapter(adapter)
+                // No setAdapter here: the adapter is set once above. Setting it again on every
+                // list update (any progress write of another upload) rebinds all rows and
+                // reloads every thumbnail, which made them flicker.
             }
         }
     }
