@@ -6,6 +6,7 @@ import fr.free.nrw.commons.di.CommonsApplicationModule.Companion.IO_THREAD
 import fr.free.nrw.commons.kvstore.JsonKvStore
 import fr.free.nrw.commons.media.MediaCollectionClient
 import io.reactivex.Scheduler
+import io.reactivex.Single
 import io.reactivex.disposables.CompositeDisposable
 import timber.log.Timber
 import java.util.concurrent.atomic.AtomicBoolean
@@ -29,6 +30,7 @@ class ContributionBoundaryCallback
         var userName: String? = null
         private val loadingOlder = AtomicBoolean(false)
         private val olderLoadFailed = AtomicBoolean(false)
+        private val checkingForNew = AtomicBoolean(false)
 
         /**
          * It is triggered when the list has no items User's Contributions are then fetched from the
@@ -89,6 +91,69 @@ class ContributionBoundaryCallback
         }
 
         /**
+         * Checks in the background whether Commons has a newer upload than what is stored locally,
+         * and refreshes only when the latest remote page ID is not already saved locally.
+         *
+         * @param onNewContributionsLoaded invoked when new contributions were fetched and saved.
+         */
+        fun checkForNewContributions(onNewContributionsLoaded: () -> Unit = {}) {
+            val currentUser = userName
+            if (sessionManager.userName == null ||
+                currentUser.isNullOrEmpty() ||
+                !checkingForNew.compareAndSet(false, true)
+            ) {
+                return
+            }
+            compositeDisposable.add(
+                repository
+                    .hasContributionsWithStates(
+                        listOf(Contribution.STATE_COMPLETED, Contribution.STATE_DELETED),
+                    ).flatMap { hasLocal ->
+                        val hasSavedPosition =
+                            defaultKvStore.getJson<Map<String, String>>(CONTINUATION_KEY + currentUser) != null
+                        if (!hasLocal && !hasSavedPosition) {
+                            Single.just(RefreshAction.SKIP)
+                        } else {
+                            mediaCollectionClient
+                                .getLatestMediaPageIdForUser(currentUser)
+                                .flatMap { latestPageId ->
+                                    repository
+                                        .hasContribution(latestPageId, Contribution.STATE_COMPLETED)
+                                        .map { alreadySaved ->
+                                            when {
+                                                alreadySaved -> RefreshAction.SKIP
+                                                hasLocal -> RefreshAction.REFRESH_KEEP_POSITION
+                                                else -> RefreshAction.REFRESH_SAVE_POSITION
+                                            }
+                                        }.toMaybe()
+                                }.switchIfEmpty(Single.just(RefreshAction.SKIP))
+                        }
+                    }.subscribeOn(ioThreadScheduler)
+                    .subscribe({ action ->
+                        if (action == RefreshAction.SKIP) {
+                            checkingForNew.set(false)
+                        } else {
+                            var refreshFailed = false
+                            mediaCollectionClient.resetUserNameContinuation(currentUser)
+                            fetchContributions(
+                                savePosition = action == RefreshAction.REFRESH_SAVE_POSITION,
+                                onFailure = { refreshFailed = true },
+                                onRefreshFinish = {
+                                    checkingForNew.set(false)
+                                    if (!refreshFailed) {
+                                        onNewContributionsLoaded()
+                                    }
+                                },
+                            )
+                        }
+                    }, { error ->
+                        checkingForNew.set(false)
+                        Timber.e(error, "Failed to check for new contributions")
+                    }),
+            )
+        }
+
+        /**
          * Fetches contributions using the MediaWiki API
          *
          *   @param onFailure callback to invoke when the contributions could not be fetched
@@ -120,8 +185,8 @@ class ContributionBoundaryCallback
                                     onRefreshFinish()
                                 }
                             }, { error ->
-                                onRefreshFinish()
                                 onFailure()
+                                onRefreshFinish()
                                 Timber.e(
                                     "Failed to fetch contributions: %s",
                                     error.message,
@@ -151,10 +216,16 @@ class ContributionBoundaryCallback
                 repository
                     .save(contributions)
                     .subscribeOn(ioThreadScheduler)
-                    .subscribe { longs: List<Long?>? ->
-                        onRefreshFinish()
-                        repository["last_fetch_timestamp"] = System.currentTimeMillis()
-                    },
+                    .subscribe(
+                        {
+                            onRefreshFinish()
+                            repository["last_fetch_timestamp"] = System.currentTimeMillis()
+                        },
+                        { error ->
+                            onRefreshFinish()
+                            Timber.e(error, "Failed to save contributions")
+                        },
+                    ),
             )
         }
 
@@ -163,6 +234,12 @@ class ContributionBoundaryCallback
          */
         fun dispose() {
             compositeDisposable.dispose()
+        }
+
+        private enum class RefreshAction {
+            SKIP,
+            REFRESH_KEEP_POSITION,
+            REFRESH_SAVE_POSITION,
         }
 
         private companion object {

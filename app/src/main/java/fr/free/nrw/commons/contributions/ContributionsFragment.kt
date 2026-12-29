@@ -229,6 +229,11 @@ class ContributionsFragment(
                 // Temporarily disabled, see issue [https://github.com/commons-app/apps-android-commons/issues/5847]
                 // setUploadIconVisibility();
                 menuController.setUploadIconCount()
+                contributionsListFragment?.checkForNewContributions {
+                    if (!isBetaFlavour && isAdded && hasLoggedInAccount()) {
+                        menuController.setUploadCount()
+                    }
+                }
             }
         }
         nearby.resumeSensor()
@@ -352,4 +357,4 @@ class ContributionsFragment(
 }
 
 private fun ContributionsFragment.hasLoggedInAccount(): Boolean =
-    sessionManager!!.isUserLoggedIn && sessionManager!!.currentAccount != null
+    sessionManager?.isUserLoggedIn == true && sessionManager?.currentAccount != null

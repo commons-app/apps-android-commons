@@ -27,13 +27,16 @@ import fr.free.nrw.commons.filepicker.FilePicker
 import fr.free.nrw.commons.media.DeletedFileActivity
 import fr.free.nrw.commons.media.MediaClient
 import fr.free.nrw.commons.profile.ProfileActivity
+import fr.free.nrw.commons.utils.NetworkUtils.isInternetConnectionEstablished
 import fr.free.nrw.commons.wikidata.model.WikiSite
 import javax.inject.Inject
 import javax.inject.Named
 
 /**
  * Created by root on 01.06.2018.
+ * Suppressed TooManyFunctions because this Fragment handles Android lifecycle callbacks and list refresh actions.
  */
+@Suppress("TooManyFunctions")
 class ContributionsListFragment :
     BaseContributionsListFragment(),
     ContributionsListAdapter.Callback {
@@ -220,9 +223,7 @@ class ContributionsListFragment :
         // pull down to refresh only enabled for self user.
         if (sessionManager!!.userName == userName) {
             binding!!.swipeRefreshLayout.setOnRefreshListener {
-                contributionsListPresenter!!.refreshList(
-                    binding!!.swipeRefreshLayout,
-                )
+                refreshList()
             }
         } else {
             binding!!.swipeRefreshLayout.isEnabled = false
@@ -234,6 +235,37 @@ class ContributionsListFragment :
     override fun onDestroyView() {
         binding = null
         super.onDestroyView()
+    }
+
+    /**
+     * Silently checks whether Commons has a newer upload than what is stored locally,
+     * without showing any refresh spinner. Only runs for the logged-in user's own list
+     * when network connectivity is available.
+     */
+    fun checkForNewContributions(onNewContributionsLoaded: () -> Unit = {}) {
+        val currentUser = sessionManager?.userName
+        if (currentUser.isNullOrEmpty() ||
+            currentUser != userName ||
+            !isInternetConnectionEstablished(context)
+        ) {
+            return
+        }
+        contributionsListPresenter?.checkForNewContributions(onNewContributionsLoaded)
+    }
+
+    /**
+     * Refreshes the contributions list with the same behavior as pull-to-refresh.
+     * Only runs for the logged-in user's own list.
+     */
+    fun refreshList() {
+        val currentUser = sessionManager?.userName
+        val swipeRefreshLayout = binding?.swipeRefreshLayout ?: return
+        if (currentUser.isNullOrEmpty() || currentUser != userName) {
+            swipeRefreshLayout.isRefreshing = false
+            return
+        }
+        swipeRefreshLayout.isRefreshing = true
+        contributionsListPresenter?.refreshList(swipeRefreshLayout)
     }
 
     private fun initAdapter() {
