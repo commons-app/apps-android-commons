@@ -74,6 +74,9 @@ class UploadNotificationHelper
             currentNotificationTag = contribution.localUri.toString()
             currentNotificationID =
                 (contribution.localUri.toString() + contribution.media.filename).hashCode()
+            // A retried upload still has the result of its last try, like "Failed to upload",
+            // which is not true anymore while it uploads again
+            notificationManager.cancel(currentNotificationTag, currentNotificationID)
 
             // The previous upload may have left the notification on the result channel
             currentNotification.useUploadProgressChannel()
