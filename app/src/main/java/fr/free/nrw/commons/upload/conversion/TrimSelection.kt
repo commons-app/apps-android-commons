@@ -4,10 +4,13 @@ import android.content.Context
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
+import java.text.DecimalFormatSymbols
+import java.util.Locale
 import kotlin.math.roundToLong
 
 private const val MICROS_PER_MILLI = 1000L
-private const val MILLIS_PER_SECOND = 1000L
+private const val MILLIS_PER_TENTH = 100L
+private const val TENTHS_PER_SECOND = 10L
 
 /** [MIN_TRIM_US] in milliseconds, which the trim dialog works in. */
 internal const val MIN_TRIM_MS = MIN_TRIM_US / MICROS_PER_MILLI
@@ -39,8 +42,18 @@ internal fun readTrimmableDurationMs(
     return trimmableDurationMs(trackUs, fileMs)
 }
 
-/** [timeMs] in whole seconds, rounded the way the video player shows it. */
-internal fun shownSeconds(timeMs: Long): Long = (timeMs + MILLIS_PER_SECOND / 2) / MILLIS_PER_SECOND
+/** [timeMs] in tenths of a second, rounded to the nearest one. */
+internal fun shownTenths(timeMs: Long): Long = (timeMs + MILLIS_PER_TENTH / 2) / MILLIS_PER_TENTH
+
+/** [clock], a time in whole seconds such as 00:01, followed by the tenth of [tenths]. */
+internal fun withTenth(
+    clock: String,
+    tenths: Long,
+    locale: Locale,
+): String {
+    val separator = DecimalFormatSymbols.getInstance(locale).decimalSeparator
+    return String.format(locale, "%s%c%d", clock, separator, tenths % TENTHS_PER_SECOND)
+}
 
 /** Whether a video of [durationMs] is long enough to be trimmed. */
 internal fun canTrim(durationMs: Long?): Boolean = durationMs != null && durationMs >= MIN_TRIM_MS

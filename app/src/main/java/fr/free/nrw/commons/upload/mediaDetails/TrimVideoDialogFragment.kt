@@ -23,18 +23,22 @@ import fr.free.nrw.commons.upload.conversion.TrimRange
 import fr.free.nrw.commons.upload.conversion.canTrim
 import fr.free.nrw.commons.upload.conversion.readTrimmableDurationMs
 import fr.free.nrw.commons.upload.conversion.selectedTrim
-import fr.free.nrw.commons.upload.conversion.shownSeconds
+import fr.free.nrw.commons.upload.conversion.shownTenths
 import fr.free.nrw.commons.upload.conversion.sliderValues
+import fr.free.nrw.commons.upload.conversion.withTenth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.Locale
 
 private const val ARG_VIDEO = "video"
 private const val ARG_START_US = "start_us"
 private const val ARG_END_US = "end_us"
 private const val MILLIS_PER_SECOND = 1000L
+private const val TENTHS_PER_SECOND = 10L
 
-private fun formatTime(seconds: Long): String = DateUtils.formatElapsedTime(seconds)
+private fun formatTime(tenths: Long): String =
+    withTenth(DateUtils.formatElapsedTime(tenths / TENTHS_PER_SECOND), tenths, Locale.getDefault())
 
 /**
  * Lets the user choose the part of a video to keep, with a preview of the original video. The
@@ -58,7 +62,7 @@ class TrimVideoDialogFragment : DialogFragment() {
         val themed = ContextThemeWrapper(requireContext(), R.style.ThemeOverlay_Commons_TrimVideo)
         val views = DialogTrimVideoBinding.inflate(LayoutInflater.from(themed))
         binding = views
-        views.rsTrim.setLabelFormatter { formatTime(shownSeconds(it.toLong())) }
+        views.rsTrim.setLabelFormatter { formatTime(shownTenths(it.toLong())) }
         views.rsTrim.addOnChangeListener { slider, value, fromUser ->
             if (fromUser) {
                 player?.pause()
@@ -144,8 +148,8 @@ class TrimVideoDialogFragment : DialogFragment() {
 
     private fun showSelection() {
         val views = binding ?: return
-        val start = shownSeconds(views.rsTrim.values[0].toLong())
-        val end = shownSeconds(views.rsTrim.values[1].toLong())
+        val start = shownTenths(views.rsTrim.values[0].toLong())
+        val end = shownTenths(views.rsTrim.values[1].toLong())
         // The length is taken from the rounded times, so the three always add up
         views.tvTrimSelection.text =
             getString(R.string.upload_trim_selection, formatTime(start), formatTime(end), formatTime(end - start))

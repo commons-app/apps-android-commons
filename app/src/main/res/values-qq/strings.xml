@@ -733,6 +733,7 @@
   <string name="retrying_upload">A notice after the user taps the retry button on a failed upload.</string>
   <string name="retrying_failed_uploads">A notice after the user taps the button to retry all failed uploads.</string>
   <string name="upload_failed_server_error">The reason shown for a failed upload, on the failed uploads screen and in the notification, when the Commons server had a problem (HTTP status code 500 to 599) or received too many requests (HTTP status code 429). %1$d is the HTTP status code, for example 503.</string>
+  <string name="upload_failed_no_connection">The reason shown for a failed upload, on the failed uploads screen and in the notification, when the phone could not reach the Commons server, for example because there is no internet or the connection dropped.</string>
   <string name="cancel_upload">Button for canceling an upload</string>
   <string name="limited_connection_explanation">Seems to be unused.</string>
   <string name="limited_connection_is_on">Seems to be unused.</string>
@@ -1038,7 +1039,7 @@
   <string name="upload_trim_video">Button under a video on the upload screen, and title of the dialog it opens. Verb: cut off the start or end of the video.</string>
   <string name="upload_trim_apply">Button of the \"Trim video\" dialog that keeps the chosen part. Verb.</string>
   <string name="upload_trim_reset">Button of the \"Trim video\" dialog that undoes trimming, so all of the video is uploaded.</string>
-  <string name="upload_trim_selection">Shown in the \"Trim video\" dialog: the part of the video that is kept. %1$s is where it starts, %2$s where it ends and %3$s how long it is, each a time such as 00:05.</string>
+  <string name="upload_trim_selection">Shown in the \"Trim video\" dialog: the part of the video that is kept. %1$s is where it starts, %2$s where it ends and %3$s how long it is, each a time with tenths of a second such as 00:05.3.</string>
   <string name="upload_trim_too_short">Shown in the \"Trim video\" dialog instead of the slider, for a video shorter than one second.</string>
   <string name="upload_trim_not_ready">Short pop-up message shown when the user taps Next while a video is converted again after trimming.</string>
   <string name="add_contribution_from_video">Content description and toast for the floating action button that opens the in-app video recorder.</string>

@@ -5,6 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Locale
 
 class TrimSelectionTest {
     @Test
@@ -67,8 +68,20 @@ class TrimSelectionTest {
     }
 
     @Test
-    fun timesRoundLikeThePlayer() {
-        assertEquals(10L, shownSeconds(10_499L))
-        assertEquals(11L, shownSeconds(10_500L))
+    fun timesRoundToTheNearestTenth() {
+        assertEquals(16L, shownTenths(1_649L))
+        assertEquals(17L, shownTenths(1_650L))
+    }
+
+    @Test
+    fun theShortestSelectionShowsAsOneSecond() {
+        assertEquals(10L, shownTenths(2_649L) - shownTenths(1_649L))
+        assertEquals(10L, shownTenths(2_650L) - shownTenths(1_650L))
+    }
+
+    @Test
+    fun theTenthUsesTheLocalesSeparator() {
+        assertEquals("00:01.6", withTenth("00:01", 16L, Locale.US))
+        assertEquals("00:01,6", withTenth("00:01", 16L, Locale.GERMANY))
     }
 }
