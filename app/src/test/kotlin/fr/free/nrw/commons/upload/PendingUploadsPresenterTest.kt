@@ -27,6 +27,8 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
+import java.io.IOException
+import java.net.UnknownHostException
 
 /**
  * The unit test class for PendingUploadsPresenter
@@ -122,6 +124,57 @@ class PendingUploadsPresenterTest {
 
         (all + single).forEach { assertEquals(STATE_QUEUED, it.state) }
         verify(exactly = 0) { contributionsRepository.deleteContributionFromDB(any()) }
+    }
+
+    /**
+     * Test that retrying an upload while Commons cannot be reached says so, and leaves the upload
+     * failed so it can be retried later
+     */
+    @Test
+    fun testRestartUploadThatCannotReachCommonsSaysSo() {
+        every { uploadRepository.checkDuplicateImage(any(), any()) } returns
+            Single.error(UnknownHostException("commons.wikimedia.org"))
+        val contribution = failedContribution()
+        var cannotConnect = 0
+
+        presenter.restartUpload(contribution, context) { cannotConnect++ }
+
+        assertEquals(1, cannotConnect)
+        assertEquals(STATE_FAILED, contribution.state)
+        verify(exactly = 0) { contributionsRepository.save(any<Contribution>()) }
+    }
+
+    /**
+     * Test that retrying all uploads while Commons cannot be reached says so once, instead of
+     * once per upload
+     */
+    @Test
+    fun testRestartUploadsThatCannotReachCommonsSaysSoOnce() {
+        every { uploadRepository.checkDuplicateImage(any(), any()) } returns
+            Single.error(UnknownHostException("commons.wikimedia.org"))
+        val contributions = List(3) { failedContribution() }
+        var cannotConnect = 0
+
+        presenter.restartUploads(contributions, 0, context) { cannotConnect++ }
+
+        assertEquals(1, cannotConnect)
+        contributions.forEach { assertEquals(STATE_FAILED, it.state) }
+        verify(exactly = 0) { contributionsRepository.save(any<Contribution>()) }
+    }
+
+    /**
+     * Test that an error that is not about the connection does not show the connection message
+     */
+    @Test
+    fun testRestartUploadWithOtherErrorDoesNotBlameTheConnection() {
+        every { uploadRepository.checkDuplicateImage(any(), any()) } returns
+            Single.error(IOException("The file could not be read"))
+        var cannotConnect = 0
+
+        presenter.restartUpload(failedContribution(), context) { cannotConnect++ }
+        presenter.restartUploads(List(2) { failedContribution() }, 0, context) { cannotConnect++ }
+
+        assertEquals(0, cannotConnect)
     }
 
     private fun metadataPendingContribution() =
