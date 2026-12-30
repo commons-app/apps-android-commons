@@ -9,6 +9,7 @@ import fr.free.nrw.commons.contributions.Contribution
 import fr.free.nrw.commons.contributions.ContributionDao
 import fr.free.nrw.commons.di.NetworkingModule
 import fr.free.nrw.commons.upload.worker.UploadWorker.NotificationUpdateProgressListener
+import fr.free.nrw.commons.upload.worker.failureReason
 import fr.free.nrw.commons.upload.worker.retryAfterMillis
 import fr.free.nrw.commons.utils.TimeProvider
 import fr.free.nrw.commons.wikidata.mwapi.MwException
@@ -144,7 +145,7 @@ class UploadClient
                         StashUploadResult(
                             StashUploadState.FAILED,
                             null,
-                            error.get()?.message,
+                            error.get()?.failureReason(),
                             error.get()?.retryAfterMillis(),
                         ),
                     )
