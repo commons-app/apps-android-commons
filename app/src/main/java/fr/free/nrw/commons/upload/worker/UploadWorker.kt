@@ -101,6 +101,9 @@ class UploadWorker(
     /** Set when an upload could not reach Commons, so the queue is not sent again while offline */
     private var waitingForConnection = false
 
+    /** False when Android did not let this worker start the foreground service */
+    private var inForeground = false
+
     init {
         ApplicationlessInjection
             .getInstance(appContext)
@@ -190,6 +193,7 @@ class UploadWorker(
             Timber.e(e, "UploadWorker encountered an error.")
             return Result.failure()
         } finally {
+            if (!inForeground) removeUploadProgressNotification(appContext)
             WorkRequestHelper.markUploadWorkerAsStopped()
         }
     }
@@ -197,6 +201,7 @@ class UploadWorker(
     private suspend fun startForegroundService() {
         try {
             setForeground(createForegroundInfo())
+            inForeground = true
         } catch (e: IllegalStateException) {
             // Android 12+ does not let a background app start a foreground service,
             // for example when the worker is retried after the app was killed.
