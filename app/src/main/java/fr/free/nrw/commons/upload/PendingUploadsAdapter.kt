@@ -49,18 +49,11 @@ class PendingUploadsAdapter(
         position: Int,
         payloads: MutableList<Any>,
     ) {
-        if (payloads.isNotEmpty()) {
-            when (val latestPayload = payloads.lastOrNull()) {
-                is ContributionChangePayload.Progress ->
-                    holder.bindProgress(
-                        latestPayload.transferred,
-                        latestPayload.total,
-                        getItem(position)!!.state,
-                    )
-
-                is ContributionChangePayload.State -> holder.bindState(latestPayload.state)
-                else -> onBindViewHolder(holder, position)
-            }
+        val contribution = getItem(position)
+        val onlyStatusChanged =
+            payloads.isNotEmpty() && payloads.all { it is ContributionChangePayload }
+        if (onlyStatusChanged && contribution != null) {
+            holder.bindStatus(contribution)
         } else {
             onBindViewHolder(holder, position)
         }
@@ -119,58 +112,24 @@ class PendingUploadsAdapter(
 
             itemImage.showUploadThumbnail(contribution)
 
-            bindState(contribution.state)
-            bindProgress(contribution.transferred, contribution.dataLength, contribution.state)
+            bindStatus(contribution)
         }
 
         /**
-         * Paused uploads say "Paused", the others that are waiting say "Queued".
+         * Shows what the upload is doing in one line, and the progress bar while it is sent.
          */
-        private fun waitingText(state: Int): String =
-            if (state == Contribution.STATE_PAUSED) itemView.context.getString(R.string.paused) else "Queued"
-
-        fun bindState(state: Int) {
-            if (state == Contribution.STATE_METADATA_PENDING) {
-                errorTextView.setText(R.string.upload_metadata_pending)
-                errorTextView.visibility = View.VISIBLE
+        fun bindStatus(contribution: Contribution) {
+            errorTextView.text = pendingStatusText(itemView.context, contribution)
+            errorTextView.visibility = View.VISIBLE
+            if (contribution.state != Contribution.STATE_IN_PROGRESS) {
                 itemProgress.visibility = View.GONE
-            } else if (state == Contribution.STATE_QUEUED || state == Contribution.STATE_PAUSED) {
-                errorTextView.text = waitingText(state)
-                errorTextView.visibility = View.VISIBLE
-                itemProgress.visibility = View.GONE
-            } else {
-                errorTextView.visibility = View.GONE
-                itemProgress.visibility = View.VISIBLE
+                return
             }
-        }
-
-        fun bindProgress(
-            transferred: Long,
-            total: Long,
-            state: Int,
-        ) {
-            if (state == Contribution.STATE_METADATA_PENDING) {
-                bindState(state)
-            } else if (transferred == 0L) {
-                errorTextView.text = waitingText(state)
-                errorTextView.visibility = View.VISIBLE
-                itemProgress.visibility = View.GONE
-            } else {
-                if (state == Contribution.STATE_QUEUED || state == Contribution.STATE_PAUSED) {
-                    errorTextView.text = waitingText(state)
-                    errorTextView.visibility = View.VISIBLE
-                    itemProgress.visibility = View.GONE
-                } else {
-                    errorTextView.visibility = View.GONE
-                    itemProgress.visibility = View.VISIBLE
-                    if (transferred >= total) {
-                        itemProgress.isIndeterminate = true
-                    } else {
-                        itemProgress.isIndeterminate = false
-                        itemProgress.progress =
-                            ((transferred.toDouble() / total.toDouble()) * 100).toInt()
-                    }
-                }
+            itemProgress.visibility = View.VISIBLE
+            val sending = contribution.transferred in 1 until contribution.dataLength
+            itemProgress.isIndeterminate = !sending
+            if (sending) {
+                itemProgress.progress = uploadedPercent(contribution.transferred, contribution.dataLength)
             }
         }
     }
