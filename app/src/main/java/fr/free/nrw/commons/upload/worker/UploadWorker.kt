@@ -42,6 +42,9 @@ import fr.free.nrw.commons.wikidata.mwapi.MwException
 import io.reactivex.schedulers.Schedulers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
@@ -120,11 +123,15 @@ class UploadWorker(
         /** The last whole percentage shown, so that the same one is not shown and saved again */
         private var lastPercent = -1L
 
+        /** Told each time data is sent, so the upload is not shown as waiting for the internet */
+        internal var stallWatcher: UploadStallWatcher? = null
+
         @SuppressLint("MissingPermission")
         fun onProgress(
             transferred: Long,
             total: Long,
         ) {
+            stallWatcher?.dataMoved()
             // This is called each time OkHttp writes a block (every 8 KB), thousands of times for a
             // video, but only 0-100% can be shown. The end is always shown, even when it rounds to
             // the percentage before it.
@@ -377,24 +384,46 @@ class UploadWorker(
     /**
      * Uploads the file to stash, turning an error into a failed result
      */
-    private fun uploadToStash(
+    private suspend fun uploadToStash(
         filename: String,
         contribution: Contribution,
         notificationProgressUpdater: NotificationUpdateProgressListener,
-    ): StashUploadResult =
-        uploadClient
-            .uploadFileToStash(
-                filename,
-                contribution,
-                notificationProgressUpdater,
-            ).onErrorReturn {
-                return@onErrorReturn StashUploadResult(
-                    StashUploadState.FAILED,
-                    fileKey = null,
-                    errorMessage = it.message,
-                    retryAfterMillis = it.retryAfterMillis(),
+    ): StashUploadResult {
+        val stallWatcher =
+            UploadStallWatcher { waiting ->
+                notificationHelper.showWaitingForInternet(
+                    if (waiting) appContext.getString(R.string.upload_waiting_for_internet) else null,
                 )
-            }.blockingSingle()
+            }
+        notificationProgressUpdater.stallWatcher = stallWatcher
+        return coroutineScope {
+            // A connection that stops sends no progress, so the time since data last moved is checked here
+            val watching =
+                launch {
+                    while (true) {
+                        delay(UploadStallWatcher.CHECK_EVERY_MILLIS)
+                        stallWatcher.check()
+                    }
+                }
+            try {
+                uploadClient
+                    .uploadFileToStash(
+                        filename,
+                        contribution,
+                        notificationProgressUpdater,
+                    ).onErrorReturn {
+                        return@onErrorReturn StashUploadResult(
+                            StashUploadState.FAILED,
+                            fileKey = null,
+                            errorMessage = it.message,
+                            retryAfterMillis = it.retryAfterMillis(),
+                        )
+                    }.blockingSingle()
+            } finally {
+                watching.cancel()
+            }
+        }
+    }
 
     /**
      * Saves captions, depicts and P18 again for a file that an earlier try already put on Commons

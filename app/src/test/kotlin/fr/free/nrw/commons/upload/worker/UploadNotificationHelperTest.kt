@@ -10,6 +10,7 @@ import com.nhaarman.mockitokotlin2.argumentCaptor
 import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.spy
+import com.nhaarman.mockitokotlin2.times
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import fr.free.nrw.commons.CommonsApplication
@@ -85,6 +86,22 @@ class UploadNotificationHelperTest {
             ),
             notification.extras.getString(NotificationCompat.EXTRA_TITLE),
         )
+    }
+
+    @Test
+    fun testShowWaitingForInternetChangesTheUploadNotification() {
+        notificationHelper.showWaitingForInternet("Waiting for internet…")
+        notificationHelper.showWaitingForInternet(null)
+
+        val captor = argumentCaptor<Notification>()
+        verify(notificationManager, times(2)).notify(
+            eq(UploadNotificationHelper.FOREGROUND_NOTIFICATION_ID),
+            captor.capture(),
+        )
+        val waitingText = captor.firstValue.extras.getCharSequence(NotificationCompat.EXTRA_TEXT)
+        assertEquals("Waiting for internet…", waitingText.toString())
+        // When data moves again, the text goes away
+        assertEquals(null, captor.secondValue.extras.getCharSequence(NotificationCompat.EXTRA_TEXT))
     }
 
     @Test
