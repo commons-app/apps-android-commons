@@ -4,6 +4,9 @@ import android.content.Context
 import android.net.Uri
 import android.view.LayoutInflater
 import android.view.View
+import com.nhaarman.mockitokotlin2.argumentCaptor
+import com.nhaarman.mockitokotlin2.atLeastOnce
+import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.TestCommonsApplication
@@ -24,6 +27,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.jupiter.api.Assertions
 import org.junit.runner.RunWith
+import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.Mock
 import org.mockito.Mockito
 import org.mockito.MockitoAnnotations
@@ -126,6 +130,22 @@ class ImageSelectionManagerTest {
         Assertions.assertEquals(0, selectionManager.selectedImages.size)
         Assertions.assertEquals(0, selectionManager.numberOfSelectedImagesMarkedAsNotForUpload)
         Mockito.verify(imageSelectListener).onSelectedImagesChanged(arrayListOf(), 0)
+    }
+
+    /**
+     * Test that clearing the selection after a reset tells the listener that nothing is selected.
+     * Marking a picture as not for upload resets the adapter and then clears the selection; the
+     * activity must not keep the marked picture as selected (issue #6115).
+     */
+    @Test
+    fun testClearSelectedImagesAfterResetNotifiesListener() {
+        selectionManager.setSelectedImages(arrayListOf(image))
+        selectionManager.reset()
+        selectionManager.clearSelectedImages()
+
+        val captor = argumentCaptor<ArrayList<Image>>()
+        verify(imageSelectListener, atLeastOnce()).onSelectedImagesChanged(captor.capture(), anyInt())
+        Assertions.assertTrue(captor.lastValue.isEmpty())
     }
 
     /**
