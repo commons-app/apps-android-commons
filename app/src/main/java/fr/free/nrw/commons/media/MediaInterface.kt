@@ -68,10 +68,26 @@ interface MediaInterface {
         "w/api.php?action=query&format=json&formatversion=2" + // Basic parameters
             "&generator=allimages&gaisort=timestamp&gaidir=older$MEDIA_PARAMS",
     )
+    @Headers("Cache-Control: no-cache")
     fun getMediaListForUser(
         @Query("gaiuser") username: String?,
         @Query("gailimit") itemLimit: Int,
         @QueryMap(encoded = true) continuation: Map<String, String>,
+    ): Single<MwQueryResponse>
+
+    /**
+     * Fetches only the page metadata (without imageinfo or thumbnails) for the user's most recent
+     * upload, used as a lightweight check before triggering a full refresh.
+     *
+     * @param username user's Wikimedia Commons username.
+     */
+    @GET(
+        "w/api.php?action=query&format=json&formatversion=2" +
+            "&generator=allimages&gaisort=timestamp&gaidir=older&gailimit=1",
+    )
+    @Headers(SUPPRESS_ERROR_LOG_HEADER, "Cache-Control: no-cache")
+    fun getLatestMediaForUser(
+        @Query("gaiuser") username: String?,
     ): Single<MwQueryResponse>
 
     /**

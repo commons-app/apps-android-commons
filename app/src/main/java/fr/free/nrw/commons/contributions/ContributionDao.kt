@@ -79,6 +79,15 @@ abstract class ContributionDao {
     @Query("SELECT * from contribution WHERE pageId=:pageId")
     abstract fun getContribution(pageId: String): Contribution
 
+    @Query("SELECT COUNT(*) FROM contribution WHERE pageId = :pageId AND state = :state")
+    abstract fun countContributionWithPageIdAndState(
+        pageId: String,
+        state: Int,
+    ): Single<Int>
+
+    @Query("SELECT COUNT(*) FROM (SELECT 1 FROM contribution WHERE state IN (:states) LIMIT 1)")
+    abstract fun hasAnyContributionWithStates(states: List<Int>): Single<Int>
+
     @Query("SELECT * from contribution WHERE state IN (:states) order by media_dateUploaded DESC")
     abstract fun getContribution(states: List<Int>): Single<List<Contribution>>
 
