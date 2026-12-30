@@ -85,6 +85,9 @@ import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Named
 
+private const val MINIMUM_METADATA_HEIGHT_PX = 200
+private const val FILE_USAGE_LINK_COLOR = 0xFF5A6AEC
+
 /** Hosts the Media details view and its lifecycle. */
 class MediaDetailFragment :
     CommonsDaggerSupportFragment(),
@@ -227,7 +230,7 @@ class MediaDetailFragment :
      * Images with a very narrow aspect ratio will be reduced so that the metadata information
      * panel always has at least this height.
      */
-    internal val minimumHeightOfMetadata: Int = 200
+    internal val minimumHeightOfMetadata: Int = MINIMUM_METADATA_HEIGHT_PX
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
@@ -651,7 +654,7 @@ private fun FileUsageItem(
                 text = usage.title,
                 style =
                     MaterialTheme.typography.titleSmall.copy(
-                        color = Color(0xFF5A6AEC),
+                        color = Color(FILE_USAGE_LINK_COLOR),
                         textDecoration = TextDecoration.Underline,
                     ),
             )
