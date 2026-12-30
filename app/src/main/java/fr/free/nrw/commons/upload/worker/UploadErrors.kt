@@ -19,7 +19,11 @@ import java.util.concurrent.TimeUnit
  */
 internal fun Throwable.uploadErrorCode(): String? {
     val cause = cause
-    return if (this !is IOException && cause is IOException) cause.message else message
+    return when {
+        isConnectionProblem() -> NO_CONNECTION
+        this !is IOException && cause is IOException -> cause.message
+        else -> message
+    }
 }
 
 /**
@@ -163,6 +167,7 @@ internal fun uploadErrorMessage(
         PERMISSION_DENIED -> context.getString(R.string.wikidata_item_error_permission_denied)
         BLOCKED -> context.getString(R.string.wikidata_item_error_blocked)
         RATE_LIMITED -> context.getString(R.string.wikidata_item_error_rate_limited)
+        NO_CONNECTION -> context.getString(R.string.upload_failed_no_connection)
         else -> {
             val code = httpStatusCode(errorInfo)
             if (code != null && isTemporaryServerError(code)) {
