@@ -43,7 +43,7 @@ private const val SCALE_BAR_COLOR_G = 250
 private const val SCALE_BAR_COLOR_B = 250
 private const val MAX_TITLE_LENGTH = 43
 private const val TRUNCATED_TITLE_LENGTH = 40
-private const val FILE_PREFIX_LENGTH = 5
+internal const val FILE_PREFIX_LENGTH = 5
 
 /**
  * Manages map markers, overlays, and gesture callbacks on the Explore map.

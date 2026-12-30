@@ -59,11 +59,7 @@ class CategoriesModel
                     ).toRegex(),
                 )
 
-            if (spammyCategory) {
-                return true
-            }
-
-            if (isIrrelevantCategory) {
+            if (spammyCategory || isIrrelevantCategory) {
                 return true
             }
 

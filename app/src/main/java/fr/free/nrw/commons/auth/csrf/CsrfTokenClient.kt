@@ -27,6 +27,8 @@ class CsrfTokenClient(
     @Throws(Throwable::class)
     fun getTokenBlocking(): String {
         var token = ""
+        // Kept as the cause, so a failed upload can tell no internet apart from a login problem
+        var lastFailure: Throwable? = null
         val userName = sessionManager.userName ?: ""
         val password = sessionManager.password ?: ""
 
@@ -61,10 +63,11 @@ class CsrfTokenClient(
             } catch (e: Exception) {
                 // External login and token calls can fail in many ways, so transient failures are retried.
                 Timber.w(e)
+                lastFailure = e
             }
         }
 
-        return requireToken(token)
+        return requireToken(token, lastFailure)
     }
 
     private fun invalidLoginToken(cause: Throwable?): Nothing =
@@ -77,9 +80,12 @@ class CsrfTokenClient(
         return token
     }
 
-    private fun requireToken(token: String): String {
+    private fun requireToken(
+        token: String,
+        lastFailure: Throwable?,
+    ): String {
         if (token.isEmpty() || token == ANON_TOKEN) {
-            throw InvalidLoginTokenException(ANONYMOUS_TOKEN_MESSAGE)
+            throw InvalidLoginTokenException(ANONYMOUS_TOKEN_MESSAGE, lastFailure)
         }
         return token
     }

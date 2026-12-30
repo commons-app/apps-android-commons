@@ -733,6 +733,7 @@
   <string name="retrying_upload">A notice after the user taps the retry button on a failed upload.</string>
   <string name="retrying_failed_uploads">A notice after the user taps the button to retry all failed uploads.</string>
   <string name="upload_failed_server_error">The reason shown for a failed upload, on the failed uploads screen and in the notification, when the Commons server had a problem (HTTP status code 500 to 599) or received too many requests (HTTP status code 429). %1$d is the HTTP status code, for example 503.</string>
+  <string name="upload_failed_no_connection">The reason shown for a failed upload, on the failed uploads screen and in the notification, when the phone could not reach the Commons server, for example because there is no internet or the connection dropped.</string>
   <string name="cancel_upload">Button for canceling an upload</string>
   <string name="limited_connection_explanation">Seems to be unused.</string>
   <string name="limited_connection_is_on">Seems to be unused.</string>
@@ -1035,4 +1036,10 @@
   <string name="wikidata_item_error_permission_denied">Error message shown when Wikidata rejects item creation with a permissiondenied error after the photo upload already succeeded.</string>
   <string name="wikidata_item_error_blocked">Error message shown when Wikidata rejects item creation because the user account is blocked, after the photo upload already succeeded.</string>
   <string name="wikidata_item_error_rate_limited">Error message shown when Wikidata rejects item creation due to rate limiting, after the photo upload already succeeded.</string>
+  <string name="add_contribution_from_video">Content description and toast for the floating action button that opens the in-app video recorder.</string>
+  <string name="video_camera_permission_rationale">Message shown when camera or microphone permission is denied before recording a video.</string>
+  <string name="video_recording_failed">Toast message shown when in-app video recording fails to start or save.</string>
+  <string name="switch_camera">Content description for the button that toggles between front and rear cameras while recording video.</string>
+  <string name="start_recording">Content description for the button that starts recording a video.</string>
+  <string name="stop_recording">Content description for the button that stops recording a video.</string>
 </resources>
