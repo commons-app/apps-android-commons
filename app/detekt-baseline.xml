@@ -199,13 +199,6 @@
     <ID>MagicNumber:LocationPickerActivity.kt$LocationPickerActivity$14.0</ID>
     <ID>MagicNumber:LogsSender.kt$LogsSender$1024</ID>
     <ID>MagicNumber:MediaDetailAdapter.kt$MediaDetailAdapter$5</ID>
-    <ID>MagicNumber:MediaDetailFragment.kt$0xFF5A6AEC</ID>
-    <ID>MagicNumber:MediaDetailFragment.kt$MediaDetailFragment$11</ID>
-    <ID>MagicNumber:MediaDetailFragment.kt$MediaDetailFragment$122.431297</ID>
-    <ID>MagicNumber:MediaDetailFragment.kt$MediaDetailFragment$16.0</ID>
-    <ID>MagicNumber:MediaDetailFragment.kt$MediaDetailFragment$17</ID>
-    <ID>MagicNumber:MediaDetailFragment.kt$MediaDetailFragment$200</ID>
-    <ID>MagicNumber:MediaDetailFragment.kt$MediaDetailFragment$37.773972</ID>
     <ID>MagicNumber:MediaDetailViewModel.kt$MediaDetailViewModel$10</ID>
     <ID>MagicNumber:Namespace.kt$Namespace.ACL$162</ID>
     <ID>MagicNumber:Namespace.kt$Namespace.ANNOTATION$248</ID>
@@ -391,7 +384,6 @@
     <ID>ReturnCount:AchievementsFragment.kt$AchievementsFragment$private fun checkAccount(): Boolean</ID>
     <ID>ReturnCount:BlurOverlayView.kt$BlurOverlayView$@SuppressLint("ClickableViewAccessibility") override fun onTouchEvent(event: MotionEvent): Boolean</ID>
     <ID>ReturnCount:BookmarkPicturesFragment.kt$BookmarkPicturesFragment$private fun handleSuccess(collection: List&lt;Media&gt;?)</ID>
-    <ID>ReturnCount:CategoriesModel.kt$CategoriesModel$fun isSpammyCategory(item: String): Boolean</ID>
     <ID>ReturnCount:CommonsDaggerSupportFragment.kt$CommonsDaggerSupportFragment$private fun findHasFragmentInjector(): HasSupportFragmentInjector</ID>
     <ID>ReturnCount:CoordinateEditHelper.kt$CoordinateEditHelper$private fun getFormattedWikiText( wikiText: String, editedLocation: String, ): String</ID>
     <ID>ReturnCount:CropOverlayView.kt$CropOverlayView$override fun onTouchEvent(event: MotionEvent): Boolean</ID>

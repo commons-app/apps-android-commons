@@ -18,6 +18,7 @@ import fr.free.nrw.commons.contributions.ContributionsRepository
 import fr.free.nrw.commons.di.CommonsApplicationModule
 import fr.free.nrw.commons.repository.UploadRepository
 import fr.free.nrw.commons.upload.worker.WorkRequestHelper.makeOneTimeWorkRequest
+import fr.free.nrw.commons.upload.worker.isConnectionProblem
 import fr.free.nrw.commons.utils.ImageUtils.IMAGE_OK
 import io.reactivex.Scheduler
 import io.reactivex.disposables.CompositeDisposable
@@ -159,17 +160,19 @@ class PendingUploadsPresenter
          *
          * @param state   The state of the uploads to restart.
          * @param context The context in which the operation is being performed.
+         * @param onCannotConnect Called when Commons cannot be reached, so the retry did not start.
          */
         fun restartUploadsWithState(
             state: Int,
             context: Context,
+            onCannotConnect: () -> Unit = {},
         ) {
             compositeDisposable.add(
                 contributionsRepository
                     .getAllContributionsWithStates(listOf(state))
                     .subscribeOn(ioThreadScheduler)
                     .subscribe(
-                        { contributions -> restartUploads(contributions, 0, context) },
+                        { contributions -> restartUploads(contributions, 0, context, onCannotConnect) },
                         { throwable -> Timber.e(throwable) },
                     ),
             )
@@ -181,17 +184,89 @@ class PendingUploadsPresenter
          * @param contributionList The list of contributions to be restarted.
          * @param index            The starting index in the list from which to restart uploads.
          * @param context          The context in which the operation is being performed.
+         * @param onCannotConnect  Called when Commons cannot be reached, so the retry did not start.
          */
         fun restartUploads(
             contributionList: List<Contribution>,
             index: Int,
             context: Context,
+            onCannotConnect: () -> Unit = {},
         ) {
             CommonsApplication.isPaused = false
             if (index >= contributionList.size) {
                 return
             }
             val contribution = contributionList[index]
+
+            // Queues this upload again, then restarts the ones after it
+            fun queueAndRestartNext() {
+                contribution.state = STATE_QUEUED
+                compositeDisposable.add(
+                    contributionsRepository
+                        .save(contribution)
+                        .subscribeOn(ioThreadScheduler)
+                        .doOnComplete {
+                            restartUploads(contributionList, index + 1, context, onCannotConnect)
+                        }.subscribe {
+                            makeOneTimeWorkRequest(context, ExistingWorkPolicy.KEEP)
+                        },
+                )
+            }
+
+            if (contribution.state == STATE_FAILED) {
+                contribution.dateUploadStarted = Calendar.getInstance().time
+                if (contribution.errorInfo == null) {
+                    contribution.chunkInfo = null
+                    contribution.transferred = 0
+                }
+                compositeDisposable.add(
+                    uploadRepository
+                        .checkDuplicateImage(
+                            originalFilePath = contribution.contentUri!!,
+                            modifiedFilePath = contribution.localUri!!,
+                        ).subscribeOn(ioThreadScheduler)
+                        .subscribe({ imageCheckResult: Int ->
+                            if (imageCheckResult == IMAGE_OK) {
+                                queueAndRestartNext()
+                            } else {
+                                Timber.e("Contribution already exists")
+                                compositeDisposable.add(
+                                    contributionsRepository
+                                        .deleteContributionFromDB(contribution)
+                                        .subscribeOn(ioThreadScheduler)
+                                        .doOnComplete {
+                                            restartUploads(contributionList, index + 1, context, onCannotConnect)
+                                        }.subscribe(),
+                                )
+                            }
+                        }, { throwable: Throwable ->
+                            Timber.e(throwable)
+                            if (throwable.isConnectionProblem()) {
+                                // The next uploads cannot reach Commons either
+                                onCannotConnect()
+                            } else {
+                                restartUploads(contributionList, index + 1, context, onCannotConnect)
+                            }
+                        }),
+                )
+            } else {
+                queueAndRestartNext()
+            }
+        }
+
+        /**
+         * Restarts the upload for the specified contribution.
+         *
+         * @param contribution The contribution to be restarted.
+         * @param context      The context in which the operation is being performed.
+         * @param onCannotConnect Called when Commons cannot be reached, so the retry did not start.
+         */
+        fun restartUpload(
+            contribution: Contribution,
+            context: Context,
+            onCannotConnect: () -> Unit = {},
+        ) {
+            CommonsApplication.isPaused = false
             if (contribution.state == STATE_FAILED) {
                 contribution.dateUploadStarted = Calendar.getInstance().time
                 if (contribution.errorInfo == null) {
@@ -211,76 +286,6 @@ class PendingUploadsPresenter
                                     contributionsRepository
                                         .save(contribution)
                                         .subscribeOn(ioThreadScheduler)
-                                        .doOnComplete {
-                                            restartUploads(contributionList, index + 1, context)
-                                        }.subscribe {
-                                            makeOneTimeWorkRequest(
-                                                context,
-                                                ExistingWorkPolicy.KEEP,
-                                            )
-                                        },
-                                )
-                            } else {
-                                Timber.e("Contribution already exists")
-                                compositeDisposable.add(
-                                    contributionsRepository
-                                        .deleteContributionFromDB(contribution)
-                                        .subscribeOn(ioThreadScheduler)
-                                        .doOnComplete {
-                                            restartUploads(contributionList, index + 1, context)
-                                        }.subscribe(),
-                                )
-                            }
-                        }, { throwable: Throwable? ->
-                            Timber.e(throwable)
-                            restartUploads(contributionList, index + 1, context)
-                        }),
-                )
-            } else {
-                contribution.state = STATE_QUEUED
-                compositeDisposable.add(
-                    contributionsRepository
-                        .save(contribution)
-                        .subscribeOn(ioThreadScheduler)
-                        .doOnComplete {
-                            restartUploads(contributionList, index + 1, context)
-                        }.subscribe {
-                            makeOneTimeWorkRequest(context, ExistingWorkPolicy.KEEP)
-                        },
-                )
-            }
-        }
-
-        /**
-         * Restarts the upload for the specified contribution.
-         *
-         * @param contribution The contribution to be restarted.
-         * @param context      The context in which the operation is being performed.
-         */
-        fun restartUpload(
-            contribution: Contribution,
-            context: Context,
-        ) {
-            CommonsApplication.isPaused = false
-            if (contribution.state == STATE_FAILED) {
-                contribution.dateUploadStarted = Calendar.getInstance().time
-                if (contribution.errorInfo == null) {
-                    contribution.chunkInfo = null
-                    contribution.transferred = 0
-                }
-                compositeDisposable.add(
-                    uploadRepository
-                        .checkDuplicateImage(
-                            originalFilePath = contribution.contentUri!!,
-                            modifiedFilePath = contribution.localUri!!,
-                        ).subscribeOn(ioThreadScheduler)
-                        .subscribe { imageCheckResult: Int ->
-                            if (imageCheckResult == IMAGE_OK) {
-                                contribution.state = STATE_QUEUED
-                                compositeDisposable.add(
-                                    contributionsRepository
-                                        .save(contribution)
-                                        .subscribeOn(ioThreadScheduler)
                                         .subscribe {
                                             makeOneTimeWorkRequest(context, ExistingWorkPolicy.KEEP)
                                         },
@@ -294,7 +299,10 @@ class PendingUploadsPresenter
                                         .subscribe(),
                                 )
                             }
-                        },
+                        }, { throwable: Throwable ->
+                            Timber.e(throwable)
+                            if (throwable.isConnectionProblem()) onCannotConnect()
+                        }),
                 )
             } else {
                 contribution.state = STATE_QUEUED

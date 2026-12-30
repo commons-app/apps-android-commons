@@ -89,6 +89,21 @@ class UploadNotificationHelperTest {
     }
 
     @Test
+    fun testShowUploadStartedRemovesTheResultOfTheLastTry() {
+        val contribution = createMockContribution()
+        notificationHelper.showUploadStarted(contribution)
+        notificationHelper.showFailedNotification(contribution)
+
+        // Retrying the upload
+        notificationHelper.showUploadStarted(contribution)
+
+        verify(notificationManager, times(2)).cancel(
+            notificationHelper.currentNotificationTag,
+            notificationHelper.currentNotificationID,
+        )
+    }
+
+    @Test
     fun testShowWaitingForInternetChangesTheUploadNotification() {
         notificationHelper.showWaitingForInternet("Waiting for internet…")
         notificationHelper.showWaitingForInternet(null)
