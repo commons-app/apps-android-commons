@@ -1,6 +1,8 @@
 package fr.free.nrw.commons.upload.worker
 
+import android.content.Context
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import fr.free.nrw.commons.CommonsApplication
 
 /**
@@ -18,3 +20,10 @@ internal fun NotificationCompat.Builder.useUploadProgressChannel(): Notification
 internal fun NotificationCompat.Builder.useUploadResultChannel(): NotificationCompat.Builder =
     setChannelId(CommonsApplication.NOTIFICATION_CHANNEL_ID_ALL)
         .setOnlyAlertOnce(false)
+
+/**
+ * Removes the upload progress notification. Needed when the worker could not start the foreground
+ * service.
+ */
+internal fun removeUploadProgressNotification(context: Context) =
+    NotificationManagerCompat.from(context).cancel(UploadNotificationHelper.FOREGROUND_NOTIFICATION_ID)

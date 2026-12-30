@@ -186,7 +186,7 @@ abstract class LogsSender(
         if (!logDir.exists() || logDir.listFiles().isNullOrEmpty()) return
 
         ZipOutputStream(BufferedOutputStream(FileOutputStream(zipFile))).use { zos ->
-            val buffer = ByteArray(1024)
+            val buffer = ByteArray(COPY_BUFFER_SIZE)
             logDir.listFiles()?.forEach { file ->
                 if (file.isDirectory) return@forEach
                 FileInputStream(file).use { fis ->
@@ -206,5 +206,9 @@ abstract class LogsSender(
             zos.write(metaData)
             zos.closeEntry()
         }
+    }
+
+    private companion object {
+        const val COPY_BUFFER_SIZE = 1024
     }
 }

@@ -401,7 +401,9 @@
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="8dp"
             android:layout_marginBottom="@dimen/activity_margin_horizontal"
-            app:elevation="6dp">
+            android:visibility="gone"
+            app:elevation="6dp"
+            tools:visibility="visible">
 
             <com.google.android.material.textfield.TextInputLayout
               android:id="@+id/upload_date_input_layout"

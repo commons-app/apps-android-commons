@@ -1,12 +1,17 @@
 package fr.free.nrw.commons.upload.worker
 
 import android.app.Application
+import android.app.ForegroundServiceStartNotAllowedException
+import android.app.NotificationManager
 import android.content.Context
 import android.net.Uri
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import androidx.work.ForegroundUpdater
 import androidx.work.ListenableWorker
+import androidx.work.impl.utils.futures.SettableFuture
 import androidx.work.testing.TestListenableWorkerBuilder
 import com.google.gson.Gson
 import com.nhaarman.mockitokotlin2.any
@@ -20,6 +25,7 @@ import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import fr.free.nrw.commons.CommonsApplication
 import fr.free.nrw.commons.Media
+import fr.free.nrw.commons.R
 import fr.free.nrw.commons.auth.csrf.CsrfTokenClient
 import fr.free.nrw.commons.category.CategoryRedirectResolver
 import fr.free.nrw.commons.contributions.ChunkInfo
@@ -49,7 +55,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.powermock.reflect.Whitebox
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.net.UnknownHostException
 import java.util.Date
 
 /**
@@ -203,7 +211,7 @@ class UploadWorkerUploadFlowTest {
         assertEquals(ListenableWorker.Result.success(), runWorker())
 
         assertEquals(Contribution.STATE_PAUSED, dao.getContribution(PAGE_ID).state)
-        verify(notifications).showPausedNotification(any())
+        verify(notifications).showPausedNotification(any(), eq(R.string.upload_paused_notification_subtitle))
     }
 
     @Test
@@ -304,6 +312,77 @@ class UploadWorkerUploadFlowTest {
         assertEquals("crashed", saved.errorInfo)
         assertNull(saved.chunkInfo)
         verify(notifications).showFailedNotification(any())
+    }
+
+    @Test
+    @Config(sdk = [33])
+    fun progressNotificationIsRemovedWhenTheUploadRanWithoutTheForegroundService() {
+        stashReturns(StashUploadResult(StashUploadState.SUCCESS, "key", null))
+        whenever(uploadClient.uploadFileFromStash(any(), any(), any())).thenReturn(
+            Observable.just(UploadResult("Success", "key", 0, FILENAME)),
+        )
+        dao.saveSynchronous(queued())
+        // The progress of the upload, posted by the notification helper while it uploads
+        val notificationManager = NotificationManagerCompat.from(context)
+        notificationManager.notify(
+            UploadNotificationHelper.FOREGROUND_NOTIFICATION_ID,
+            NotificationCompat.Builder(context, "test").setSmallIcon(android.R.drawable.stat_sys_upload).build(),
+        )
+
+        // Android does not let a closed app start a foreground service, like when an upload
+        // continues by itself once the internet is back
+        val notAllowed =
+            ForegroundUpdater { _, _, _ ->
+                SettableFuture.create<Void>().apply {
+                    setException(ForegroundServiceStartNotAllowedException("app is in the background"))
+                }
+            }
+        val result =
+            runBlocking {
+                TestListenableWorkerBuilder<UploadWorker>(context)
+                    .setForegroundUpdater(notAllowed)
+                    .build()
+                    .doWork()
+            }
+
+        assertEquals(ListenableWorker.Result.success(), result)
+        // No foreground service will take it away, so the worker has to
+        assertNull(shadowOf(context.getSystemService(NotificationManager::class.java)).getNotification(1))
+    }
+
+    @Test
+    fun noConnectionKeepsTheUploadQueuedUntilTheInternetIsBack() {
+        stashReturns(StashUploadResult(StashUploadState.FAILED, null, NO_CONNECTION))
+        dao.saveSynchronous(queued(chunkInfo = CHUNKS))
+
+        // WorkManager runs the worker again once the phone is online
+        assertEquals(ListenableWorker.Result.retry(), runWorker())
+
+        // Not sent again and again while there is no internet
+        verify(uploadClient, times(1)).uploadFileToStash(any(), any(), any())
+        val saved = dao.getContribution(PAGE_ID)
+        assertEquals(Contribution.STATE_QUEUED, saved.state)
+        // Kept, so that it goes on from the next chunk
+        assertEquals(CHUNKS.indexOfNextChunkToUpload, saved.chunkInfo?.indexOfNextChunkToUpload)
+        verify(notifications).showPausedNotification(any(), eq(R.string.upload_waiting_for_connection))
+        verify(notifications, never()).showErrorNotification(any())
+    }
+
+    @Test
+    fun stashUploadThatThrowsBecauseOfNoConnectionStaysQueued() {
+        whenever(uploadClient.uploadFileToStash(any(), any(), any())).thenThrow(
+            RuntimeException(UnknownHostException("Unable to resolve host \"commons.wikimedia.org\"")),
+        )
+        dao.saveSynchronous(queued(chunkInfo = CHUNKS))
+
+        assertEquals(ListenableWorker.Result.retry(), runWorker())
+
+        verify(uploadClient, times(1)).uploadFileToStash(any(), any(), any())
+        val saved = dao.getContribution(PAGE_ID)
+        assertEquals(Contribution.STATE_QUEUED, saved.state)
+        assertEquals(CHUNKS.indexOfNextChunkToUpload, saved.chunkInfo?.indexOfNextChunkToUpload)
+        verify(notifications).showPausedNotification(any(), eq(R.string.upload_waiting_for_connection))
+        verify(notifications, never()).showFailedNotification(any())
     }
 
     @Test
