@@ -32,84 +32,127 @@
     app:layout_constraintRight_toRightOf="parent"
     app:layout_constraintTop_toTopOf="parent" />
 
-
-  <androidx.constraintlayout.widget.ConstraintLayout
-    android:id="@+id/activity_layout"
-    android:layout_width="match_parent"
+  <ScrollView
+    android:layout_width="0dp"
     android:layout_height="0dp"
-    android:layout_marginTop="8dp"
+    android:fillViewport="true"
+    app:layout_constraintBottom_toBottomOf="parent"
     app:layout_constraintEnd_toEndOf="parent"
     app:layout_constraintStart_toStartOf="parent"
     app:layout_constraintTop_toBottomOf="@+id/toolbarLayout">
 
-    <RadioGroup
-      android:id="@+id/radioGroup"
-      android:layout_width="0dp"
-      android:layout_height="wrap_content"
-      app:layout_constraintTop_toBottomOf="@+id/textHeader"
-      app:layout_constraintEnd_toEndOf="parent"
-      app:layout_constraintStart_toStartOf="parent">
-
-      <RadioButton
-        android:id="@+id/radioButton1"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="5dp" />
-
-      <RadioButton
-        android:id="@+id/radioButton2"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="5dp" />
-
-      <RadioButton
-        android:id="@+id/radioButton3"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="5dp"/>
-
-    </RadioGroup>
-
-    <androidx.appcompat.widget.AppCompatTextView
-      android:id="@+id/textHeader"
+    <androidx.constraintlayout.widget.ConstraintLayout
+      android:id="@+id/activity_layout"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
-      android:layout_marginStart="8dp"
-      android:layout_marginEnd="8dp"
-      android:layout_marginBottom="6dp"
-      tools:text="Write something about the item. It will be publicly visible."
-      android:textSize="@dimen/normal_text"
-      android:visibility="visible"
-      app:layout_constraintTop_toTopOf="parent"
-      app:layout_constraintEnd_toEndOf="parent"
-      app:layout_constraintHorizontal_bias="0.0"
-      app:layout_constraintStart_toStartOf="parent" />
+      android:paddingTop="8dp"
+      android:paddingBottom="16dp">
 
-    <androidx.appcompat.widget.AppCompatEditText
-      android:id="@+id/detailsEditText"
-      android:layout_width="0dp"
-      android:layout_height="wrap_content"
-      android:layout_marginStart="8dp"
-      android:layout_marginEnd="8dp"
-      android:hint="@string/feedback_comments_hint"
-      android:singleLine="false"
-      android:visibility="visible"
-      app:layout_constraintTop_toBottomOf="@+id/radioGroup"
-      app:layout_constraintEnd_toEndOf="parent"
-      app:layout_constraintStart_toStartOf="parent" />
+      <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/textHeader"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:layout_marginEnd="8dp"
+        android:layout_marginBottom="6dp"
+        android:textSize="@dimen/normal_text"
+        android:visibility="visible"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.0"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        tools:text="Write something about the item. It will be publicly visible." />
 
-    <androidx.appcompat.widget.AppCompatButton
-      android:id="@+id/appCompatButton"
-      android:layout_width="wrap_content"
-      android:layout_height="wrap_content"
-      android:layout_marginEnd="8dp"
-      android:text="@string/feedback_send_button"
-      android:visibility="visible"
-      android:textColor="@color/white"
-      app:layout_constraintTop_toBottomOf="@+id/detailsEditText"
-      app:layout_constraintEnd_toEndOf="@+id/textHeader"
-      app:layout_constraintHorizontal_bias="1.0"
-      app:layout_constraintStart_toStartOf="@+id/textHeader" />
+      <RadioGroup
+        android:id="@+id/radioGroup"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/textHeader">
 
-  </androidx.constraintlayout.widget.ConstraintLayout>
+        <RadioButton
+          android:id="@+id/radioButton1"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginBottom="5dp" />
+
+        <RadioButton
+          android:id="@+id/radioButton2"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginBottom="5dp" />
+
+        <RadioButton
+          android:id="@+id/radioButton3"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginBottom="5dp" />
+
+      </RadioGroup>
+
+      <LinearLayout
+        android:id="@+id/movedMapContainer"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:layout_marginTop="4dp"
+        android:layout_marginEnd="8dp"
+        android:layout_marginBottom="8dp"
+        android:orientation="vertical"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/radioGroup">
+
+        <androidx.appcompat.widget.AppCompatTextView
+          android:id="@+id/movedMapHint"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginBottom="6dp"
+          android:text="@string/nearby_report_tap_map_hint"
+          android:textSize="@dimen/small_text" />
+
+        <org.osmdroid.views.MapView
+          android:id="@+id/movedMapView"
+          android:layout_width="match_parent"
+          android:layout_height="220dp" />
+
+        <androidx.appcompat.widget.AppCompatTextView
+          android:id="@+id/selectedCoordinatesText"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="6dp"
+          android:text="@string/nearby_report_no_location_selected"
+          android:textSize="@dimen/small_text" />
+      </LinearLayout>
+
+      <androidx.appcompat.widget.AppCompatEditText
+        android:id="@+id/detailsEditText"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:layout_marginEnd="8dp"
+        android:hint="@string/feedback_comments_hint"
+        android:singleLine="false"
+        android:visibility="visible"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/movedMapContainer" />
+
+      <androidx.appcompat.widget.AppCompatButton
+        android:id="@+id/appCompatButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="8dp"
+        android:text="@string/feedback_send_button"
+        android:textColor="@color/white"
+        android:visibility="visible"
+        app:layout_constraintEnd_toEndOf="@+id/textHeader"
+        app:layout_constraintHorizontal_bias="1.0"
+        app:layout_constraintStart_toStartOf="@+id/textHeader"
+        app:layout_constraintTop_toBottomOf="@+id/detailsEditText" />
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+  </ScrollView>
 </androidx.constraintlayout.widget.ConstraintLayout>

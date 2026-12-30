@@ -117,7 +117,7 @@ class FileLoggingTree(
             FixedWindowRollingPolicy().apply {
                 context = loggerContext
                 minIndex = 1
-                maxIndex = 4
+                maxIndex = MAX_ROLLING_LOG_INDEX
                 setParent(rollingFileAppender)
                 fileNamePattern = "$logDir/$logFileName.%i.log"
                 start()
@@ -153,5 +153,6 @@ class FileLoggingTree(
 
     private companion object {
         const val CRASH_TAG = "Crash"
+        const val MAX_ROLLING_LOG_INDEX = 4
     }
 }

@@ -1,8 +1,10 @@
 package fr.free.nrw.commons.upload
 
 import android.content.Context
+import com.nhaarman.mockitokotlin2.whenever
 import depictedItem
 import fr.free.nrw.commons.auth.SessionManager
+import fr.free.nrw.commons.filepicker.UploadableFile
 import fr.free.nrw.commons.kvstore.JsonKvStore
 import fr.free.nrw.commons.upload.structure.depictions.DepictedItem
 import media
@@ -13,6 +15,7 @@ import org.junit.Ignore
 import org.junit.Test
 import org.mockito.Mockito.mock
 import org.mockito.MockitoAnnotations
+import java.io.IOException
 
 class UploadModelUnitTest {
     private lateinit var uploadModel: UploadModel
@@ -34,6 +37,23 @@ class UploadModelUnitTest {
                 mock(ImageProcessingService::class.java),
             )
         uploadModel = UploadModel(licenseDependencies, serviceDependencies)
+    }
+
+    @Test
+    fun redactionFailureEmitsErrorWithoutAddingUploadItem() {
+        val file = mock(UploadableFile::class.java)
+        whenever(file.getFilePath()).thenReturn("photo.png")
+        val failure = IOException("EXIF redaction failed")
+        whenever(uploadModel.fileProcessor.processFileCoordinates(null, "photo.png", null))
+            .thenAnswer { throw failure }
+
+        uploadModel
+            .preProcessImage(file, null, null, null)
+            .test()
+            .assertError(failure)
+            .assertNoValues()
+
+        assertEquals(0, uploadModel.items.size)
     }
 
     @Ignore

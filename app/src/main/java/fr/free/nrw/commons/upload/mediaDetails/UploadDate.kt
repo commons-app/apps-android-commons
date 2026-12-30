@@ -1,11 +1,13 @@
 package fr.free.nrw.commons.upload.mediaDetails
 
+import androidx.core.view.isVisible
 import androidx.fragment.app.FragmentManager
 import com.google.android.material.datepicker.CalendarConstraints
 import com.google.android.material.datepicker.DateValidatorPointBackward
 import com.google.android.material.datepicker.MaterialDatePicker
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.databinding.FragmentUploadMediaDetailFragmentBinding
+import fr.free.nrw.commons.filepicker.UploadableFile.DateTimeWithSource
 import fr.free.nrw.commons.upload.UploadItem
 import java.text.DateFormat
 import java.util.Calendar
@@ -15,6 +17,9 @@ import java.util.TimeZone
 
 private const val DATE_PICKER_TAG = "upload_date_picker"
 private val UTC: TimeZone = TimeZone.getTimeZone("UTC")
+
+/** Dates kept inside the file. The others, from the phone or the file name, can be wrong. */
+private val SOURCES_INSIDE_FILE = setOf(DateTimeWithSource.EXIF_SOURCE, DateTimeWithSource.RECORDING_SOURCE)
 
 /**
  * Turns a time found in the file into the same day at midnight UTC, which is how the date picker
@@ -64,14 +69,15 @@ internal fun formatPickerDay(
         .format(day)
 
 /**
- * Shows the date of the file in the optional Date field of step 1: the day the user picked,
- * else the day found in the file, else an empty field with a hint. Tapping the field opens a
- * calendar where days in the future cannot be picked.
+ * Shows the optional Date field of step 1, unless the date is inside the file. It holds the day
+ * the user picked, else the day guessed from the phone or the file name, else it is empty with a
+ * hint. Tapping the field opens a calendar where days in the future cannot be picked.
  */
 internal fun FragmentUploadMediaDetailFragmentBinding.showUploadDate(
     uploadItem: UploadItem,
     fragmentManager: FragmentManager,
 ) {
+    cvUploadDate.isVisible = uploadItem.createdTimestampSource !in SOURCES_INSIDE_FILE
     val foundDay = toPickerDay(uploadItem.createdTimestamp)
 
     fun show() {
