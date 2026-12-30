@@ -32,6 +32,7 @@ import org.mockito.Mock
 import org.mockito.Mockito
 import org.mockito.MockitoAnnotations
 import java.lang.reflect.Method
+import java.util.concurrent.TimeUnit
 
 class DepictsPresenterTest {
     @get:Rule
@@ -218,6 +219,38 @@ class DepictsPresenterTest {
     fun `verifyDepictions with empty selectedDepictions goes to noDepictionSelected`() {
         whenever(repository.getSelectedDepictions()).thenReturn(emptyList())
         depictsPresenter.verifyDepictions()
+        verify(view).noDepictionSelected()
+    }
+
+    @Test
+    fun `verifyDepictions waits while the place is loading`() {
+        val item = depictedItem(id = "Q1")
+        whenever(repository.getPlaceDepictions()).thenReturn(Single.just(listOf(item)))
+        whenever(repository.getSelectedDepictions()).thenReturn(emptyList())
+
+        depictsPresenter.selectPlaceDepictions()
+        depictsPresenter.verifyDepictions()
+
+        verify(view).showProgressDialog()
+        verify(view, never()).noDepictionSelected()
+
+        whenever(repository.getSelectedDepictions()).thenReturn(listOf(item))
+        testScheduler.triggerActions()
+
+        verify(view).dismissProgressDialog()
+        verify(view).goToNextScreen()
+    }
+
+    @Test
+    fun `verifyDepictions stops waiting when the place takes too long`() {
+        whenever(repository.getPlaceDepictions()).thenReturn(Single.never())
+        whenever(repository.getSelectedDepictions()).thenReturn(emptyList())
+
+        depictsPresenter.selectPlaceDepictions()
+        depictsPresenter.verifyDepictions()
+        testScheduler.advanceTimeBy(5, TimeUnit.SECONDS)
+
+        verify(view).dismissProgressDialog()
         verify(view).noDepictionSelected()
     }
 
