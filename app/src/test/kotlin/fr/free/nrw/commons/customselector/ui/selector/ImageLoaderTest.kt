@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
 import com.nhaarman.mockitokotlin2.any
+import com.nhaarman.mockitokotlin2.anyOrNull
+import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.never
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
@@ -45,6 +47,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
 import java.io.FileInputStream
+import java.io.IOException
 import java.util.Calendar
 import java.util.Date
 
@@ -216,6 +219,28 @@ class ImageLoaderTest {
             whenever(uploadedStatusDao.countUploadedBySourceSHA1("sourceHash")).thenReturn(0)
             whenever(uploadedStatusDao.findByModifiedImageSHA1("modifiedHash", true)).thenReturn(1)
             Assert.assertEquals(-1, nextIndex())
+        }
+
+    @Test
+    @ExperimentalCoroutinesApi
+    fun redactionFailureDeletesCopyAndAllowsRetry() =
+        TestScope(testDispacher).runTest {
+            val copy = File.createTempFile("picker", ".png")
+            whenever(PickedFiles.pickedExistingPicture(context, image.uri)).thenReturn(UploadableFile(uri, copy))
+            val tags = fileProcessor.getExifTagsToRedact()
+            Mockito
+                .doAnswer { throw IOException("Redaction failed") }
+                .doNothing()
+                .`when`(fileProcessor)
+                .redactExifTags(anyOrNull(), eq(tags), eq(copy.path))
+
+            Assert.assertNull(imageLoader.getSHA1(image, testDispacher))
+            Assert.assertFalse(copy.exists())
+            Mockito.verifyNoInteractions(fileUtilsWrapper)
+
+            whenever(fileUtilsWrapper.getFileInputStream(copy.path)).thenReturn(inputStream)
+            whenever(fileUtilsWrapper.getSHA1(inputStream)).thenReturn("retry")
+            Assert.assertEquals("retry", imageLoader.getSHA1(image, testDispacher))
         }
 
     /**
