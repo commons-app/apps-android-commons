@@ -126,7 +126,7 @@
   <string name="share_caption_hint">Caption</string>
   <string name="upload_date_label">Date</string>
   <string name="upload_date_hint">When was this recorded? (optional)</string>
-  <string name="upload_date_found">Date found in the file. Change it if it is wrong.</string>
+  <string name="upload_date_found">This date is a guess. Change it if it is wrong.</string>
   <string name="upload_date_picker_title">When was this recorded?</string>
   <string name="login_failed_network">Unable to log in - network failure</string>
   <string name="login_failed_throttled">Too many unsuccessful attempts. Please try again in a few minutes.</string>
