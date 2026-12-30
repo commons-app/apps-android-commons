@@ -29,8 +29,7 @@ class PageContentsCreator
                     append("}}")
                 }
                 append("|source=").append("{{own}}\n")
-                append("|author=[[User:").append(media?.user).append("|")
-                append(media?.author).append("]]\n")
+                append("|author=").append(authorWikitext(media?.user, media?.author)).append("\n")
 
                 val templatizedCreatedDate =
                     getTemplatizedCreatedDate(
@@ -93,6 +92,22 @@ class PageContentsCreator
         } ?: ""
 
         private fun isExif(dateCreatedSource: String?): Boolean = DateTimeWithSource.EXIF_SOURCE == dateCreatedSource
+
+        /**
+         * Returns the value of the author field. A plain author name is shown as a link to the
+         * uploader's user page. An author name that already holds a template or a link, for
+         * example a photographer credit template, is written as it is, because putting it inside
+         * another link breaks the link on the file page.
+         */
+        private fun authorWikitext(
+            user: String?,
+            author: String?,
+        ): String =
+            if (author != null && (author.contains("{{") || author.contains("[["))) {
+                author
+            } else {
+                "[[User:$user|$author]]"
+            }
 
         private fun licenseTemplateFor(license: String) =
             when (license) {
