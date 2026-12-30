@@ -4,6 +4,7 @@ import android.content.Intent
 import android.view.View
 import android.widget.EditText
 import android.widget.RadioGroup
+import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.whenever
@@ -26,6 +27,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.verifyNoInteractions
+import org.osmdroid.util.GeoPoint
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -100,6 +102,39 @@ class WikidataFeedbackTest {
         verify(pageEditHelper).makePageEdit(activity, title, reason, "More details", 12.5, 34.5)
         assertEquals(View.NO_ID, options.checkedRadioButtonId)
         assertTrue(details.text.isEmpty())
+        assertTrue(activity.isFinishing)
+    }
+
+    @Test
+    fun movedOptionShowsMapAndSubmitsPinpointedCoordinates() {
+        val options = activity.findViewById<RadioGroup>(R.id.radioGroup)
+        val mapContainer = activity.findViewById<View>(R.id.movedMapContainer)
+        val details = activity.findViewById<EditText>(R.id.detailsEditText)
+        val coordsText = activity.findViewById<TextView>(R.id.selectedCoordinatesText)
+        val submit = activity.findViewById<View>(R.id.appCompatButton)
+
+        assertEquals(View.GONE, mapContainer.visibility)
+        options.check(R.id.radioButton2)
+        assertEquals(View.VISIBLE, mapContainer.visibility)
+        assertTrue(details.isEnabled)
+
+        activity.onMovedLocationTapped(GeoPoint(12.6, 34.6))
+        assertEquals(
+            activity.getString(R.string.nearby_report_new_coordinates, "12.60000, 34.60000"),
+            coordsText.text.toString(),
+        )
+
+        val title = activity.getString(R.string.talk) + ":Q42"
+        val reason = activity.getString(R.string.is_at_a_different_place_wikidata, "Example place")
+        val expectedDetails = "Moved across street\nNew location: 12.60000, 34.60000"
+        whenever(pageEditHelper.makePageEdit(activity, title, reason, expectedDetails, 12.5, 34.5))
+            .thenReturn(Single.just(true))
+        details.setText("Moved across street")
+
+        submit.performClick()
+        scheduler.triggerActions()
+
+        verify(pageEditHelper).makePageEdit(activity, title, reason, expectedDetails, 12.5, 34.5)
         assertTrue(activity.isFinishing)
     }
 }

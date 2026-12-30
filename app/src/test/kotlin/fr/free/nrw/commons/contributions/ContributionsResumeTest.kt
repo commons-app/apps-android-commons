@@ -11,7 +11,9 @@ import fr.free.nrw.commons.kvstore.JsonKvStore
 import fr.free.nrw.commons.media.MediaCollectionClient
 import fr.free.nrw.commons.media.MediaInterface
 import fr.free.nrw.commons.media.MediaResponseMapper
+import fr.free.nrw.commons.wikidata.mwapi.MwQueryPage
 import fr.free.nrw.commons.wikidata.mwapi.MwQueryResponse
+import fr.free.nrw.commons.wikidata.mwapi.MwQueryResult
 import io.reactivex.Single
 import io.reactivex.schedulers.Schedulers
 import io.reactivex.subjects.SingleSubject
@@ -181,5 +183,26 @@ class ContributionsResumeTest {
         startApp().onItemAtEndLoaded(mock())
 
         assertEquals(listOf(page(1), page(2)), requests)
+    }
+
+    @Test
+    fun `background check refreshes new upload without moving where older pages continue`() {
+        val latestPage = mock<MwQueryPage>()
+        whenever(latestPage.pageId()).thenReturn(999)
+        val latestQuery = mock<MwQueryResult>()
+        whenever(latestQuery.firstPage()).thenReturn(latestPage)
+        val latestResponse = mock<MwQueryResponse>()
+        whenever(latestResponse.query()).thenReturn(latestQuery)
+        whenever(api.getLatestMediaForUser("U")).thenReturn(Single.just(latestResponse))
+        whenever(repository.hasContributionsWithStates(any())).thenReturn(Single.just(true))
+        whenever(repository.hasContribution("999", Contribution.STATE_COMPLETED)).thenReturn(Single.just(false))
+
+        val app = startApp()
+        app.onZeroItemsLoaded()
+        app.onItemAtEndLoaded(mock())
+        app.checkForNewContributions()
+        app.onItemAtEndLoaded(mock())
+
+        assertEquals(listOf(page(1), page(2), page(1), page(3)), requests)
     }
 }

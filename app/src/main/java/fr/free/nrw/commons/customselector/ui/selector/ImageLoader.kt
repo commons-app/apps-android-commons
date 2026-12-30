@@ -120,7 +120,7 @@ class ImageLoader
                         uploadedStatus.modifiedImageSHA1
                     } ?: run {
                         if (mapHolderImage[holder] == image) {
-                            getSHA1(image, defaultDispatcher)
+                            getSHA1(image, defaultDispatcher).orEmpty()
                         } else {
                             ""
                         }
@@ -260,16 +260,17 @@ class ImageLoader
             ) {
                 return false
             }
-            val sha1 = getSHA1(image, defaultDispatcher)
-            // A picture that the tables do not know yet (after a fresh install, or uploaded from a
-            // computer) is only found by asking Commons, as queryAndSetView does. A recent
-            // "not on Commons" answer in the table is trusted, so Commons is not asked again.
-            val askCommons =
-                imageSHA1.isNotEmpty() &&
-                    sha1.isNotEmpty() &&
-                    getFromUploaded(imageSHA1)?.let { getResultFromUploadedStatus(it) } != Result.FALSE
-            return uploadedStatusDao.findByModifiedImageSHA1(sha1, true) <= 0 &&
-                !(askCommons && queryCommons(imageSHA1, sha1, ioDispatcher) is Result.TRUE)
+            return getSHA1(image, defaultDispatcher)?.let { sha1 ->
+                // A picture that the tables do not know yet (after a fresh install, or uploaded from a
+                // computer) is only found by asking Commons, as queryAndSetView does. A recent
+                // "not on Commons" answer in the table is trusted, so Commons is not asked again.
+                val askCommons =
+                    imageSHA1.isNotEmpty() &&
+                        sha1.isNotEmpty() &&
+                        getFromUploaded(imageSHA1)?.let { getResultFromUploadedStatus(it) } != Result.FALSE
+                uploadedStatusDao.findByModifiedImageSHA1(sha1, true) <= 0 &&
+                    !(askCommons && queryCommons(imageSHA1, sha1, ioDispatcher) is Result.TRUE)
+            } ?: false
         }
 
         /**
@@ -280,7 +281,7 @@ class ImageLoader
         suspend fun getSHA1(
             image: Image,
             defaultDispatcher: CoroutineDispatcher,
-        ): String {
+        ): String? {
             mapModifiedImageSHA1[image]?.let {
                 return it
             }
@@ -293,7 +294,7 @@ class ImageLoader
                         fileProcessor,
                         fileUtilsWrapper,
                     )
-            mapModifiedImageSHA1[image] = sha1
+            if (sha1 != null) mapModifiedImageSHA1[image] = sha1
             return sha1
         }
 

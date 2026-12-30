@@ -6,6 +6,8 @@ import fr.free.nrw.commons.upload.FileUtilsWrapper
 import io.reactivex.Completable
 import io.reactivex.Single
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.mockito.Mock
@@ -84,5 +86,26 @@ class ContributionsLocalDataSourceTest {
 
         verify(fileUtilsWrapper).deleteUploadFile(File("first.jpg"))
         verify(fileUtilsWrapper).deleteUploadFile(File("second.jpg"))
+    }
+
+    @Test
+    fun hasContributionReflectsDaoCount() {
+        `when`(
+            contributionDao.countContributionWithPageIdAndState("123", Contribution.STATE_COMPLETED),
+        ).thenReturn(Single.just(1))
+        `when`(
+            contributionDao.countContributionWithPageIdAndState("456", Contribution.STATE_COMPLETED),
+        ).thenReturn(Single.just(0))
+
+        assertTrue(localDataSource.hasContribution("123", Contribution.STATE_COMPLETED).blockingGet())
+        assertFalse(localDataSource.hasContribution("456", Contribution.STATE_COMPLETED).blockingGet())
+    }
+
+    @Test
+    fun hasContributionsWithStatesReflectsDaoCount() {
+        val states = listOf(Contribution.STATE_COMPLETED, Contribution.STATE_DELETED)
+        `when`(contributionDao.hasAnyContributionWithStates(states)).thenReturn(Single.just(1))
+
+        assertTrue(localDataSource.hasContributionsWithStates(states).blockingGet())
     }
 }

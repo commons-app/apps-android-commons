@@ -22,6 +22,7 @@ class ContributionsListPresenter
         private val repository: ContributionsRepository,
         @Suppress("UnusedPrivateProperty") // Injected by Dagger, may be used in future
         @param:Named(CommonsApplicationModule.IO_THREAD) private val ioThreadScheduler: Scheduler,
+        @param:Named(CommonsApplicationModule.MAIN_THREAD) private val mainThreadScheduler: Scheduler,
     ) : ContributionsListContract.UserActionListener {
         private val compositeDisposable = CompositeDisposable()
 
@@ -92,13 +93,26 @@ class ContributionsListPresenter
          *
          * @param swipeRefreshLayout used to stop refresh animation when
          * refresh finishes.
+         * @param onRefreshFinish optional callback invoked on the main thread when refresh ends.
          */
-        override fun refreshList(swipeRefreshLayout: SwipeRefreshLayout?) {
+        override fun refreshList(
+            swipeRefreshLayout: SwipeRefreshLayout?,
+            onRefreshFinish: () -> Unit,
+        ) {
             contributionBoundaryCallback.refreshList {
-                if (swipeRefreshLayout != null) {
-                    swipeRefreshLayout.isRefreshing = false
+                mainThreadScheduler.scheduleDirect {
+                    swipeRefreshLayout?.isRefreshing = false
+                    onRefreshFinish()
                 }
-                Unit
+            }
+        }
+
+        /**
+         * Silently checks for newer uploads on Commons and refreshes only if needed.
+         */
+        override fun checkForNewContributions(onNewContributionsLoaded: () -> Unit) {
+            contributionBoundaryCallback.checkForNewContributions {
+                mainThreadScheduler.scheduleDirect(onNewContributionsLoaded)
             }
         }
     }

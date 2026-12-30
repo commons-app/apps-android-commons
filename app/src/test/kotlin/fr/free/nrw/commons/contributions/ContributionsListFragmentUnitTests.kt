@@ -1,7 +1,9 @@
 package fr.free.nrw.commons.contributions
 
 import android.app.Activity
+import android.content.Context
 import android.content.res.Configuration
+import android.net.ConnectivityManager
 import android.os.Looper
 import androidx.fragment.app.testing.FragmentScenario
 import androidx.fragment.app.testing.launchFragmentInContainer
@@ -14,6 +16,7 @@ import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.OkHttpConnectionFactory
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.TestCommonsApplication
+import fr.free.nrw.commons.auth.SessionManager
 import fr.free.nrw.commons.createTestClient
 import fr.free.nrw.commons.upload.WikidataPlace
 import org.junit.Assert
@@ -22,8 +25,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.Mockito.mock
+import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
+import org.powermock.reflect.Whitebox
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
@@ -276,5 +281,115 @@ class ContributionsListFragmentUnitTests {
         Shadows.shadowOf(Looper.getMainLooper()).idle()
         fragment.fabHelper.syncFabOrientation(Configuration.ORIENTATION_LANDSCAPE)
         fragment.fabHelper.syncFabOrientation(Configuration.ORIENTATION_PORTRAIT)
+    }
+
+    @Test
+    fun testCheckForNewContributionsTriggersPresenterForSelfWithoutShowingSpinner() {
+        val presenter: ContributionsListPresenter = mock()
+        val sessionManager: SessionManager = mock()
+        `when`(sessionManager.userName).thenReturn("selfUser")
+
+        scenario.onFragment {
+            it.contributionsListPresenter = presenter
+            it.sessionManager = sessionManager
+            Whitebox.setInternalState(it, "userName", "selfUser")
+
+            it.checkForNewContributions()
+
+            Assert.assertFalse(it.binding!!.swipeRefreshLayout.isRefreshing)
+        }
+
+        verify(presenter).checkForNewContributions(any())
+    }
+
+    @Test
+    fun testCheckForNewContributionsSkipsForOtherUser() {
+        val presenter: ContributionsListPresenter = mock()
+        val sessionManager: SessionManager = mock()
+        `when`(sessionManager.userName).thenReturn("selfUser")
+
+        scenario.onFragment {
+            it.contributionsListPresenter = presenter
+            it.sessionManager = sessionManager
+            Whitebox.setInternalState(it, "userName", "otherUser")
+
+            it.checkForNewContributions()
+        }
+
+        verify(presenter, never()).checkForNewContributions(any())
+    }
+
+    @Test
+    fun testCheckForNewContributionsSkipsWhenLoggedOut() {
+        val presenter: ContributionsListPresenter = mock()
+        val sessionManager: SessionManager = mock()
+        `when`(sessionManager.userName).thenReturn(null)
+
+        scenario.onFragment {
+            it.contributionsListPresenter = presenter
+            it.sessionManager = sessionManager
+            Whitebox.setInternalState(it, "userName", null as String?)
+
+            it.checkForNewContributions()
+        }
+
+        verify(presenter, never()).checkForNewContributions(any())
+    }
+
+    @Test
+    fun testCheckForNewContributionsSkipsWhenOffline() {
+        val presenter: ContributionsListPresenter = mock()
+        val sessionManager: SessionManager = mock()
+        `when`(sessionManager.userName).thenReturn("selfUser")
+
+        scenario.onFragment {
+            val connectivityManager =
+                it.requireContext().getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+            Shadows.shadowOf(connectivityManager).setActiveNetworkInfo(null)
+            it.contributionsListPresenter = presenter
+            it.sessionManager = sessionManager
+            Whitebox.setInternalState(it, "userName", "selfUser")
+
+            it.checkForNewContributions()
+        }
+
+        verify(presenter, never()).checkForNewContributions(any())
+    }
+
+    @Test
+    fun testRefreshListSetsRefreshingAndDelegatesForSelf() {
+        val presenter: ContributionsListPresenter = mock()
+        val sessionManager: SessionManager = mock()
+        `when`(sessionManager.userName).thenReturn("selfUser")
+
+        scenario.onFragment {
+            it.contributionsListPresenter = presenter
+            it.sessionManager = sessionManager
+            Whitebox.setInternalState(it, "userName", "selfUser")
+
+            it.refreshList()
+
+            Assert.assertTrue(it.binding!!.swipeRefreshLayout.isRefreshing)
+            verify(presenter).refreshList(eq(it.binding!!.swipeRefreshLayout), any())
+        }
+    }
+
+    @Test
+    fun testRefreshListSkipsForOtherUser() {
+        val presenter: ContributionsListPresenter = mock()
+        val sessionManager: SessionManager = mock()
+        `when`(sessionManager.userName).thenReturn("selfUser")
+
+        scenario.onFragment {
+            it.contributionsListPresenter = presenter
+            it.sessionManager = sessionManager
+            Whitebox.setInternalState(it, "userName", "otherUser")
+
+            it.refreshList()
+
+            Assert.assertFalse(it.binding!!.swipeRefreshLayout.isRefreshing)
+        }
+
+        verify(presenter, never()).refreshList(any(), any())
     }
 }
