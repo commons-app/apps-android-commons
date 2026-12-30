@@ -674,10 +674,27 @@ class ContributionsFragmentUnitTests {
         Assert.assertNotNull(hostedFragment.binding)
         Whitebox.setInternalState(hostedFragment, "contributionsListFragment", contributionsListFragment)
         Whitebox.setInternalState(hostedFragment, "mediaDetailPagerFragment", mediaDetailPagerFragment)
+        `when`(mediaDetailPagerFragment.isVisible).thenReturn(true)
 
         activityController.resume()
 
         verify(contributionsListFragment, never()).checkForNewContributions(anyKt())
+    }
+
+    @Test
+    fun testOnResumeChecksForNewContributionsAfterClosingDetails() {
+        val activityController = Robolectric.buildActivity(MainActivity::class.java).create().start()
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        val hostedFragment = activityController.get().navigationHelper.contributionsFragment!!
+        Assert.assertNotNull(hostedFragment.binding)
+        hostedFragment.presenter = mock(CampaignsPresenter::class.java)
+        Whitebox.setInternalState(hostedFragment, "contributionsListFragment", contributionsListFragment)
+        Whitebox.setInternalState(hostedFragment, "mediaDetailPagerFragment", mediaDetailPagerFragment)
+        `when`(mediaDetailPagerFragment.isVisible).thenReturn(false)
+
+        activityController.resume()
+
+        verify(contributionsListFragment).checkForNewContributions(anyKt())
     }
 
     @Test

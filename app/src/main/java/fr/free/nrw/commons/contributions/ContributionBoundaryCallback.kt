@@ -177,13 +177,20 @@ class ContributionBoundaryCallback
                                 } to next
                             }.subscribeOn(ioThreadScheduler)
                             .subscribe({ (list, next) ->
-                                saveContributionsToDB(list) {
-                                    // only after the page is saved, so a crash can't skip a page
-                                    if (savePosition) {
-                                        defaultKvStore.putJson(CONTINUATION_KEY + userName, next ?: emptyMap())
-                                    }
-                                    onRefreshFinish()
-                                }
+                                saveContributionsToDB(
+                                    list,
+                                    onSuccess = {
+                                        // only after the page is saved, so a crash can't skip a page
+                                        if (savePosition) {
+                                            defaultKvStore.putJson(CONTINUATION_KEY + userName, next ?: emptyMap())
+                                        }
+                                        onRefreshFinish()
+                                    },
+                                    onError = {
+                                        onFailure()
+                                        onRefreshFinish()
+                                    },
+                                )
                             }, { error ->
                                 onFailure()
                                 onRefreshFinish()
@@ -210,7 +217,8 @@ class ContributionBoundaryCallback
          */
         private fun saveContributionsToDB(
             contributions: List<Contribution>,
-            onRefreshFinish: () -> Unit,
+            onSuccess: () -> Unit,
+            onError: () -> Unit,
         ) {
             compositeDisposable.add(
                 repository
@@ -218,11 +226,11 @@ class ContributionBoundaryCallback
                     .subscribeOn(ioThreadScheduler)
                     .subscribe(
                         {
-                            onRefreshFinish()
+                            onSuccess()
                             repository["last_fetch_timestamp"] = System.currentTimeMillis()
                         },
                         { error ->
-                            onRefreshFinish()
+                            onError()
                             Timber.e(error, "Failed to save contributions")
                         },
                     ),

@@ -229,10 +229,12 @@ class ContributionsFragment(
                 // Temporarily disabled, see issue [https://github.com/commons-app/apps-android-commons/issues/5847]
                 // setUploadIconVisibility();
                 menuController.setUploadIconCount()
-                contributionsListFragment?.checkForNewContributions {
-                    if (!isBetaFlavour && isAdded && hasLoggedInAccount()) {
-                        menuController.setUploadCount()
-                    }
+            }
+        }
+        if (mediaDetailPagerFragment?.isVisible != true && !isUserProfile) {
+            contributionsListFragment?.checkForNewContributions {
+                if (!isBetaFlavour && isAdded && hasLoggedInAccount()) {
+                    menuController.setUploadCount()
                 }
             }
         }

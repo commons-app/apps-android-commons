@@ -234,4 +234,22 @@ class ContributionBoundaryCallbackTest {
         verify(mediaCollectionClient).getLatestMediaPageIdForUser("test")
         pending.onComplete()
     }
+
+    @Test
+    fun testCheckForNewContributionsDoesNotNotifyOrAdvancePositionWhenSaveFails() {
+        val states = listOf(Contribution.STATE_COMPLETED, Contribution.STATE_DELETED)
+        whenever(sessionManager.userName).thenReturn("test")
+        whenever(repository.hasContributionsWithStates(states)).thenReturn(Single.just(false))
+        whenever(kvStore.getString("contributions_continuation_test")).thenReturn("{}")
+        whenever(mediaCollectionClient.getLatestMediaPageIdForUser("test")).thenReturn(Maybe.just("1001"))
+        whenever(repository.hasContribution("1001", Contribution.STATE_COMPLETED)).thenReturn(Single.just(false))
+        whenever(mediaCollectionClient.getMediaListForUser("test")).thenReturn(Single.just(listOf(media())))
+        whenever(repository.save(anyList<Contribution>())).thenReturn(Single.error(Exception("db full")))
+        var loaded = false
+
+        contributionBoundaryCallback.checkForNewContributions { loaded = true }
+
+        assertFalse(loaded)
+        verify(kvStore, never()).putJson(anyString(), org.mockito.ArgumentMatchers.any<Map<String, String>>())
+    }
 }
