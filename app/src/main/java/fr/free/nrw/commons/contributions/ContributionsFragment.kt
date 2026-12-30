@@ -231,6 +231,13 @@ class ContributionsFragment(
                 menuController.setUploadIconCount()
             }
         }
+        if (mediaDetailPagerFragment?.isVisible != true && !isUserProfile) {
+            contributionsListFragment?.checkForNewContributions {
+                if (!isBetaFlavour && isAdded && hasLoggedInAccount()) {
+                    menuController.setUploadCount()
+                }
+            }
+        }
         nearby.resumeSensor()
     }
 
@@ -352,4 +359,4 @@ class ContributionsFragment(
 }
 
 private fun ContributionsFragment.hasLoggedInAccount(): Boolean =
-    sessionManager!!.isUserLoggedIn && sessionManager!!.currentAccount != null
+    sessionManager?.isUserLoggedIn == true && sessionManager?.currentAccount != null

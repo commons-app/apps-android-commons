@@ -146,13 +146,8 @@ class FileProcessor
                 }
             }
 
-            // Write redaction to file using RandomAccessFile.
             if (filePath != null) {
-                try {
-                    RandomAccessFileExifWriter.redactTags(File(filePath), expandedTags)
-                } catch (e: IOException) {
-                    Timber.w("EXIF redaction failed: %s", e.toString())
-                }
+                RandomAccessFileExifWriter.redactTags(File(filePath), expandedTags)
                 // Not a user setting: the video can show things that were not in the photo.
                 try {
                     if (MotionPhotoUtils.removeVideo(File(filePath))) Timber.d("Motion photo video removed.")
