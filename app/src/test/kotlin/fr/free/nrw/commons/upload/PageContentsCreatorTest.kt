@@ -54,4 +54,45 @@ class PageContentsCreatorTest {
 
         assertFalse(pageContents, pageContents.contains("|date="))
     }
+
+    /**
+     * A plain author name is shown as a link to the uploader's user page
+     */
+    @Test
+    fun createFromLinksAPlainAuthorNameToTheUserPage() {
+        val contribution =
+            Contribution(media = Media(license = Licenses.CC_BY_SA_4, user = "Example", author = "Jane Doe"))
+
+        val pageContents = PageContentsCreator(ApplicationProvider.getApplicationContext()).createFrom(contribution)
+
+        assertTrue(pageContents, pageContents.contains("|author=[[User:Example|Jane Doe]]\n"))
+    }
+
+    /**
+     * An author name that holds a template is written as it is, not inside a user page link
+     */
+    @Test
+    fun createFromWritesATemplateAuthorNameAsItIs() {
+        val author = "{{User:Example/photographer|camera=g6}}"
+        val contribution =
+            Contribution(media = Media(license = Licenses.CC_BY_SA_4, user = "Example", author = author))
+
+        val pageContents = PageContentsCreator(ApplicationProvider.getApplicationContext()).createFrom(contribution)
+
+        assertTrue(pageContents, pageContents.contains("|author=$author\n"))
+    }
+
+    /**
+     * An author name that holds a link is written as it is, not inside a second link
+     */
+    @Test
+    fun createFromWritesALinkAuthorNameAsItIs() {
+        val author = "[[User:Example|Jane Doe]] (photo club)"
+        val contribution =
+            Contribution(media = Media(license = Licenses.CC_BY_SA_4, user = "Example", author = author))
+
+        val pageContents = PageContentsCreator(ApplicationProvider.getApplicationContext()).createFrom(contribution)
+
+        assertTrue(pageContents, pageContents.contains("|author=$author\n"))
+    }
 }
