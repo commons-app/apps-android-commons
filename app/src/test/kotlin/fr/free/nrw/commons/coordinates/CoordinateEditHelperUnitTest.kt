@@ -226,6 +226,22 @@ class CoordinateEditHelperUnitTest {
     }
 
     @Test
+    fun testGetFormattedWikiTextLocationTemplateWithSpaces() {
+        listOf("{{ Location |1.0|2.0}}", "{{Location |1.0|2.0}}", "{{Location_dec|1.0|2.0}}")
+            .forEach { template ->
+                assertEquals(
+                    "== {{int:filedesc}} ==\n{{Information|description=Harbour}}\n" +
+                        "{{Location|0.1|0.1}}\n== {{int:license-header}} ==",
+                    formatWikiText(
+                        "== {{int:filedesc}} ==\n{{Information|description=Harbour}}\n" +
+                            "$template\n== {{int:license-header}} ==",
+                        "\n{{Location|0.1|0.1}}",
+                    ),
+                )
+            }
+    }
+
+    @Test
     fun testGetFormattedWikiTextKeepsObjectLocation() {
         assertEquals(
             "== {{int:filedesc}} ==\n{{Object location|1.0|2.0}}\n" +

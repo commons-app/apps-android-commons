@@ -197,4 +197,4 @@ class CoordinateEditHelper
 
 // {{Location|...}}, also with a lowercase first letter and the older {{Location dec|...}},
 // but not {{Object location|...}} or the word "Location" elsewhere in the text.
-private val LOCATION_TEMPLATE = Regex("""\{\{[Ll]ocation(?: dec)?\s*\|""")
+private val LOCATION_TEMPLATE = Regex("""\{\{\s*[Ll]ocation(?:[ _]dec)?\s*\|""")
