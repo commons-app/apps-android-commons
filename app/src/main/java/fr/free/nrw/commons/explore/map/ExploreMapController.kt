@@ -29,6 +29,13 @@ import fr.free.nrw.commons.utils.PlaceUtils.mediaToExplorePlace
 import timber.log.Timber
 import javax.inject.Inject
 
+private const val BOUNDARY_SOUTH_INDEX = 0
+private const val BOUNDARY_NORTH_INDEX = 1
+private const val BOUNDARY_WEST_INDEX = 2
+private const val BOUNDARY_EAST_INDEX = 3
+private const val MARKER_THUMBNAIL_SIZE_PX = 96
+private const val MARKER_BORDER_SIZE_PX = 6
+
 class ExploreMapController
     @Inject
     constructor(
@@ -105,17 +112,17 @@ class ExploreMapController
             for (media in mediaList) {
                 distances[media] = computeDistanceBetween(media.coordinates!!, searchLatLng)
                 // Find boundaries with basic find max approach
-                if (media.coordinates!!.latitude < boundaryCoordinates[0]!!.latitude) {
-                    boundaryCoordinates[0] = media.coordinates!!
+                if (media.coordinates!!.latitude < boundaryCoordinates[BOUNDARY_SOUTH_INDEX]!!.latitude) {
+                    boundaryCoordinates[BOUNDARY_SOUTH_INDEX] = media.coordinates!!
                 }
-                if (media.coordinates!!.latitude > boundaryCoordinates[1]!!.latitude) {
-                    boundaryCoordinates[1] = media.coordinates!!
+                if (media.coordinates!!.latitude > boundaryCoordinates[BOUNDARY_NORTH_INDEX]!!.latitude) {
+                    boundaryCoordinates[BOUNDARY_NORTH_INDEX] = media.coordinates!!
                 }
-                if (media.coordinates!!.longitude < boundaryCoordinates[2]!!.longitude) {
-                    boundaryCoordinates[2] = media.coordinates!!
+                if (media.coordinates!!.longitude < boundaryCoordinates[BOUNDARY_WEST_INDEX]!!.longitude) {
+                    boundaryCoordinates[BOUNDARY_WEST_INDEX] = media.coordinates!!
                 }
-                if (media.coordinates!!.longitude > boundaryCoordinates[3]!!.longitude) {
-                    boundaryCoordinates[3] = media.coordinates!!
+                if (media.coordinates!!.longitude > boundaryCoordinates[BOUNDARY_EAST_INDEX]!!.longitude) {
+                    boundaryCoordinates[BOUNDARY_EAST_INDEX] = media.coordinates!!
                 }
             }
             return boundaryCoordinates
@@ -184,7 +191,7 @@ class ExploreMapController
                         explorePlace.setDistance(distance)
 
                         baseMarker.title =
-                            explorePlace.name.substring(5, explorePlace.name.lastIndexOf("."))
+                            explorePlace.name.substring(FILE_PREFIX_LENGTH, explorePlace.name.lastIndexOf("."))
                         baseMarker.position =
                             LatLng(
                                 explorePlace.location.latitude,
@@ -198,15 +205,20 @@ class ExploreMapController
                             .asBitmap()
                             .load(explorePlace.thumb)
                             .placeholder(R.drawable.image_placeholder_96)
-                            .apply(RequestOptions().override(96, 96).centerCrop())
-                            .into(
+                            .apply(
+                                RequestOptions()
+                                    .override(
+                                        MARKER_THUMBNAIL_SIZE_PX,
+                                        MARKER_THUMBNAIL_SIZE_PX,
+                                    ).centerCrop(),
+                            ).into(
                                 object : CustomTarget<Bitmap>() {
                                     // We add icons to markers when bitmaps are ready
                                     override fun onResourceReady(
                                         resource: Bitmap,
                                         transition: Transition<in Bitmap>?,
                                     ) {
-                                        baseMarker.icon = addRedBorder(resource, 6, context)
+                                        baseMarker.icon = addRedBorder(resource, MARKER_BORDER_SIZE_PX, context)
                                         baseMarkerList.add(baseMarker)
                                         if (baseMarkerList.size == placeList.size) {
                                             // if true, we added all markers to list and can trigger the

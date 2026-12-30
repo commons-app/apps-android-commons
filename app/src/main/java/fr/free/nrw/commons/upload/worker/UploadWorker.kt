@@ -367,7 +367,7 @@ class UploadWorker(
             Timber.e(exception)
             Timber.e("Stash upload failed for contribution: $filename")
             notificationHelper.showFailedNotification(contribution)
-            contribution.errorInfo = exception.message
+            contribution.errorInfo = exception.failureReason()
             contribution.setRetryWait(exception.retryAfterMillis())
             contribution.state = Contribution.STATE_FAILED
             clearChunks(contribution)

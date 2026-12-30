@@ -80,6 +80,7 @@
   <string name="menu_settings">اوڼنې</string>
   <string name="intent_share_upload_label">خونديځ ته راپورته کول</string>
   <string name="upload_in_progress">راپورته کول جريان لري</string>
+  <string name="conversion_in_progress">ويډيو وېب‌اېم ته اړول</string>
   <string name="username">کارن‌نوم</string>
   <string name="password">پټنوم</string>
   <string name="login_credential">خپل خونديځ بېټا گڼون ته ورننوځئ</string>
@@ -130,6 +131,10 @@
   <string name="file_name_banned_extension_toast">دا نيونگ د \".com\" په څېر دوتنې ډول لري. مهرباني وکړئ بدل يې کړئ.</string>
   <string name="share_description_hint">څرگنداوی</string>
   <string name="share_caption_hint">نيونگ</string>
+  <string name="upload_date_label">نېټه</string>
+  <string name="upload_date_hint">دا کله ثبت شوې؟ (اختياري)</string>
+  <string name="upload_date_found">دوتنه کې نېټه وموندل شوه. که ناسمه وي؛ نو بدله يې کړئ.</string>
+  <string name="upload_date_picker_title">دا کله ثبت شوې؟</string>
   <string name="login_failed_network">غونډال ته ننوتنه ناشونې ده - د جال پاتې راتلنه</string>
   <string name="login_failed_throttled">ډېرې ناکامه هڅې. لطفا څو دقیقې وروسته بیا هڅه وکړئ.</string>
   <string name="login_failed_blocked">بخښنه غواړو، په دې کارن د کامنز لخوا بنديز ولگول شو</string>
@@ -402,6 +407,7 @@
   <string name="autodetect_description">تاسو کولی شئ د هرې خړپړې سيمې ناسم مثبتونه د ❌ تڼۍ کارولو سره له منځه يوسئ.</string>
   <string name="autoblur_failed_to_load">د خپلکاري‌خړپړولو لپاره د انځور راپورته‌کولو کې پاتې راغی</string>
   <string name="autoblur_no_region_detected">د خپلکاري‌خړپړولو لپاره هېڅ سيمې ونه موندل شوې</string>
+  <string name="autoblur_not_available">دې وسيله کې خپلکاره‌خړوالی شتون لري</string>
   <string name="error_fetching_nearby_places">څېرمه‌ځايونه نشي بارېدی</string>
   <string name="no_pictures_in_this_area">دې سيمه کې هېڅ انځور نشته</string>
   <string name="no_nearby_places_around">شاوخوا څېرمه ځايونه نشته</string>

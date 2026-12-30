@@ -240,7 +240,7 @@ class ImageLoader
 
         /**
          * Checks whether the image is neither in the not for upload table nor in the already
-         * uploaded table, looking up both its SHA1 and its modified SHA1
+         * uploaded table, looking up both its SHA1 and its modified SHA1, and is not on Commons
          */
         private suspend fun isActionableImage(
             image: Image,
@@ -255,12 +255,21 @@ class ImageLoader
                         fileUtilsWrapper,
                         context.contentResolver,
                     )
-            return notForUploadStatusDao.find(imageSHA1) <= 0 &&
-                uploadedStatusDao.countUploadedBySourceSHA1(imageSHA1) <= 0 &&
-                uploadedStatusDao.findByModifiedImageSHA1(
-                    getSHA1(image, defaultDispatcher),
-                    true,
-                ) <= 0
+            if (notForUploadStatusDao.find(imageSHA1) > 0 ||
+                uploadedStatusDao.countUploadedBySourceSHA1(imageSHA1) > 0
+            ) {
+                return false
+            }
+            val sha1 = getSHA1(image, defaultDispatcher)
+            // A picture that the tables do not know yet (after a fresh install, or uploaded from a
+            // computer) is only found by asking Commons, as queryAndSetView does. A recent
+            // "not on Commons" answer in the table is trusted, so Commons is not asked again.
+            val askCommons =
+                imageSHA1.isNotEmpty() &&
+                    sha1.isNotEmpty() &&
+                    getFromUploaded(imageSHA1)?.let { getResultFromUploadedStatus(it) } != Result.FALSE
+            return uploadedStatusDao.findByModifiedImageSHA1(sha1, true) <= 0 &&
+                !(askCommons && queryCommons(imageSHA1, sha1, ioDispatcher) is Result.TRUE)
         }
 
         /**
