@@ -10,6 +10,7 @@ import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.never
+import com.nhaarman.mockitokotlin2.times
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import fr.free.nrw.commons.CommonsApplication.Companion.DEFAULT_EDIT_SUMMARY
@@ -33,6 +34,7 @@ import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import okio.Buffer
+import org.junit.Assert.assertNotEquals
 import org.junit.Before
 import org.junit.Test
 import java.io.File
@@ -345,6 +347,70 @@ class UploadClientTest {
         assertEquals(StashUploadState.SUCCESS, result.values()[0].state)
         assertEquals(filekey, result.values()[0].fileKey)
         verify(fileUtilsWrapper).deleteUploadFile(mockFile)
+    }
+
+    @Test
+    fun uploadFileToStash_isNotDoneWhenChunksWereSkippedByAPauseThatEnded() {
+        givenThreeChunksToSend()
+        // Chunk 1 is sent, Pause is tapped so chunks 2 and 3 are skipped, then Resume is tapped
+        // before the upload returns
+        whenever(contribution.state).thenReturn(
+            Contribution.STATE_IN_PROGRESS,
+            Contribution.STATE_PAUSED,
+            Contribution.STATE_PAUSED,
+            Contribution.STATE_QUEUED,
+        )
+
+        val result = uploadClient.uploadFileToStash(filename, contribution, mock()).test()
+
+        // Only chunk 1 reached Commons, so publishing now would publish just that chunk
+        verify(uploadInterface, times(1))
+            .uploadFileToStash(anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull())
+        assertNotEquals(StashUploadState.SUCCESS, result.values()[0].state)
+    }
+
+    @Test
+    fun uploadFileToStash_sendsTheOtherChunksWhenAPauseEndsBeforeTheUploadStops() {
+        givenThreeChunksToSend()
+        // Chunk 1 is sent, Pause is tapped before chunk 2, then Resume is tapped
+        whenever(contribution.state).thenReturn(
+            Contribution.STATE_IN_PROGRESS,
+            Contribution.STATE_PAUSED,
+            Contribution.STATE_QUEUED,
+        )
+
+        val result = uploadClient.uploadFileToStash(filename, contribution, mock()).test()
+
+        verify(uploadInterface, times(3))
+            .uploadFileToStash(anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull())
+        assertEquals(StashUploadState.SUCCESS, result.values()[0].state)
+    }
+
+    private fun givenThreeChunksToSend() {
+        val chunks = listOf(mock<File>(), mock<File>(), mock<File>())
+        val file = mock<File>()
+        whenever(file.length()).thenReturn(30)
+        whenever(uploadResult.offset).thenReturn(10)
+        whenever(uploadResult.filekey).thenReturn(filekey)
+        whenever(contribution.localUriPath).thenReturn(file)
+        whenever(contribution.chunkInfo).thenReturn(null)
+        whenever(contribution.isCompleted()).thenReturn(false)
+        whenever(contribution.pageId).thenReturn(pageId)
+        whenever(contributionDao.getContribution(pageId)).thenReturn(contribution)
+        whenever(fileUtilsWrapper.getMimeType(anyOrNull<File>())).thenReturn("video/webm")
+        whenever(fileUtilsWrapper.getFileChunks(anyOrNull<File>(), eq(expectedChunkSize))).thenReturn(chunks)
+        whenever(gson.fromJson(uploadJson, UploadResponse::class.java)).thenReturn(uploadResponse)
+        // The first chunk has no file key yet, so the matchers have to allow null
+        whenever(
+            uploadInterface.uploadFileToStash(
+                anyOrNull(),
+                anyOrNull(),
+                anyOrNull(),
+                anyOrNull(),
+                anyOrNull(),
+                anyOrNull(),
+            ),
+        ).thenReturn(Observable.just(uploadJson))
     }
 
     @Test
