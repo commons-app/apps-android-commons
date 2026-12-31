@@ -14,6 +14,7 @@ private const val OPUS_BITRATE = 96_000
 private const val OPUS_FALLBACK_RATE = 48_000
 private const val BYTES_PER_PCM_SAMPLE = 2
 private const val MICROSECONDS_PER_SECOND = 1_000_000L
+private const val AUDIO_PREROLL_US = 100_000L
 
 /**
  * Decodes the sound track of [source] to PCM and encodes it again as Opus. Call [step] until
@@ -21,16 +22,19 @@ private const val MICROSECONDS_PER_SECOND = 1_000_000L
  *
  * The Opus encoder is set up once the decoder says what it really gives (some AAC files give
  * twice the sample rate they declare). Sound at a rate Opus does not take is resampled to 48 kHz.
+ * With [trim] only the sound in that range is encoded.
  */
 internal class AudioPipeline private constructor(
     context: Context,
     source: Uri,
+    private val trim: TrimRange?,
 ) : Closeable {
     private val extractor = MediaExtractor()
     private var decoder: MediaCodec? = null
     private var encoder: MediaCodec? = null
     private var resampler: PcmResampler? = null
     private val info = MediaCodec.BufferInfo()
+    private var decodedRate = 0
     private var encoderRate = 0
     private var bytesPerFrame = 0
     private var inputDone = false
@@ -57,16 +61,20 @@ internal class AudioPipeline private constructor(
     /** Moves the sound a little further through decoder and encoder. */
     fun step(muxer: WebmMuxer) {
         val decoder = checkNotNull(decoder)
-        if (!inputDone) {
+        if (!inputDone && !decoderDone) {
             inputDone = feedDecoder(extractor, decoder)
         }
         if (pending == null && !decoderDone) {
             takeDecodedSound(decoder)
         }
+        // The sound ended before the trimmed part, or starts after it, or the file had none:
+        // the muxer must not hold the whole video in memory while it waits for a sound track
+        if (decoderDone && firstTimeUs < 0) {
+            muxer.expectsAudio = false
+            isDone = true
+        }
         val encoder = encoder
-        if (encoder == null) {
-            // The file ended before any sound came out
-            isDone = decoderDone
+        if (encoder == null || isDone) {
             return
         }
         if (pending != null || (decoderDone && !endSent)) {
@@ -90,6 +98,10 @@ internal class AudioPipeline private constructor(
         extractor.setDataSource(context, source, null)
         val track = checkNotNull(findTrack(extractor, "audio/"))
         extractor.selectTrack(track)
+        trim?.let {
+            val from = maxOf(0L, it.startUs - AUDIO_PREROLL_US)
+            extractor.seekTo(from, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+        }
         val format = extractor.getTrackFormat(track)
         val mime = format.getString(MediaFormat.KEY_MIME) ?: throw IOException("The sound has no type")
         decoder =
@@ -114,6 +126,7 @@ internal class AudioPipeline private constructor(
             resampler = PcmResampler(sampleRate, encoderRate, channels)
         }
         bytesPerFrame = BYTES_PER_PCM_SAMPLE * channels
+        decodedRate = sampleRate
         val format =
             MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_OPUS, encoderRate, channels).apply {
                 setInteger(MediaFormat.KEY_BIT_RATE, OPUS_BITRATE)
@@ -132,14 +145,18 @@ internal class AudioPipeline private constructor(
         }
         if (info.size > 0) {
             if (encoder == null) startEncoder(decoder.outputFormat)
-            if (firstTimeUs < 0) firstTimeUs = info.presentationTimeUs
-            val buffer = checkNotNull(decoder.getOutputBuffer(index))
-            buffer.position(info.offset)
-            val bytes = ByteArray(info.size).also { buffer.get(it) }
-            pending = resampler?.let { resample(it, bytes) } ?: bytes
-            pendingOffset = 0
+            val kept = slicePcm(trim, info.size, info.presentationTimeUs, decodedRate, bytesPerFrame)
+            if (kept != null) {
+                if (firstTimeUs < 0) firstTimeUs = kept.timeUs
+                val buffer = checkNotNull(decoder.getOutputBuffer(index))
+                buffer.position(info.offset + kept.fromByte)
+                val bytes = ByteArray(kept.byteCount).also { buffer.get(it) }
+                pending = resampler?.let { resample(it, bytes) } ?: bytes
+                pendingOffset = 0
+            }
         }
-        decoderDone = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
+        val pastEnd = trim != null && info.presentationTimeUs >= trim.endUs
+        decoderDone = pastEnd || info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
         decoder.releaseOutputBuffer(index, false)
     }
 
@@ -202,10 +219,11 @@ internal class AudioPipeline private constructor(
     }
 
     companion object {
-        /** Opens the sound of [source], or gives null when the file has no sound. */
+        /** Opens the [trim] part of the sound of [source], or gives null when it has no sound. */
         fun open(
             context: Context,
             source: Uri,
+            trim: TrimRange?,
         ): AudioPipeline? {
             val extractor = MediaExtractor()
             val hasSound =
@@ -215,7 +233,7 @@ internal class AudioPipeline private constructor(
                 } finally {
                     extractor.release()
                 }
-            return if (hasSound) AudioPipeline(context, source) else null
+            return if (hasSound) AudioPipeline(context, source, trim) else null
         }
     }
 }

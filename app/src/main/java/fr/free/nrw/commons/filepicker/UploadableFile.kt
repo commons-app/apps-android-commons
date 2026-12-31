@@ -10,6 +10,7 @@ import android.os.Parcelable
 import androidx.exifinterface.media.ExifInterface
 import fr.free.nrw.commons.upload.FileUtils
 import fr.free.nrw.commons.upload.ImageCoordinates
+import fr.free.nrw.commons.upload.conversion.TrimRange
 import timber.log.Timber
 import java.io.File
 import java.io.IOException
@@ -27,6 +28,9 @@ class UploadableFile : Parcelable {
      */
     var convertsFromVideo: Boolean = false
 
+    /** The part of the video the user chose to keep, or null for all of it. */
+    var trim: TrimRange? = null
+
     constructor(contentUri: Uri, file: File) {
         this.contentUri = contentUri
         this.file = file
@@ -42,6 +46,9 @@ class UploadableFile : Parcelable {
         file = parcel.readSerializable() as File
         hasUnsupportedFormat = parcel.readInt() == 1
         convertsFromVideo = parcel.readInt() == 1
+        if (parcel.readInt() == 1) {
+            trim = TrimRange(parcel.readLong(), parcel.readLong())
+        }
     }
 
     fun getFilePath(): String = file.path
@@ -148,6 +155,12 @@ class UploadableFile : Parcelable {
         parcel.writeSerializable(file)
         parcel.writeInt(if (hasUnsupportedFormat) 1 else 0)
         parcel.writeInt(if (convertsFromVideo) 1 else 0)
+        val range = trim
+        parcel.writeInt(if (range != null) 1 else 0)
+        if (range != null) {
+            parcel.writeLong(range.startUs)
+            parcel.writeLong(range.endUs)
+        }
     }
 
     class DateTimeWithSource {

@@ -15,11 +15,13 @@ private const val KEY_FRAME_INTERVAL_SECONDS = 1
 
 /**
  * Decodes the video track of [source] and encodes it again as VP8, through a [FrameRenderer] that
- * draws each frame upright. Call [step] until [isDone].
+ * draws each frame upright. Call [step] until [isDone]. With [requestedTrim] only the frames in
+ * that range are encoded, with their times counted from its start.
  */
 internal class VideoPipeline(
     context: Context,
     source: Uri,
+    requestedTrim: TrimRange?,
 ) : Closeable {
     private val extractor = MediaExtractor()
     private var decoder: MediaCodec? = null
@@ -30,7 +32,17 @@ internal class VideoPipeline(
     private var inputDone = false
     private var decoderDone = false
 
-    /** The length of the video, or 0 when the file does not say. */
+    private var drawnFrames = 0
+
+    /** The requested trim fitted into this video, or null to keep all of it. */
+    var trim: TrimRange? = null
+        private set
+
+    /** How many frames were decoded but left out because of [trim]. */
+    var skippedFrames = 0
+        private set
+
+    /** The length of the converted video, or 0 when the file does not say. */
     var durationUs = 0L
         private set
 
@@ -46,13 +58,13 @@ internal class VideoPipeline(
         private set
 
     init {
-        runCatching { setUp(context, source) }.onFailure { close() }.getOrThrow()
+        runCatching { setUp(context, source, requestedTrim) }.onFailure { close() }.getOrThrow()
     }
 
     /** Moves the video a little further through decoder, renderer and encoder. */
     fun step(muxer: WebmMuxer) {
         val decoder = checkNotNull(decoder)
-        if (!inputDone) {
+        if (!inputDone && !decoderDone) {
             inputDone = feedDecoder(extractor, decoder)
         }
         if (!decoderDone) {
@@ -81,12 +93,17 @@ internal class VideoPipeline(
     private fun setUp(
         context: Context,
         source: Uri,
+        requestedTrim: TrimRange?,
     ) {
         extractor.setDataSource(context, source, null)
         val track = findTrack(extractor, "video/") ?: throw IOException("The file has no video")
         extractor.selectTrack(track)
         val format = extractor.getTrackFormat(track)
-        durationUs = format.longOr(MediaFormat.KEY_DURATION, 0L)
+        val sourceUs = format.longOr(MediaFormat.KEY_DURATION, 0L)
+        trim = requestedTrim?.fittedInto(sourceUs)
+        durationUs = trim?.durationUs ?: sourceUs
+        // Decoding has to start at a key frame; the frames before the start are dropped later
+        trim?.let { extractor.seekTo(it.startUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC) }
         val wanted =
             outputSize(
                 format.getInteger(MediaFormat.KEY_WIDTH),
@@ -156,14 +173,25 @@ internal class VideoPipeline(
         }
         val hasFrame = info.size > 0
         val time = info.presentationTimeUs
-        val last = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
-        decoder.releaseOutputBuffer(index, hasFrame)
-        if (hasFrame) {
+        val range = trim
+        // Frames come out of the decoder in display order, so the first one past the end means
+        // every earlier one has already come out, B-frames included
+        val pastEnd = hasFrame && range != null && time >= range.endUs
+        val keep = hasFrame && (range == null || time in range)
+        val last = pastEnd || info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
+        decoder.releaseOutputBuffer(index, keep)
+        if (keep) {
             // Make room in the encoder first, or drawing the frame could wait forever
             drainEncoder(checkNotNull(encoder), muxer)
-            checkNotNull(renderer).drawFrame(time)
+            checkNotNull(renderer).drawFrame(range.outputTimeUs(time))
+            drawnFrames++
+        } else if (hasFrame) {
+            skippedFrames++
         }
         if (last) {
+            if (range != null && drawnFrames == 0) {
+                throw IOException("The trimmed part has no video frames")
+            }
             checkNotNull(encoder).signalEndOfInputStream()
             decoderDone = true
         }
