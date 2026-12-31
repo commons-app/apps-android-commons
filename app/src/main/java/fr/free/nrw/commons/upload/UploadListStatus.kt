@@ -4,6 +4,7 @@ import android.content.Context
 import android.text.format.Formatter
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.contributions.Contribution
+import fr.free.nrw.commons.upload.worker.uploadErrorMessage
 
 /**
  * The line under an upload in the Pending list: what it is doing and how far it is. A paused
@@ -34,6 +35,27 @@ internal fun pendingStatusText(
                 context.getString(R.string.contribution_state_starting)
             }
         else -> context.getString(R.string.contribution_state_queued)
+    }
+}
+
+/**
+ * The text under an upload in the Failed list: why it failed and, when Retry will go on from the
+ * part already sent, how far it got.
+ */
+internal fun failedStatusText(
+    context: Context,
+    contribution: Contribution,
+): String {
+    val reason =
+        uploadErrorMessage(context, contribution.errorInfo)
+            ?: context.getString(R.string.contribution_state_failed)
+    // Retry keeps the sent part only when the upload has a saved reason and its chunks
+    val percent = uploadedPercent(contribution.transferred, contribution.dataLength)
+    val continues = contribution.errorInfo != null && contribution.chunkInfo != null && percent > 0
+    return if (continues) {
+        reason + "\n" + context.getString(R.string.upload_list_stopped_at, percent)
+    } else {
+        reason
     }
 }
 

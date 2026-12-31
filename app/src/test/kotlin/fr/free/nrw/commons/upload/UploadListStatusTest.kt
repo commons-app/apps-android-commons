@@ -7,6 +7,7 @@ import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.contributions.ChunkInfo
 import fr.free.nrw.commons.contributions.Contribution
+import fr.free.nrw.commons.upload.worker.NO_CONNECTION
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
@@ -65,6 +66,32 @@ class UploadListStatusTest {
     }
 
     @Test
+    fun failedUploadThatKeptItsPartSaysWhereRetryContinuesFrom() {
+        val failed = failedUpload(errorInfo = NO_CONNECTION, chunkInfo = CHUNKS)
+
+        assertEquals(
+            context.getString(R.string.upload_failed_no_connection) +
+                "\nStopped at 45% · Retry continues from there",
+            failedStatusText(context, failed),
+        )
+    }
+
+    @Test
+    fun failedUploadWithoutItsPartOnlySaysWhy() {
+        val failed = failedUpload(errorInfo = NO_CONNECTION, chunkInfo = null)
+
+        assertEquals(context.getString(R.string.upload_failed_no_connection), failedStatusText(context, failed))
+    }
+
+    @Test
+    fun failedUploadWithoutAReasonSaysFailed() {
+        // Retry starts this one again from the beginning, so there is no "Stopped at" line
+        val failed = failedUpload(errorInfo = null, chunkInfo = CHUNKS)
+
+        assertEquals("Failed", failedStatusText(context, failed))
+    }
+
+    @Test
     fun percentStaysBetween0And100() {
         assertEquals(0, uploadedPercent(10, 0))
         assertEquals(100, uploadedPercent(50, 40))
@@ -81,6 +108,12 @@ class UploadListStatusTest {
         transferred = transferred,
         chunkInfo = chunkInfo,
     ).apply { dataLength = 40_000_000 }
+
+    private fun failedUpload(
+        errorInfo: String?,
+        chunkInfo: ChunkInfo?,
+    ) = upload(Contribution.STATE_FAILED, transferred = 18_000_000, chunkInfo = chunkInfo)
+        .apply { this.errorInfo = errorInfo }
 
     private companion object {
         val CHUNKS = ChunkInfo(null, 6, 10)

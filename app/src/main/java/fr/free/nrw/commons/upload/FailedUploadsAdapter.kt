@@ -15,7 +15,6 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.snackbar.Snackbar
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.contributions.Contribution
-import fr.free.nrw.commons.upload.worker.uploadErrorMessage
 
 /**
  * Adapter for displaying failed uploads in a paginated list in FailedUploadsFragment. This adapter
@@ -77,11 +76,7 @@ class FailedUploadsAdapter(
         if (item != null) {
             holder.itemImage.showUploadThumbnail(item)
             if (item.state == Contribution.STATE_FAILED) {
-                if (item.errorInfo != null) {
-                    holder.errorTextView.setText(uploadErrorMessage(holder.itemView.context, item.errorInfo))
-                } else {
-                    holder.errorTextView.setText("Failed")
-                }
+                holder.errorTextView.text = failedStatusText(holder.itemView.context, item)
                 holder.errorTextView.visibility = View.VISIBLE
                 holder.itemProgress.visibility = View.GONE
             }
