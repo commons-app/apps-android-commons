@@ -460,5 +460,6 @@ private fun isJpegFile(filePath: String): Boolean =
             raf.length() >= 2 && raf.readUnsignedShort() == JPEG_SOI_MARKER
         }
     } catch (e: IOException) {
+        Timber.e(e, "Failed to read file content to check for JPEG SOI marker")
         false
     }
