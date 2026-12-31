@@ -119,25 +119,22 @@ class UploadableFile : Parcelable {
     /**
      * Get filePath creation date from URI using EXIF data
      */
-    private fun getDateTimeFromExif(): DateTimeWithSource? {
-        return try {
+    private fun getDateTimeFromExif(): DateTimeWithSource? =
+        try {
             val exif = ExifInterface(file.absolutePath)
-            val dateTimeSubString = exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL)
-            if (dateTimeSubString != null && dateTimeSubString.length >= EXIF_DATE_LENGTH) {
-                val year = dateTimeSubString.substring(0, EXIF_YEAR_END_INDEX).toInt()
-                val month = dateTimeSubString.substring(EXIF_MONTH_START_INDEX, EXIF_MONTH_END_INDEX).toInt()
-                val day = dateTimeSubString.substring(EXIF_DAY_START_INDEX, EXIF_DATE_LENGTH).toInt()
-                val dateCreatedString = "%04d-%02d-%02d".format(Locale.ROOT, year, month, day)
-                if (dateCreatedString.length == ISO_DATE_LENGTH) {
-                    @SuppressLint("RestrictedApi")
-                    val dateTime = exif.dateTimeOriginal
-                    if (dateTime != null) {
-                        val date = Date(dateTime)
-                        return DateTimeWithSource(date, dateCreatedString, DateTimeWithSource.EXIF_SOURCE)
-                    }
+            val dateCreatedString =
+                parseExifDate(exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL))
+            if (dateCreatedString == null) {
+                null
+            } else {
+                @SuppressLint("RestrictedApi")
+                val dateTime = exif.dateTimeOriginal
+                if (dateTime == null) {
+                    null
+                } else {
+                    DateTimeWithSource(Date(dateTime), dateCreatedString, DateTimeWithSource.EXIF_SOURCE)
                 }
             }
-            null
         } catch (e: IOException) {
             Timber.tag("UploadableFile").d(e)
             null
@@ -145,6 +142,16 @@ class UploadableFile : Parcelable {
             Timber.tag("UploadableFile").d(e)
             null
         }
+
+    private fun parseExifDate(dateTimeSubString: String?): String? {
+        if (dateTimeSubString == null || dateTimeSubString.length < EXIF_DATE_LENGTH) {
+            return null
+        }
+        val year = dateTimeSubString.substring(0, EXIF_YEAR_END_INDEX).toInt()
+        val month = dateTimeSubString.substring(EXIF_MONTH_START_INDEX, EXIF_MONTH_END_INDEX).toInt()
+        val day = dateTimeSubString.substring(EXIF_DAY_START_INDEX, EXIF_DATE_LENGTH).toInt()
+        val dateCreatedString = "%04d-%02d-%02d".format(Locale.ROOT, year, month, day)
+        return dateCreatedString.takeIf { it.length == ISO_DATE_LENGTH }
     }
 
     override fun writeToParcel(
