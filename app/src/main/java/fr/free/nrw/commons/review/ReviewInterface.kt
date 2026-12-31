@@ -19,17 +19,33 @@ interface ReviewInterface {
      *
      */
     @GET(
-        "w/api.php?action=query&format=json&formatversion=2&generator=categorymembers&gcmtype=file&gcmsort=timestamp&gcmdir=desc&gcmtitle=Category:Uploaded_with_Mobile/Android&gcmlimit=50",
+        "w/api.php?action=query&format=json&formatversion=2&generator=categorymembers&" +
+            "gcmtype=file&gcmsort=timestamp&gcmdir=desc&" +
+            "gcmtitle=Category:Uploaded_with_Mobile/Android&gcmlimit=50",
     )
     fun getRecentChanges(): Observable<MwQueryResponse>
 
-    @GET("w/api.php?action=query&format=json&formatversion=2&prop=revisions&rvprop=timestamp|ids|user&rvdir=newer&rvlimit=1")
+    @GET(
+        "w/api.php?action=query&format=json&formatversion=2&prop=revisions&" +
+            "rvprop=timestamp|ids|user&rvdir=newer&rvlimit=1",
+    )
     fun getFirstRevisionOfFile(
         @Query("titles") titles: String?,
     ): Observable<MwQueryResponse>
 
     @GET("w/api.php?action=query&format=json&formatversion=2&prop=fileusage|globalusage")
     fun getGlobalUsageInfo(
+        @Query("titles") title: String?,
+    ): Observable<MwQueryResponse>
+
+    /**
+     * Fetches the non-hidden categories of a file, with the size of each of them
+     */
+    @GET(
+        "w/api.php?action=query&format=json&formatversion=2&generator=categories&" +
+            "gclshow=!hidden&gcllimit=max&prop=categoryinfo",
+    )
+    fun getCategoryInfoOfFile(
         @Query("titles") title: String?,
     ): Observable<MwQueryResponse>
 }

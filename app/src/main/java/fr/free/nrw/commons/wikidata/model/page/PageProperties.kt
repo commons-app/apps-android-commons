@@ -3,15 +3,17 @@ package fr.free.nrw.commons.wikidata.model.page
 import android.location.Location
 import android.os.Parcel
 import android.os.Parcelable
-import android.text.TextUtils
 import org.json.JSONException
 import org.json.JSONObject
+import timber.log.Timber
 import java.util.Date
 
 /**
  * Immutable class that contains metadata associated with a PageTitle.
  */
-class PageProperties private constructor(parcel: Parcel) : Parcelable {
+class PageProperties private constructor(
+    parcel: Parcel,
+) : Parcelable {
     val pageId: Int = parcel.readInt()
     private val namespace = Namespace.of(parcel.readInt())
     private val revisionId = parcel.readLong()
@@ -32,15 +34,16 @@ class PageProperties private constructor(parcel: Parcel) : Parcelable {
 
     /**
      * True if the user who first requested this page can edit this page
-     * FIXME: This is not a true page property, since it depends on current user.
+     * Note: This is not a true page property, since it depends on current user.
      */
     private val canEdit = parcel.readInt() == 1
 
-    override fun describeContents(): Int {
-        return 0
-    }
+    override fun describeContents(): Int = 0
 
-    override fun writeToParcel(parcel: Parcel, flags: Int) {
+    override fun writeToParcel(
+        parcel: Parcel,
+        flags: Int,
+    ) {
         parcel.writeInt(pageId)
         parcel.writeInt(namespace.code())
         parcel.writeLong(revisionId)
@@ -69,22 +72,27 @@ class PageProperties private constructor(parcel: Parcel) : Parcelable {
 
         val that = o as PageProperties
 
-        return pageId == that.pageId &&
-                namespace === that.namespace &&
-                revisionId == that.revisionId &&
-                lastModified == that.lastModified &&
-                displayTitleText == that.displayTitleText &&
-                TextUtils.equals(titlePronunciationUrl, that.titlePronunciationUrl) &&
-                (geo === that.geo || geo != null && geo == that.geo) &&
-                languageCount == that.languageCount &&
-                canEdit == that.canEdit &&
-                isMainPage == that.isMainPage &&
-                isDisambiguationPage == that.isDisambiguationPage &&
-                TextUtils.equals(editProtectionStatus, that.editProtectionStatus) &&
-                TextUtils.equals(leadImageUrl, that.leadImageUrl) &&
-                TextUtils.equals(leadImageName, that.leadImageName) &&
-                TextUtils.equals(wikiBaseItem, that.wikiBaseItem)
+        return namespace === that.namespace && comparedValues() == that.comparedValues()
     }
+
+    /** The values [equals] compares, other than [namespace]. */
+    private fun comparedValues(): List<Any?> =
+        listOf(
+            pageId,
+            revisionId,
+            lastModified,
+            displayTitleText,
+            titlePronunciationUrl,
+            geo,
+            languageCount,
+            canEdit,
+            isMainPage,
+            isDisambiguationPage,
+            editProtectionStatus,
+            leadImageUrl,
+            leadImageName,
+            wikiBaseItem,
+        )
 
     override fun hashCode(): Int {
         var result = lastModified.hashCode()
@@ -107,14 +115,11 @@ class PageProperties private constructor(parcel: Parcel) : Parcelable {
 
     companion object {
         @JvmField
-        val CREATOR: Parcelable.Creator<PageProperties> = object : Parcelable.Creator<PageProperties> {
-                override fun createFromParcel(parcel: Parcel): PageProperties {
-                    return PageProperties(parcel)
-                }
+        val CREATOR: Parcelable.Creator<PageProperties> =
+            object : Parcelable.Creator<PageProperties> {
+                override fun createFromParcel(parcel: Parcel): PageProperties = PageProperties(parcel)
 
-                override fun newArray(size: Int): Array<PageProperties?> {
-                    return arrayOfNulls(size)
-                }
+                override fun newArray(size: Int): Array<PageProperties?> = arrayOfNulls(size)
             }
     }
 }
@@ -127,14 +132,15 @@ private fun marshal(location: Location?): String? {
         return null
     }
 
-    val jsonObj = JSONObject().apply {
-        try {
-            put(LATITUDE, location.latitude)
-            put(LONGITUDE, location.longitude)
-        } catch (e: JSONException) {
-            throw RuntimeException(e)
+    val jsonObj =
+        JSONObject().apply {
+            try {
+                put(LATITUDE, location.latitude)
+                put(LONGITUDE, location.longitude)
+            } catch (e: JSONException) {
+                throw IllegalArgumentException(e)
+            }
         }
-    }
 
     return jsonObj.toString()
 }
@@ -151,6 +157,7 @@ private fun unmarshal(json: String?): Location? {
             longitude = jsonObject.optDouble(LONGITUDE)
         }
     } catch (e: JSONException) {
+        Timber.e(e, "Failed to parse the location JSON")
         null
     }
 }

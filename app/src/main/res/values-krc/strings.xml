@@ -39,10 +39,6 @@
     <item quantity="one">%1$d джюклеу</item>
     <item quantity="other">%1$d джюклеу</item>
   </plurals>
-  <plurals name="share_license_summary">
-    <item quantity="one">Бу сурат %1$s лицензнияны тамалында боллукъду</item>
-    <item quantity="other">Бу суратла %1$s лицензнияны тамалында боллукъдула</item>
-  </plurals>
   <plurals name="upload_count_title">
     <item quantity="one">%1$d джюклеу</item>
     <item quantity="other">%1$d джюклеу</item>
@@ -82,7 +78,6 @@
   <string name="upload_completed_notification_title">%1$s джюкленди!</string>
   <string name="upload_completed_notification_text">Джюкленнген файлгъа къарар ючюн басыгъыз</string>
   <string name="upload_progress_notification_title_start">Файл джюклене турады: %1$s</string>
-  <string name="upload_progress_notification_title_in_progress">%1$s джюклене турады</string>
   <string name="upload_progress_notification_title_finishing">%1$s джюклениб бошалды</string>
   <string name="upload_failed_notification_title">%1$s джюклеу джетишимсиз болду</string>
   <string name="upload_paused_notification_title">%1$s джюклеу туракълады</string>
@@ -406,7 +401,6 @@
   <string name="deletion_reason_bad_for_my_privacy">Ташалыгъыма аман болгъанын ангыладым</string>
   <string name="deletion_reason_no_longer_want_public">Сагъышымы тюрлендирдим, энди хар кимге кёрюннюгюмю излемейме</string>
   <string name="deletion_reason_not_interesting">Кечериксиз, бу сурат энциклопедия ючюн эс бёлюрча тюлдю</string>
-  <string name="uploaded_by_myself">Кесим джюклеген %1$s сайтха джюкленди эмда эм азы бла %2$d статьяда хайырландырылды.</string>
   <string name="no_uploads">Гёзеннге Хош Келигиз!\n\nКъош тиекге басыб биринчи медиагъызны джюклегиз.</string>
   <string name="no_categories_selected">Категорияла Сайланмадыла</string>
   <string name="no_categories_selected_warning_desc">Категориясыз суратла аз хайырланадыла. Категория сайламай бардырыргъа излегенигизге ишексизмисиз?</string>
@@ -464,7 +458,6 @@
   <string name="review_copyright_explanation">Логола, скриншотла, фильм афишала асламысы бла автор хакъланы бузадыла. Бу суратны кетерирге теджеу джиберир ючюн ОГЪАЙ-ны басыгъыз.</string>
   <string name="review_thanks_explanation">%1$s бюсюреуюгюзню аллыкъды</string>
   <string name="review_no_category">Оу, бу таб энтда категориялашдырылмагъанды</string>
-  <string name="review_category_explanation">Бу сурат %1$s категорияладанды.</string>
   <string name="review_spam_report_question">Бу себебден келишмейди:</string>
   <string name="review_c_violation_report_question">Бу себебден автор хакълары бузулубдула:</string>
   <string name="review_thanks_yes_button_text">Эндиги сурат</string>
@@ -770,7 +763,7 @@
   </plurals>
   <string name="multiple_files_depiction">Мультиджюклеудеги бютеу суратлаула бир категорияла эмда танытыула алгъанларын унутмагъыз. Суратлау ангылатыула эмда категориялары юлюшлемей эселе, тилейбиз, талай айры джюклеу этигиз.</string>
   <string name="multiple_files_depiction_header">Мультиджюклеулеуни юсюнден эсгертиу</string>
-  <string name="nearby_wikitalk">Викибилгилеге бу элемент бла проблеманы юсюнден билдирме эт</string>
+  <string name="nearby_report_problem">Викибилгилеге бу элемент бла проблеманы юсюнден билдирме эт</string>
   <string name="please_enter_some_comments">Къаллай болса да комментарий киргизигиз</string>
   <string name="talk">Сюзюу</string>
   <string name="write_something_about_the_item">%1$s элементни юсюнден бир затла джазыгъыз. Буну хар ким да кёрлюкдю.</string>

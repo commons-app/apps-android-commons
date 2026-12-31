@@ -13,9 +13,7 @@ SELECT
   ?dateOfOfficialClosure
   ?pointInTime
 WHERE {
-  SERVICE <https://query.wikidata.org/sparql> {
-    VALUES ?item {${ENTITY}}
-  }
+  VALUES ?item {${ENTITY}}
 
   # Get item label/class label/description in the preferred language of the user, or fallback.
   SERVICE wikibase:label { bd:serviceParam wikibase:language "${LANG},${FALLBACK_LANGUAGES}".}
@@ -35,11 +33,16 @@ WHERE {
   # Get Commons category
   OPTIONAL {?item wdt:P373 ?commonsCategory}
 
-  # Get Wikipedia article
+  # Get Wikipedia article in the user's language, falling back to English
   OPTIONAL {
-    ?wikipediaArticle schema:about ?item.
-    ?wikipediaArticle schema:isPartOf <https://en.wikipedia.org/>. # TODO internationalization
+    ?localWikipediaArticle schema:about ?item.
+    ?localWikipediaArticle schema:isPartOf <https://${LANG}.wikipedia.org/>.
   }
+  OPTIONAL {
+    ?enWikipediaArticle schema:about ?item.
+    ?enWikipediaArticle schema:isPartOf <https://en.wikipedia.org/>.
+  }
+  BIND(COALESCE(?localWikipediaArticle, ?enWikipediaArticle) AS ?wikipediaArticle)
 
   # Get Commons article
   OPTIONAL {

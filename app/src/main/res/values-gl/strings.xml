@@ -44,10 +44,6 @@
     <item quantity="one">%1$d carga</item>
     <item quantity="other">%1$d cargas</item>
   </plurals>
-  <plurals name="share_license_summary">
-    <item quantity="one">Esta imaxe quedará baixo a licenza %1$s</item>
-    <item quantity="other">Estas imaxes quedarán baixo a licenza %1$s</item>
-  </plurals>
   <plurals name="upload_count_title">
     <item quantity="one">%1$d carga</item>
     <item quantity="other">%1$d cargas</item>
@@ -86,7 +82,6 @@
   <string name="upload_completed_notification_title">Subiuse \"%1$s\"!</string>
   <string name="upload_completed_notification_text">Prema para ollar a súa carga</string>
   <string name="upload_progress_notification_title_start">A subir o ficheiro: %1$s</string>
-  <string name="upload_progress_notification_title_in_progress">Cargando \"%1$s\"</string>
   <string name="upload_progress_notification_title_finishing">Rematando a carga de \"%1$s\"</string>
   <string name="upload_failed_notification_title">Produciuse un erro ao enviar %1$s</string>
   <string name="upload_paused_notification_title">Deteuse o envío de %1$s</string>
@@ -205,7 +200,7 @@
   <string name="media_detail_license">Licenza</string>
   <string name="media_detail_coordinates">Coordenadas</string>
   <string name="media_detail_coordinates_empty">Non proporcionado</string>
-  <string name="become_a_tester_title">Converterse en beta-tester</string>
+  <string name="become_a_tester_title">Converterse en probador da beta</string>
   <string name="become_a_tester_description">Siga a nosa canle beta en Google Play e obteña acceso a novas funcionalidades e correccións de erros</string>
   <string name="_2fa_code">Código de autenticación de dous pasos</string>
   <string name="logout_verification">Está seguro de querer saír?</string>
@@ -389,7 +384,6 @@
   <string name="deletion_reason_bad_for_my_privacy">Decateime de que prexudica a miña privacidade</string>
   <string name="deletion_reason_no_longer_want_public">Cambiei de idea, non quero que siga sendo visible de forma pública</string>
   <string name="deletion_reason_not_interesting">Desculpas, esta imaxe non é interesante para unha enciclopedia</string>
-  <string name="uploaded_by_myself">Cargada por min o %1$s, usada polo menos en %2$d artigo(s).</string>
   <string name="no_uploads">Dámoslle a benvida ó Commonsǃ\n\nCargue o seu primeiro ficheiro premendo no botón Engadir.</string>
   <string name="no_categories_selected">Non hai categorías seleccionadas</string>
   <string name="no_categories_selected_warning_desc">As imaxes sen categorías só son utilizables en contadas ocasións. Está seguro de que quere continuar sen seleccionar categorías?</string>

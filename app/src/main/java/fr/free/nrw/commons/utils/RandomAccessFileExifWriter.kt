@@ -1,13 +1,32 @@
 package fr.free.nrw.commons.utils
 
 import androidx.exifinterface.media.ExifInterface
+import fr.free.nrw.commons.utils.ExifValueEncoder.LONG_SIZE_BYTES
+import fr.free.nrw.commons.utils.ExifValueEncoder.TYPE_ASCII
+import fr.free.nrw.commons.utils.ExifValueEncoder.TYPE_BYTE
+import fr.free.nrw.commons.utils.ExifValueEncoder.TYPE_LONG
+import fr.free.nrw.commons.utils.ExifValueEncoder.TYPE_RATIONAL
+import fr.free.nrw.commons.utils.ExifValueEncoder.TYPE_SHORT
+import fr.free.nrw.commons.utils.ExifValueEncoder.encodeValue
+import fr.free.nrw.commons.utils.ExifValueEncoder.readU16
+import fr.free.nrw.commons.utils.ExifValueEncoder.readU32
+import fr.free.nrw.commons.utils.ExifValueEncoder.typeUnitSize
 import timber.log.Timber
 import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
-import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.collections.iterator
+
+private const val JPEG_MARKER_SOI = 0xFFD8
+private const val JPEG_MARKER_APP1 = 0xFFE1
+private const val JPEG_MARKER_SOS = 0xFFDA
+private const val MIN_FILE_SIZE = 4L
+private const val APP1_MIN_LENGTH = 8
+private const val EXIF_HEADER_LENGTH = 6
+private const val EXIF_SIGNATURE_LENGTH = 4
+
+private data class ExifLocation(val tiffBase: Long, val ifd0Offset: Int, val order: ByteOrder)
 
 /**
  * General-purpose EXIF metadata writer that operates on JPEG files via [RandomAccessFile],
@@ -24,21 +43,14 @@ import kotlin.collections.iterator
  */
 object RandomAccessFileExifWriter {
 
-    private const val TYPE_BYTE = 1
-    private const val TYPE_ASCII = 2
-    private const val TYPE_SHORT = 3
-    private const val TYPE_LONG = 4
-    private const val TYPE_RATIONAL = 5
-    private const val TYPE_UNDEFINED = 7
-    private const val TYPE_SLONG = 9
-    private const val TYPE_SRATIONAL = 10
-
     private enum class IfdGroup { IFD0, EXIF, GPS }
 
     /** Specification for one tag: numeric ID, EXIF type, owning IFD. */
     private data class TagSpec(val id: Int, val type: Int, val ifd: IfdGroup)
 
     // Map ExifInterface tag-name constants (ID, data-type, IFD group).
+    // Tag IDs are defined by the standard EXIF 2.32 / TIFF specifications
+    @Suppress("MagicNumber") // tag IDs are defined by the EXIF standard
     private val TAG_REGISTRY: Map<String, TagSpec> = mapOf(
 
         // IFD0 tags 3.
@@ -80,8 +92,38 @@ object RandomAccessFileExifWriter {
         ExifInterface.TAG_GPS_DATESTAMP to TagSpec(0x001D, TYPE_ASCII, IfdGroup.GPS),
     )
 
-    /** GPS IFD pointer tag – lives in IFD0, points to the GPS sub-IFD. */
+    /** Special IFD pointer tags. */
+    private const val TAG_ID_EXIF_IFD_POINTER = 0x8769
     private const val TAG_ID_GPS_IFD_POINTER = 0x8825
+
+    /** EXIF / TIFF binary format specifications. */
+    private const val IFD_ENTRY_SIZE_BYTES = 12 // Each TIFF IFD directory entry is 12 bytes
+    private const val IFD_VALUE_OR_OFFSET_SIZE_BYTES = 4 // Values > 4 bytes are stored as offsets
+
+    /**
+     * Encapsulates parameters for updating an EXIF tag entry.
+     *
+     * @param tiffBase Base offset of the TIFF structure in the file
+     * @param type EXIF data type (e.g., TYPE_ASCII, TYPE_SHORT, TYPE_RATIONAL)
+     * @param cnt Count of values for this tag
+     * @param valFieldPos File position of the value/offset field in the IFD entry
+     * @param valOrOff Value or offset read from the IFD entry
+     * @param afterEntry File position immediately after this IFD entry
+     * @param tagId Numeric tag identifier
+     * @param value New string value to write
+     * @param order Byte order (little-endian or big-endian)
+     */
+    private data class TagUpdateParams(
+        val tiffBase: Long,
+        val type: Int,
+        val cnt: Int,
+        val valFieldPos: Long,
+        val valOrOff: Int,
+        val afterEntry: Long,
+        val tagId: Int,
+        val value: String,
+        val order: ByteOrder,
+    )
 
     /**
      * Update a single EXIF tag in a JPEG file.
@@ -101,7 +143,7 @@ object RandomAccessFileExifWriter {
      * @param tags map of tag-name → value (null = remove)
      */
     fun writeTags(file: File, tags: Map<String, String?>) {
-        if (!file.exists() || file.length() < 4 || tags.isEmpty()) return
+        if (!file.exists() || file.length() < MIN_FILE_SIZE || tags.isEmpty()) return
 
         val updates = mutableMapOf<Int, String?>()
         for ((name, value) in tags) {
@@ -118,13 +160,15 @@ object RandomAccessFileExifWriter {
     }
 
     /**
-     * Strips all GPS location metadata from a JPEG file.
+     * Strips all GPS location metadata from a JPEG or PNG file.
      */
     fun removeLocation(file: File) {
-        if (!file.exists() || file.length() < 4) return
+        if (!file.exists() || file.length() < MIN_FILE_SIZE) return
 
-        val updates = TAG_REGISTRY
-            .filter { it.value.ifd == IfdGroup.GPS }
+        val gpsTags = TAG_REGISTRY.filterValues { it.ifd == IfdGroup.GPS }
+        if (redactPng(file, gpsTags.keys)) return
+
+        val updates = gpsTags
             .map { it.value.id }
             .plus(TAG_ID_GPS_IFD_POINTER)
             .associateWith { null as String? }
@@ -137,7 +181,8 @@ object RandomAccessFileExifWriter {
      * constants (e.g. `ExifInterface.TAG_MAKE`).
      */
     fun redactTags(file: File, redactTags: Set<String>) {
-        if (!file.exists() || file.length() < 4 || redactTags.isEmpty()) return
+        if (!file.exists() || file.length() < MIN_FILE_SIZE || redactTags.isEmpty()) return
+        if (redactPng(file, redactTags)) return
 
         val updates = mutableMapOf<Int, String?>()
         for (name in redactTags) {
@@ -146,9 +191,9 @@ object RandomAccessFileExifWriter {
             updates[spec.id] = targetValue
             if (spec.ifd == IfdGroup.GPS) updates[TAG_ID_GPS_IFD_POINTER] = null
         }
-        if (updates.isEmpty()) return
-
-        writeTagsInternal(file, updates)
+        if (updates.isNotEmpty()) {
+            writeTagsInternal(file, updates)
+        }
     }
 
     /**
@@ -177,37 +222,13 @@ object RandomAccessFileExifWriter {
         try {
             RandomAccessFile(file, "rw").use { raf ->
                 raf.seek(0)
-                if (raf.readUnsignedShort() != 0xFFD8) return
+                if (raf.readUnsignedShort() != JPEG_MARKER_SOI) return
 
-                while (raf.filePointer < raf.length() - 4) {
-                    val marker = raf.readUnsignedShort()
-                    val len = raf.readUnsignedShort()
-                    val next = raf.filePointer + len - 2
-
-                    if (marker == 0xFFE1 && len >= 8) {
-                        val app1Start = raf.filePointer
-                        val hdr = ByteArray(6)
-                        raf.readFully(hdr)
-                        if (String(hdr, 0, 4) == "Exif") {
-                            val tiffBase = app1Start + 6
-                            val bo = ByteArray(2)
-                            raf.readFully(bo)
-                            val order = if (bo[0] == 'I'.code.toByte())
-                                ByteOrder.LITTLE_ENDIAN else ByteOrder.BIG_ENDIAN
-
-                            readU16(raf, order) // skip magic 42
-                            val ifd0Off = readU32(raf, order)
-                            scanAndUpdateIfd(
-                                raf, tiffBase, tiffBase + ifd0Off,
-                                order, updates,
-                            )
-                            break
-                        } else {
-                            raf.seek(next)
-                        }
-                    } else if (marker == 0xFFDA) break
-                    else raf.seek(next)
-                }
+                val exif = App1SegmentProcessor.findExif(raf) ?: return
+                scanAndUpdateIfd(
+                    raf, exif.tiffBase, exif.tiffBase + exif.ifd0Offset,
+                    exif.order, updates,
+                )
             }
         } catch (e: IOException) {
             Timber.e(e, "Failed to update EXIF tags via RandomAccessFile")
@@ -231,60 +252,12 @@ object RandomAccessFileExifWriter {
         raf.seek(ifdPos)
         val count = readU16(raf, order)
 
-        for (i in 0 until count) {
-            val entryPos = raf.filePointer
-            val tagId = readU16(raf, order)
-            val type = readU16(raf, order)
-            val cnt = readU32(raf, order)
-            val valFieldPos = raf.filePointer
-            val valOrOff = readU32(raf, order)
-            val afterEntry = raf.filePointer
-
-            // Recurse sub-IFDs.
-            if ((tagId == 0x8769 || tagId == 0x8825) && valOrOff > 0) {
-                scanAndUpdateIfd(
-                    raf, tiffBase, tiffBase + valOrOff, order, updates, isMainIfd = false,
-                )
-                raf.seek(afterEntry)
-            }
-
-            // Remove or overwrite matching tags.
-            if (!updates.containsKey(tagId)) continue
-
-            if (updates[tagId] == null) {
-                // Zero out the entire 12-byte IFD entry to remove the tag
-                raf.seek(entryPos)
-                raf.write(ByteArray(12))
-                raf.seek(afterEntry)
-            } else {
-                val encoded = encodeValue(type, updates[tagId]!!, order) ?: continue
-                val unitSize = typeUnitSize(type)
-                val existingBytes = unitSize * cnt
-
-                if (existingBytes <= 4) {
-                    if (encoded.size <= 4) {
-                        raf.seek(valFieldPos)
-                        raf.write(encoded)
-                        repeat(4 - encoded.size) { raf.writeByte(0) }
-                    }
-                } else {
-                    if (encoded.size <= existingBytes) {
-                        raf.seek(tiffBase + valOrOff)
-                        raf.write(encoded)
-                        repeat(existingBytes - encoded.size) { raf.writeByte(0) }
-                    } else {
-                        Timber.w(
-                            "Tag 0x%04X: new value (%d B) exceeds existing space (%d B), skipped",
-                            tagId, encoded.size, existingBytes,
-                        )
-                    }
-                }
-                raf.seek(afterEntry)
-            }
+        repeat(count) {
+            processIfdEntry(raf, tiffBase, order, updates)
         }
 
         // Only main IFDs (e.g. IFD0 -> IFD1 thumbnail IFD) have a next-IFD offset pointer.
-        if (isMainIfd && raf.filePointer <= raf.length() - 4) {
+        if (isMainIfd && raf.filePointer <= raf.length() - LONG_SIZE_BYTES) {
             val nextIfdOff = readU32(raf, order)
             if (nextIfdOff > 0) {
                 scanAndUpdateIfd(
@@ -293,79 +266,157 @@ object RandomAccessFileExifWriter {
             }
         }
     }
-
     /**
-     * Encodes a string value into a byte array matching the given EXIF
-     * [type], using [order] for multi-byte integers.
+     * Processes a single IFD entry, handling sub-IFD recursion and tag updates.
      */
-    private fun encodeValue(type: Int, value: String, order: ByteOrder): ByteArray? {
-        return try {
-            when (type) {
-                TYPE_BYTE ->
-                    byteArrayOf(value.toInt().toByte())
+    private fun processIfdEntry(
+        raf: RandomAccessFile,
+        tiffBase: Long,
+        order: ByteOrder,
+        updates: Map<Int, String?>,
+    ) {
+        val entryPos = raf.filePointer
+        val tagId = readU16(raf, order)
+        val type = readU16(raf, order)
+        val cnt = readU32(raf, order)
+        val valFieldPos = raf.filePointer
+        val valOrOff = readU32(raf, order)
+        val afterEntry = raf.filePointer
 
-                TYPE_ASCII ->
-                    "$value\u0000".toByteArray(Charsets.US_ASCII)
+        // Recurse sub-IFDs.
+        if ((tagId == TAG_ID_EXIF_IFD_POINTER || tagId == TAG_ID_GPS_IFD_POINTER) && valOrOff > 0) {
+            scanAndUpdateIfd(
+                raf, tiffBase, tiffBase + valOrOff, order, updates, isMainIfd = false,
+            )
+            raf.seek(afterEntry)
+        }
 
-                TYPE_SHORT ->
-                    ByteBuffer.allocate(2).order(order)
-                        .putShort(value.toInt().toShort()).array()
+        // Remove or overwrite matching tags.
+        if (!updates.containsKey(tagId)) return
 
-                TYPE_LONG ->
-                    ByteBuffer.allocate(4).order(order)
-                        .putInt(value.toLong().toInt()).array()
-
-                TYPE_RATIONAL, TYPE_SRATIONAL -> {
-                    val parts = value.split(",")
-                    val buf = ByteBuffer.allocate(parts.size * 8).order(order)
-                    for (part in parts) {
-                        val nd = part.trim().split("/")
-                        if (nd.size != 2) return null
-                        buf.putInt(nd[0].trim().toInt())
-                        buf.putInt(nd[1].trim().toInt())
-                    }
-                    buf.array()
-                }
-
-                TYPE_SLONG ->
-                    ByteBuffer.allocate(4).order(order)
-                        .putInt(value.toInt()).array()
-
-                TYPE_UNDEFINED ->
-                    value.toByteArray(Charsets.US_ASCII)
-
-                else -> null
-            }
-        } catch (e: NumberFormatException) {
-            Timber.w("Cannot encode value '%s' for EXIF type %d", value, type)
-            null
+        if (updates[tagId] == null) {
+            removeTag(raf, entryPos, afterEntry)
+        } else {
+            updateTag(
+                raf,
+                TagUpdateParams(
+                    tiffBase = tiffBase,
+                    type = type,
+                    cnt = cnt,
+                    valFieldPos = valFieldPos,
+                    valOrOff = valOrOff,
+                    afterEntry = afterEntry,
+                    tagId = tagId,
+                    value = updates[tagId]!!,
+                    order = order,
+                ),
+            )
         }
     }
 
-    /** Size in bytes of one unit of the given EXIF [type]. */
-    private fun typeUnitSize(type: Int): Int = when (type) {
-        TYPE_BYTE, TYPE_ASCII, TYPE_UNDEFINED -> 1
-        TYPE_SHORT -> 2
-        TYPE_LONG, TYPE_SLONG -> 4
-        TYPE_RATIONAL, TYPE_SRATIONAL -> 8
-        else -> 1
+    /**
+     * Removes a tag by zeroing out its IFD entry.
+     */
+    private fun removeTag(raf: RandomAccessFile, entryPos: Long, afterEntry: Long) {
+        raf.seek(entryPos)
+        raf.write(ByteArray(IFD_ENTRY_SIZE_BYTES))
+        raf.seek(afterEntry)
     }
 
-    private fun readU16(raf: RandomAccessFile, order: ByteOrder): Int {
-        val b1 = raf.readUnsignedByte()
-        val b2 = raf.readUnsignedByte()
-        return if (order == ByteOrder.LITTLE_ENDIAN) (b2 shl 8) or b1
-        else (b1 shl 8) or b2
+    /**
+     * Updates a tag with a new encoded value.
+     */
+    private fun updateTag(
+        raf: RandomAccessFile,
+        params: TagUpdateParams,
+    ) {
+        val encoded = encodeValue(params.type, params.value, params.order) ?: return
+        val unitSize = typeUnitSize(params.type)
+        val existingBytes = unitSize * params.cnt
+
+        if (existingBytes <= IFD_VALUE_OR_OFFSET_SIZE_BYTES) {
+            if (encoded.size <= IFD_VALUE_OR_OFFSET_SIZE_BYTES) {
+                raf.seek(params.valFieldPos)
+                raf.write(encoded)
+                repeat(IFD_VALUE_OR_OFFSET_SIZE_BYTES - encoded.size) { raf.writeByte(0) }
+            }
+        } else {
+            if (encoded.size <= existingBytes) {
+                raf.seek(params.tiffBase + params.valOrOff)
+                raf.write(encoded)
+                repeat(existingBytes - encoded.size) { raf.writeByte(0) }
+            } else {
+                Timber.w(
+                    "Tag 0x%04X: new value (%d B) exceeds existing space (%d B), skipped",
+                    params.tagId, encoded.size, existingBytes,
+                )
+            }
+        }
+        raf.seek(params.afterEntry)
     }
 
-    private fun readU32(raf: RandomAccessFile, order: ByteOrder): Int {
-        val b1 = raf.readUnsignedByte()
-        val b2 = raf.readUnsignedByte()
-        val b3 = raf.readUnsignedByte()
-        val b4 = raf.readUnsignedByte()
-        return if (order == ByteOrder.LITTLE_ENDIAN)
-            (b4 shl 24) or (b3 shl 16) or (b2 shl 8) or b1
-        else
-            (b1 shl 24) or (b2 shl 16) or (b3 shl 8) or b4
+}
+
+private object App1SegmentProcessor {
+
+    /**
+     * Finds the APP1/EXIF segment in the JPEG data, or null if there is none.
+     */
+    fun findExif(raf: RandomAccessFile): ExifLocation? {
+        var location: ExifLocation? = null
+        while (location == null && raf.filePointer < raf.length() - MIN_FILE_SIZE) {
+            val marker = raf.readUnsignedShort()
+            val len = raf.readUnsignedShort()
+            val next = raf.filePointer + len - 2
+
+            when {
+                marker == JPEG_MARKER_APP1 && len >= APP1_MIN_LENGTH ->
+                    location = readExifLocation(raf, next)
+                marker == JPEG_MARKER_SOS -> break
+                else -> raf.seek(next)
+            }
+        }
+        return location
     }
+
+    /**
+     * Reads the EXIF header and byte order of the current APP1 segment.
+     */
+    private fun readExifLocation(raf: RandomAccessFile, next: Long): ExifLocation? {
+        val app1Start = raf.filePointer
+        val hdr = ByteArray(EXIF_HEADER_LENGTH)
+        raf.readFully(hdr)
+
+        if (String(hdr, 0, EXIF_SIGNATURE_LENGTH) != "Exif") {
+            raf.seek(next)
+            return null
+        }
+
+        val tiffBase = app1Start + EXIF_HEADER_LENGTH
+        val bo = ByteArray(2)
+        raf.readFully(bo)
+        val order = if (bo[0] == 'I'.code.toByte())
+            ByteOrder.LITTLE_ENDIAN else ByteOrder.BIG_ENDIAN
+
+        readU16(raf, order) // skip magic 42
+        return ExifLocation(tiffBase, readU32(raf, order), order)
+    }
+}
+
+/** PNG requires rewriting the eXIf chunk and its checksum. */
+private fun redactPng(file: File, tags: Set<String>): Boolean {
+    val signature = file.inputStream().use { java.io.DataInputStream(it).readInt() }
+    if (signature != 0x89504E47.toInt()) return false
+
+    val exif = ExifInterface(file)
+    val present = tags.filter { exif.getAttribute(it) != null }
+    if (present.isNotEmpty()) {
+        present.forEach { exif.setAttribute(it, null) }
+        exif.saveAttributes()
+        val saved = ExifInterface(file)
+        if (present.any { saved.getAttribute(it) != null }) {
+            throw IOException("PNG EXIF redaction failed")
+        }
+    }
+    return true
 }

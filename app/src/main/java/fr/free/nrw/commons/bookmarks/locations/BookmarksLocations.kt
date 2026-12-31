@@ -10,7 +10,8 @@ import fr.free.nrw.commons.nearby.Sitelinks
 
 @Entity(tableName = "bookmarks_locations")
 data class BookmarksLocations(
-    @PrimaryKey @ColumnInfo(name = "location_name") val locationName: String,
+    @PrimaryKey @ColumnInfo(name = "location_key") val locationKey: String,
+    @ColumnInfo(name = "location_name") val locationName: String,
     @ColumnInfo(name = "location_language") val locationLanguage: String,
     @ColumnInfo(name = "location_description") val locationDescription: String,
     @ColumnInfo(name = "location_lat") val locationLat: Double,
@@ -23,21 +24,23 @@ data class BookmarksLocations(
     @ColumnInfo(name = "location_wikidata_link") val locationWikidataLink: String,
     @ColumnInfo(name = "location_commons_link") val locationCommonsLink: String,
     @ColumnInfo(name = "location_pic") val locationPic: String,
-    @ColumnInfo(name = "location_exists") val locationExists: Boolean
+    @ColumnInfo(name = "location_exists") val locationExists: Boolean,
 )
 
 fun BookmarksLocations.toPlace(): Place {
-    val location = LatLng(
-        locationLat,
-        locationLong,
-        1F
-    )
+    val location =
+        LatLng(
+            locationLat,
+            locationLong,
+            1F,
+        )
 
-    val builder = Sitelinks.Builder().apply {
-        setWikipediaLink(locationWikipediaLink)
-        setWikidataLink(locationWikidataLink)
-        setCommonsLink(locationCommonsLink)
-    }
+    val builder =
+        Sitelinks.Builder().apply {
+            setWikipediaLink(locationWikipediaLink)
+            setWikidataLink(locationWikidataLink)
+            setCommonsLink(locationCommonsLink)
+        }
 
     return Place(
         locationLanguage,
@@ -48,12 +51,16 @@ fun BookmarksLocations.toPlace(): Place {
         locationCategory,
         builder.build(),
         locationPic,
-        locationExists
+        locationExists,
+        wikidataIdFrom(locationKey),
     )
 }
 
 fun Place.toBookmarksLocations(): BookmarksLocations {
+    val key = requireNotNull(bookmarkKey())
+    val wikidataLink = siteLinks.wikidataLink.toString()
     return BookmarksLocations(
+        locationKey = key,
         locationName = name,
         locationLanguage = language,
         locationDescription = longDescription,
@@ -64,9 +71,43 @@ fun Place.toBookmarksLocations(): BookmarksLocations {
         locationLabelIcon = label?.icon,
         locationImageUrl = pic,
         locationWikipediaLink = siteLinks.wikipediaLink.toString(),
-        locationWikidataLink = siteLinks.wikidataLink.toString(),
+        locationWikidataLink =
+            if (wikidataIdFrom(key) != null && wikidataIdFrom(wikidataLink) != key) {
+                "http://www.wikidata.org/entity/$key"
+            } else {
+                wikidataLink
+            },
         locationCommonsLink = siteLinks.commonsLink.toString(),
         locationPic = pic,
-        locationExists = exists
+        locationExists = exists,
     )
 }
+
+private val wikidataIdPattern = Regex("Q[1-9][0-9]*")
+
+private fun wikidataIdFrom(idOrLink: String?): String? =
+    idOrLink
+        ?.trim()
+        ?.substringBefore('?')
+        ?.substringBefore('#')
+        ?.trimEnd('/')
+        ?.substringAfterLast('/')
+        ?.takeIf(wikidataIdPattern::matches)
+
+/**
+ * Identifies a location by its Wikidata ID, or by name and coordinates for legacy bookmarks
+ * without a Wikidata ID.
+ */
+internal fun bookmarkLocationKey(
+    wikidataIdOrLink: String?,
+    name: String,
+    latitude: Double,
+    longitude: Double,
+): String = wikidataIdFrom(wikidataIdOrLink) ?: "legacy:$name:$latitude:$longitude"
+
+/** Returns the same key for a place regardless of its current display label. */
+fun Place.bookmarkKey(): String? =
+    wikidataIdFrom(entityID) ?: wikidataIdFrom(siteLinks?.wikidataLink?.toString())
+        ?: location?.let { coordinates ->
+            name?.let { bookmarkLocationKey(null, it, coordinates.latitude, coordinates.longitude) }
+        }

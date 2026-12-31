@@ -7,7 +7,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.os.Looper
-import android.view.LayoutInflater
 import android.view.View
 import androidx.recyclerview.widget.RecyclerView
 import fr.free.nrw.commons.CommonsApplication
@@ -21,7 +20,12 @@ import fr.free.nrw.commons.settings.Prefs
 import fr.free.nrw.commons.upload.UploadMediaDetail
 import fr.free.nrw.commons.upload.UploadMediaDetailAdapter
 import io.mockk.every
+import io.mockk.mockk
 import io.mockk.mockkObject
+import io.reactivex.Single
+import io.reactivex.plugins.RxJavaPlugins
+import io.reactivex.schedulers.Schedulers
+import io.reactivex.subjects.SingleSubject
 import org.junit.Assert
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -39,6 +43,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
 import org.robolectric.shadows.ShadowAlertDialog
 import org.robolectric.shadows.ShadowProgressDialog
+import java.io.IOException
 import java.lang.reflect.Method
 import java.util.Date
 
@@ -92,8 +97,7 @@ class DescriptionEditActivityUnitTest {
         every { CommonsApplication.instance }.returns(commonsApplication)
         activity =
             Robolectric.buildActivity(DescriptionEditActivity::class.java, intent).create().get()
-        binding = ActivityDescriptionEditBinding.inflate(LayoutInflater.from(activity))
-        activity.setContentView(R.layout.activity_description_edit)
+        binding = Whitebox.getInternalState(activity, "binding")
 
         Whitebox.setInternalState(activity, "wikiText", "Description=")
         Whitebox.setInternalState(activity, "uploadMediaDetailAdapter", uploadMediaDetailAdapter)
@@ -115,12 +119,7 @@ class DescriptionEditActivityUnitTest {
     @Throws(Exception::class)
     fun testShowLoggingProgressBar() {
         Shadows.shadowOf(Looper.getMainLooper()).idle()
-        val method: Method =
-            DescriptionEditActivity::class.java.getDeclaredMethod(
-                "showLoggingProgressBar",
-            )
-        method.isAccessible = true
-        method.invoke(activity)
+        DescriptionEditDialogs(activity).showLoggingProgressBar()
         val dialog: ProgressDialog = ShadowProgressDialog.getLatestDialog() as ProgressDialog
         assertEquals(dialog.isShowing, true)
     }
@@ -154,16 +153,110 @@ class DescriptionEditActivityUnitTest {
     }
 
     @Test
+    fun captionIsSentOnlyAfterTheDescriptionEditFinished() {
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        val description = SingleSubject.create<Boolean>()
+        val caption = SingleSubject.create<Boolean>()
+        val helper = mockk<DescriptionEditHelper>()
+        every { helper.addDescription(any(), any(), any()) } returns description
+        every { helper.addCaption(any(), any(), any(), any()) } returns caption
+        Whitebox.setInternalState(activity, "descriptionEditHelper", helper)
+        val previousIoHandler = RxJavaPlugins.getIoSchedulerHandler()
+        RxJavaPlugins.setIoSchedulerHandler { Schedulers.trampoline() }
+        try {
+            val method: Method =
+                DescriptionEditActivity::class.java.getDeclaredMethod(
+                    "editDescription",
+                    Media::class.java,
+                    String::class.java,
+                    ArrayList::class.java,
+                )
+            method.isAccessible = true
+            method.invoke(activity, media, "wikitext", uploadMediaDetails)
+
+            // Both edits change the same file page, sent together the later one gets an edit conflict
+            Assert.assertTrue(description.hasObservers())
+            Assert.assertFalse(caption.hasObservers())
+
+            description.onSuccess(true)
+
+            Assert.assertTrue(caption.hasObservers())
+        } finally {
+            RxJavaPlugins.setIoSchedulerHandler(previousIoHandler)
+        }
+    }
+
+    @Test
+    fun captionsInTwoLanguagesAreSentOneAfterTheOther() {
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        val english = SingleSubject.create<Boolean>()
+        val french = SingleSubject.create<Boolean>()
+        val helper = mockk<DescriptionEditHelper>()
+        every { helper.addDescription(any(), any(), any()) } returns Single.just(true)
+        every { helper.addCaption(any(), any(), "en", any()) } returns english
+        every { helper.addCaption(any(), any(), "fr", any()) } returns french
+        Whitebox.setInternalState(activity, "descriptionEditHelper", helper)
+        val previousIoHandler = RxJavaPlugins.getIoSchedulerHandler()
+        RxJavaPlugins.setIoSchedulerHandler { Schedulers.trampoline() }
+        try {
+            val method: Method =
+                DescriptionEditActivity::class.java.getDeclaredMethod(
+                    "editDescription",
+                    Media::class.java,
+                    String::class.java,
+                    ArrayList::class.java,
+                )
+            method.isAccessible = true
+            val details = arrayListOf(UploadMediaDetail("en", "desc"), UploadMediaDetail("fr", "desc"))
+            method.invoke(activity, media, "wikitext", details)
+
+            // Both captions change the same MediaInfo entity
+            Assert.assertTrue(english.hasObservers())
+            Assert.assertFalse(french.hasObservers())
+
+            english.onSuccess(true)
+
+            Assert.assertTrue(french.hasObservers())
+        } finally {
+            RxJavaPlugins.setIoSchedulerHandler(previousIoHandler)
+        }
+    }
+
+    @Test
+    fun captionIsStillSentWhenTheDescriptionEditFails() {
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        val description = SingleSubject.create<Boolean>()
+        val caption = SingleSubject.create<Boolean>()
+        val helper = mockk<DescriptionEditHelper>()
+        every { helper.addDescription(any(), any(), any()) } returns description
+        every { helper.addCaption(any(), any(), any(), any()) } returns caption
+        Whitebox.setInternalState(activity, "descriptionEditHelper", helper)
+        val previousIoHandler = RxJavaPlugins.getIoSchedulerHandler()
+        RxJavaPlugins.setIoSchedulerHandler { Schedulers.trampoline() }
+        try {
+            val method: Method =
+                DescriptionEditActivity::class.java.getDeclaredMethod(
+                    "editDescription",
+                    Media::class.java,
+                    String::class.java,
+                    ArrayList::class.java,
+                )
+            method.isAccessible = true
+            method.invoke(activity, media, "wikitext", uploadMediaDetails)
+
+            description.onError(IOException("offline"))
+
+            Assert.assertTrue(caption.hasObservers())
+        } finally {
+            RxJavaPlugins.setIoSchedulerHandler(previousIoHandler)
+        }
+    }
+
+    @Test
     @Throws(Exception::class)
     fun testOnBackButtonClicked() {
         Shadows.shadowOf(Looper.getMainLooper()).idle()
-        val method: Method =
-            DescriptionEditActivity::class.java.getDeclaredMethod(
-                "onBackButtonClicked",
-                View::class.java,
-            )
-        method.isAccessible = true
-        method.invoke(activity, null)
+        binding.toolbarBackButton.performClick()
         assertEquals(activity.isFinishing, true)
     }
 
@@ -184,18 +277,7 @@ class DescriptionEditActivityUnitTest {
     @Throws(Exception::class)
     fun testShowInfoAlert() {
         Shadows.shadowOf(Looper.getMainLooper()).idle()
-        val method: Method =
-            DescriptionEditActivity::class.java.getDeclaredMethod(
-                "showInfoAlert",
-                Int::class.java,
-                Int::class.java,
-            )
-        method.isAccessible = true
-        method.invoke(
-            activity,
-            R.string.ok,
-            R.string.ok,
-        )
+        DescriptionEditDialogs(activity).showInfoAlert(R.string.ok, R.string.ok)
         val dialog: AlertDialog = ShadowAlertDialog.getLatestDialog() as AlertDialog
         assertEquals(dialog.isShowing, true)
     }

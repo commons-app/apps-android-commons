@@ -3,23 +3,19 @@ package fr.free.nrw.commons.upload
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context.CLIPBOARD_SERVICE
-import android.net.Uri
-import android.text.TextUtils
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.webkit.URLUtil
 import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.paging.PagedListAdapter
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
-import com.facebook.imagepipeline.request.ImageRequest
 import com.google.android.material.snackbar.Snackbar
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.contributions.Contribution
-import java.io.File
+import fr.free.nrw.commons.upload.worker.uploadErrorMessage
 
 /**
  * Adapter for displaying failed uploads in a paginated list in FailedUploadsFragment. This adapter
@@ -60,42 +56,29 @@ class FailedUploadsAdapter(
             itemView.context.getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
 
         itemView.setOnLongClickListener {
-            val clip = ClipData.newPlainText(
-                itemView.context.getString(R.string.caption),
-                item?.media?.displayTitle
-            )
+            val clip =
+                ClipData.newPlainText(
+                    itemView.context.getString(R.string.caption),
+                    item?.media?.displayTitle,
+                )
             clipboardManager.setPrimaryClip(clip)
-            Snackbar.make(
-                itemView,
-                itemView.context.getString(R.string.caption_copied_to_clipboard),
-                Snackbar.LENGTH_SHORT
-            ).show()
+            Snackbar
+                .make(
+                    itemView,
+                    itemView.context.getString(R.string.caption_copied_to_clipboard),
+                    Snackbar.LENGTH_SHORT,
+                ).show()
             true
         }
 
         if (item != null) {
             holder.titleTextView.setText(item.media.displayTitle)
         }
-        var imageRequest: ImageRequest? = null
-        val imageSource: String = item?.localUri.toString()
-
-        if (!TextUtils.isEmpty(imageSource)) {
-            if (URLUtil.isFileUrl(imageSource)) {
-                imageRequest = ImageRequest.fromUri(Uri.parse(imageSource))!!
-            } else if (imageSource != null) {
-                val file = File(imageSource)
-                imageRequest = ImageRequest.fromFile(file)!!
-            }
-
-            if (imageRequest != null) {
-                holder.itemImage.setImageRequest(imageRequest)
-            }
-        }
-
         if (item != null) {
+            holder.itemImage.showUploadThumbnail(item)
             if (item.state == Contribution.STATE_FAILED) {
                 if (item.errorInfo != null) {
-                    holder.errorTextView.setText(item.errorInfo)
+                    holder.errorTextView.setText(uploadErrorMessage(holder.itemView.context, item.errorInfo))
                 } else {
                     holder.errorTextView.setText("Failed")
                 }
@@ -107,9 +90,8 @@ class FailedUploadsAdapter(
             callback.deleteUpload(item)
         }
         holder.retryButton.setOnClickListener {
-            callback.restartUpload(position)
+            callback.restartUpload(item)
         }
-        holder.itemImage.setImageRequest(imageRequest)
     }
 
     /**
@@ -161,10 +143,10 @@ class FailedUploadsAdapter(
         fun deleteUpload(contribution: Contribution?)
 
         /**
-         * Restarts the upload for the item at the specified index.
+         * Restarts the failed upload.
          *
-         * @param index The position of the item in the list.
+         * @param contribution to be restarted.
          */
-        fun restartUpload(index: Int)
+        fun restartUpload(contribution: Contribution?)
     }
 }

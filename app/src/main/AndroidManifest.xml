@@ -11,6 +11,7 @@
   <uses-permission android:name="android.permission.WRITE_SYNC_SETTINGS" />
   <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
     android:maxSdkVersion="29"/>
+  <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
   <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
   <uses-permission android:name="android.permission.AUTHENTICATE_ACCOUNTS" />
   <!-- Permission needed up to Android 5.1, see https://github.com/commons-app/apps-android-commons/pull/5863 -->
@@ -28,6 +29,13 @@
   <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED"
     android:minSdkVersion="34"/>
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROCESSING" />
+  <uses-permission android:name="android.permission.CAMERA" />
+  <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+  <uses-feature
+    android:name="android.hardware.camera.any"
+    android:required="false" />
 
   <queries>
 
@@ -112,6 +120,18 @@
 
         <data android:mimeType="image/*" />
         <data android:mimeType="audio/ogg" />
+        <data android:mimeType="application/ogg" />
+        <data android:mimeType="audio/flac" />
+        <data android:mimeType="application/x-flac" />
+        <data android:mimeType="audio/x-wav" />
+        <data android:mimeType="audio/wav" />
+        <data android:mimeType="audio/midi" />
+        <data android:mimeType="video/ogg" />
+        <data android:mimeType="video/webm" />
+        <data android:mimeType="video/mpeg" />
+        <!-- Commons does not accept MP4 and M4A: the app converts MP4 videos to WebM (Android 10+) and tells the user to convert the others -->
+        <data android:mimeType="video/mp4" />
+        <data android:mimeType="audio/mp4" />
       </intent-filter>
       <intent-filter android:label="@string/intent_share_upload_label">
         <action android:name="android.intent.action.SEND_MULTIPLE" />
@@ -120,19 +140,35 @@
 
         <data android:mimeType="image/*" />
         <data android:mimeType="audio/ogg" />
+        <data android:mimeType="application/ogg" />
+        <data android:mimeType="audio/flac" />
+        <data android:mimeType="application/x-flac" />
+        <data android:mimeType="audio/x-wav" />
+        <data android:mimeType="audio/wav" />
+        <data android:mimeType="audio/midi" />
+        <data android:mimeType="video/ogg" />
+        <data android:mimeType="video/webm" />
+        <data android:mimeType="video/mpeg" />
+        <!-- Commons does not accept MP4 and M4A: the app converts MP4 videos to WebM (Android 10+) and tells the user to convert the others -->
+        <data android:mimeType="video/mp4" />
+        <data android:mimeType="audio/mp4" />
       </intent-filter>
     </activity>
     <activity
       android:name=".contributions.MainActivity"
       android:configChanges="screenSize|keyboard|orientation"
       android:icon="@mipmap/ic_launcher"
-      />
+      android:windowSoftInputMode="adjustResize" />
     <activity
       android:name=".settings.SettingsActivity"
       android:label="@string/title_activity_settings" />
     <activity
       android:name=".AboutActivity"
       android:label="@string/title_activity_about"
+      android:parentActivityName=".contributions.MainActivity" />
+    <activity
+      android:name=".media.DeletedFileActivity"
+      android:label="@string/deleted_file_activity_title"
       android:parentActivityName=".contributions.MainActivity" />
     <activity
       android:name=".auth.SignupActivity"
@@ -183,6 +219,10 @@
       android:name=".upload.depicts.DepictsPickerActivity"
       android:label="Depicts Map Picker" />
 
+    <activity
+      android:name=".nearby.NewWikidataItemWizardActivity"
+      android:label="@string/new_wikidata_item_wizard_title" />
+
     <service
       android:name=".auth.WikiAccountAuthenticatorService"
       android:exported="true"
@@ -202,7 +242,7 @@
     
     <service
       android:name="androidx.work.impl.foreground.SystemForegroundService"
-      android:foregroundServiceType="dataSync" />
+      android:foregroundServiceType="dataSync|mediaProcessing" />
 
     <provider
       android:name=".filepicker.ExtendedFileProvider"
@@ -267,6 +307,12 @@
     <uses-library
       android:name="org.apache.http.legacy"
       android:required="false" />
+
+    <activity
+      android:name=".filepicker.RecordVideoActivity"
+      android:exported="false"
+      android:screenOrientation="landscape"
+      android:theme="@style/Theme.AppCompat.NoActionBar" />
   </application>
 
 </manifest>

@@ -10,6 +10,7 @@
     <dimen name="small_padding">8dp</dimen>
     <dimen name="medium_padding">16dp</dimen>
     <dimen name="large_padding">24dp</dimen>
+    <dimen name="upload_waveform_height">60dp</dimen>
 
     <!-- Standard margins / padding -->
     <dimen name="login_padding">30dp</dimen>
@@ -77,4 +78,12 @@
     <dimen name="dimen_72">72dp</dimen>
     <dimen name="dimen_140">140dp</dimen>
     <dimen name="dimen_200">200dp</dimen>
+
+    <dimen name="nearby_fab_spacer1_height">285dp</dimen>
+    <dimen name="nearby_fab_spacer2_height">174dp</dimen>
+    <dimen name="nearby_fab_spacer3_height">46dp</dimen>
+    <dimen name="nearby_fab_spacer4_height">396dp</dimen>
+    <dimen name="nearby_fab_spread_spacing">0dp</dimen>
+    <dimen name="nearby_fab_container_margin">16dp</dimen>
+    <dimen name="upload_trim_preview_height">200dp</dimen>
 </resources>

@@ -14,10 +14,18 @@ abstract class UploadBaseFragment : CommonsDaggerSupportFragment() {
         val totalNumberOfSteps: Int
         val isWLMUpload: Boolean
 
+        /** True if at least one file is not a picture, for example audio or video */
+        val hasNonImageFiles: Boolean
+
         fun onNextButtonClicked(index: Int)
+
         fun onPreviousButtonClicked(index: Int)
+
         fun showProgress(shouldShow: Boolean)
+
         fun getIndexInViewFlipper(fragment: UploadBaseFragment?): Int
+
+        fun clearPendingThumbnailNavigation() = Unit
     }
 
     companion object {

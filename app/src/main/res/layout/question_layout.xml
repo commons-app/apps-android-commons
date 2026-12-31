@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:orientation="vertical"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -20,7 +21,7 @@
       android:layout_height="wrap_content"
       android:layout_marginLeft="@dimen/activity_margin_horizontal"
       android:layout_marginRight="@dimen/activity_margin_horizontal"
-      android:text="Is Photograph of an Artwork allowed?"
+      tools:text="Is Photograph of an Artwork allowed?"
       android:textColor="@color/secondaryTextColor" />
 
 </LinearLayout>

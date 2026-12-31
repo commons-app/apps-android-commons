@@ -1,9 +1,6 @@
 package fr.free.nrw.commons.contributions
 
-import com.nhaarman.mockitokotlin2.times
-import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
-import fr.free.nrw.commons.utils.createMockDataSourceFactory
 import io.reactivex.Scheduler
 import io.reactivex.Single
 import org.junit.Before
@@ -36,15 +33,6 @@ class ContributionsRepositoryTest {
     }
 
     @Test
-    fun testFetchContributions() {
-        val contribution = mock(Contribution::class.java)
-        whenever(localDataSource.getContributions())
-            .thenReturn(createMockDataSourceFactory(listOf(contribution)))
-        val contributionsFactory = contributionsRepository.fetchContributions()
-        verify(localDataSource, times(1)).getContributions()
-    }
-
-    @Test
     fun testSaveContribution() {
         val contributions = listOf(mock(Contribution::class.java))
         whenever(localDataSource.saveContributions(ArgumentMatchers.anyList()))
@@ -53,5 +41,28 @@ class ContributionsRepositoryTest {
             contributionsRepository.save(contributions).test().assertValueAt(0) {
                 it.size == 1 && it.get(0) == 1L
             }
+    }
+
+    @Test
+    fun testHasContributionDelegatesToLocalDataSource() {
+        whenever(localDataSource.hasContribution("123", Contribution.STATE_COMPLETED))
+            .thenReturn(Single.just(true))
+
+        contributionsRepository
+            .hasContribution("123", Contribution.STATE_COMPLETED)
+            .test()
+            .assertValue(true)
+    }
+
+    @Test
+    fun testHasContributionsWithStatesDelegatesToLocalDataSource() {
+        val states = listOf(Contribution.STATE_COMPLETED, Contribution.STATE_DELETED)
+        whenever(localDataSource.hasContributionsWithStates(states))
+            .thenReturn(Single.just(true))
+
+        contributionsRepository
+            .hasContributionsWithStates(states)
+            .test()
+            .assertValue(true)
     }
 }

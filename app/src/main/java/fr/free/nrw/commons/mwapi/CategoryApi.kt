@@ -2,8 +2,10 @@ package fr.free.nrw.commons.mwapi
 
 import com.google.gson.Gson
 import fr.free.nrw.commons.BuildConfig
+import fr.free.nrw.commons.UnsuccessfulResponseException
 import fr.free.nrw.commons.category.CATEGORY_PREFIX
 import fr.free.nrw.commons.category.CategoryItem
+import fr.free.nrw.commons.retryAfterMillis
 import fr.free.nrw.commons.wikidata.mwapi.MwQueryResponse
 import io.reactivex.Single
 import okhttp3.HttpUrl
@@ -31,9 +33,15 @@ class CategoryApi @Inject constructor(
 
         val request: Request = Request.Builder().get().url(apiUrl).build()
         val response = okHttpClient.newCall(request).execute()
+        // This client has no UnsuccessfulResponseInterceptor, so an error must not look like "no categories"
+        if (!response.isSuccessful) {
+            response.close()
+            throw UnsuccessfulResponseException(response.code, response.headers.retryAfterMillis())
+        }
         val body = response.body ?: return@fromCallable emptyList<CategoryItem>()
 
-        val apiResponse = gson.fromJson(body.charStream(), MwQueryResponse::class.java)
+        // With errorformat=plaintext, MwQueryResponse throws MwException for an API error
+        val apiResponse = body.use { gson.fromJson(it.charStream(), MwQueryResponse::class.java) }
         val categories: MutableSet<CategoryItem> = mutableSetOf()
         if (apiResponse?.query() != null && apiResponse.query()!!.pages() != null) {
             for (page in apiResponse.query()!!.pages()!!) {
@@ -56,15 +64,19 @@ class CategoryApi @Inject constructor(
 
     /**
      * Builds URL with image coords for MediaWiki API calls
-     * Example URL: https://commons.wikimedia.org/w/api.php?action=query&prop=categories|coordinates|pageprops&format=json&clshow=!hidden&coprop=type|name|dim|country|region|globe&codistancefrompoint=38.11386944444445|13.356263888888888&generator=geosearch&redirects=&ggscoord=38.11386944444445|1.356263888888888&ggsradius=100&ggslimit=10&ggsnamespace=6&ggsprop=type|name|dim|country|region|globe&ggsprimary=all&formatversion=2
+     * Example URL:
+     * Keep the example API URL intact for copy/paste.
+     * https://commons.wikimedia.org/w/api.php?action=query&prop=categories|coordinates|pageprops&format=json&clshow=!hidden&coprop=type|name|dim|country|region|globe&codistancefrompoint=38.11386944444445|13.356263888888888&generator=geosearch&redirects=&ggscoord=38.11386944444445|1.356263888888888&ggsradius=100&ggslimit=10&ggsnamespace=6&ggsprop=type|name|dim|country|region|globe&ggsprimary=all&formatversion=2
      *
      * @param coords Coordinates to build query with
      * @return URL for API query
      */
+    @Suppress("MaxLineLength")
     private fun buildUrl(coords: String): HttpUrl = apiUrl.newBuilder()
         .addQueryParameter("action", "query")
         .addQueryParameter("prop", "categories|coordinates|pageprops")
         .addQueryParameter("format", "json")
+        .addQueryParameter("errorformat", "plaintext")
         .addQueryParameter("clshow", "!hidden")
         .addQueryParameter("coprop", "type|name|dim|country|region|globe")
         .addQueryParameter("codistancefrompoint", coords)
@@ -78,6 +90,4 @@ class CategoryApi @Inject constructor(
         .addQueryParameter("formatversion", "2")
         .build()
 }
-
-
 

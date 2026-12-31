@@ -2,6 +2,7 @@ package fr.free.nrw.commons.upload
 
 import android.app.Activity
 import android.app.Dialog
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH
 import android.speech.RecognizerIntent.EXTRA_LANGUAGE
@@ -53,6 +54,9 @@ class UploadMediaDetailAdapter : RecyclerView.Adapter<UploadMediaDetailAdapter.V
     var recentLanguagesDao: RecentLanguagesDao
     var callback: Callback? = null
     var eventListener: EventListener? = null
+
+    /** Help text shown for the caption, it says "file" instead of "image" for audio and video */
+    var captionInfo = R.string.caption_info
     var items: List<UploadMediaDetail>
         get() = uploadMediaDetails
         set(value) {
@@ -61,12 +65,11 @@ class UploadMediaDetailAdapter : RecyclerView.Adapter<UploadMediaDetailAdapter.V
             notifyDataSetChanged()
         }
 
-
     constructor(
         fragment: Fragment?,
         savedLanguageValue: String,
         recentLanguagesDao: RecentLanguagesDao,
-        voiceInputResultLauncher: ActivityResultLauncher<Intent>
+        voiceInputResultLauncher: ActivityResultLauncher<Intent>,
     ) {
         uploadMediaDetails = ArrayList()
         selectedLanguages = mutableMapOf()
@@ -81,7 +84,7 @@ class UploadMediaDetailAdapter : RecyclerView.Adapter<UploadMediaDetailAdapter.V
         savedLanguageValue: String,
         uploadMediaDetails: MutableList<UploadMediaDetail>,
         recentLanguagesDao: RecentLanguagesDao,
-        voiceInputResultLauncher: ActivityResultLauncher<Intent>
+        voiceInputResultLauncher: ActivityResultLauncher<Intent>,
     ) {
         this.uploadMediaDetails = uploadMediaDetails
         selectedLanguages = HashMap()
@@ -91,7 +94,10 @@ class UploadMediaDetailAdapter : RecyclerView.Adapter<UploadMediaDetailAdapter.V
         this.voiceInputResultLauncher = voiceInputResultLauncher
     }
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
+    override fun onCreateViewHolder(
+        parent: ViewGroup,
+        viewType: Int,
+    ): ViewHolder {
         val inflater = LayoutInflater.from(parent.context)
         return ViewHolder(RowItemDescriptionBinding.inflate(inflater, parent, false))
     }
@@ -111,27 +117,35 @@ class UploadMediaDetailAdapter : RecyclerView.Adapter<UploadMediaDetailAdapter.V
         holder.binding.descriptionItemEditText.isEnabled = true
     }
 
-    override fun onBindViewHolder(holder: ViewHolder, position: Int) {
+    override fun onBindViewHolder(
+        holder: ViewHolder,
+        position: Int,
+    ) {
         holder.bind(position)
     }
 
-    override fun getItemCount(): Int {
-        return uploadMediaDetails.size
-    }
+    override fun getItemCount(): Int = uploadMediaDetails.size
 
     fun addDescription(uploadMediaDetail: UploadMediaDetail) {
         selectedLanguages[uploadMediaDetails.size] = "en"
         uploadMediaDetails.add(uploadMediaDetail)
         notifyItemInserted(uploadMediaDetails.size)
+        eventListener?.onMediaDetailsChanged()
     }
 
     private fun startSpeechInput(locale: String) {
         try {
-            voiceInputResultLauncher.launch(Intent(ACTION_RECOGNIZE_SPEECH).apply {
-                putExtra(EXTRA_LANGUAGE_MODEL, LANGUAGE_MODEL_FREE_FORM)
-                putExtra(EXTRA_LANGUAGE, locale)
-            })
-        } catch (e: Exception) {
+            voiceInputResultLauncher.launch(
+                Intent(ACTION_RECOGNIZE_SPEECH).apply {
+                    putExtra(EXTRA_LANGUAGE_MODEL, LANGUAGE_MODEL_FREE_FORM)
+                    putExtra(EXTRA_LANGUAGE, locale)
+                },
+            )
+        } catch (e: ActivityNotFoundException) {
+            Timber.e(e)
+        } catch (e: SecurityException) {
+            Timber.e(e)
+        } catch (e: IllegalStateException) {
             Timber.e(e)
         }
     }
@@ -152,11 +166,13 @@ class UploadMediaDetailAdapter : RecyclerView.Adapter<UploadMediaDetailAdapter.V
             if (currentPosition < uploadMediaDetails.size) {
                 val uploadMediaDetail = uploadMediaDetails[currentPosition]
                 when (selectedVoiceIcon) {
-                    SelectedVoiceIcon.CAPTION -> uploadMediaDetail.captionText =
-                        spokenTextCapitalized
+                    SelectedVoiceIcon.CAPTION ->
+                        uploadMediaDetail.captionText =
+                            spokenTextCapitalized
 
-                    SelectedVoiceIcon.DESCRIPTION -> uploadMediaDetail.descriptionText =
-                        spokenTextCapitalized
+                    SelectedVoiceIcon.DESCRIPTION ->
+                        uploadMediaDetail.descriptionText =
+                            spokenTextCapitalized
 
                     null -> {}
                 }
@@ -169,7 +185,10 @@ class UploadMediaDetailAdapter : RecyclerView.Adapter<UploadMediaDetailAdapter.V
      * Remove description based on position from the list and notifies the RecyclerView Adapter that
      * data in adapter has been removed at that particular position.
      */
-    fun removeDescription(uploadMediaDetail: UploadMediaDetail, position: Int) {
+    fun removeDescription(
+        uploadMediaDetail: UploadMediaDetail,
+        position: Int,
+    ) {
         selectedLanguages.remove(position)
         uploadMediaDetails.remove(uploadMediaDetail)
         var i = position + 1
@@ -180,11 +199,14 @@ class UploadMediaDetailAdapter : RecyclerView.Adapter<UploadMediaDetailAdapter.V
         notifyItemRemoved(position)
         notifyItemRangeChanged(position, uploadMediaDetails.size - position)
         updateAddButtonVisibility()
+        // Without this, a removed row stays in the persisted UploadItem and still gets
+        // uploaded, since only addDescription previously notified the fragment (#6938).
+        eventListener?.onMediaDetailsChanged()
     }
 
-    inner class ViewHolder(val binding: RowItemDescriptionBinding) :
-        RecyclerView.ViewHolder(binding.root) {
-
+    inner class ViewHolder(
+        val binding: RowItemDescriptionBinding,
+    ) : RecyclerView.ViewHolder(binding.root) {
         var addButton: ImageView? = null
 
         var clParent: ConstraintLayout? = null
@@ -206,71 +228,39 @@ class UploadMediaDetailAdapter : RecyclerView.Adapter<UploadMediaDetailAdapter.V
             betterCaptionLinearLayout = binding.llWriteBetterCaption
             betterDescriptionLinearLayout = binding.llWriteBetterDescription
 
-
             binding.descriptionLanguages.isFocusable = false
-            binding.captionItemEditText.addTextChangedListener(AbstractTextWatcher { value: String ->
-                if (position == 0) {
-                    eventListener!!.onPrimaryCaptionTextChange(value.length != 0)
-                }
-            })
             binding.captionItemEditText.removeTextChangedListener(captionListener)
             binding.descriptionItemEditText.removeTextChangedListener(descriptionListener)
             binding.captionItemEditText.setText(uploadMediaDetail.captionText)
             binding.descriptionItemEditText.setText(uploadMediaDetail.descriptionText)
-            binding.captionItemEditTextInputLayout.endIconMode = TextInputLayout.END_ICON_CUSTOM
-            binding.captionItemEditTextInputLayout.setEndIconDrawable(R.drawable.baseline_keyboard_voice)
-            binding.captionItemEditTextInputLayout.setEndIconOnClickListener { v: View? ->
+            if (position == 0) {
+                eventListener?.onPrimaryCaptionTextChange(binding.captionItemEditText.length() != 0)
+            }
+            binding.captionItemEditTextInputLayout.setVoiceInputIcon {
                 currentPosition = position
                 selectedVoiceIcon = SelectedVoiceIcon.CAPTION
                 startSpeechInput(binding.descriptionLanguages.text.toString())
             }
-            binding.descriptionItemEditTextInputLayout.endIconMode = TextInputLayout.END_ICON_CUSTOM
-            binding.descriptionItemEditTextInputLayout.setEndIconDrawable(R.drawable.baseline_keyboard_voice)
-            binding.descriptionItemEditTextInputLayout.setEndIconOnClickListener { v: View? ->
+            binding.descriptionItemEditTextInputLayout.setVoiceInputIcon {
                 currentPosition = position
                 selectedVoiceIcon = SelectedVoiceIcon.DESCRIPTION
                 startSpeechInput(binding.descriptionLanguages.text.toString())
             }
 
-            if (position == 0) {
-                binding.btnRemove.visibility = View.GONE
-                betterCaptionLinearLayout!!.visibility = View.VISIBLE
-                betterCaptionLinearLayout!!.setOnClickListener { v: View? ->
-                    callback!!.showAlert(
-                        R.string.media_detail_caption,
-                        R.string.caption_info
-                    )
-                }
-                betterDescriptionLinearLayout!!.visibility = View.VISIBLE
-                betterDescriptionLinearLayout!!.setOnClickListener { v: View? ->
-                    callback!!.showAlert(
-                        R.string.media_detail_description,
-                        R.string.description_info
-                    )
-                }
+            setUpHintsAndRemoveButton(position, uploadMediaDetail)
 
-                binding.captionItemEditTextInputLayout.editText?.let {
-                    it.filters = arrayOf<InputFilter>(UploadMediaDetailInputFilter())
+            captionListener =
+                AbstractTextWatcher { captionText: String ->
+                    uploadMediaDetail.captionText =
+                        convertIdeographicSpaceToLatinSpace(captionText.trim())
+                    if (position == 0) {
+                        eventListener?.onPrimaryCaptionTextChange(captionText.isNotEmpty())
+                    }
                 }
-            } else {
-                binding.btnRemove.visibility = View.VISIBLE
-                betterCaptionLinearLayout!!.visibility = View.GONE
-                betterDescriptionLinearLayout!!.visibility = View.GONE
-            }
-
-            binding.btnRemove.setOnClickListener { v: View? ->
-                removeDescription(
-                    uploadMediaDetail,
-                    position
-                )
-            }
-            captionListener = AbstractTextWatcher { captionText: String ->
-                uploadMediaDetail.captionText =
-                    convertIdeographicSpaceToLatinSpace(captionText.trim())
-            }
-            descriptionListener = AbstractTextWatcher { value: String? ->
-                uploadMediaDetail.descriptionText = value
-            }
+            descriptionListener =
+                AbstractTextWatcher { value: String? ->
+                    uploadMediaDetail.descriptionText = value
+                }
             binding.captionItemEditText.addTextChangedListener(captionListener)
             initLanguage(position, uploadMediaDetail)
 
@@ -288,7 +278,7 @@ class UploadMediaDetailAdapter : RecyclerView.Adapter<UploadMediaDetailAdapter.V
             updateAddButtonVisibility()
             addButton!!.setOnClickListener { v: View? -> eventListener!!.addLanguage() }
 
-            //If the description was manually added by the user, it deserves focus, if not, let the user decide
+            // If the description was manually added by the user, it deserves focus, if not, let the user decide
             if (uploadMediaDetail.isManuallyAdded) {
                 binding.captionItemEditText.requestFocus()
             } else {
@@ -296,150 +286,165 @@ class UploadMediaDetailAdapter : RecyclerView.Adapter<UploadMediaDetailAdapter.V
             }
         }
 
+        /**
+         * Only the first row gets the "write a better caption/description" hints and the
+         * caption input filter, the other rows get a remove button instead.
+         */
+        private fun setUpHintsAndRemoveButton(
+            position: Int,
+            uploadMediaDetail: UploadMediaDetail,
+        ) {
+            if (position == 0) {
+                binding.btnRemove.visibility = View.GONE
+                betterCaptionLinearLayout!!.visibility = View.VISIBLE
+                betterCaptionLinearLayout!!.setOnClickListener { v: View? ->
+                    callback!!.showAlert(
+                        R.string.media_detail_caption,
+                        captionInfo,
+                    )
+                }
+                betterDescriptionLinearLayout!!.visibility = View.VISIBLE
+                betterDescriptionLinearLayout!!.setOnClickListener { v: View? ->
+                    callback!!.showAlert(
+                        R.string.media_detail_description,
+                        R.string.description_info,
+                    )
+                }
 
-        private fun initLanguage(position: Int, description: UploadMediaDetail) {
+                binding.captionItemEditTextInputLayout.editText?.let {
+                    it.filters = arrayOf<InputFilter>(UploadMediaDetailInputFilter())
+                }
+            } else {
+                binding.btnRemove.visibility = View.VISIBLE
+                betterCaptionLinearLayout!!.visibility = View.GONE
+                betterDescriptionLinearLayout!!.visibility = View.GONE
+            }
+
+            binding.btnRemove.setOnClickListener { v: View? ->
+                removeDescription(
+                    uploadMediaDetail,
+                    position,
+                )
+            }
+        }
+
+        private fun initLanguage(
+            position: Int,
+            description: UploadMediaDetail,
+        ) {
             val recentLanguages = recentLanguagesDao.getRecentLanguages()
 
-            val languagesAdapter = LanguagesAdapter(
-                binding.descriptionLanguages.context,
-                selectedLanguages
-            )
+            val languagesAdapter =
+                LanguagesAdapter(
+                    binding.descriptionLanguages.context,
+                    selectedLanguages,
+                )
 
             binding.descriptionLanguages.setOnClickListener { view ->
-                val dialog = Dialog(view.context)
-                dialog.setContentView(R.layout.dialog_select_language)
-                dialog.setCancelable(false)
-                dialog.window!!.setLayout(
-                    (view.context.resources.displayMetrics.widthPixels
-                            * 0.90).toInt(),
-                    (view.context.resources.displayMetrics.heightPixels
-                            * 0.90).toInt()
-                )
-                dialog.show()
+                showLanguageDialog(view, languagesAdapter, recentLanguages, position, description)
+            }
 
-                val editText =
-                    dialog.findViewById<EditText>(R.id.search_language)
-                val listView =
-                    dialog.findViewById<ListView>(R.id.language_list)
-                languageHistoryListView =
-                    dialog.findViewById(R.id.language_history_list)
-                recentLanguagesTextView =
-                    dialog.findViewById(R.id.recent_searches)
-                separator =
-                    dialog.findViewById(R.id.separator)
-                setUpRecentLanguagesSection(recentLanguages)
+            showStartLanguage(position, description, languagesAdapter)
+        }
 
-                listView.adapter = languagesAdapter
+        /**
+         * Opens the dialog to pick the language of the row at [position].
+         */
+        private fun showLanguageDialog(
+            view: View,
+            languagesAdapter: LanguagesAdapter,
+            recentLanguages: List<Language>,
+            position: Int,
+            description: UploadMediaDetail,
+        ) {
+            val dialog = Dialog(view.context)
+            dialog.setContentView(R.layout.dialog_select_language)
+            dialog.setCancelable(false)
+            dialog.window!!.setLayout(
+                (
+                    view.context.resources.displayMetrics.widthPixels
+                        * 0.90
+                ).toInt(),
+                (
+                    view.context.resources.displayMetrics.heightPixels
+                        * 0.90
+                ).toInt(),
+            )
+            dialog.show()
 
-                dialog.findViewById<Button>(R.id.cancel_button)
-                    .setOnClickListener { v: View? -> dialog.dismiss() }
+            val editText =
+                dialog.findViewById<EditText>(R.id.search_language)
+            val listView =
+                dialog.findViewById<ListView>(R.id.language_list)
+            languageHistoryListView =
+                dialog.findViewById(R.id.language_history_list)
+            recentLanguagesTextView =
+                dialog.findViewById(R.id.recent_searches)
+            separator =
+                dialog.findViewById(R.id.separator)
+            setUpRecentLanguagesSection(recentLanguages)
 
-                editText.addTextChangedListener(object : TextWatcher {
-                    override fun beforeTextChanged(charSequence: CharSequence, i: Int, i1: Int, i2: Int) =
-                        hideRecentLanguagesSection()
+            listView.adapter = languagesAdapter
 
-                    override fun onTextChanged(charSequence: CharSequence, i: Int, i1: Int, i2: Int) {
+            dialog
+                .findViewById<Button>(R.id.cancel_button)
+                .setOnClickListener { v: View? -> dialog.dismiss() }
+
+            editText.addTextChangedListener(
+                object : TextWatcher {
+                    override fun beforeTextChanged(
+                        charSequence: CharSequence,
+                        i: Int,
+                        i1: Int,
+                        i2: Int,
+                    ) = hideRecentLanguagesSection()
+
+                    override fun onTextChanged(
+                        charSequence: CharSequence,
+                        i: Int,
+                        i1: Int,
+                        i2: Int,
+                    ) {
                         languagesAdapter.filter.filter(charSequence)
                     }
 
                     override fun afterTextChanged(editable: Editable) = Unit
-                })
+                },
+            )
 
-                languageHistoryListView?.setOnItemClickListener { adapterView: AdapterView<*>, view1: View?, position: Int, id: Long ->
-                    onRecentLanguageClicked(dialog, adapterView, position, description)
-                }
-
-                listView.onItemClickListener = OnItemClickListener { adapterView, _, i, l ->
-                        description.selectedLanguageIndex = i
-                        val languageCode = (adapterView.adapter as LanguagesAdapter).getLanguageCode(i)
-                        description.languageCode = languageCode
-                        val languageName = (adapterView.adapter as LanguagesAdapter).getLanguageName(i)
-                        val isExists = recentLanguagesDao.findRecentLanguage(languageCode)
-                        if (isExists) {
-                            recentLanguagesDao.deleteRecentLanguage(languageCode)
-                        }
-                        recentLanguagesDao.addRecentLanguage(Language(languageName, languageCode))
-
-                        selectedLanguages.clear()
-                        selectedLanguages[position] = languageCode
-                        (adapterView.adapter as LanguagesAdapter).selectedLangCode = languageCode
-                        Timber.d("Description language code is: %s", languageCode)
-                    binding.descriptionLanguages.text = languageCode
-                        dialog.dismiss()
-                    }
-
-                dialog.setOnDismissListener {
-                    languagesAdapter.filter.filter("")
-                }
+            languageHistoryListView?.setOnItemClickListener {
+                adapterView: AdapterView<*>,
+                view1: View?,
+                position: Int,
+                id: Long,
+                ->
+                onRecentLanguageClicked(dialog, adapterView, position, description)
             }
 
-            if (description.selectedLanguageIndex == -1) {
-                if (!TextUtils.isEmpty(savedLanguageValue)) {
-                    // If user has chosen a default language from settings activity
-                    // savedLanguageValue is not null
-                    if (!TextUtils.isEmpty(description.languageCode)) {
-                        binding.descriptionLanguages.text = description.languageCode
-                        selectedLanguages.remove(position)
-                        selectedLanguages[position] = description.languageCode!!
-                    } else {
-                        description.languageCode = savedLanguageValue
-                        binding.descriptionLanguages.text = savedLanguageValue
-                        selectedLanguages.remove(position)
-                        selectedLanguages[position] = savedLanguageValue
-                    }
-                } else if (!TextUtils.isEmpty(description.languageCode)) {
-                    binding.descriptionLanguages.text = description.languageCode
-                    selectedLanguages.remove(position)
-                    selectedLanguages[position] = description.languageCode!!
-                } else {
-                    //Checking whether Language Code attribute is null or not.
-                    if (uploadMediaDetails[position].languageCode != null) {
-                        //If it is not null that means it is fetching details from the previous
-                        // upload (i.e. when user has pressed copy previous caption & description)
-                        //hence providing same language code for the current upload.
-                        binding.descriptionLanguages.text = uploadMediaDetails[position]
-                            .languageCode
-                        selectedLanguages.remove(position)
-                        selectedLanguages[position] = uploadMediaDetails[position].languageCode!!
-                    } else {
-                        if (position == 0) {
-                            val defaultLocaleIndex = languagesAdapter.getIndexOfUserDefaultLocale(
-                                binding.descriptionLanguages.getContext())
-                            binding.descriptionLanguages.setText(languagesAdapter.getLanguageCode(defaultLocaleIndex))
-                            description.languageCode = languagesAdapter.getLanguageCode(defaultLocaleIndex)
-                            selectedLanguages.remove(position)
-                            selectedLanguages[position] =
-                                languagesAdapter.getLanguageCode(defaultLocaleIndex)
-                        } else {
-                            description.languageCode = languagesAdapter.getLanguageCode(0)
-                            binding.descriptionLanguages.text = languagesAdapter.getLanguageCode(0)
-                            selectedLanguages.remove(position)
-                            selectedLanguages[position] = languagesAdapter.getLanguageCode(0)
-                        }
-                    }
+            listView.onItemClickListener =
+                OnItemClickListener { adapterView, _, i, l ->
+                    onLanguageClicked(dialog, adapterView, i, position, description)
                 }
-            } else {
-                binding.descriptionLanguages.text = description.languageCode
-                selectedLanguages.remove(position)
-                description.languageCode?.let {
-                    selectedLanguages[position] = it
-                }
+
+            dialog.setOnDismissListener {
+                languagesAdapter.filter.filter("")
             }
         }
 
         /**
-         * Handles click event for recent language section
+         * Handles a click on language [index] of the full list, for the row at [position]
          */
-        private fun onRecentLanguageClicked(
-            dialog: Dialog, adapterView: AdapterView<*>,
-            position: Int, description: UploadMediaDetail
+        private fun onLanguageClicked(
+            dialog: Dialog,
+            adapterView: AdapterView<*>,
+            index: Int,
+            position: Int,
+            description: UploadMediaDetail,
         ) {
-            description.selectedLanguageIndex = position
-            val languageCode = (adapterView.adapter as RecentLanguagesAdapter)
-                .getLanguageCode(position)
+            description.selectedLanguageIndex = index
+            val languageCode = (adapterView.adapter as LanguagesAdapter).getLanguageCode(index)
             description.languageCode = languageCode
-            val languageName = (adapterView.adapter as RecentLanguagesAdapter)
-                .getLanguageName(position)
+            val languageName = (adapterView.adapter as LanguagesAdapter).getLanguageName(index)
             val isExists = recentLanguagesDao.findRecentLanguage(languageCode)
             if (isExists) {
                 recentLanguagesDao.deleteRecentLanguage(languageCode)
@@ -448,8 +453,79 @@ class UploadMediaDetailAdapter : RecyclerView.Adapter<UploadMediaDetailAdapter.V
 
             selectedLanguages.clear()
             selectedLanguages[position] = languageCode
-            (adapterView
-                .adapter as RecentLanguagesAdapter).selectedLangCode = languageCode
+            (adapterView.adapter as LanguagesAdapter).selectedLangCode = languageCode
+            Timber.d("Description language code is: %s", languageCode)
+            binding.descriptionLanguages.text = languageCode
+            dialog.dismiss()
+        }
+
+        /**
+         * Shows the language the row starts with: the one picked before, else the row's own
+         * code, else the default language from the settings, else the code copied from the
+         * previous upload, else the device language for the first row and the first
+         * language of the list for the others.
+         */
+        private fun showStartLanguage(
+            position: Int,
+            description: UploadMediaDetail,
+            languagesAdapter: LanguagesAdapter,
+        ) {
+            if (description.selectedLanguageIndex != -1) {
+                binding.descriptionLanguages.text = description.languageCode
+                selectedLanguages.remove(position)
+                description.languageCode?.let {
+                    selectedLanguages[position] = it
+                }
+                return
+            }
+            val languageCode =
+                when {
+                    !TextUtils.isEmpty(description.languageCode) -> description.languageCode!!
+                    !TextUtils.isEmpty(savedLanguageValue) ->
+                        savedLanguageValue.also { description.languageCode = it }
+                    // Not null when the caption and description were copied from the previous upload
+                    uploadMediaDetails[position].languageCode != null -> uploadMediaDetails[position].languageCode!!
+                    position == 0 ->
+                        languagesAdapter
+                            .getLanguageCode(
+                                languagesAdapter.getIndexOfUserDefaultLocale(binding.descriptionLanguages.context),
+                            ).also { description.languageCode = it }
+                    else -> languagesAdapter.getLanguageCode(0).also { description.languageCode = it }
+                }
+            binding.descriptionLanguages.text = languageCode
+            selectedLanguages.remove(position)
+            selectedLanguages[position] = languageCode
+        }
+
+        /**
+         * Handles click event for recent language section
+         */
+        private fun onRecentLanguageClicked(
+            dialog: Dialog,
+            adapterView: AdapterView<*>,
+            position: Int,
+            description: UploadMediaDetail,
+        ) {
+            description.selectedLanguageIndex = position
+            val languageCode =
+                (adapterView.adapter as RecentLanguagesAdapter)
+                    .getLanguageCode(position)
+            description.languageCode = languageCode
+            val languageName =
+                (adapterView.adapter as RecentLanguagesAdapter)
+                    .getLanguageName(position)
+            val isExists = recentLanguagesDao.findRecentLanguage(languageCode)
+            if (isExists) {
+                recentLanguagesDao.deleteRecentLanguage(languageCode)
+            }
+            recentLanguagesDao.addRecentLanguage(Language(languageName, languageCode))
+
+            selectedLanguages.clear()
+            selectedLanguages[position] = languageCode
+            (
+                adapterView
+                    .adapter as RecentLanguagesAdapter
+            ).selectedLangCode = languageCode
             Timber.d("Description language code is: %s", languageCode)
             binding.descriptionLanguages.text = languageCode
             dialog.dismiss()
@@ -479,7 +555,7 @@ class UploadMediaDetailAdapter : RecyclerView.Adapter<UploadMediaDetailAdapter.V
                     for (i in recentLanguages.size - 1 downTo 5) {
                         recentLanguagesDao.deleteRecentLanguage(
                             recentLanguages[i]
-                                .languageCode
+                                .languageCode,
                         )
                     }
                 }
@@ -487,11 +563,12 @@ class UploadMediaDetailAdapter : RecyclerView.Adapter<UploadMediaDetailAdapter.V
                 recentLanguagesTextView!!.visibility = View.VISIBLE
                 separator!!.visibility = View.VISIBLE
 
-                val recentLanguagesAdapter = RecentLanguagesAdapter(
-                    binding.descriptionLanguages.context,
-                    recentLanguagesDao.getRecentLanguages(),
-                    selectedLanguages
-                )
+                val recentLanguagesAdapter =
+                    RecentLanguagesAdapter(
+                        binding.descriptionLanguages.context,
+                        recentLanguagesDao.getRecentLanguages(),
+                        selectedLanguages,
+                    )
                 languageHistoryListView!!.adapter = recentLanguagesAdapter
             }
         }
@@ -518,14 +595,24 @@ class UploadMediaDetailAdapter : RecyclerView.Adapter<UploadMediaDetailAdapter.V
         for (i in 0 until itemCount) {
             if (fragment != null) {
                 if (fragment!!.view != null) {
-                    val holder = (fragment!!.requireView().findViewById<View>(R.id.rv_descriptions) as RecyclerView).findViewHolderForAdapterPosition(i) as ViewHolder?
+                    val holder =
+                        (
+                            fragment!!.requireView().findViewById<View>(
+                                R.id.rv_descriptions,
+                            ) as RecyclerView
+                        ).findViewHolderForAdapterPosition(i) as ViewHolder?
                     if (holder != null) {
                         holder.addButton!!.visibility = View.GONE
                     }
                 }
             } else {
                 if (activity != null) {
-                    val holder = (activity!!.findViewById<View>(R.id.rv_descriptions_captions) as RecyclerView).findViewHolderForAdapterPosition(i) as ViewHolder?
+                    val holder =
+                        (
+                            activity!!.findViewById<View>(
+                                R.id.rv_descriptions_captions,
+                            ) as RecyclerView
+                        ).findViewHolderForAdapterPosition(i) as ViewHolder?
                     if (holder != null) {
                         holder.addButton!!.visibility = View.GONE
                     }
@@ -536,14 +623,24 @@ class UploadMediaDetailAdapter : RecyclerView.Adapter<UploadMediaDetailAdapter.V
         // Show Add Button for the last item
         if (fragment != null) {
             if (fragment!!.view != null) {
-                val lastItemHolder = (fragment!!.requireView().findViewById<View>(R.id.rv_descriptions) as RecyclerView).findViewHolderForAdapterPosition(lastItemPosition) as ViewHolder?
+                val lastItemHolder =
+                    (
+                        fragment!!.requireView().findViewById<View>(
+                            R.id.rv_descriptions,
+                        ) as RecyclerView
+                    ).findViewHolderForAdapterPosition(lastItemPosition) as ViewHolder?
                 if (lastItemHolder != null) {
                     lastItemHolder.addButton!!.visibility = View.VISIBLE
                 }
             }
         } else {
             if (activity != null) {
-                val lastItemHolder = (activity!!.findViewById<View>(R.id.rv_descriptions_captions) as RecyclerView).findViewHolderForAdapterPosition(lastItemPosition) as ViewHolder?
+                val lastItemHolder =
+                    (
+                        activity!!.findViewById<View>(
+                            R.id.rv_descriptions_captions,
+                        ) as RecyclerView
+                    ).findViewHolderForAdapterPosition(lastItemPosition) as ViewHolder?
                 if (lastItemHolder != null) {
                     lastItemHolder.addButton!!.visibility = View.VISIBLE
                 }
@@ -552,16 +649,29 @@ class UploadMediaDetailAdapter : RecyclerView.Adapter<UploadMediaDetailAdapter.V
     }
 
     fun interface Callback {
-        fun showAlert(mediaDetailDescription: Int, descriptionInfo: Int)
+        fun showAlert(
+            mediaDetailDescription: Int,
+            descriptionInfo: Int,
+        )
     }
 
     interface EventListener {
         fun onPrimaryCaptionTextChange(isNotEmpty: Boolean)
+
         fun addLanguage()
+
+        fun onMediaDetailsChanged()
     }
 
     internal enum class SelectedVoiceIcon {
         CAPTION,
-        DESCRIPTION
+        DESCRIPTION,
     }
+}
+
+/** Shows the microphone at the end of this input, [onClick] starts the voice input. */
+private fun TextInputLayout.setVoiceInputIcon(onClick: () -> Unit) {
+    endIconMode = TextInputLayout.END_ICON_CUSTOM
+    setEndIconDrawable(R.drawable.baseline_keyboard_voice)
+    setEndIconOnClickListener { onClick() }
 }

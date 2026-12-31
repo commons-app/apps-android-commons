@@ -58,12 +58,6 @@
     <item quantity="many">%1$d nahraní</item>
     <item quantity="other">%1$d nahraní</item>
   </plurals>
-  <plurals name="share_license_summary">
-    <item quantity="one">Tento obrázok bude licencovaný cez %1$s</item>
-    <item quantity="few">Tieto obrázky budú licencované cez %1$s</item>
-    <item quantity="many">Tieto obrázky budú licencované cez %1$s</item>
-    <item quantity="other">Tieto obrázky budú licencované cez %1$s</item>
-  </plurals>
   <plurals name="upload_count_title">
     <item quantity="one">%1$d nahranie</item>
     <item quantity="few">%1$d nahrania</item>
@@ -107,7 +101,6 @@
   <string name="upload_completed_notification_title">%1$s je nahraný!</string>
   <string name="upload_completed_notification_text">Kliknutím zobrazíte váš upload</string>
   <string name="upload_progress_notification_title_start">Nahrávanie súboru): %1$s</string>
-  <string name="upload_progress_notification_title_in_progress">%1$s nahrávanie</string>
   <string name="upload_progress_notification_title_finishing">Dokončenie nahrávania %1$s</string>
   <string name="upload_failed_notification_title">Nahrávanie %1$s zlyhalo</string>
   <string name="upload_paused_notification_title">Nahrávanie %1$s je pozastavené</string>
@@ -298,6 +291,13 @@
   <string name="null_url">Chyba! URL nenájdené</string>
   <string name="nominate_deletion">Navrhnúť na zmazanie</string>
   <string name="nominated_for_deletion">Tento obrázok bol nominovaný na zmazanie.</string>
+  <string name="file_deleted_from_commons">Tento súbor bol z Commons zmazaný.</string>
+  <string name="contribution_deleted">Zmazané</string>
+  <string name="deleted_file_activity_title">Súbor bol zmazaný</string>
+  <string name="deleted_file_explanation">Wikimedia Commons maže súbory, ktoré nemajú vzdelávaciu hodnotu alebo porušujú jej pravidlá, vrátane porušení autorských práv. Nahrávajte fotografie, ktoré ste sami nafotili. Obrázky skopírované z internetu, snímky obrazovky, logá a plagáty sú častými dôvodmi, prečo býva súbor odstránený.</string>
+  <string name="deleted_file_view_page">Zobraziť stránku súboru</string>
+  <string name="deleted_file_view_discussion">Prečítať diskusiu o zmazaní</string>
+  <string name="deleted_file_policies">Zásady a smernice Commons</string>
   <string name="nominated_see_more">Zobraziť webovú stránku pre viac informácií</string>
   <string name="skip_login">Preskočiť</string>
   <string name="navigation_item_login">Prihlásiť sa</string>
@@ -448,7 +448,6 @@
   <string name="deletion_reason_bad_for_my_privacy">Uvedomil/a som si, že je to zlé pre moje súkromie</string>
   <string name="deletion_reason_no_longer_want_public">Zmenil/a som názor, nechcem byť viac verejne viditeľný/á</string>
   <string name="deletion_reason_not_interesting">Prepáčte, tento obrázok pre encyklopédiu nie je zaujímavý</string>
-  <string name="uploaded_by_myself">Nahraté mnou %1$s, použité aspoň v %2$d článkoch.</string>
   <string name="no_uploads">Vitajte na Commons!\n\nNahrajte svoje prvé súbory ťuknutím na tlačidlo pridať.</string>
   <string name="no_categories_selected">Neboli vybrané žiadne kategórie</string>
   <string name="no_categories_selected_warning_desc">Obrázky bez kategórií sú zriedka použiteľné. Naozaj chcete nahrať obrázok bez výberu kategórií?</string>
@@ -511,7 +510,6 @@
   <string name="review_copyright_explanation">Logá, snímky obrazovky a filmové plagáty zväčša porušujú autorské práva.\nKliknite na NIE pre nomináciu tohto obrázku na zmazanie</string>
   <string name="review_thanks_explanation">%1$s sa poteší oceneniu</string>
   <string name="review_no_category">Ach, toto nie je kategorizované!</string>
-  <string name="review_category_explanation">Tento obrázok patrí do %1$s kategórií.</string>
   <string name="review_spam_report_question">Nie je to v poriadku, pretože</string>
   <string name="review_c_violation_report_question">Je to porušenie autorských práv, pretože</string>
   <string name="review_thanks_yes_button_text">Ďalší obrázok</string>
@@ -834,7 +832,7 @@
   </plurals>
   <string name="multiple_files_depiction">Pamätajte, že všetkým obrázkom vo viacnásobnom nahratí budú pridelené rovnaké kategórie a popisy. Ak obrázky nezdieľajú rovnaký popis a kategórie, vykonajte niekoľko samostatných nahratí, prosím.</string>
   <string name="multiple_files_depiction_header">Poznámka k viacnásobnému nahrávaniu</string>
-  <string name="nearby_wikitalk">Oznámte problém s touto položkou na Wikiúdajoch</string>
+  <string name="nearby_report_problem">Oznámte problém s touto položkou na Wikiúdajoch</string>
   <string name="please_enter_some_comments">Prosím, pridajte poznámky</string>
   <string name="talk">Diskusia</string>
   <string name="write_something_about_the_item">Napíšte niečo o „%1$s“. Bude to verejne viditeľné.</string>
@@ -893,4 +891,12 @@
   <string name="error_applying_blur">Chyba pri použití rozmazania</string>
   <string name="failed_to_apply_crop">Nepodarilo sa použiť orezanie</string>
   <string name="failed_to_save_image">Nepodarilo sa uložiť obrázok</string>
+  <string name="format_jpeg">JPEG</string>
+  <string name="format_png">PNG</string>
+  <string name="format_svg">SVG</string>
+  <string name="format_ogg_audio">OGG (zvuk)</string>
+  <string name="unsupported_format_title">Nepodporovaný formát</string>
+  <string name="unsupported_format_desc">Vybrané súbory sa nepodarilo otvoriť. Wikimedia Commons vyžaduje výhradne tieto formáty:\\n\\n%s</string>
+  <string name="unsupported_files_skipped_title">Nepodporované súbory boli preskočené</string>
+  <string name="unsupported_files_skipped_desc">Niektoré súbory boli preskočené pre nepodporovaný formát. Aplikácia bude pokračovať v nahrávaní ostatných súborov v týchto podporovaných formátoch:\\n\\n%s</string>
 </resources>

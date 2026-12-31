@@ -11,6 +11,7 @@ import retrofit2.Call
 import retrofit2.Response
 import timber.log.Timber
 import java.util.concurrent.Callable
+import java.util.concurrent.CancellationException
 import java.util.concurrent.Executors.newSingleThreadExecutor
 
 class CsrfTokenClient(
@@ -22,9 +23,12 @@ class CsrfTokenClient(
     private var retries = 0
     private var csrfTokenCall: Call<MwQueryResponse?>? = null
 
+    @Suppress("TooGenericExceptionCaught")
     @Throws(Throwable::class)
     fun getTokenBlocking(): String {
         var token = ""
+        // Kept as the cause, so a failed upload can tell no internet apart from a login problem
+        var lastFailure: Throwable? = null
         val userName = sessionManager.userName ?: ""
         val password = sessionManager.password ?: ""
 
@@ -44,29 +48,44 @@ class CsrfTokenClient(
                             },
                         ).get()
 
-                if (response
-                        .body()
-                        ?.query()
-                        ?.csrfToken()
-                        .isNullOrEmpty()
-                ) {
-                    continue
+                val receivedToken = response.body()?.query()?.csrfToken()
+                if (!receivedToken.isNullOrEmpty()) {
+                    token = verifyToken(receivedToken)
+                    break
                 }
-
-                token = response.body()!!.query()!!.csrfToken()!!
-                if (sessionManager.isUserLoggedIn && token == ANON_TOKEN) {
-                    throw InvalidLoginTokenException(ANONYMOUS_TOKEN_MESSAGE)
-                }
-                break
             } catch (e: LoginFailedException) {
-                throw InvalidLoginTokenException(ANONYMOUS_TOKEN_MESSAGE)
-            } catch (t: Throwable) {
-                Timber.w(t)
+                invalidLoginToken(e)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: InterruptedException) {
+                Thread.currentThread().interrupt()
+                Timber.w(e)
+            } catch (e: Exception) {
+                // External login and token calls can fail in many ways, so transient failures are retried.
+                Timber.w(e)
+                lastFailure = e
             }
         }
 
-        if (token.isEmpty() || token == ANON_TOKEN) {
+        return requireToken(token, lastFailure)
+    }
+
+    private fun invalidLoginToken(cause: Throwable?): Nothing =
+        throw InvalidLoginTokenException(ANONYMOUS_TOKEN_MESSAGE, cause)
+
+    private fun verifyToken(token: String): String {
+        if (sessionManager.isUserLoggedIn && token == ANON_TOKEN) {
             throw InvalidLoginTokenException(ANONYMOUS_TOKEN_MESSAGE)
+        }
+        return token
+    }
+
+    private fun requireToken(
+        token: String,
+        lastFailure: Throwable?,
+    ): String {
+        if (token.isEmpty() || token == ANON_TOKEN) {
+            throw InvalidLoginTokenException(ANONYMOUS_TOKEN_MESSAGE, lastFailure)
         }
         return token
     }
@@ -179,7 +198,8 @@ class CsrfTokenClient(
             ) = callback.emailAuthPrompt()
 
             // Should not happen here, but call the callback just in case.
-            override fun passwordResetPrompt(token: String?) = callback.failure(LoginFailedException("Logged in with temporary password."))
+            override fun passwordResetPrompt(token: String?) =
+                callback.failure(LoginFailedException("Logged in with temporary password."))
 
             override fun error(caught: Throwable) = callback.failure(caught)
         },
@@ -214,4 +234,5 @@ class CsrfTokenClient(
 
 class InvalidLoginTokenException(
     message: String,
-) : Exception(message)
+    cause: Throwable? = null,
+) : Exception(message, cause)

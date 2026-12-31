@@ -12,13 +12,25 @@ import androidx.core.app.ActivityCompat
 import timber.log.Timber
 import java.util.concurrent.CopyOnWriteArrayList
 
-
-class LocationServiceManager(private val context: Context) : LocationListener {
-
+class LocationServiceManager(
+    private val context: Context,
+) : LocationListener {
     companion object {
         // Maybe these values can be improved for efficiency
         private const val MIN_LOCATION_UPDATE_REQUEST_TIME_IN_MILLIS = 10 * 100L
         private const val MIN_LOCATION_UPDATE_REQUEST_DISTANCE_IN_METERS = 1f
+
+        /** A new fix whose accuracy is worse than the current one by more than this is ignored. */
+        private const val SIGNIFICANT_ACCURACY_LOSS_IN_METERS = 200
+
+        /** Size of the results array filled by [Location.distanceBetween]. */
+        private const val DISTANCE_RESULTS_SIZE = 5
+
+        /** Moves shorter than this count as a slight location change. */
+        private const val SLIGHT_CHANGE_MAX_DISTANCE_IN_METERS = 1000
+
+        /** Moves of at least this distance count as a medium location change. */
+        private const val MEDIUM_CHANGE_MIN_DISTANCE_IN_METERS = 500
     }
 
     private val locationManager: LocationManager =
@@ -44,26 +56,28 @@ class LocationServiceManager(private val context: Context) : LocationListener {
         val providers = locationManager.getProviders(true)
         var bestLocation: Location? = null
         for (provider in providers) {
-            val location: Location? = if (
-                ActivityCompat.checkSelfPermission(
-                    context,
-                    Manifest.permission.ACCESS_FINE_LOCATION)
-                ==
-                PackageManager.PERMISSION_GRANTED &&
-                ActivityCompat.checkSelfPermission(
-                    context,
-                    Manifest.permission.ACCESS_COARSE_LOCATION)
-                ==
-                PackageManager.PERMISSION_GRANTED
-            ) {
-                locationManager.getLastKnownLocation(provider)
-            } else {
-                null
-            }
+            val location: Location? =
+                if (
+                    ActivityCompat.checkSelfPermission(
+                        context,
+                        Manifest.permission.ACCESS_FINE_LOCATION,
+                    )
+                    ==
+                    PackageManager.PERMISSION_GRANTED &&
+                    ActivityCompat.checkSelfPermission(
+                        context,
+                        Manifest.permission.ACCESS_COARSE_LOCATION,
+                    )
+                    ==
+                    PackageManager.PERMISSION_GRANTED
+                ) {
+                    locationManager.getLastKnownLocation(provider)
+                } else {
+                    null
+                }
 
             if (
-                location != null
-                &&
+                location != null &&
                 (bestLocation == null || location.accuracy < bestLocation.accuracy)
             ) {
                 bestLocation = location
@@ -79,7 +93,7 @@ class LocationServiceManager(private val context: Context) : LocationListener {
         if (!isLocationManagerRegistered) {
             isLocationManagerRegistered =
                 requestLocationUpdatesFromProvider(LocationManager.NETWORK_PROVIDER) &&
-                    requestLocationUpdatesFromProvider(LocationManager.GPS_PROVIDER)
+                requestLocationUpdatesFromProvider(LocationManager.GPS_PROVIDER)
         }
     }
 
@@ -89,14 +103,14 @@ class LocationServiceManager(private val context: Context) : LocationListener {
      * @param locationProvider the location provider
      * @return true if successful
      */
-    fun requestLocationUpdatesFromProvider(locationProvider: String): Boolean {
-        return try {
+    fun requestLocationUpdatesFromProvider(locationProvider: String): Boolean =
+        try {
             if (locationManager.allProviders.contains(locationProvider)) {
                 locationManager.requestLocationUpdates(
                     locationProvider,
                     MIN_LOCATION_UPDATE_REQUEST_TIME_IN_MILLIS,
                     MIN_LOCATION_UPDATE_REQUEST_DISTANCE_IN_METERS,
-                    this
+                    this,
                 )
                 true
             } else {
@@ -109,7 +123,6 @@ class LocationServiceManager(private val context: Context) : LocationListener {
             Timber.e(e, "Security exception")
             false
         }
-    }
 
     /**
      * Returns whether a given location is better than the current best location.
@@ -119,7 +132,10 @@ class LocationServiceManager(private val context: Context) : LocationListener {
      * @return LOCATION_SIGNIFICANTLY_CHANGED if location changed significantly
      * LOCATION_SLIGHTLY_CHANGED if location changed slightly
      */
-    private fun isBetterLocation(location: Location, currentBestLocation: Location?): LocationChangeType {
+    private fun isBetterLocation(
+        location: Location,
+        currentBestLocation: Location?,
+    ): LocationChangeType {
         if (currentBestLocation == null) {
             return LocationChangeType.LOCATION_SIGNIFICANTLY_CHANGED
         }
@@ -129,24 +145,27 @@ class LocationServiceManager(private val context: Context) : LocationListener {
         val isNewer = timeDelta > 0
         val accuracyDelta = (location.accuracy - currentBestLocation.accuracy).toInt()
         val isMoreAccurate = accuracyDelta < 0
-        val isSignificantlyLessAccurate = accuracyDelta > 200
+        val isSignificantlyLessAccurate = accuracyDelta > SIGNIFICANT_ACCURACY_LOSS_IN_METERS
         val isFromSameProvider = isSameProvider(location.provider, currentBestLocation.provider)
 
-        val results = FloatArray(5)
+        val results = FloatArray(DISTANCE_RESULTS_SIZE)
         Location.distanceBetween(
-            currentBestLocation.latitude, currentBestLocation.longitude,
-            location.latitude, location.longitude,
-            results
+            currentBestLocation.latitude,
+            currentBestLocation.longitude,
+            location.latitude,
+            location.longitude,
+            results,
         )
 
         return when {
-            isSignificantlyNewer
-                    ||
-                    isMoreAccurate
-                    ||
-                    (isNewer && !isSignificantlyLessAccurate && isFromSameProvider) -> {
-                if (results[0] < 1000) LocationChangeType.LOCATION_SLIGHTLY_CHANGED
-                else LocationChangeType.LOCATION_SIGNIFICANTLY_CHANGED
+            isSignificantlyNewer ||
+                isMoreAccurate ||
+                (isNewer && !isSignificantlyLessAccurate && isFromSameProvider) -> {
+                if (results[0] < SLIGHT_CHANGE_MAX_DISTANCE_IN_METERS) {
+                    LocationChangeType.LOCATION_SLIGHTLY_CHANGED
+                } else {
+                    LocationChangeType.LOCATION_SIGNIFICANTLY_CHANGED
+                }
             }
             else -> LocationChangeType.LOCATION_NOT_CHANGED
         }
@@ -155,9 +174,10 @@ class LocationServiceManager(private val context: Context) : LocationListener {
     /**
      * Checks whether two providers are the same
      */
-    private fun isSameProvider(provider1: String?, provider2: String?): Boolean {
-        return provider1 == provider2
-    }
+    private fun isSameProvider(
+        provider1: String?,
+        provider2: String?,
+    ): Boolean = provider1 == provider2
 
     /**
      * Unregisters location manager.
@@ -198,7 +218,7 @@ class LocationServiceManager(private val context: Context) : LocationListener {
         if (changeType == LocationChangeType.LOCATION_SIGNIFICANTLY_CHANGED) {
             lastLocationVar = location
             locationListeners.forEach { it.onLocationChangedSignificantly(LatLng.from(location)) }
-        } else if (lastLocationVar?.let { location.distanceTo(it) }!! >= 500) {
+        } else if (lastLocationVar?.let { location.distanceTo(it) >= MEDIUM_CHANGE_MIN_DISTANCE_IN_METERS } == true) {
             lastLocationVar = location
             locationListeners.forEach { it.onLocationChangedMedium(LatLng.from(location)) }
         } else if (changeType == LocationChangeType.LOCATION_SLIGHTLY_CHANGED) {
@@ -207,16 +227,20 @@ class LocationServiceManager(private val context: Context) : LocationListener {
         }
     }
 
-    @Deprecated("Deprecated in Java", ReplaceWith(
-        "Timber.d(\"%s's status changed to %d\", provider, status)",
-        "timber.log.Timber"
+    @Deprecated(
+        "Deprecated in Java",
+        ReplaceWith(
+            "Timber.d(\"%s's status changed to %d\", provider, status)",
+            "timber.log.Timber",
+        ),
     )
-    )
-    override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {
+    override fun onStatusChanged(
+        provider: String?,
+        status: Int,
+        extras: Bundle?,
+    ) {
         Timber.d("%s's status changed to %d", provider, status)
     }
-
-
 
     override fun onProviderEnabled(provider: String) {
         Timber.d("Provider %s enabled", provider)
@@ -226,13 +250,9 @@ class LocationServiceManager(private val context: Context) : LocationListener {
         Timber.d("Provider %s disabled", provider)
     }
 
-    fun isNetworkProviderEnabled(): Boolean {
-        return locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
-    }
+    fun isNetworkProviderEnabled(): Boolean = locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
 
-    fun isGPSProviderEnabled(): Boolean {
-        return locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)
-    }
+    fun isGPSProviderEnabled(): Boolean = locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)
 
     enum class LocationChangeType {
         LOCATION_SIGNIFICANTLY_CHANGED,
@@ -242,15 +262,6 @@ class LocationServiceManager(private val context: Context) : LocationListener {
         PERMISSION_JUST_GRANTED,
         MAP_UPDATED,
         SEARCH_CUSTOM_AREA,
-        CUSTOM_QUERY
+        CUSTOM_QUERY,
     }
 }
-
-
-
-
-
-
-
-
-

@@ -45,6 +45,20 @@
           tools:text="4 Uploads"
           />
         <androidx.appcompat.widget.AppCompatImageButton
+          android:id="@+id/ib_add_more_images"
+          android:layout_width="@dimen/half_standard_height"
+          android:layout_height="@dimen/half_standard_height"
+          android:layout_alignWithParentIfMissing="true"
+          android:layout_centerVertical="true"
+          android:layout_marginEnd="@dimen/small_gap"
+          android:layout_toLeftOf="@id/ib_toggle_top_card"
+          android:layout_toStartOf="@id/ib_toggle_top_card"
+          android:contentDescription="@string/add_more_images"
+          app:srcCompat="@drawable/ic_add"
+          app:tint="?android:attr/textColorPrimary"
+          style="@style/Widget.AppCompat.Button.Borderless"
+          />
+        <androidx.appcompat.widget.AppCompatImageButton
           android:id="@+id/ib_toggle_top_card"
           android:layout_width="@dimen/half_standard_height"
           android:layout_height="@dimen/half_standard_height"

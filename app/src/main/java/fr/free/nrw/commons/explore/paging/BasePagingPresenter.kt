@@ -25,6 +25,8 @@ abstract class BasePagingPresenter<T>(
                 .subscribe(::onLoadingState, Timber::e),
             pageableBaseDataSource.noItemsLoadedEvent.subscribe(view::showEmptyText),
         )
+        // A screen that connects after the search found nothing missed that event, so show it here
+        pageableBaseDataSource.emptyQuery?.let(view::showEmptyText)
     }
 
     private fun onLoadingState(it: LoadingState) =

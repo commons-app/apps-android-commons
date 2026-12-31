@@ -76,7 +76,11 @@ class CoordinateEditHelperUnitTest {
             context.getString(R.string.coordinates_edit_helper_make_edit_toast),
         )
         verify(pageEditClient, times(1)).getCurrentWikiText(anyString())
-        verify(pageEditClient, times(1)).edit(anyString(), anyString(), anyString())
+        verify(pageEditClient, times(1)).edit(
+            "",
+            "== {{int:filedesc}} ==\n{{Location|0.0|0.0|0.0F}}",
+            "Adding Coordinates",
+        )
     }
 
     @Test
@@ -181,6 +185,74 @@ class CoordinateEditHelperUnitTest {
         )
     }
 
+    private fun formatWikiText(
+        wikiText: String,
+        editedLocation: String,
+    ): Any? {
+        val method: Method =
+            CoordinateEditHelper::class.java.getDeclaredMethod(
+                "getFormattedWikiText",
+                String::class.java,
+                String::class.java,
+            )
+        method.isAccessible = true
+        return method.invoke(helper, wikiText, editedLocation)
+    }
+
+    @Test
+    fun testGetFormattedWikiTextWordLocationWithoutTemplate() {
+        assertEquals(
+            "== {{int:filedesc}} ==\n{{Information|description=Location: the old harbour}}\n" +
+                "{{Location|0.1|0.1}}\n== {{int:license-header}} ==",
+            formatWikiText(
+                "== {{int:filedesc}} ==\n{{Information|description=Location: the old harbour}}\n" +
+                    "== {{int:license-header}} ==",
+                "\n{{Location|0.1|0.1}}",
+            ),
+        )
+    }
+
+    @Test
+    fun testGetFormattedWikiTextLowercaseLocationTemplate() {
+        assertEquals(
+            "== {{int:filedesc}} ==\n{{Information|description=Harbour}}\n" +
+                "{{Location|0.1|0.1}}\n== {{int:license-header}} ==",
+            formatWikiText(
+                "== {{int:filedesc}} ==\n{{Information|description=Harbour}}\n" +
+                    "{{location|1.0|2.0}}\n== {{int:license-header}} ==",
+                "\n{{Location|0.1|0.1}}",
+            ),
+        )
+    }
+
+    @Test
+    fun testGetFormattedWikiTextLocationTemplateWithSpaces() {
+        listOf("{{ Location |1.0|2.0}}", "{{Location |1.0|2.0}}", "{{Location_dec|1.0|2.0}}")
+            .forEach { template ->
+                assertEquals(
+                    "== {{int:filedesc}} ==\n{{Information|description=Harbour}}\n" +
+                        "{{Location|0.1|0.1}}\n== {{int:license-header}} ==",
+                    formatWikiText(
+                        "== {{int:filedesc}} ==\n{{Information|description=Harbour}}\n" +
+                            "$template\n== {{int:license-header}} ==",
+                        "\n{{Location|0.1|0.1}}",
+                    ),
+                )
+            }
+    }
+
+    @Test
+    fun testGetFormattedWikiTextKeepsObjectLocation() {
+        assertEquals(
+            "== {{int:filedesc}} ==\n{{Object location|1.0|2.0}}\n" +
+                "{{Location|0.1|0.1}}\n== {{int:license-header}} ==",
+            formatWikiText(
+                "== {{int:filedesc}} ==\n{{Object location|1.0|2.0}}\n== {{int:license-header}} ==",
+                "\n{{Location|0.1|0.1}}",
+            ),
+        )
+    }
+
     @Test
     @Throws(Exception::class)
     fun testShowCoordinatesEditNotificationCaseTrue() {
@@ -189,13 +261,12 @@ class CoordinateEditHelperUnitTest {
                 "showCoordinatesEditNotification",
                 Context::class.java,
                 Media::class.java,
-                String::class.java,
-                String::class.java,
-                String::class.java,
+                CoordinatesInfo::class.java,
                 Boolean::class.java,
             )
         method.isAccessible = true
-        assertEquals(method.invoke(helper, context, media, "0.0", "0.0", "0.0F", true), true)
+        val info = CoordinatesInfo("0.0", "0.0", "0.0F")
+        assertEquals(method.invoke(helper, context, media, info, true), true)
     }
 
     @Test
@@ -206,12 +277,11 @@ class CoordinateEditHelperUnitTest {
                 "showCoordinatesEditNotification",
                 Context::class.java,
                 Media::class.java,
-                String::class.java,
-                String::class.java,
-                String::class.java,
+                CoordinatesInfo::class.java,
                 Boolean::class.java,
             )
         method.isAccessible = true
-        assertEquals(method.invoke(helper, context, media, "0.0", "0.0", "0.0F", false), false)
+        val info = CoordinatesInfo("0.0", "0.0", "0.0F")
+        assertEquals(method.invoke(helper, context, media, info, false), false)
     }
 }

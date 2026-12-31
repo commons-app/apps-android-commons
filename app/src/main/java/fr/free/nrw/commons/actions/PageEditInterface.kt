@@ -1,8 +1,8 @@
 package fr.free.nrw.commons.actions
 
 import fr.free.nrw.commons.wikidata.WikidataConstants.MW_API_PREFIX
-import fr.free.nrw.commons.wikidata.model.Entities
 import fr.free.nrw.commons.wikidata.model.edit.Edit
+import fr.free.nrw.commons.wikidata.mwapi.MwPostResponse
 import fr.free.nrw.commons.wikidata.mwapi.MwQueryResponse
 import io.reactivex.Observable
 import io.reactivex.Single
@@ -20,6 +20,7 @@ import retrofit2.http.Query
  * This interface posts a form encoded request to the wikimedia API
  * with editing action as argument to edit a particular page
  */
+@Suppress("LongParameterList")
 interface PageEditInterface {
     /**
      * This method posts such that the Content which the page
@@ -37,7 +38,20 @@ interface PageEditInterface {
         @Field("title") title: String,
         @Field("summary") summary: String,
         @Field("text") text: String,
+        @Field("captchaword") captchaWord: String?,
         // NOTE: This csrf shold always be sent as the last field of form data
+        @Field("token") token: String,
+    ): Observable<Edit>
+
+    /** Creates a page only if it does not already exist. */
+    @FormUrlEncoded
+    @Headers("Cache-Control: no-cache")
+    @POST(MW_API_PREFIX + "action=edit&createonly=1")
+    fun postCreateOnly(
+        @Field("title") title: String,
+        @Field("summary") summary: String,
+        @Field("text") text: String,
+        @Field("captchaword") captchaWord: String?,
         @Field("token") token: String,
     ): Observable<Edit>
 
@@ -64,6 +78,7 @@ interface PageEditInterface {
         @Field("contentmodel") contentmodel: String,
         @Field("minor") minor: Boolean,
         @Field("recreate") recreate: Boolean,
+        @Field("captchaword") captchaWord: String?,
         // NOTE: This csrf shold always be sent as the last field of form data
         @Field("token") token: String,
     ): Observable<Edit>
@@ -84,6 +99,7 @@ interface PageEditInterface {
         @Field("title") title: String,
         @Field("summary") summary: String,
         @Field("appendtext") appendText: String,
+        @Field("captchaword") captchaWord: String?,
         @Field("token") token: String,
     ): Observable<Edit>
 
@@ -103,6 +119,7 @@ interface PageEditInterface {
         @Field("title") title: String,
         @Field("summary") summary: String,
         @Field("prependtext") prependText: String,
+        @Field("captchaword") captchaWord: String?,
         @Field("token") token: String,
     ): Observable<Edit>
 
@@ -114,6 +131,7 @@ interface PageEditInterface {
         @Field("summary") summary: String,
         @Field("sectiontitle") sectionTitle: String,
         @Field("text") sectionText: String,
+        @Field("captchaword") captchaWord: String?,
         @Field("token") token: String,
     ): Observable<Edit>
 
@@ -125,8 +143,25 @@ interface PageEditInterface {
         @Field("title") title: String,
         @Field("language") language: String,
         @Field("value") value: String,
+        @Field("captchaword") captchaWord: String?,
         @Field("token") token: String,
-    ): Observable<Entities>
+    ): Observable<MwPostResponse>
+
+    /**
+     * Sets a caption on the file's MediaInfo entity. Upload uses this id form;
+     * site and title lookups from the edit screen were not stored.
+     */
+    @FormUrlEncoded
+    @Headers("Cache-Control: no-cache")
+    @POST(MW_API_PREFIX + "action=wbsetlabel&format=json&formatversion=2")
+    fun postCaptionsByEntityId(
+        @Field("summary") summary: String,
+        @Field("id") entityId: String,
+        @Field("language") language: String,
+        @Field("value") value: String,
+        @Field("captchaword") captchaWord: String?,
+        @Field("token") token: String,
+    ): Observable<MwPostResponse>
 
     /**
      * Gets the wiki text for the provided file name.

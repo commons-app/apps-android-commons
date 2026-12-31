@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Authors:
+* AF1011
 * Agam Riyandana
 * Akmaie Ajam
 * Argo Carpathians
@@ -23,6 +24,7 @@
 * McDutchie
 * NFarras
 * Naufal06
+* Nicolas Raoul
 * Pebaryan
 * Penyuwangi
 * Rachmat04
@@ -32,6 +34,15 @@
 * William Surya Permana
 -->
 <resources>
+  <string name="preference_category_sync">Pencadangan &amp; Sinkronisasi Cloud</string>
+  <string name="backup_settings">Cadangkan pengaturan ke Commons</string>
+  <string name="backup_settings_summary" fuzzy="true">Simpan pengaturan aplikasi dan bookmark ke halaman pengguna Anda di Wikimedia Commons.</string>
+  <string name="restore_settings">Pulihkan pengaturan dari Commons</string>
+  <string name="restore_settings_summary" fuzzy="true">Pulihkan pengaturan aplikasi dan bookmark dari halaman pengguna Anda di Wikimedia Commons.</string>
+  <string name="sync_backup_confirm_title">Cadangkan Pengaturan ke Halaman Pengguna?</string>
+  <string name="sync_backup_success">Pengaturan berhasil disimpan ke halaman pengguna Anda!</string>
+  <string name="sync_backup_failed">Gagal menyimpan pengaturan: %1$s</string>
+  <string name="sync_restore_confirm_title">Pulihkan Pengaturan dari Halaman Pengguna?</string>
   <string name="commons_facebook">Halaman Facebook Commons</string>
   <string name="commons_github">Kode Sumber Commons di Github</string>
   <string name="commons_logo">Logo Commons</string>
@@ -61,9 +72,6 @@
   </plurals>
   <plurals name="multiple_uploads_title">
     <item quantity="other">%1$d unggahan</item>
-  </plurals>
-  <plurals name="share_license_summary">
-    <item quantity="other">Gambar ini akan diberi lisensi %1$s</item>
   </plurals>
   <plurals name="upload_count_title">
     <item quantity="other">%1$d Unggahan</item>
@@ -103,7 +111,6 @@
   <string name="upload_completed_notification_title">%1$s terunggah!</string>
   <string name="upload_completed_notification_text">Tekan untuk melihat unggahan Anda</string>
   <string name="upload_progress_notification_title_start">Mengunggah berkas: %1$s</string>
-  <string name="upload_progress_notification_title_in_progress">%1$s terunggah!</string>
   <string name="upload_progress_notification_title_finishing">Menyelesaikan pengunggahan %1$s</string>
   <string name="upload_failed_notification_title">Pengunggaha %1$s gagal</string>
   <string name="upload_paused_notification_title">Mengunggah %1$s tertunda</string>
@@ -126,6 +133,7 @@
   <string name="add_caption_toast">Berikan takarir untuk berkas ini</string>
   <string name="share_description_hint">Deskripsi</string>
   <string name="share_caption_hint">Takarir</string>
+  <string name="upload_date_hint">Kapan ini direkam? (opsional)</string>
   <string name="login_failed_network">Tidak dapat login - kesalahan pada jaringan</string>
   <string name="login_failed_throttled">Terlalu banyak percobaan masuk yang gagal. Harap coba lagi dalam beberapa menit</string>
   <string name="login_failed_blocked">Maaf, pengguna ini telah diblokir di Commons</string>
@@ -437,7 +445,6 @@
   <string name="deletion_reason_bad_for_my_privacy">Saya menyadari itu buruk untuk privasi saya</string>
   <string name="deletion_reason_no_longer_want_public">Saya berubah pikiran, saya tidak ingin itu terlihat publik lagi</string>
   <string name="deletion_reason_not_interesting">Maaf gambar ini tidak menarik untuk ensiklopedia</string>
-  <string name="uploaded_by_myself">Diunggah saya sendiri pada %1$s, digunakan paling tidak dalam %2$d artikel.</string>
   <string name="no_uploads">Unggah media pertama Anda dengan mengetuk tombol.</string>
   <string name="no_categories_selected">Tidak ada Kategori yang Dipilih</string>
   <string name="no_categories_selected_warning_desc">Gambar tanpa kategori jarang dapat digunakan. Apakah Anda yakin ingin mengirim tanpa memilih kategori?</string>
@@ -494,7 +501,6 @@
   <string name="review_copyright_explanation">Logo, cuplikan, poster film biasanya adalah pelanggaran hak cipta.\nTekan TIDAK untuk menominasikan gambar ini untuk dihapus</string>
   <string name="review_thanks_explanation">%1$s akan merasa didorong oleh apresiasi Anda</string>
   <string name="review_no_category">Oh, gambar ini belum pun diberi kategori!</string>
-  <string name="review_category_explanation">Gambar ini ada dalam kategori %1$s.</string>
   <string name="review_spam_report_question">Di luar lingkup karena</string>
   <string name="review_c_violation_report_question">Pelanggaran hak cipta karena</string>
   <string name="review_thanks_yes_button_text">Gambar selanjutnya</string>
@@ -542,7 +548,7 @@
   <string name="default_description_language">Bahasa deskripsi baku</string>
   <string name="delete_helper_show_deletion_title">Sedang menominasikan untuk dihapus</string>
   <string name="delete_helper_show_deletion_title_success">Sukses</string>
-  <string name="delete_helper_show_deletion_message_if">Berhasil menominasikan %1$ untuk dihapus.</string>
+  <string name="delete_helper_show_deletion_message_if">Berhasil menominasikan %1$s untuk dihapus.</string>
   <string name="delete_helper_show_deletion_title_failed">Gagal</string>
   <string name="delete_helper_show_deletion_message_else">Tidak dapat meminta penghapusan.</string>
   <string name="delete_helper_ask_spam_selfie">swafoto yang tidak digunakan di artikel mana pun</string>

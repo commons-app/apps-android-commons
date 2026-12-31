@@ -8,9 +8,13 @@ import retrofit2.http.Headers
 import retrofit2.http.Query
 import retrofit2.http.QueryMap
 
+// Suppressed TooManyFunctions because each function is one Retrofit endpoint for
+// Commons media queries, and splitting them would only move endpoints between interfaces.
+
 /**
  * Interface for interacting with Commons media related APIs
  */
+@Suppress("TooManyFunctions")
 interface MediaInterface {
     /**
      * Checks if a page exists or not.
@@ -64,10 +68,26 @@ interface MediaInterface {
         "w/api.php?action=query&format=json&formatversion=2" + // Basic parameters
             "&generator=allimages&gaisort=timestamp&gaidir=older$MEDIA_PARAMS",
     )
+    @Headers("Cache-Control: no-cache")
     fun getMediaListForUser(
         @Query("gaiuser") username: String?,
         @Query("gailimit") itemLimit: Int,
         @QueryMap(encoded = true) continuation: Map<String, String>,
+    ): Single<MwQueryResponse>
+
+    /**
+     * Fetches only the page metadata (without imageinfo or thumbnails) for the user's most recent
+     * upload, used as a lightweight check before triggering a full refresh.
+     *
+     * @param username user's Wikimedia Commons username.
+     */
+    @GET(
+        "w/api.php?action=query&format=json&formatversion=2" +
+            "&generator=allimages&gaisort=timestamp&gaidir=older&gailimit=1",
+    )
+    @Headers(SUPPRESS_ERROR_LOG_HEADER, "Cache-Control: no-cache")
+    fun getLatestMediaForUser(
+        @Query("gaiuser") username: String?,
     ): Single<MwQueryResponse>
 
     /**
@@ -89,12 +109,15 @@ interface MediaInterface {
     ): Single<MwQueryResponse>
 
     /**
-     * This method retrieves a list of Media objects filtered using list geosearch query. Example: https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&generator=geosearch&ggsnamespace=6&prop=imageinfo|coordinates&iiprop=url|extmetadata|user&&iiurlwidth=640&iiextmetadatafilter=DateTime|Categories|GPSLatitude|GPSLongitude|ImageDescription|DateTimeOriginal|Artist|LicenseShortName|LicenseUrl&ggscoord=37.45579%7C-122.31369&ggslimit=30&ggsradius=10000
+     * This method retrieves a list of Media objects filtered using list geosearch query. Example:
+     * Keep the example API URL intact for copy/paste.
+     * https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&generator=geosearch&ggsnamespace=6&prop=imageinfo|coordinates&iiprop=url|extmetadata|user|mime|mediatype&&iiurlwidth=640&iiextmetadatafilter=DateTime|Categories|GPSLatitude|GPSLongitude|ImageDescription|DateTimeOriginal|Artist|LicenseShortName|LicenseUrl&ggscoord=37.45579%7C-122.31369&ggslimit=30&ggsradius=10000
      *
      * @param location     the search location
      * @param itemLimit    how many images are returned
      * @return
      */
+    @Suppress("MaxLineLength")
     @GET(
         "w/api.php?action=query&format=json&formatversion=2" + // Basic parameters
             "&generator=geosearch&ggsnamespace=6$MEDIA_PARAMS", // Search parameters
@@ -123,7 +146,7 @@ interface MediaInterface {
      * @return
      */
     @GET("w/api.php?action=query&format=json&formatversion=2$MEDIA_PARAMS_WITH_CATEGORY_DETAILS")
-    @Headers(SUPPRESS_ERROR_LOG_HEADER)
+    @Headers(SUPPRESS_ERROR_LOG_HEADER, "Cache-Control: no-cache")
     fun getMediaSuppressingErrors(
         @Query("titles") title: String?,
     ): Single<MwQueryResponse>
@@ -135,9 +158,40 @@ interface MediaInterface {
      * @return
      */
     @GET("w/api.php?action=query&format=json&formatversion=2$MEDIA_PARAMS")
-    @Headers(SUPPRESS_ERROR_LOG_HEADER)
+    @Headers(SUPPRESS_ERROR_LOG_HEADER, "Cache-Control: no-cache")
     fun getMediaById(
         @Query("pageids") pageIds: String?,
+    ): Single<MwQueryResponse>
+
+    /**
+     * Retrieves playback sources and timed text tracks for a media file.
+     *
+     * The original file's URL, MIME type, size, and stream metadata are
+     * included so it can be offered as a playback source too.
+     *
+     * @param title the title of the requested media file
+     * @return a single that emits the MediaWiki query response
+     */
+    @GET(
+        "w/api.php?action=query&format=json&formatversion=2" +
+            "&prop=videoinfo&viprop=derivatives|timedtext|url|mime|size|metadata",
+    )
+    fun getMediaInfo(
+        @Query("titles") title: String,
+    ): Single<MwQueryResponse>
+
+    /**
+     * Asks Commons for a preview of a file that is at least this wide, for example a PNG of an SVG.
+     * Commons picks one of the widths it serves and returns that preview's link as the thumburl.
+     *
+     * @param title the title of the file, for example "File:Map.svg"
+     * @param width the smallest width wanted, in pixels
+     * @return a single that emits the MediaWiki query response
+     */
+    @GET("w/api.php?action=query&format=json&formatversion=2&prop=imageinfo&iiprop=url")
+    fun getPreview(
+        @Query("titles") title: String,
+        @Query("iiurlwidth") width: Int,
     ): Single<MwQueryResponse>
 
     /**
@@ -193,18 +247,19 @@ interface MediaInterface {
         const val THUMB_HEIGHT_PX = 450
 
         const val MEDIA_PARAMS =
-            "&prop=imageinfo|coordinates&iiprop=url|extmetadata|user&&iiurlheight=" +
-                    THUMB_HEIGHT_PX +
-                    "&iiextmetadatafilter=DateTime|Categories|GPSLatitude|GPSLongitude|" +
-                    "ImageDescription|DateTimeOriginal|Artist|LicenseShortName|LicenseUrl"
+            "&prop=imageinfo|coordinates&iiprop=url|extmetadata|user|mime|mediatype&&iiurlheight=" +
+                THUMB_HEIGHT_PX +
+                "&iiextmetadatafilter=DateTime|Categories|GPSLatitude|GPSLongitude|" +
+                "ImageDescription|DateTimeOriginal|Artist|LicenseShortName|LicenseUrl"
 
         /**
          * fetches category detail(title, hidden) for each category along with File information
          */
         const val MEDIA_PARAMS_WITH_CATEGORY_DETAILS =
-            "&clprop=hidden&prop=categories|imageinfo&iiprop=url|extmetadata|user&&iiurlheight=" +
-                    THUMB_HEIGHT_PX +
-                    "&iiextmetadatafilter=DateTime|GPSLatitude|GPSLongitude|ImageDescription|" +
-                    "DateTimeOriginal|Artist|LicenseShortName|LicenseUrl"
+            "&cllimit=max&clprop=hidden&prop=categories|imageinfo&iiprop=url|extmetadata|user|" +
+                "mime|mediatype&&iiurlheight=" +
+                THUMB_HEIGHT_PX +
+                "&iiextmetadatafilter=DateTime|GPSLatitude|GPSLongitude|ImageDescription|" +
+                "DateTimeOriginal|Artist|LicenseShortName|LicenseUrl"
     }
 }

@@ -56,7 +56,6 @@
   <string name="upload_completed_notification_title">%1$s bajásluđejuvvon!</string>
   <string name="upload_completed_notification_text">Deaddel vai oidno du bajásluđen</string>
   <string name="upload_progress_notification_title_start">Bajásluđeme fiilla: %1$s</string>
-  <string name="upload_progress_notification_title_in_progress">%1$s bajásluđeme</string>
   <string name="upload_progress_notification_title_finishing">Gárvvisteme bajásluđema %1$s</string>
   <string name="upload_failed_notification_title">Fiila %1$s vurken ii lihkostuvvan</string>
   <string name="upload_paused_notification_title">%1$s bajásluđen gaskaboddosaččat bissehuvvon</string>
@@ -222,6 +221,7 @@
   <string name="provider_bookmarks_location">Girjemearkkat</string>
   <string name="no_categories_selected">Ii oktage kategoriija leat válljejuvvon</string>
   <string name="no_depictions_selected">Ii oktage govvádus leat válljejuvvon</string>
+  <string name="depictions_map_confirm">Nanne</string>
   <string name="back_button_warning">Gaskkalduhte fiilla vurkema</string>
   <string name="review_thanks_yes_button_text">Čuovvovaš govva</string>
   <string name="exif_tag_name_author">Vuoigŋadahkki</string>
@@ -239,6 +239,7 @@
   <string name="theme_light_name">Čuvges fárda</string>
   <string name="load_more">Luđe lasi</string>
   <string name="add_picture_to_wikipedia_article_title">Lasit gova Wikipediai</string>
+  <string name="confirm">Nanne</string>
   <string name="resume">joatkke</string>
   <string name="bookmarks">Girjemearkkat</string>
   <string name="leaderboard_column_user">Geavaheaddji</string>

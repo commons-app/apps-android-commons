@@ -30,6 +30,8 @@ import fr.free.nrw.commons.media.MediaDetailFragment
 import fr.free.nrw.commons.media.MediaDetailPagerFragment
 import fr.free.nrw.commons.navtab.MoreBottomSheetFragment
 import fr.free.nrw.commons.navtab.MoreBottomSheetLoggedOutFragment
+import fr.free.nrw.commons.nearby.NewWikidataItemFormFragment
+import fr.free.nrw.commons.nearby.NewWikidataItemIntroFragment
 import fr.free.nrw.commons.nearby.fragments.NearbyParentFragment
 import fr.free.nrw.commons.profile.achievements.AchievementsFragment
 import fr.free.nrw.commons.profile.leaderboard.LeaderboardFragment
@@ -48,7 +50,9 @@ import fr.free.nrw.commons.upload.mediaDetails.UploadMediaDetailFragment
  * then that must be mentioned here to inject the dependencies
  */
 @Module
-@Suppress("unused")
+// Suppressed TooManyFunctions because each function is a fragment binding
+// for Dagger dependency injection.
+@Suppress("unused", "TooManyFunctions")
 abstract class FragmentBuilderModule {
     @ContributesAndroidInjector
     abstract fun bindContributionsListFragment(): ContributionsListFragment
@@ -88,6 +92,12 @@ abstract class FragmentBuilderModule {
 
     @ContributesAndroidInjector(modules = [NearbyParentFragmentModule::class])
     abstract fun bindNearbyParentFragment(): NearbyParentFragment
+
+    @ContributesAndroidInjector
+    abstract fun bindNewWikidataItemIntroFragment(): NewWikidataItemIntroFragment
+
+    @ContributesAndroidInjector
+    abstract fun bindNewWikidataItemFormFragment(): NewWikidataItemFormFragment
 
     @ContributesAndroidInjector
     abstract fun bindBookmarkPictureListFragment(): BookmarkPicturesFragment

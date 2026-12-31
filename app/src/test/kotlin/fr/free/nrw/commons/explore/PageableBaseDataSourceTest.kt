@@ -12,6 +12,8 @@ import fr.free.nrw.commons.explore.depictions.search.LoadFunction
 import fr.free.nrw.commons.explore.paging.LiveDataConverter
 import fr.free.nrw.commons.explore.paging.PageableBaseDataSource
 import fr.free.nrw.commons.explore.paging.PagingDataSourceFactory
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Ignore
 import org.junit.Test
@@ -51,6 +53,17 @@ class PageableBaseDataSourceTest {
             .test()
             .also { zeroItemsFuncCaptor.firstValue.invoke() }
             .assertValue("test")
+    }
+
+    @Test
+    fun `emptyQuery keeps the query that found nothing until another query starts`() {
+        val (zeroItemsFuncCaptor, _) = expectNewLiveData()
+        pageableBaseDataSource.onQueryUpdated("nothing")
+        zeroItemsFuncCaptor.firstValue.invoke()
+        assertEquals("nothing", pageableBaseDataSource.emptyQuery)
+
+        pageableBaseDataSource.onQueryUpdated("something")
+        assertNull(pageableBaseDataSource.emptyQuery)
     }
 
     /*

@@ -22,10 +22,6 @@
     <item quantity="one">%1$d cargamento</item>
     <item quantity="other">%1$d cargamenti</item>
   </plurals>
-  <plurals name="share_license_summary">
-    <item quantity="one">Sta imajine ła vegnarà ridasada in baxe a ła liçensa %1$s</item>
-    <item quantity="other">Ste imajini łe vegnarà ridasae in baxe a ła liçensa %1$s</item>
-  </plurals>
   <plurals name="upload_count_title">
     <item quantity="one">%1$d cargamento</item>
     <item quantity="other">%1$d cargamenti</item>
@@ -58,7 +54,6 @@
   <string name="upload_completed_notification_title">%1$s cargà!</string>
   <string name="upload_completed_notification_text">Schicia par vardar i to cargamenti</string>
   <string name="upload_progress_notification_title_start" fuzzy="true">Scumisio del cargamento de %1$s</string>
-  <string name="upload_progress_notification_title_in_progress">%1$s cargà!</string>
   <string name="upload_progress_notification_title_finishing">Finio el cargamento de %1$s</string>
   <string name="upload_failed_notification_title" fuzzy="true">Cargamento de %1$s no riusio</string>
   <string name="upload_failed_notification_subtitle">Schicia par vixuałixare</string>
@@ -337,7 +332,6 @@
   <string name="deletion_reason_bad_for_my_privacy">Me so rendesto conto che ła xé on małe par ła me privacy</string>
   <string name="deletion_reason_no_longer_want_public">Go canbià idea, no vujo pì che ła sia vardabiłe da tuti</string>
   <string name="deletion_reason_not_interesting">Ne despiaxe, sta imajine no ła xé intaresante par na ençiclopedia.</string>
-  <string name="uploaded_by_myself" fuzzy="true">Cargà da mi el %1$s, doparà in %2$d voxe.</string>
   <string name="no_uploads">Benvegnuo so Commons!\n\nCarga el to primo file multimediałe strucando el boton \"xonta\".</string>
   <string name="no_categories_selected">Nisuna categoria sełesionà</string>
   <string name="no_categories_selected_warning_desc" fuzzy="true">Le imajini sensa categorie łe xé poche olte doparabiłi. Sito seguro de vołer enviar sensa sełesionar categorie?</string>
@@ -380,7 +374,6 @@
   <string name="review_copyright_explanation">I loghi, i screenshot e łe figurete de film i xé de sołito viołasion del copyright.\nSchicia NO par domandare l\'ełiminasion de sta imajine</string>
   <string name="review_thanks_explanation">%1$s el sarà incorajà dal to apresamento</string>
   <string name="review_no_category">Ocio, sto cuà no el xé njianca categorixà!</string>
-  <string name="review_category_explanation">Sta imajine ła xé n\'te %1$s categorie.</string>
   <string name="review_spam_report_question">No ła xé a tema parché</string>
   <string name="review_c_violation_report_question">La xé na viołasion de copyright parché</string>
   <string name="review_thanks_yes_button_text" fuzzy="true">Bona, parché no!</string>

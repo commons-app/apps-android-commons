@@ -1,7 +1,6 @@
-<LinearLayout android:layout_width="wrap_content"
+<LinearLayout android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:id="@+id/search_view_layout"
-    android:paddingVertical="@dimen/filter_padding"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:android="http://schemas.android.com/apk/res/android">
 
@@ -13,13 +12,32 @@
         android:text="@string/place_type"
         android:textColor="@color/white"/>
 
+    <TextView
+        android:id="@+id/filter_count"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:layout_gravity="center_vertical"
+        android:layout_marginStart="@dimen/tiny_margin"
+        android:background="@android:color/white"
+        android:gravity="center"
+        android:textColor="@color/status_bar_blue"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:visibility="gone"/>
+
     <androidx.appcompat.widget.SearchView
         android:id="@+id/search_view"
-        android:layout_width="wrap_content"
-        android:layout_height="match_parent"
-        android:tint="@color/white"
-        android:queryHint="@string/nearby_search_hint"
-        android:searchIcon="@drawable/ic_search_white_24dp"
-        app:theme="@style/WhiteSearchBarTheme"/>
+        android:layout_width="0dp"
+        android:layout_height="36dp"
+        android:layout_weight="1"
+        android:layout_gravity="center_vertical"
+        android:layout_marginStart="@dimen/tiny_margin"
+        android:layout_marginEnd="@dimen/filter_padding"
+        android:background="@drawable/nearby_search_view_background"
+        android:queryBackground="@android:color/transparent"
+        app:queryHint="@string/nearby_search_hint"
+        app:queryBackground="@android:color/transparent"
+        app:searchIcon="?attr/search_icon"
+        app:theme="@style/NearbySearchBarTheme"/>
 
 </LinearLayout>

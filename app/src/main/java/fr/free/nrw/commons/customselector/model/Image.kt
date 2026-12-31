@@ -18,7 +18,8 @@ data class Image(
      */
     var name: String,
     /**
-     uri : Uri of the image, points to image location or name, eg content://media/external/images/camera/10495 (Android 10)
+     uri : Uri of the image, points to image location or name,
+     eg content://media/external/images/camera/10495 (Android 10)
      */
     var uri: Uri,
     /**
@@ -41,6 +42,10 @@ data class Image(
      * date: Creation date of the image to show it inside the bubble during bubble scroll.
      */
     var date: String = "",
+    /**
+     * dateTaken: Time the picture was taken, in milliseconds since epoch, or 0 if unknown.
+     */
+    var dateTaken: Long = 0,
 ) : Parcelable {
     /**
      default parcelable constructor.
@@ -60,6 +65,7 @@ data class Image(
             parcel.readString()!!,
             parcel.readString()!!,
             parcel.readString()!!,
+            parcel.readLong(),
         )
 
     /**
@@ -77,6 +83,7 @@ data class Image(
         parcel.writeString(bucketName)
         parcel.writeString(sha1)
         parcel.writeString(date)
+        parcel.writeLong(dateTaken)
     }
 
     /**

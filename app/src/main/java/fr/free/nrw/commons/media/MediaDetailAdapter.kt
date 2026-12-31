@@ -1,5 +1,7 @@
 package fr.free.nrw.commons.media
 
+import android.os.Bundle
+import android.os.Parcelable
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
@@ -10,12 +12,13 @@ import timber.log.Timber
 // FragmentStatePagerAdapter allows user to swipe across collection of images (no. of images undetermined)
 class MediaDetailAdapter(
     val mediaDetailPagerFragment: MediaDetailPagerFragment,
-    fm: FragmentManager
+    fm: FragmentManager,
 ) : FragmentStatePagerAdapter(fm) {
     /**
      * Keeps track of the current displayed fragment.
      */
     private var currentFragment: Fragment? = null
+    private var currentPosition: Int = 0
 
     override fun getItem(i: Int): Fragment {
         if (i == 0) {
@@ -24,21 +27,28 @@ class MediaDetailAdapter(
                 Timber.d("Skipping getItem. Returning as activity is destroyed!")
                 return Fragment()
             }
-            mediaDetailPagerFragment.binding!!.mediaDetailsPager.postDelayed(
-                { mediaDetailPagerFragment.requireActivity().invalidateOptionsMenu() }, 5
+            mediaDetailPagerFragment.binding?.mediaDetailsPager?.postDelayed(
+                {
+                    if (mediaDetailPagerFragment.activity != null) {
+                        mediaDetailPagerFragment.requireActivity().invalidateOptionsMenu()
+                    }
+                },
+                5,
             )
         }
         return if (mediaDetailPagerFragment.isFromFeaturedRootFragment) {
             forMedia(
                 mediaDetailPagerFragment.position + i,
-                mediaDetailPagerFragment.editable, mediaDetailPagerFragment.isFeaturedImage,
-                mediaDetailPagerFragment.isWikipediaButtonDisplayed
+                mediaDetailPagerFragment.editable,
+                mediaDetailPagerFragment.isFeaturedImage,
+                mediaDetailPagerFragment.isWikipediaButtonDisplayed,
             )
         } else {
             forMedia(
-                i, mediaDetailPagerFragment.editable,
+                i,
+                mediaDetailPagerFragment.editable,
                 mediaDetailPagerFragment.isFeaturedImage,
-                mediaDetailPagerFragment.isWikipediaButtonDisplayed
+                mediaDetailPagerFragment.isWikipediaButtonDisplayed,
             )
         }
     }
@@ -50,6 +60,14 @@ class MediaDetailAdapter(
         }
         return mediaDetailPagerFragment.mediaDetailProvider!!.getTotalMediaCount()
     }
+
+    /**
+     * The superclass keeps the state of every page that was swiped past, and all of it ends up in
+     * the activity's saved state. After enough swiping that is too large to save and the app crashes
+     * with TransactionTooLargeException, so the history is left out. Pages that still exist are
+     * restored as before, and other pages are created again when swiped to.
+     */
+    override fun saveState(): Parcelable? = (super.saveState() as Bundle?)?.apply { remove("states") }
 
     /**
      * If current fragment is of type MediaDetailFragment, return it, otherwise return null.
@@ -64,13 +82,18 @@ class MediaDetailAdapter(
      * is the one show to the user as the current page.
      */
     override fun setPrimaryItem(
-        container: ViewGroup, position: Int,
-        obj: Any
+        container: ViewGroup,
+        position: Int,
+        obj: Any,
     ) {
         // Update the current fragment if changed
         if (currentFragment !== obj) {
+            currentMediaDetailFragment?.let {
+                mediaDetailPagerFragment.onPrimaryMediaChanging(currentPosition, it)
+            }
             currentFragment = (obj as Fragment)
         }
+        currentPosition = position
         super.setPrimaryItem(container, position, obj)
     }
 }

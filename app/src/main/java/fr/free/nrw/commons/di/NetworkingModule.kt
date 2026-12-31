@@ -6,8 +6,11 @@ import dagger.Module
 import dagger.Provides
 import fr.free.nrw.commons.BetaConstants
 import fr.free.nrw.commons.BuildConfig
-import fr.free.nrw.commons.OkHttpConnectionFactory
 import fr.free.nrw.commons.CommonHeaderRequestInterceptor
+import fr.free.nrw.commons.ForceCacheInterceptor
+import fr.free.nrw.commons.OkHttpConnectionFactory
+import fr.free.nrw.commons.actions.CaptchaSolver
+import fr.free.nrw.commons.actions.HCaptchaSolver
 import fr.free.nrw.commons.actions.PageEditClient
 import fr.free.nrw.commons.actions.PageEditInterface
 import fr.free.nrw.commons.actions.ThanksInterface
@@ -18,15 +21,19 @@ import fr.free.nrw.commons.auth.csrf.LogoutClient
 import fr.free.nrw.commons.auth.login.LoginClient
 import fr.free.nrw.commons.auth.login.LoginInterface
 import fr.free.nrw.commons.category.CategoryInterface
+import fr.free.nrw.commons.delete.SpeedyDeletionInterface
 import fr.free.nrw.commons.explore.depictions.DepictsClient
 import fr.free.nrw.commons.kvstore.JsonKvStore
 import fr.free.nrw.commons.media.MediaDetailInterface
 import fr.free.nrw.commons.media.MediaInterface
 import fr.free.nrw.commons.media.PageMediaInterface
 import fr.free.nrw.commons.media.WikidataMediaInterface
+import fr.free.nrw.commons.media.mediaPlaybackHttpClient
 import fr.free.nrw.commons.mwapi.OkHttpJsonApiClient
 import fr.free.nrw.commons.mwapi.UserInterface
+import fr.free.nrw.commons.mwapi.WikidataQueryClient
 import fr.free.nrw.commons.notification.NotificationInterface
+import fr.free.nrw.commons.redactSensitiveHeaders
 import fr.free.nrw.commons.review.ReviewInterface
 import fr.free.nrw.commons.upload.UploadInterface
 import fr.free.nrw.commons.upload.WikiBaseInterface
@@ -49,22 +56,37 @@ import java.util.concurrent.TimeUnit
 import javax.inject.Named
 import javax.inject.Singleton
 
+// TooManyFunctions is suppressed because almost every member function is an independent Dagger
+// @Provides method that supplies one app-wide networking dependency (the only exception is a
+// small private logging helper shared by two providers). Splitting this module would only
+// add wiring without making the code clearer.
 @Module
-@Suppress("unused")
+@Suppress("unused", "TooManyFunctions")
 class NetworkingModule {
     @Provides
     @Singleton
     fun provideOkHttpClient(
         context: Context,
-        httpLoggingInterceptor: HttpLoggingInterceptor
-    ): OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(120, TimeUnit.SECONDS)
-        .writeTimeout(120, TimeUnit.SECONDS)
-        .addInterceptor(httpLoggingInterceptor)
-        .addInterceptor(CommonHeaderRequestInterceptor())
-        .readTimeout(120, TimeUnit.SECONDS)
-        .cache(Cache(File(context.cacheDir, "okHttpCache"), OK_HTTP_CACHE_SIZE))
-        .build()
+        httpLoggingInterceptor: HttpLoggingInterceptor,
+    ): OkHttpClient =
+        OkHttpClient
+            .Builder()
+            .connectTimeout(120, TimeUnit.SECONDS)
+            .writeTimeout(120, TimeUnit.SECONDS)
+            .addInterceptor(httpLoggingInterceptor)
+            .addInterceptor(ForceCacheInterceptor())
+            .addInterceptor(CommonHeaderRequestInterceptor())
+            .readTimeout(120, TimeUnit.SECONDS)
+            .cache(Cache(File(context.cacheDir, "okHttpCache"), OK_HTTP_CACHE_SIZE))
+            .build()
+
+    @Provides
+    @Singleton
+    @Named("media_playback")
+    fun provideMediaPlaybackHttpClient(
+        okHttpClient: OkHttpClient,
+        @Named("media_playback") playbackLoggingInterceptor: HttpLoggingInterceptor,
+    ): OkHttpClient = mediaPlaybackHttpClient(okHttpClient, playbackLoggingInterceptor)
 
     @Provides
     @Singleton
@@ -74,36 +96,56 @@ class NetworkingModule {
     @Provides
     @Singleton
     fun provideHttpLoggingInterceptor(): HttpLoggingInterceptor =
+        timberHttpLoggingInterceptor(if (BuildConfig.DEBUG) Level.BODY else Level.BASIC)
+
+    @Provides
+    @Singleton
+    @Named("media_playback")
+    fun provideMediaPlaybackHttpLoggingInterceptor(): HttpLoggingInterceptor =
+        timberHttpLoggingInterceptor(if (BuildConfig.DEBUG) Level.HEADERS else Level.BASIC)
+
+    private fun timberHttpLoggingInterceptor(logLevel: Level): HttpLoggingInterceptor =
         HttpLoggingInterceptor { message: String? ->
             Timber.tag("OkHttp").v(message)
-        }.apply {
-            level = if (BuildConfig.DEBUG) Level.BODY else Level.BASIC
-        }
+        }.apply { level = logLevel }
+            .redactSensitiveHeaders()
 
     @Provides
     @Singleton
     fun provideOkHttpJsonApiClient(
         okHttpClient: OkHttpClient,
-        depictsClient: DepictsClient,
         @Named("tools_forge") toolsForgeUrl: HttpUrl,
-        gson: Gson
-    ): OkHttpJsonApiClient = OkHttpJsonApiClient(
-        okHttpClient, depictsClient, toolsForgeUrl, WIKIDATA_SPARQL_QUERY_URL,
-        BuildConfig.WIKIMEDIA_CAMPAIGNS_URL, gson
-    )
+        gson: Gson,
+    ): OkHttpJsonApiClient =
+        OkHttpJsonApiClient(
+            okHttpClient,
+            toolsForgeUrl,
+            WIKIDATA_SPARQL_QUERY_URL,
+            BuildConfig.WIKIMEDIA_CAMPAIGNS_URL,
+            gson,
+        )
+
+    /** Shares the Wikidata query endpoint and HTTP configuration used by Explore. */
+    @Provides
+    @Singleton
+    fun provideWikidataQueryClient(
+        okHttpClient: OkHttpClient,
+        depictsClient: DepictsClient,
+        gson: Gson,
+    ): WikidataQueryClient = WikidataQueryClient(okHttpClient, depictsClient, WIKIDATA_SPARQL_QUERY_URL, gson)
 
     @Provides
     @Singleton
     fun provideCookieStorage(
-        @Named("default_preferences") preferences: JsonKvStore
-    ): CommonsCookieStorage = CommonsCookieStorage(preferences).also {
-        it.load()
-    }
+        @Named("default_preferences") preferences: JsonKvStore,
+    ): CommonsCookieStorage =
+        CommonsCookieStorage(preferences).also {
+            it.load()
+        }
 
     @Provides
     @Singleton
-    fun provideCookieJar(storage: CommonsCookieStorage): CommonsCookieJar =
-        CommonsCookieJar(storage)
+    fun provideCookieJar(storage: CommonsCookieStorage): CommonsCookieJar = CommonsCookieJar(storage)
 
     @Named(NAMED_COMMONS_CSRF)
     @Provides
@@ -112,7 +154,7 @@ class NetworkingModule {
         sessionManager: SessionManager,
         @Named("commons-csrf-interface") tokenInterface: CsrfTokenInterface,
         loginClient: LoginClient,
-        logoutClient: LogoutClient
+        logoutClient: LogoutClient,
     ): CsrfTokenClient = CsrfTokenClient(sessionManager, tokenInterface, loginClient, logoutClient)
 
     /**
@@ -131,7 +173,7 @@ class NetworkingModule {
         sessionManager: SessionManager,
         @Named("wikidata-csrf-interface") tokenInterface: CsrfTokenInterface,
         loginClient: LoginClient,
-        logoutClient: LogoutClient
+        logoutClient: LogoutClient,
     ): CsrfTokenClient = CsrfTokenClient(sessionManager, tokenInterface, loginClient, logoutClient)
 
     /**
@@ -154,13 +196,14 @@ class NetworkingModule {
 
     @Provides
     @Singleton
-    fun provideLoginInterface(factory: CommonsServiceFactory): LoginInterface =
-        factory.create(BuildConfig.COMMONS_URL)
+    fun provideLoginInterface(factory: CommonsServiceFactory): LoginInterface = factory.create(BuildConfig.COMMONS_URL)
 
     @Provides
     @Singleton
-    fun provideLoginClient(loginInterface: LoginInterface): LoginClient =
-        LoginClient(loginInterface)
+    fun provideLoginClient(
+        loginInterface: LoginInterface,
+        captchaSolver: HCaptchaSolver,
+    ): LoginClient = LoginClient(loginInterface, captchaSolver)
 
     @Provides
     @Named("tools_forge")
@@ -172,7 +215,8 @@ class NetworkingModule {
     fun provideWikidataWikiSite(): WikiSite = WikiSite(BuildConfig.WIKIDATA_URL)
 
     /**
-     * Gson objects are very heavy. The app should ideally be using just one instance of it instead of creating new instances everywhere.
+     * Gson objects are very heavy. The app should ideally be using just one instance of it instead of creating new
+     * instances everywhere.
      * @return returns a singleton Gson instance
      */
     @Provides
@@ -216,8 +260,9 @@ class NetworkingModule {
     @Singleton
     fun provideCommonsPageEditClient(
         @Named(NAMED_COMMONS_CSRF) csrfTokenClient: CsrfTokenClient,
-        @Named("commons-page-edit-service") pageEditInterface: PageEditInterface
-    ): PageEditClient = PageEditClient(csrfTokenClient, pageEditInterface)
+        @Named("commons-page-edit-service") pageEditInterface: PageEditInterface,
+        captchaSolver: HCaptchaSolver,
+    ): PageEditClient = PageEditClient(csrfTokenClient, pageEditInterface, captchaSolver)
 
     /**
      * Provides a singleton instance of PageEditClient for Wikidata.
@@ -231,13 +276,18 @@ class NetworkingModule {
     @Singleton
     fun provideWikidataPageEditClient(
         @Named(NAMED_WIKI_CSRF) csrfTokenClient: CsrfTokenClient,
-        @Named("wikidata-page-edit-service") pageEditInterface: PageEditInterface
-    ): PageEditClient = PageEditClient(csrfTokenClient, pageEditInterface)
+        @Named("wikidata-page-edit-service") pageEditInterface: PageEditInterface,
+        captchaSolver: HCaptchaSolver,
+    ): PageEditClient = PageEditClient(csrfTokenClient, pageEditInterface, captchaSolver)
+
+    @Named(NAMED_CAPTCHA_WHILE_APP_OPEN)
+    @Provides
+    @Singleton
+    fun provideCaptchaSolverWhileAppIsOpen(captchaSolver: HCaptchaSolver): CaptchaSolver = captchaSolver.whileAppIsOpen
 
     @Provides
     @Singleton
-    fun provideMediaInterface(factory: CommonsServiceFactory): MediaInterface =
-        factory.create(BuildConfig.COMMONS_URL)
+    fun provideMediaInterface(factory: CommonsServiceFactory): MediaInterface = factory.create(BuildConfig.COMMONS_URL)
 
     /**
      * Provides a Retrofit service for accessing the commons wiki site via [WikidataMediaInterface].
@@ -262,6 +312,11 @@ class NetworkingModule {
 
     @Provides
     @Singleton
+    fun provideSpeedyDeletionInterface(factory: CommonsServiceFactory): SpeedyDeletionInterface =
+        factory.create(BuildConfig.COMMONS_URL)
+
+    @Provides
+    @Singleton
     fun provideThanksInterface(factory: CommonsServiceFactory): ThanksInterface =
         factory.create(BuildConfig.COMMONS_URL)
 
@@ -272,8 +327,7 @@ class NetworkingModule {
 
     @Provides
     @Singleton
-    fun provideUserInterface(factory: CommonsServiceFactory): UserInterface =
-        factory.create(BuildConfig.COMMONS_URL)
+    fun provideUserInterface(factory: CommonsServiceFactory): UserInterface = factory.create(BuildConfig.COMMONS_URL)
 
     @Provides
     @Singleton
@@ -288,14 +342,13 @@ class NetworkingModule {
     @Singleton
     fun providePageMediaInterface(
         @Named(NAMED_LANGUAGE_WIKI_PEDIA_WIKI_SITE) wikiSite: WikiSite,
-        factory: CommonsServiceFactory
+        factory: CommonsServiceFactory,
     ): PageMediaInterface = factory.create(wikiSite.url())
 
     @Provides
     @Singleton
     @Named(NAMED_LANGUAGE_WIKI_PEDIA_WIKI_SITE)
-    fun provideLanguageWikipediaSite(): WikiSite =
-        WikiSite.forDefaultLocaleLanguageCode()
+    fun provideLanguageWikipediaSite(): WikiSite = WikiSite.forDefaultLocaleLanguageCode()
 
     companion object {
         private const val WIKIDATA_SPARQL_QUERY_URL = "https://query.wikidata.org/sparql"
@@ -311,5 +364,6 @@ class NetworkingModule {
 
         const val NAMED_COMMONS_CSRF: String = "commons-csrf"
         const val NAMED_WIKI_CSRF: String = "wiki-csrf"
+        const val NAMED_CAPTCHA_WHILE_APP_OPEN: String = "captcha-while-app-open"
     }
 }

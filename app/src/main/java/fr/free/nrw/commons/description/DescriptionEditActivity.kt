@@ -1,6 +1,5 @@
 package fr.free.nrw.commons.description
 
-import android.app.ProgressDialog
 import android.os.Bundle
 import android.os.Parcelable
 import android.speech.RecognizerIntent
@@ -24,10 +23,9 @@ import fr.free.nrw.commons.theme.BaseActivity
 import fr.free.nrw.commons.utils.applyEdgeToEdgeBottomInsets
 import fr.free.nrw.commons.upload.UploadMediaDetail
 import fr.free.nrw.commons.upload.UploadMediaDetailAdapter
-import fr.free.nrw.commons.utils.DialogUtil.showAlertDialog
 import fr.free.nrw.commons.utils.applyEdgeToEdgeTopPaddingInsets
+import io.reactivex.Single
 import io.reactivex.android.schedulers.AndroidSchedulers
-import io.reactivex.functions.Consumer
 import io.reactivex.schedulers.Schedulers
 import timber.log.Timber
 import javax.inject.Inject
@@ -67,7 +65,7 @@ class DescriptionEditActivity :
     /**
      * For showing progress dialog
      */
-    private var progressDialog: ProgressDialog? = null
+    private val dialogs = DescriptionEditDialogs(this)
 
     @Inject
     lateinit var recentLanguagesDao: RecentLanguagesDao
@@ -113,7 +111,9 @@ class DescriptionEditActivity :
         initRecyclerView(descriptionAndCaptions)
 
         binding.btnEditSubmit.setOnClickListener(::onSubmitButtonClicked)
-        binding.toolbarBackButton.setOnClickListener(::onBackButtonClicked)
+        binding.toolbarBackButton.setOnClickListener {
+            onBackPressedDispatcher.onBackPressed()
+        }
     }
 
     /**
@@ -130,32 +130,16 @@ class DescriptionEditActivity :
                 voiceInputResultLauncher
             )
 
-        uploadMediaDetailAdapter.callback = UploadMediaDetailAdapter.Callback(::showInfoAlert)
+        uploadMediaDetailAdapter.callback = UploadMediaDetailAdapter.Callback(dialogs::showInfoAlert)
         uploadMediaDetailAdapter.eventListener = this
         rvDescriptions = binding.rvDescriptionsCaptions
         rvDescriptions!!.layoutManager = LinearLayoutManager(this)
         rvDescriptions!!.adapter = uploadMediaDetailAdapter
     }
 
-    /**
-     * show dialog with info
-     * @param titleStringID Title ID
-     * @param messageStringId Message ID
-     */
-    private fun showInfoAlert(
-        titleStringID: Int,
-        messageStringId: Int,
-    ) {
-        showAlertDialog(
-            this,
-            getString(titleStringID),
-            getString(messageStringId),
-            getString(R.string.ok),
-            null
-        )
-    }
+    override fun onPrimaryCaptionTextChange(isNotEmpty: Boolean) = Unit
 
-    override fun onPrimaryCaptionTextChange(isNotEmpty: Boolean) {}
+    override fun onMediaDetailsChanged() = Unit
 
     private fun onVoiceInput(result: ActivityResult) {
         if (result.resultCode == RESULT_OK && result.data != null) {
@@ -176,12 +160,10 @@ class DescriptionEditActivity :
         rvDescriptions!!.smoothScrollToPosition(uploadMediaDetailAdapter.itemCount - 1)
     }
 
-    private fun onBackButtonClicked(view: View) {
-        onBackPressedDispatcher.onBackPressed()
-    }
-
+    // View.OnClickListener method reference, see onCreate
+    @Suppress("UnusedParameter")
     private fun onSubmitButtonClicked(view: View) {
-        showLoggingProgressBar()
+        dialogs.showLoggingProgressBar()
         val uploadMediaDetails = uploadMediaDetailAdapter.items
         updateDescription(uploadMediaDetails)
         finish()
@@ -192,36 +174,9 @@ class DescriptionEditActivity :
      * @param uploadMediaDetails descriptions and captions
      */
     private fun updateDescription(uploadMediaDetails: List<UploadMediaDetail?>) {
-        var descriptionIndex = wikiText!!.indexOf("description=")
-        if (descriptionIndex == -1) {
-            descriptionIndex = wikiText!!.indexOf("Description=")
-        }
-        val buffer = StringBuilder()
-        if (descriptionIndex != -1) {
-            val descriptionStart = wikiText!!.substring(0, descriptionIndex + 12)
-            val descriptionToEnd = wikiText!!.substring(descriptionIndex + 12)
-            val descriptionEndIndex = descriptionToEnd.indexOf("\n")
-            val descriptionEnd =
-                wikiText!!.substring(
-                    descriptionStart.length +
-                        descriptionEndIndex,
-                )
-            buffer.append(descriptionStart)
-            for (i in uploadMediaDetails.indices) {
-                val uploadDetails = uploadMediaDetails[i]
-                if (uploadDetails!!.descriptionText != "") {
-                    buffer.append("{{")
-                    buffer.append(uploadDetails.languageCode)
-                    buffer.append("|1=")
-                    buffer.append(uploadDetails.descriptionText)
-                    buffer.append("}}")
-                }
-            }
-            buffer.replace(", $".toRegex(), "")
-            buffer.append(descriptionEnd)
-        }
-        editDescription(media!!, buffer.toString(), uploadMediaDetails as ArrayList<UploadMediaDetail>)
-
+        val details = uploadMediaDetails.filterNotNull()
+        val updatedWikiText = replaceDescriptionParameter(wikiText!!, details)
+        editDescription(media!!, updatedWikiText, ArrayList(details))
         finish()
     }
 
@@ -236,21 +191,28 @@ class DescriptionEditActivity :
         updatedWikiText: String,
         uploadMediaDetails: ArrayList<UploadMediaDetail>,
     ) {
-        try {
-            descriptionEditHelper
-                .addDescription(
-                    applicationContext,
-                    media,
-                    updatedWikiText,
-                ).subscribeOn(Schedulers.io())
-                ?.observeOn(AndroidSchedulers.mainThread())
-                ?.subscribe(Consumer<Boolean> { s: Boolean? -> Timber.d("Descriptions are added.") })
-                ?.let {
-                    compositeDisposable.add(
-                        it,
-                    )
-                }
+        // The description and the captions all edit the same file page, so they are sent one
+        // after the other. Sent together, the later edit can be refused as an edit conflict,
+        // which happens when they all wait for an hCaptcha and are retried at the same time.
+        val edits = mutableListOf<Single<Boolean>>()
+        // Never post a blank page: if the wikitext failed to load, saving a
+        // caption edit must not wipe the file page. Captions are edited through
+        // a separate API call below and can still be saved.
+        if (updatedWikiText.isBlank()) {
+            Timber.e("Skipping description edit: updated wikitext is blank")
+        } else try {
+            edits +=
+                descriptionEditHelper
+                    .addDescription(
+                        applicationContext,
+                        media,
+                        updatedWikiText,
+                    ).doOnSuccess { Timber.d("Descriptions are added.") }
+                    .doOnError { error -> Timber.e(error, "Description edit failed") }
+                    // A failed edit must not stop the captions after it
+                    .onErrorReturnItem(false)
         } catch (e: InvalidLoginTokenException) {
+            Timber.e(e, "Invalid login token while editing the description, logging out")
             val username: String? = sessionManager.userName
             val logoutListener =
                 CommonsApplication.BaseLogoutListener(
@@ -265,25 +227,21 @@ class DescriptionEditActivity :
             }
         }
 
-        val updatedCaptions = LinkedHashMap<String, String>()
         for (mediaDetail in uploadMediaDetails) {
+            val language = mediaDetail.languageCode ?: continue
             try {
-                compositeDisposable.add(
+                edits +=
                     descriptionEditHelper
                         .addCaption(
                             applicationContext,
                             media,
-                            mediaDetail.languageCode!!,
+                            language,
                             mediaDetail.captionText,
-                        ).subscribeOn(Schedulers.io())
-                        .observeOn(AndroidSchedulers.mainThread())
-                        .subscribe { s: Boolean? ->
-                            updatedCaptions[mediaDetail.languageCode!!] = mediaDetail.captionText
-                            media.captions = updatedCaptions
-                            Timber.d("Caption is added.")
-                        },
-                )
+                        ).doOnSuccess { Timber.d("Caption is added.") }
+                        .doOnError { error -> Timber.e(error, "Caption edit failed") }
+                        .onErrorReturnItem(false)
             } catch (e: InvalidLoginTokenException) {
+                Timber.e(e, "Invalid login token while editing a caption, logging out")
                 val username = sessionManager.userName
                 val logoutListener =
                     CommonsApplication.BaseLogoutListener(
@@ -298,24 +256,32 @@ class DescriptionEditActivity :
                 }
             }
         }
-    }
-
-    private fun showLoggingProgressBar() {
-        progressDialog = ProgressDialog(this)
-        progressDialog!!.isIndeterminate = true
-        progressDialog!!.setTitle(getString(R.string.updating_caption_title))
-        progressDialog!!.setMessage(getString(R.string.updating_caption_message))
-        progressDialog!!.setCancelable(false)
-        progressDialog!!.show()
+        sendOneAfterTheOther(edits)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
 
-        outState.putParcelableArrayList(LIST_OF_DESCRIPTION_AND_CAPTION, uploadMediaDetailAdapter.items as ArrayList<out Parcelable?>)
+        outState.putParcelableArrayList(
+            LIST_OF_DESCRIPTION_AND_CAPTION,
+            uploadMediaDetailAdapter.items as ArrayList<out Parcelable?>,
+        )
         outState.putString(WIKITEXT, wikiText)
         outState.putString(Prefs.DESCRIPTION_LANGUAGE, savedLanguageValue)
         // save Media
         outState.putParcelable("media", media)
     }
+}
+
+private fun sendOneAfterTheOther(edits: List<Single<Boolean>>) {
+    // The screen closes immediately. Keeping this subscription on the activity
+    // disposable cancels the edits in onDestroy, before Commons has stored them.
+    Single
+        .concat(edits)
+        .subscribeOn(Schedulers.io())
+        .observeOn(AndroidSchedulers.mainThread())
+        .subscribe(
+            { },
+            { error -> Timber.e(error, "Description or caption edit failed") },
+        )
 }

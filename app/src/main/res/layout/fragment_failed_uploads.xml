@@ -12,7 +12,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:gravity="center"
-    android:text="You do not have any failed Uploads!" />
+    android:text="@string/no_failed_uploads" />
 
   <LinearLayout
     android:id="@+id/failedUplaodsLl"

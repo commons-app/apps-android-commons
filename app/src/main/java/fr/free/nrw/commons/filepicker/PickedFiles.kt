@@ -3,50 +3,37 @@ package fr.free.nrw.commons.filepicker
 import android.content.ContentResolver
 import android.content.Context
 import android.graphics.Bitmap
-import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
-import android.os.Environment
 import android.webkit.MimeTypeMap
 import androidx.annotation.RequiresApi
 import androidx.core.content.FileProvider
 import androidx.exifinterface.media.ExifInterface
-import fr.free.nrw.commons.utils.RandomAccessFileExifWriter
 import fr.free.nrw.commons.filepicker.Constants.Companion.DEFAULT_FOLDER_NAME
-import timber.log.Timber
+import fr.free.nrw.commons.utils.RandomAccessFileExifWriter
 import java.io.File
-import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import java.util.UUID
-
 
 /**
  * PickedFiles.
  * Process the upload items.
  */
 object PickedFiles : Constants {
-
-    /**
-     * Get Folder Name
-     * @return default application folder name.
-     */
-    @JvmStatic
-    private fun getFolderName(context: Context): String {
-        return FilePicker.configuration(context).getFolderName()
-    }
+    private const val COPY_BUFFER_SIZE_BYTES = 1024
+    private const val HEIC_JPEG_QUALITY = 95
 
     /**
      * tempImageDirectory
-     * @return temporary image directory to copy and perform exif changes.
+     * @return directory for the copies of pictures to upload, where exif changes are made.
+     * It is not in the cache folder, because Android deletes cache files when storage is low,
+     * and these copies are needed until the upload is done.
      */
     @JvmStatic
-    private fun tempImageDirectory(context: Context): File {
-        val privateTempDir = File(context.cacheDir, DEFAULT_FOLDER_NAME)
+    fun tempImageDirectory(context: Context): File {
+        val privateTempDir = File(context.noBackupFilesDir, DEFAULT_FOLDER_NAME)
         if (!privateTempDir.exists()) privateTempDir.mkdirs()
         return privateTempDir
     }
@@ -57,10 +44,13 @@ object PickedFiles : Constants {
      */
     @JvmStatic
     @Throws(IOException::class)
-    private fun writeToFile(inputStream: InputStream, file: File) {
+    internal fun writeToFile(
+        inputStream: InputStream,
+        file: File,
+    ) {
         inputStream.use { input ->
             FileOutputStream(file).use { output ->
-                val buffer = ByteArray(1024)
+                val buffer = ByteArray(COPY_BUFFER_SIZE_BYTES)
                 var length: Int
                 while (input.read(buffer).also { length = it } > 0) {
                     output.write(buffer, 0, length)
@@ -70,75 +60,25 @@ object PickedFiles : Constants {
     }
 
     /**
-     * Copy file function.
-     * Copies source file to destination file.
-     */
-    @Throws(IOException::class)
-    @JvmStatic
-    private fun copyFile(src: File, dst: File) {
-        FileInputStream(src).use { inputStream ->
-            writeToFile(inputStream, dst)
-        }
-    }
-
-    /**
-     * Copy files in separate thread.
-     * Copies all the uploadable files to the temp image folder on background thread.
-     */
-    @JvmStatic
-    fun copyFilesInSeparateThread(context: Context, filesToCopy: List<UploadableFile>) {
-        Thread {
-            val copiedFiles = mutableListOf<File>()
-            var index = 1
-            filesToCopy.forEach { uploadableFile ->
-                val fileToCopy = uploadableFile.file
-                val dstDir = File(
-                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES),
-                    getFolderName(context)
-                )
-                if (!dstDir.exists()) dstDir.mkdirs()
-
-                val filenameSplit = fileToCopy.name.split(".")
-                val extension = ".${filenameSplit.last()}"
-                val filename = "IMG_${SimpleDateFormat(
-                    "yyyyMMdd_HHmmss",
-                    Locale.getDefault()).format(Date())}_$index$extension"
-                val dstFile = File(dstDir, filename)
-
-                try {
-                    dstFile.createNewFile()
-                    copyFile(fileToCopy, dstFile)
-                    copiedFiles.add(dstFile)
-                } catch (e: IOException) {
-                    e.printStackTrace()
-                }
-                index++
-            }
-            scanCopiedImages(context, copiedFiles)
-        }.start()
-    }
-
-    /**
      * singleFileList
      * Converts a single uploadableFile to list of uploadableFile.
      */
     @JvmStatic
-    fun singleFileList(file: UploadableFile): List<UploadableFile> {
-        return listOf(file)
-    }
+    fun singleFileList(file: UploadableFile): List<UploadableFile> = listOf(file)
 
     /**
-     * ScanCopiedImages
-     * Scans copied images metadata using media scanner.
+     * Prepares a shared phone video (MP4) to be converted to WebM. Nothing is copied: the video
+     * is read straight from [videoUri], and the WebM is written next to the other upload copies,
+     * so the same cleanup removes it.
      */
     @JvmStatic
-    fun scanCopiedImages(context: Context, copiedImages: List<File>) {
-        val paths = copiedImages.map { it.toString() }.toTypedArray()
-        MediaScannerConnection.scanFile(context, paths, null) { path, uri ->
-            Timber.d("Scanned $path:")
-            Timber.d("-> uri=$uri")
+    fun videoToConvert(
+        context: Context,
+        videoUri: Uri,
+    ): UploadableFile =
+        UploadableFile(videoUri, File(tempImageDirectory(context), "${UUID.randomUUID()}.webm")).apply {
+            convertsFromVideo = true
         }
-    }
 
     /**
      * pickedExistingPicture
@@ -146,14 +86,19 @@ object PickedFiles : Constants {
      */
     @Throws(IOException::class, SecurityException::class)
     @JvmStatic
-    fun pickedExistingPicture(context: Context, photoUri: Uri): UploadableFile {
+    fun pickedExistingPicture(
+        context: Context,
+        photoUri: Uri,
+    ): UploadableFile {
         val directory = tempImageDirectory(context)
         val ext = getMimeType(context, photoUri)
         val isHeic = ext.equals("heic", true) || ext.equals("heif", true)
         val photoFile = File(directory, "${UUID.randomUUID()}.${if (isHeic) "jpg" else ext}")
 
         if (isHeic) {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) throw IOException("HEIC not supported on this Android version")
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+                throw IOException("HEIC not supported on this Android version")
+            }
             val srcExif = context.contentResolver.openInputStream(photoUri)?.use { ExifInterface(it) }
             HeicApi28.transcodeToJpeg(context.contentResolver, photoUri, photoFile)
             srcExif?.let { copyExif(it, photoFile) }
@@ -172,16 +117,23 @@ object PickedFiles : Constants {
         return UploadableFile(photoUri, photoFile)
     }
 
-    private fun copyExif(src: ExifInterface, dstFile: File) {
+    private fun copyExif(
+        src: ExifInterface,
+        dstFile: File,
+    ) {
         RandomAccessFileExifWriter.copyExif(src, dstFile)
     }
 
     @RequiresApi(Build.VERSION_CODES.P)
     private object HeicApi28 {
-        fun transcodeToJpeg(cr: ContentResolver, uri: Uri, outFile: File) {
+        fun transcodeToJpeg(
+            cr: ContentResolver,
+            uri: Uri,
+            outFile: File,
+        ) {
             val src = android.graphics.ImageDecoder.createSource(cr, uri)
             val bmp = android.graphics.ImageDecoder.decodeBitmap(src)
-            FileOutputStream(outFile).use { bmp.compress(Bitmap.CompressFormat.JPEG, 95, it) }
+            FileOutputStream(outFile).use { bmp.compress(Bitmap.CompressFormat.JPEG, HEIC_JPEG_QUALITY, it) }
         }
     }
 
@@ -199,13 +151,17 @@ object PickedFiles : Constants {
      * To find out the extension of the required object in a given uri
      */
     @JvmStatic
-    private fun getMimeType(context: Context, uri: Uri): String {
+    private fun getMimeType(
+        context: Context,
+        uri: Uri,
+    ): String {
         return if (uri.scheme == ContentResolver.SCHEME_CONTENT) {
-            context.contentResolver.getType(uri)
+            context.contentResolver
+                .getType(uri)
                 ?.let { MimeTypeMapWrapper.getExtensionFromMimeType(it) }
         } else {
             MimeTypeMap.getFileExtensionFromUrl(
-                Uri.fromFile(uri.path?.let { File(it) }).toString()
+                Uri.fromFile(uri.path?.let { File(it) }).toString(),
             )
         } ?: "jpg" // Default to jpg if unable to determine type
     }
@@ -216,7 +172,10 @@ object PickedFiles : Constants {
      * @return uri of requested file.
      */
     @JvmStatic
-    fun getUriToFile(context: Context, file: File): Uri {
+    fun getUriToFile(
+        context: Context,
+        file: File,
+    ): Uri {
         val packageName = context.applicationContext.packageName
         val authority = "$packageName.provider"
         return FileProvider.getUriForFile(context, authority, file)

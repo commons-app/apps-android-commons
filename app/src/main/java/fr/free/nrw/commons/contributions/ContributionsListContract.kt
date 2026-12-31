@@ -16,6 +16,11 @@ class ContributionsListContract {
     }
 
     interface UserActionListener : BasePresenter<View> {
-        fun refreshList(swipeRefreshLayout: SwipeRefreshLayout?)
+        fun refreshList(
+            swipeRefreshLayout: SwipeRefreshLayout?,
+            onRefreshFinish: () -> Unit = {},
+        )
+
+        fun checkForNewContributions(onNewContributionsLoaded: () -> Unit = {})
     }
 }

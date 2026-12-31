@@ -2,6 +2,7 @@ package fr.free.nrw.commons.wikidata
 
 import com.google.gson.Gson
 import com.nhaarman.mockitokotlin2.whenever
+import fr.free.nrw.commons.actions.CaptchaSolver
 import fr.free.nrw.commons.wikidata.model.PageInfo
 import fr.free.nrw.commons.wikidata.model.StatementPartial
 import fr.free.nrw.commons.wikidata.model.WbCreateClaimResponse
@@ -11,7 +12,6 @@ import io.reactivex.Observable
 import org.junit.Before
 import org.junit.Test
 import org.mockito.ArgumentMatchers.any
-import org.mockito.ArgumentMatchers.anyString
 import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.Mockito.mock
@@ -24,6 +24,9 @@ class WikidataClientTest {
 
     @Mock
     internal var gson: Gson? = null
+
+    @Mock
+    internal lateinit var captchaSolver: CaptchaSolver
 
     @InjectMocks
     var wikidataClient: WikidataClient? = null
@@ -46,15 +49,14 @@ class WikidataClientTest {
         val pageInfo = mock(PageInfo::class.java)
         whenever(pageInfo.lastrevid).thenReturn(1)
         whenever(response.pageinfo).thenReturn(pageInfo)
-        `when`(wikidataInterface!!.postSetClaim(anyString(), anyString(), anyString()))
+        `when`(wikidataInterface!!.postSetClaim("claim", "test", "test_token", 42L))
             .thenReturn(Observable.just(response))
         whenever(gson!!.toJson(any(StatementPartial::class.java))).thenReturn("claim")
         val request = mock(StatementPartial::class.java)
 
-        val claim =
-            wikidataClient!!
-                .setClaim(request, "test")
-                .test()
-                .assertValue(1L)
+        wikidataClient!!
+            .setClaim(request, "test", 42L)
+            .test()
+            .assertValue(1L)
     }
 }

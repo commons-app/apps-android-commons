@@ -6,8 +6,8 @@
 * 咽頭べさ
 -->
 <resources>
-  <string name="commons_facebook">Commons Facebook Page</string>
-  <string name="commons_logo">သၚ်္ကေတ Commons</string>
+  <string name="commons_facebook">မုက်လိက်ဝဳကဳမဳဒဳယာခမ်မောန်ဖှေတ်ဗေါ်</string>
+  <string name="commons_logo">လဝ်ဂဝ်ခမ်မောန်ဂမၠိုၚ်</string>
   <string name="appwidget_img">ဗီုရုပ်တၟေင် သွက်တ္ၚဲဏအ်</string>
   <plurals name="uploads_pending_notification_indicator" fuzzy="true">
     <item quantity="one">%1$d ဝှာင် ဂှ် ပတိုန်ပၠုပ်ဒၟံင်</item>
@@ -20,10 +20,6 @@
   <plurals name="multiple_uploads_title">
     <item quantity="one">%1$d ပတိုန်ပၠုပ်</item>
     <item quantity="other">%1$d ပတိုန်ပၠုပ်</item>
-  </plurals>
-  <plurals name="share_license_summary">
-    <item quantity="one">ဗီုရုပ်ဏအ်ဂှ် မကဵုလဝ် အခေါင်လာင်ဇြေန် နကဵုသၟဝ် %1$s</item>
-    <item quantity="other">ဗီုရုပ်တအ်ဝွံ မကဵုလဝ် အခေါင်လာင်ဇြေန် နကဵု သၟဝ် %1$s</item>
   </plurals>
   <string name="navigation_item_explore">စဳစောတ်</string>
   <string name="preference_category_appearance">မံက်ပြာကတ်</string>
@@ -49,7 +45,6 @@
   <string name="upload_completed_notification_title">%1$s ပတိုန်ပၠုပ်တုဲ!</string>
   <string name="upload_completed_notification_text">ဒၞာဲမကလေင်ရံင် ဝှာင်ပတိုန်ပၠုပ် မၞး</string>
   <string name="upload_progress_notification_title_start" fuzzy="true">စဒၟံင် %1$s ပတိုန်ပၠုပ်။</string>
-  <string name="upload_progress_notification_title_in_progress">%1$s ပတိုန်ပၠုပ်ဒၟံင်</string>
   <string name="upload_progress_notification_title_finishing">ပတုဲဒၟံင် ပတိုန်ပၠုပ် %1$s</string>
   <string name="upload_failed_notification_title" fuzzy="true">ပတိုန်ပၠုပ် %1$s ဟွံအံင်ဇၞး</string>
   <string name="upload_failed_notification_subtitle">ဒၞာဲ သွက်ကလေင်ရံင်</string>
@@ -187,6 +182,7 @@
   <string name="navigation_item_feedback">မကဵုကသပ်</string>
   <string name="navigation_item_logout">တိတ်ဇၟိက်</string>
   <string name="navigation_item_notification">တင်မကဵုသမ္တီဂမၠိုင်</string>
+  <string name="navigation_item_review">ကလေၚ်ဂၠိုက်ဂၠာဲ</string>
   <string name="nearby_info_menu_wikipedia_article">လိက်ပရေင် ဝဳကဳပဳဒဳယာ</string>
   <string name="description_info">ပဂုန်တုဲ ချူဗၟံက်ထ္ၜးကဵု မဳဒဳယာ ၜိုတ်မာန်ကဵုမာန်ညိ: ဍေဟ်ဂှ် ကေတ်လဝ် နူလဵုရော? မု ဍေဟ်ထ္ၜးကဵုရော? ပရူမုရော? ပဂုန်တုဲ ဗၟံက်ထ္ၜး အရာ ဟွံသေင်မ္ဂး ပူဂိုလ်တအ်ညိ။ အရာတအ်ဂှ် ဆိင်ခယျကေတ် ဟွံလောဲသွာ၊ ဗီုကဵု အခိင်ကာလ ကေုာံ အရေဝ်ဘာသာတအ်ဂှ်။ ယဝ်ရ မဳဒဳယာ ထ္ၜးကဵု ဟွံကၠးမ္ဂး လဴထ္ၜး မုဟိုတ် ဍေဟ်ဟွံကၠး။</string>
   <string name="caption_info">ပဂုန်တုဲ ချူဗၟံက်ထ္ၜးကဵု ပရူဗီုဂှ် ဗွဲခမၞန်ညိ။ အရာကိုပ်ကၠာအိုတ် မဒးဒုင်စကာ နဒဒှ် က္ဍိုပ်လိက် ဗီုဂှ်။ ပိုင်ခြာလဝ် လၟိဟ်အက္ခရ ၂၅၅။</string>
@@ -265,6 +261,9 @@
   <string name="level" fuzzy="true">ကဆံၚ် %1$d</string>
   <string name="images_uploaded">ဗီုရုပ် မတိုန်လဝ်</string>
   <string name="contributions_fragment">ကမၠောန်ဂမၠိုင်</string>
+  <string name="list_sheet">စရၚ်</string>
+  <string name="no_notification">ပရေၚ်ကဵုသမ္တီဟွံဂွံဗှ်ဏီဟၟဲ။</string>
+  <string name="no_read_notification">ပရေၚ်ကဵုသမ္တီဟွံဂွံဗှ်ဏီဟၟဲ။</string>
   <string name="title_page_bookmarks_items">ပိုတ်ဂမၠိုၚ်</string>
   <string name="custom_selector_empty_text">ဗီုရုပ် ဟွံမွဲ</string>
   <string name="done">တုဲဒှ်</string>
