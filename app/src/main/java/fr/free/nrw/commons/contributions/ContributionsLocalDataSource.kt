@@ -9,8 +9,10 @@ import javax.inject.Inject
 import javax.inject.Named
 
 /**
- * The LocalDataSource class for Contributions
+ * The LocalDataSource class for Contributions.
+ * Suppressed TooManyFunctions because all functions are local database CRUD/query wrappers for contributions.
  */
+@Suppress("TooManyFunctions")
 class ContributionsLocalDataSource
     @Inject
     constructor(
@@ -97,6 +99,25 @@ class ContributionsLocalDataSource
          */
         fun getAllContributionsWithStates(states: List<Int>): Single<List<Contribution>> =
             contributionDao.getContribution(states)
+
+        /**
+         * Returns whether a contribution with [pageId] is already saved in [state].
+         */
+        fun hasContribution(
+            pageId: String,
+            state: Int,
+        ): Single<Boolean> =
+            contributionDao
+                .countContributionWithPageIdAndState(pageId, state)
+                .map { it > 0 }
+
+        /**
+         * Returns whether at least one contribution exists in any of [states].
+         */
+        fun hasContributionsWithStates(states: List<Int>): Single<Boolean> =
+            contributionDao
+                .hasAnyContributionWithStates(states)
+                .map { it > 0 }
 
         fun saveContributions(contributions: List<Contribution>): Single<List<Long>> {
             val contributionList: MutableList<Contribution> = ArrayList()

@@ -19,6 +19,7 @@ import io.reactivex.Observable
 import io.reactivex.disposables.CompositeDisposable
 import timber.log.Timber
 import java.io.FileInputStream
+import java.io.IOException
 import java.util.Date
 import javax.inject.Inject
 import javax.inject.Named
@@ -131,9 +132,13 @@ class UploadModel
             similarImageInterface: SimilarImageInterface?,
             inAppPictureLocation: LatLng?,
         ): Observable<UploadItem> =
-            Observable.just(
-                createAndAddUploadItem(uploadableFile, place, similarImageInterface, inAppPictureLocation),
-            )
+            try {
+                // The detail fragment checks the upload list immediately after receiveImage returns.
+                val item = createAndAddUploadItem(uploadableFile, place, similarImageInterface, inAppPictureLocation)
+                Observable.just(item)
+            } catch (e: IOException) {
+                Observable.error(e)
+            }
 
         private fun createAndAddUploadItem(
             uploadableFile: UploadableFile?,

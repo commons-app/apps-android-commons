@@ -341,19 +341,12 @@ class ZoomableActivity : BaseActivity() {
             if (isUploaded > 0) {
                 showShortToast(R.string.this_image_is_already_uploaded)
             } else {
-                val imageModifiedSHA1 =
-                    CustomSelectorUtils.generateModifiedSHA1(
-                        images!![position],
-                        defaultDispatcher,
-                        this@ZoomableActivity,
-                        fileProcessor,
-                        fileUtilsWrapper,
-                    )
-                isUploaded =
-                    uploadedStatusDao.findByModifiedImageSHA1(
-                        imageModifiedSHA1,
-                        true,
-                    )
+                val modifiedStatus =
+                    modifiedUploadStatus(images!![position]) ?: run {
+                        showShortToast(R.string.error_processing_image)
+                        return@launch
+                    }
+                isUploaded = modifiedStatus
                 if (isUploaded > 0) {
                     showShortToast(R.string.this_image_is_already_uploaded)
                 } else {
@@ -396,19 +389,12 @@ class ZoomableActivity : BaseActivity() {
                 if (isNonActionable > 0) {
                     showShortToast(R.string.this_image_is_already_uploaded)
                 } else {
-                    val imageModifiedSHA1 =
-                        CustomSelectorUtils.generateModifiedSHA1(
-                            images!![position],
-                            defaultDispatcher,
-                            this@ZoomableActivity,
-                            fileProcessor,
-                            fileUtilsWrapper,
-                        )
-                    isNonActionable =
-                        uploadedStatusDao.findByModifiedImageSHA1(
-                            imageModifiedSHA1,
-                            true,
-                        )
+                    val modifiedStatus =
+                        modifiedUploadStatus(images!![position]) ?: run {
+                            showShortToast(R.string.error_processing_image)
+                            return@launch
+                        }
+                    isNonActionable = modifiedStatus
                     if (isNonActionable > 0) {
                         showShortToast(R.string.this_image_is_already_uploaded)
                     } else {
@@ -535,10 +521,10 @@ class ZoomableActivity : BaseActivity() {
             )
         return notForUploadStatusDao.find(imageSHA1) <= 0 &&
             uploadedStatusDao.countUploadedBySourceSHA1(imageSHA1) <= 0 &&
-            !isModifiedImageUploaded(image)
+            modifiedUploadStatus(image) == 0
     }
 
-    private suspend fun isModifiedImageUploaded(image: Image): Boolean {
+    private suspend fun modifiedUploadStatus(image: Image): Int? {
         val imageModifiedSHA1 =
             CustomSelectorUtils.generateModifiedSHA1(
                 image,
@@ -546,8 +532,8 @@ class ZoomableActivity : BaseActivity() {
                 this@ZoomableActivity,
                 fileProcessor,
                 fileUtilsWrapper,
-            )
-        return uploadedStatusDao.findByModifiedImageSHA1(imageModifiedSHA1, true) > 0
+            ) ?: return null
+        return uploadedStatusDao.findByModifiedImageSHA1(imageModifiedSHA1, true)
     }
 
     /**

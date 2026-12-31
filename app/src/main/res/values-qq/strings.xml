@@ -134,7 +134,7 @@
   <string name="share_caption_hint">Label of the caption of the image.</string>
   <string name="upload_date_label">Label of the optional field in the first upload step that holds the day the file was recorded or taken.</string>
   <string name="upload_date_hint">Hint of the date field in the first upload step, shown when no date was found in the file.</string>
-  <string name="upload_date_found">Shown under the date field in the first upload step when the date was read from the file.</string>
+  <string name="upload_date_found">Shown under the date field in the first upload step when the date comes from the phone or the file name, not from inside the file.</string>
   <string name="upload_date_picker_title">Title of the calendar that opens when the date field in the first upload step is tapped.</string>
   <string name="login_failed_network">Error message shown to user when login can not be completed due to network issues.</string>
   <string name="login_failed_throttled">Error message shown to user when login can not be completed because the user has attempted to login too many times in a short period of time, and hence been throttled.</string>
@@ -732,8 +732,11 @@
   <string name="cancelling_upload">A notice after canceling the upload.</string>
   <string name="retrying_upload">A notice after the user taps the retry button on a failed upload.</string>
   <string name="retrying_failed_uploads">A notice after the user taps the button to retry all failed uploads.</string>
+  <string name="retry_could_not_connect">A notice when the user taps Retry on failed uploads but the phone cannot reach Commons, for example with no internet, so the retry cannot start.</string>
   <string name="upload_failed_server_error">The reason shown for a failed upload, on the failed uploads screen and in the notification, when the Commons server had a problem (HTTP status code 500 to 599) or received too many requests (HTTP status code 429). %1$d is the HTTP status code, for example 503.</string>
   <string name="upload_failed_no_connection">The reason shown for a failed upload, on the failed uploads screen and in the notification, when the phone could not reach the Commons server, for example because there is no internet or the connection dropped.</string>
+  <string name="upload_waiting_for_internet">Shown under the title of the upload progress notification when no data has been sent for a while, for example because the internet stopped. The upload continues by itself when data moves again.</string>
+  <string name="upload_waiting_for_connection">Shown in the notification of an upload that stopped because the phone could not reach Commons, for example with no internet. The upload stays in the queue and continues automatically when the phone is online again.</string>
   <string name="cancel_upload">Button for canceling an upload</string>
   <string name="limited_connection_explanation">Seems to be unused.</string>
   <string name="limited_connection_is_on">Seems to be unused.</string>
@@ -1036,10 +1039,19 @@
   <string name="wikidata_item_error_permission_denied">Error message shown when Wikidata rejects item creation with a permissiondenied error after the photo upload already succeeded.</string>
   <string name="wikidata_item_error_blocked">Error message shown when Wikidata rejects item creation because the user account is blocked, after the photo upload already succeeded.</string>
   <string name="wikidata_item_error_rate_limited">Error message shown when Wikidata rejects item creation due to rate limiting, after the photo upload already succeeded.</string>
+  <string name="upload_trim_video">Button under a video on the upload screen, and title of the dialog it opens. Verb: cut off the start or end of the video.</string>
+  <string name="upload_trim_apply">Button of the \"Trim video\" dialog that keeps the chosen part. Verb.</string>
+  <string name="upload_trim_reset">Button of the \"Trim video\" dialog that undoes trimming, so all of the video is uploaded.</string>
+  <string name="upload_trim_selection">Shown in the \"Trim video\" dialog: the part of the video that is kept. %1$s is where it starts, %2$s where it ends and %3$s how long it is, each a time with tenths of a second such as 00:05.3.</string>
+  <string name="upload_trim_too_short">Shown in the \"Trim video\" dialog instead of the slider, for a video shorter than one second.</string>
+  <string name="upload_trim_not_ready">Short pop-up message shown when the user taps Next while a video is converted again after trimming.</string>
   <string name="add_contribution_from_video">Content description and toast for the floating action button that opens the in-app video recorder.</string>
   <string name="video_camera_permission_rationale">Message shown when camera or microphone permission is denied before recording a video.</string>
   <string name="video_recording_failed">Toast message shown when in-app video recording fails to start or save.</string>
   <string name="switch_camera">Content description for the button that toggles between front and rear cameras while recording video.</string>
   <string name="start_recording">Content description for the button that starts recording a video.</string>
   <string name="stop_recording">Content description for the button that stops recording a video.</string>
+  <string name="nearby_report_tap_map_hint">Hint shown above the map when reporting that a Nearby place has moved, instructing the user to tap the new location.</string>
+  <string name="nearby_report_no_location_selected">Placeholder text shown under the map before the user taps a new location.</string>
+  <string name="nearby_report_new_coordinates">Text showing the pinpointed coordinates when reporting a moved Nearby place. %1$s is replaced by latitude, longitude.</string>
 </resources>

@@ -62,32 +62,44 @@ open class OnSwipeTouchListener(
                 val diffY: Float = event2.y - (event1?.y ?: event2.y)
                 val diffX: Float = event2.x - (event1?.x ?: event2.x)
                 if (abs(diffX) > abs(diffY)) {
-                    if (abs(diffX) > swipeThresholdWidth &&
-                        abs(velocityX) >
-                        swipeVelocityThreshold
-                    ) {
-                        if (diffX > 0) {
-                            onSwipeRight()
-                        } else {
-                            onSwipeLeft()
-                        }
-                    }
+                    onHorizontalFling(diffX, velocityX)
                 } else {
-                    if (abs(diffY) > swipeThresholdHeight &&
-                        abs(velocityY) >
-                        swipeVelocityThreshold
-                    ) {
-                        if (diffY > 0) {
-                            onSwipeDown()
-                        } else {
-                            onSwipeUp()
-                        }
-                    }
+                    onVerticalFling(diffY, velocityY)
                 }
             } catch (exception: Exception) {
                 Timber.e(exception, "Could not process fling gesture")
             }
             return false
+        }
+
+        private fun onHorizontalFling(
+            diffX: Float,
+            velocityX: Float,
+        ) {
+            if (abs(diffX) > swipeThresholdWidth &&
+                abs(velocityX) > swipeVelocityThreshold
+            ) {
+                if (diffX > 0) {
+                    onSwipeRight()
+                } else {
+                    onSwipeLeft()
+                }
+            }
+        }
+
+        private fun onVerticalFling(
+            diffY: Float,
+            velocityY: Float,
+        ) {
+            if (abs(diffY) > swipeThresholdHeight &&
+                abs(velocityY) > swipeVelocityThreshold
+            ) {
+                if (diffY > 0) {
+                    onSwipeDown()
+                } else {
+                    onSwipeUp()
+                }
+            }
         }
     }
 

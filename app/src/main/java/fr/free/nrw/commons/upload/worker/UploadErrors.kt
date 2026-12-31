@@ -4,6 +4,8 @@ import android.content.Context
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.UnsuccessfulResponseException
 import fr.free.nrw.commons.retryAfterMillis
+import fr.free.nrw.commons.upload.StashUploadResult
+import fr.free.nrw.commons.upload.StashUploadState
 import fr.free.nrw.commons.wikidata.mwapi.MwException
 import retrofit2.HttpException
 import java.io.IOException
@@ -177,3 +179,14 @@ internal fun uploadErrorMessage(
             }
         }
     }
+
+/**
+ * The failed stash result for an upload error, keeping its message and when to try again.
+ */
+internal fun Throwable.failedStashResult(): StashUploadResult =
+    StashUploadResult(
+        StashUploadState.FAILED,
+        fileKey = null,
+        errorMessage = message,
+        retryAfterMillis = retryAfterMillis(),
+    )

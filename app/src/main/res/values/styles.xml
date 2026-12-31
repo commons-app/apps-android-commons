@@ -283,4 +283,8 @@
         <item name="android:windowSoftInputMode">stateUnspecified|adjustResize</item>
     </style>
 
+    <style name="ThemeOverlay.Commons.TrimVideo" parent="ThemeOverlay.MaterialComponents">
+        <item name="colorPrimary">@color/primaryColor</item>
+    </style>
+
 </resources>

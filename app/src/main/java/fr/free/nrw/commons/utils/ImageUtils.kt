@@ -213,12 +213,10 @@ object ImageUtils {
 
                 val luminance = ((max + min) / 2.0) * 100
 
-                if (luminance < highBrightnessLuminance) {
-                    if (luminance > mediumBrightnessLuminance) {
-                        numberOfMediumBrightnessPixels++
-                    }
-                } else {
+                if (luminance >= highBrightnessLuminance) {
                     numberOfBrightPixels++
+                } else if (luminance > mediumBrightnessLuminance) {
+                    numberOfMediumBrightnessPixels++
                 }
 
                 if (

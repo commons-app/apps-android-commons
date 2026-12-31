@@ -144,6 +144,8 @@ class UploadMediaPresenter
                         }
                     }, { throwable: Throwable? ->
                         Timber.e(throwable, "Error occurred in processing images")
+                        view.showProgress(false)
+                        view.showMessage(R.string.error_processing_image, R.color.color_error)
                     }),
             )
         }

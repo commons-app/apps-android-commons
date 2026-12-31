@@ -49,7 +49,8 @@ class UploadMediaQualityHelper(
     ): Boolean {
         val view = viewProvider()
         val uploadItems = repository.getUploads()
-        view.showProgress(true)
+        // Only the first item's result closes the dialog again, so only it may open it
+        if (uploadItemIndex == 0) view.showProgress(true)
         if (uploadItems.isEmpty()) {
             view.showProgress(false)
             // No internationalization required for this error message because it's an internal error.
@@ -68,8 +69,8 @@ class UploadMediaQualityHelper(
                 .subscribe({ imageResult: Int ->
                     storeImageQuality(imageResult, uploadItemIndex, activity, uploadItem)
                 }, { throwable: Throwable ->
+                    if (uploadItemIndex == 0) view.showProgress(false)
                     if (throwable is UnknownHostException) {
-                        view.showProgress(false)
                         view.showConnectionErrorPopup()
                     } else {
                         view.showMessage(throwable.localizedMessage, R.color.color_error)
@@ -109,7 +110,7 @@ class UploadMediaQualityHelper(
             Timber.e(e)
         }
 
-        if (uploadItemIndex == 0) {
+        if (uploadItemIndex == 0 || uploadItem.convertedFromVideo) {
             if (!UploadMediaPresenter.isBatteryDialogShowing && !UploadMediaPresenter.isCategoriesDialogShowing) {
                 // if battery-optimisation dialog is not being shown, call checkImageQuality
                 checkImageQuality(uploadItem, uploadItemIndex)

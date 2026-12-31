@@ -100,6 +100,23 @@ class UploadWorkerProgressTest {
         assertEquals(BIG_FILE_SIZE, dao.getContribution(PAGE_ID).transferred)
     }
 
+    @Test
+    fun progressAfterAStallSaysTheUploadIsMovingAgain() {
+        val contribution = queued(FILE_SIZE)
+        dao.saveSynchronous(contribution)
+        val worker = TestListenableWorkerBuilder<UploadWorker>(context).build()
+        val listener = worker.NotificationUpdateProgressListener("Finishing", contribution)
+        var now = 0L
+        val changes = mutableListOf<Boolean>()
+        listener.stallWatcher = UploadStallWatcher(now = { now }) { waiting -> changes += waiting }
+
+        now = 30_000
+        listener.stallWatcher!!.check()
+        listener.onProgress(BLOCK, FILE_SIZE)
+
+        assertEquals(listOf(true, false), changes)
+    }
+
     /** Reports the progress after every 8 KB block, as OkHttp does, and returns what was shown. */
     private fun sendInBlocks(
         total: Long,
