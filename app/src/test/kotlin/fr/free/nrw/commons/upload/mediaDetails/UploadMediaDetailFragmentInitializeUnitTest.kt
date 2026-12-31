@@ -33,6 +33,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
+import java.io.File
 
 /**
  * Unit tests for [UploadMediaDetailFragment.initializeFragment].
@@ -90,7 +91,7 @@ class UploadMediaDetailFragmentInitializeUnitTest {
 
         val jpegFile: UploadableFile = mock()
         `when`(jpegFile.hasLocation()).thenReturn(true)
-        `when`(jpegFile.getFilePath()).thenReturn("/tmp/photo.jpg")
+        `when`(jpegFile.getFilePath()).thenReturn(fileWithBytes(".jpg", JPEG_BYTES))
         fragment.uploadableFile = jpegFile
         fragment.indexOfFragment = 0
 
@@ -115,7 +116,7 @@ class UploadMediaDetailFragmentInitializeUnitTest {
 
         val pngFile: UploadableFile = mock()
         `when`(pngFile.hasLocation()).thenReturn(false)
-        `when`(pngFile.getFilePath()).thenReturn("/tmp/photo.png")
+        `when`(pngFile.getFilePath()).thenReturn(fileWithBytes(".png", PNG_BYTES))
         fragment.uploadableFile = pngFile
         fragment.indexOfFragment = 1
 
@@ -128,6 +129,28 @@ class UploadMediaDetailFragmentInitializeUnitTest {
         )
         Assert.assertEquals(0.5f, root.findViewById<View>(R.id.ll_edit_image).alpha, 0.01f)
         Assert.assertEquals(View.GONE, root.findViewById<View>(R.id.btn_copy_subsequent_media).visibility)
+    }
+
+    @Test
+    fun testInitializeFragmentDisablesEditAlphaForNonJpegBytesWithJpgExtension() {
+        // PickedFiles defaults the cached file's extension to ".jpg" whenever the source
+        // content URI's MIME type can't be resolved, even when the bytes are some other
+        // format (see #6622). The ".jpg" extension alone must not enable lossless editing.
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        val root = fragment.onCreateView(layoutInflater, null, null)
+        fragment.fragmentCallback = callback
+        fragment.presenter = presenter
+        `when`(callback.totalNumberOfSteps).thenReturn(5)
+
+        val mislabeledFile: UploadableFile = mock()
+        `when`(mislabeledFile.hasLocation()).thenReturn(false)
+        `when`(mislabeledFile.getFilePath()).thenReturn(fileWithBytes(".jpg", PNG_BYTES))
+        fragment.uploadableFile = mislabeledFile
+        fragment.indexOfFragment = 0
+
+        fragment.initializeFragment()
+
+        Assert.assertEquals(0.5f, root.findViewById<View>(R.id.ll_edit_image).alpha, 0.01f)
     }
 
     @Test
@@ -185,5 +208,24 @@ class UploadMediaDetailFragmentInitializeUnitTest {
 
         fragment.initializeFragment()
         return root
+    }
+
+    /** Writes [bytes] to a new temp file ending in [suffix] and returns its absolute path. */
+    private fun fileWithBytes(
+        suffix: String,
+        bytes: ByteArray,
+    ): String {
+        val file = File.createTempFile("UploadMediaDetailFragmentTest", suffix)
+        file.deleteOnExit()
+        file.writeBytes(bytes)
+        return file.absolutePath
+    }
+
+    private companion object {
+        /** JPEG SOI marker followed by an APP0 marker, enough to satisfy [isJpegFile]. */
+        val JPEG_BYTES = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte())
+
+        /** PNG signature bytes, used as a stand-in for any non-JPEG content. */
+        val PNG_BYTES = byteArrayOf(0x89.toByte(), 0x50.toByte(), 0x4E.toByte(), 0x47.toByte())
     }
 }

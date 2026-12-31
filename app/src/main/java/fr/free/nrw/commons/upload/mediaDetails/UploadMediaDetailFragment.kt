@@ -34,10 +34,15 @@ import fr.free.nrw.commons.utils.handleKeyboardInsets
 import okhttp3.OkHttpClient
 import timber.log.Timber
 import java.io.File
+import java.io.IOException
+import java.io.RandomAccessFile
 import java.util.ArrayList
 import java.util.Objects
 import javax.inject.Inject
 import javax.inject.Named
+
+/** First two bytes (SOI marker) of a well-formed JPEG file. */
+private const val JPEG_SOI_MARKER = 0xFFD8
 
 // File, EXIF and dialog helpers can fail with IO or platform-specific runtime errors at this UI boundary.
 
@@ -264,9 +269,13 @@ class UploadMediaDetailFragment private constructor(
 
             mediaView.locationController.setupLocationStatus()
 
-            // Jpegtran only supports lossless JPEG rotation, so we disable editing for other formats
+            // Jpegtran only supports lossless JPEG rotation, so we disable editing for other
+            // formats. The cached file's extension isn't trustworthy: PickedFiles defaults it to
+            // ".jpg" whenever the source content URI's MIME type can't be resolved, even though
+            // the bytes may be some other format (see #6622). Check the actual file content (its
+            // SOI marker) instead of trusting the extension.
             val filePath = uploadableFile?.getFilePath()?.toString() ?: ""
-            val isJpeg = listOf(".jpeg", ".jpg").any { filePath.endsWith(it, ignoreCase = true) }
+            val isJpeg = isJpegFile(filePath)
             // "Edit Image" and "Add Location" are only for pictures, not for audio or video
             llContainerActions.visibility = if (isImage) View.VISIBLE else View.GONE
             // Audio and video need the room above the card for their preview and progress
@@ -443,3 +452,13 @@ internal fun UploadMediaDetailFragment.validateForNavigation() {
 private fun Bundle.isStateOf(file: UploadableFile?): Boolean =
     getParcelable<UploadableFile>(UploadMediaDetailFragment.UPLOADABLE_FILE)?.getFilePath() ==
         file?.getFilePath()
+
+/** True if [filePath] starts with a JPEG SOI marker, regardless of its file extension. */
+private fun isJpegFile(filePath: String): Boolean =
+    try {
+        RandomAccessFile(filePath, "r").use { raf ->
+            raf.length() >= 2 && raf.readUnsignedShort() == JPEG_SOI_MARKER
+        }
+    } catch (e: IOException) {
+        false
+    }
