@@ -1015,6 +1015,10 @@
   <string name="save_as_gpx_file">Menu item on the Nearby screen. Exports places to a GPX file. GPX is a file format name.</string>
   <string name="save_as_kml_file">Menu item on the Nearby screen. Exports places to a KML file. KML is a file format name.</string>
   <string name="add_more_images">Button label and content description for selecting additional images during the upload steps.</string>
+  <string name="switch_to_system_picker">Description of the toolbar button that opens the Android system photo picker.</string>
+  <string name="use_custom_picker">Description of the setting that selects the custom photo picker.</string>
+  <string name="use_custom_picker_summary">Explanation of the custom photo picker setting.</string>
+  <string name="system_picker_selected_message">Toast message shown after switching to the Android system photo picker, informing users that they can choose their preferred picker in Settings.</string>
   <string name="new_wikidata_item_wizard_title">Activity title for the wizard that lets users create a new Wikidata place from the Nearby map.</string>
   <string name="new_wikidata_item_intro_title">Heading on page 1 of the new Wikidata place wizard, asking the user to confirm they want to create a new place.</string>
   <string name="new_wikidata_item_intro_body">Explanatory paragraph on page 1 of the new Wikidata place wizard advising users to only create missing, publicly verifiable places.</string>
