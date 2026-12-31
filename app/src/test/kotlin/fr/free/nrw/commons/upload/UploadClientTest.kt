@@ -9,6 +9,8 @@ import com.nhaarman.mockitokotlin2.argumentCaptor
 import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.mock
+import com.nhaarman.mockitokotlin2.never
+import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import fr.free.nrw.commons.CommonsApplication.Companion.DEFAULT_EDIT_SUMMARY
 import fr.free.nrw.commons.auth.csrf.CsrfTokenClient
@@ -295,6 +297,7 @@ class UploadClientTest {
 
         result.assertNoErrors()
         assertEquals(StashUploadState.FAILED, result.values()[0].state)
+        verify(fileUtilsWrapper).deleteUploadFile(mockFile)
     }
 
     @Test
@@ -341,6 +344,7 @@ class UploadClientTest {
         result.assertNoErrors()
         assertEquals(StashUploadState.SUCCESS, result.values()[0].state)
         assertEquals(filekey, result.values()[0].fileKey)
+        verify(fileUtilsWrapper).deleteUploadFile(mockFile)
     }
 
     @Test
@@ -369,6 +373,40 @@ class UploadClientTest {
 
         val result = uploadClient.uploadFileToStash(filename, contribution, mock()).test()
         result.assertNoErrors()
+    }
+
+    @Test
+    fun uploadFileToStash_returnsCancelledIfContributionWasDeleted() {
+        whenever(contribution.isCompleted()).thenReturn(false)
+        whenever(contribution.pageId).thenReturn(pageId)
+        whenever(contributionDao.getContribution(pageId)).thenReturn(null)
+        whenever(fileUtilsWrapper.getFileChunks(anyOrNull<File>(), eq(expectedChunkSize))).thenReturn(emptyList())
+
+        val result = uploadClient.uploadFileToStash(filename, contribution, mock()).test()
+
+        result.assertNoErrors()
+        assertEquals(StashUploadState.CANCELLED, result.values()[0].state)
+        assertEquals("Upload cancelled", result.values()[0].errorMessage)
+    }
+
+    @Test
+    fun uploadFileToStash_returnsPausedIfContributionIsPaused() {
+        val mockFile = mock<File>()
+        whenever(contribution.isCompleted()).thenReturn(false)
+        whenever(contribution.pageId).thenReturn(pageId)
+        whenever(contribution.state).thenReturn(Contribution.STATE_PAUSED)
+        whenever(contributionDao.getContribution(pageId)).thenReturn(contribution)
+        whenever(contribution.localUriPath).thenReturn(mockFile)
+        whenever(fileUtilsWrapper.getMimeType(anyOrNull<File>())).thenReturn("image/png")
+        whenever(fileUtilsWrapper.getFileChunks(anyOrNull<File>(), eq(expectedChunkSize)))
+            .thenReturn(listOf(mockFile))
+
+        val result = uploadClient.uploadFileToStash(filename, contribution, mock()).test()
+
+        result.assertNoErrors()
+        assertEquals(StashUploadState.PAUSED, result.values()[0].state)
+        verify(uploadInterface, never()).uploadFileToStash(any(), any(), any(), any(), any(), any())
+        verify(fileUtilsWrapper).deleteUploadFile(mockFile)
     }
 
     @Test

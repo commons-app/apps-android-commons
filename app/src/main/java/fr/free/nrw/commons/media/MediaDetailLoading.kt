@@ -41,70 +41,59 @@ internal fun MediaDetailFragment.getContributionsFragmentParent(): Contributions
     return fragment as ContributionsFragment
 }
 
-/** Renders the supplied media and refreshes its details. */
+/**
+ * Renders the supplied media and refreshes its details. Right after the screen is recreated
+ * the details loaded before are shown instead, and only the
+ * parts that had not finished loading are requested again.
+ */
 internal fun MediaDetailFragment.displayMediaDetails() {
     if (mediaDetailPlayer.player == null) {
         setupMediaView(media!!)
     }
     setTextFields(media!!)
-    viewDisposables.addAll(
-        mediaDataExtractor
-            .refresh(media!!)
-            .subscribeOn(Schedulers.io())
-            .observeOn(AndroidSchedulers.mainThread())
-            .subscribe(
-                { media: Media -> onMediaRefreshed(media) },
-                { t: Throwable? ->
-                    if (t.isFileDeletedOnCommons()) {
-                        onFileDeletedFromCommons()
-                    } else {
-                        Timber.e(t)
-                    }
-                },
-            ),
-        mediaDataExtractor
-            .getCurrentWikiText(
-                Objects.requireNonNull(media?.filename!!),
-            ).subscribeOn(Schedulers.io())
-            .observeOn(AndroidSchedulers.mainThread())
-            .subscribe(
-                { s: String? -> updateCategoryList(s!!) },
-                { t: Throwable? -> Timber.e(t) },
-            ),
-        mediaDataExtractor
-            .checkDeletionRequestExists(media!!)
-            .subscribeOn(Schedulers.io())
-            .observeOn(AndroidSchedulers.mainThread())
-            .subscribe(
-                { deletionPageExists: Boolean -> onDeletionPageExists(deletionPageExists) },
-                { t: Throwable? -> Timber.e(t) },
-            ),
-        mediaDataExtractor
-            .fetchDiscussion(media!!)
-            .subscribeOn(Schedulers.io())
-            .observeOn(AndroidSchedulers.mainThread())
-            .subscribe(
-                { discussion: String -> onDiscussionLoaded(discussion) },
-                { t: Throwable? -> Timber.e(t) },
-            ),
-    )
+    val filename = Objects.requireNonNull(media?.filename!!)
+    // New details have nothing loaded yet, so each part below is requested from Commons
+    val details =
+        takeSavedDetails(filename)
+            ?: MediaDetailViewModel.LoadedDetails(filename).also { viewModel.loadedDetails = it }
+    showRefreshedMedia(details)
+    showCategories(details)
+    showDeletionState(details)
+    showDiscussion(details)
 }
 
-/** Renders the refreshed media and requests its depictions. */
-internal fun MediaDetailFragment.onMediaRefreshed(media: Media) {
+/**
+ * Renders the refreshed media and requests its depictions, unless they were loaded already.
+ *
+ * @param setUpMediaView false when the picture of this file was set up just before. Setting it up
+ * again right away cancels its loading, and the picture is then downloaded again.
+ */
+internal fun MediaDetailFragment.onMediaRefreshed(
+    media: Media,
+    setUpMediaView: Boolean = true,
+) {
     media.categories = this.media!!.categories
     this.media = media
     setTextFields(media)
-    if (mediaDetailPlayer.player == null) {
+    if (setUpMediaView && mediaDetailPlayer.player == null) {
         setupMediaView(media)
     }
-    viewDisposables.addAll(
+    val details = viewModel.loadedDetails?.takeIf { it.filename == media.filename }
+    val depictions = details?.depictions
+    if (depictions != null) {
+        onDepictionsLoaded(depictions)
+        return
+    }
+    viewDisposables.add(
         mediaDataExtractor
             .fetchDepictionIdsAndLabels(media)
             .subscribeOn(Schedulers.io())
             .observeOn(AndroidSchedulers.mainThread())
             .subscribe(
-                { idAndCaptions: List<IdAndLabels> -> onDepictionsLoaded(idAndCaptions) },
+                { idAndCaptions: List<IdAndLabels> ->
+                    details?.depictions = idAndCaptions
+                    onDepictionsLoaded(idAndCaptions)
+                },
                 { t: Throwable? -> Timber.e(t) },
             ),
     )

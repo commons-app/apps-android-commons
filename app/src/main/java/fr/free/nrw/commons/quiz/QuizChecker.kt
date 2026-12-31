@@ -7,6 +7,8 @@ import fr.free.nrw.commons.R
 import fr.free.nrw.commons.WelcomeActivity
 import fr.free.nrw.commons.auth.SessionManager
 import fr.free.nrw.commons.kvstore.JsonKvStore
+import fr.free.nrw.commons.kvstore.revertCount
+import fr.free.nrw.commons.kvstore.uploadCount
 import fr.free.nrw.commons.mwapi.UserStatsClient
 import fr.free.nrw.commons.utils.DialogUtil
 import io.reactivex.android.schedulers.AndroidSchedulers
@@ -40,8 +42,6 @@ class QuizChecker
 
         private val uploadCountThreshold = 5
         private val revertPercentageForMessage = "50%"
-        private val revertSharedPreference = "revertCount"
-        private val uploadSharedPreference = "uploadCount"
 
         /**
          * Initializes quiz check by calculating revert parameters and showing quiz if necessary
@@ -79,13 +79,10 @@ class QuizChecker
          */
         private fun setTotalUploadCount(uploadCount: Int) {
             totalUploadCount = uploadCount -
-                revertKvStore.getInt(
-                    uploadSharedPreference,
-                    0,
-                )
+                revertKvStore.uploadCount
             if (totalUploadCount < 0) {
                 totalUploadCount = 0
-                revertKvStore.putInt(uploadSharedPreference, 0)
+                revertKvStore.uploadCount = 0
             }
             isUploadCountFetched = true
         }
@@ -113,10 +110,10 @@ class QuizChecker
          * @param revertCountFetched Count of deleted uploads
          */
         private fun setRevertParameter(revertCountFetched: Int) {
-            revertCount = revertCountFetched - revertKvStore.getInt(revertSharedPreference, 0)
+            revertCount = revertCountFetched - revertKvStore.revertCount
             if (revertCount < 0) {
                 revertCount = 0
-                revertKvStore.putInt(revertSharedPreference, 0)
+                revertKvStore.revertCount = 0
             }
             isRevertCountFetched = true
         }
@@ -129,15 +126,14 @@ class QuizChecker
             setRevertCount()
 
             if (revertCount < 0 || totalUploadCount < 0) {
-                revertKvStore.putInt(revertSharedPreference, 0)
-                revertKvStore.putInt(uploadSharedPreference, 0)
+                revertKvStore.revertCount = 0
+                revertKvStore.uploadCount = 0
                 return
             }
 
-            if (isRevertCountFetched &&
-                isUploadCountFetched &&
-                totalUploadCount >= uploadCountThreshold &&
-                (revertCount * 100) / totalUploadCount >= 50
+            val areCountsFetched = isRevertCountFetched && isUploadCountFetched
+            if (areCountsFetched &&
+                isRevertRateHigh(revertCount, totalUploadCount, uploadCountThreshold)
             ) {
                 callQuiz(activity)
             }
@@ -163,16 +159,33 @@ class QuizChecker
          * Starts the quiz activity and updates preferences for revert and upload counts
          */
         private fun startQuizActivity(activity: Activity) {
-            val newRevertSharedPrefs = revertCount + revertKvStore.getInt(revertSharedPreference, 0)
-            revertKvStore.putInt(revertSharedPreference, newRevertSharedPrefs)
+            val newRevertSharedPrefs = revertCount + revertKvStore.revertCount
+            revertKvStore.revertCount = newRevertSharedPrefs
 
-            val newUploadCount = totalUploadCount + revertKvStore.getInt(uploadSharedPreference, 0)
-            revertKvStore.putInt(uploadSharedPreference, newUploadCount)
+            val newUploadCount = totalUploadCount + revertKvStore.uploadCount
+            revertKvStore.uploadCount = newUploadCount
 
             val intent =
                 Intent(activity, WelcomeActivity::class.java).apply {
                     putExtra("isQuiz", true)
                 }
             activity.startActivity(intent)
+        }
+
+        companion object {
+            private const val PERCENT = 100
+            private const val QUIZ_REVERT_PERCENTAGE_THRESHOLD = 50
+
+            /**
+             * Returns true if the user has uploaded at least [uploadCountThreshold] images
+             * and 50% or more of them have been reverted
+             */
+            internal fun isRevertRateHigh(
+                revertCount: Int,
+                totalUploadCount: Int,
+                uploadCountThreshold: Int,
+            ): Boolean =
+                totalUploadCount >= uploadCountThreshold &&
+                    (revertCount * PERCENT) / totalUploadCount >= QUIZ_REVERT_PERCENTAGE_THRESHOLD
         }
     }

@@ -1,6 +1,7 @@
 package fr.free.nrw.commons.nearby.presenter
 
 import fr.free.nrw.commons.kvstore.JsonKvStore
+import fr.free.nrw.commons.kvstore.loginSkipped
 import fr.free.nrw.commons.location.LatLng
 import fr.free.nrw.commons.nearby.contract.NearbyParentFragmentContract
 import fr.free.nrw.commons.wikidata.WikidataConstants.PLACE_OBJECT
@@ -29,12 +30,7 @@ class NearbyUiInteractionHandler : NearbyUiOperations {
 
     override fun setActionListeners(applicationKvStore: JsonKvStore?) {
         nearbyParentFragmentView.setFABPlusAction {
-            if (applicationKvStore != null &&
-                applicationKvStore.getBoolean(
-                    "login_skipped",
-                    false,
-                )
-            ) {
+            if (applicationKvStore?.loginSkipped == true) {
                 // prompt the user to login
                 nearbyParentFragmentView.displayLoginSkippedWarning()
             } else {

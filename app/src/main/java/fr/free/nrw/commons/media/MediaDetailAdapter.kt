@@ -1,5 +1,7 @@
 package fr.free.nrw.commons.media
 
+import android.os.Bundle
+import android.os.Parcelable
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
@@ -58,6 +60,14 @@ class MediaDetailAdapter(
         }
         return mediaDetailPagerFragment.mediaDetailProvider!!.getTotalMediaCount()
     }
+
+    /**
+     * The superclass keeps the state of every page that was swiped past, and all of it ends up in
+     * the activity's saved state. After enough swiping that is too large to save and the app crashes
+     * with TransactionTooLargeException, so the history is left out. Pages that still exist are
+     * restored as before, and other pages are created again when swiped to.
+     */
+    override fun saveState(): Parcelable? = (super.saveState() as Bundle?)?.apply { remove("states") }
 
     /**
      * If current fragment is of type MediaDetailFragment, return it, otherwise return null.

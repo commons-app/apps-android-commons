@@ -22,13 +22,18 @@ import java.util.UUID
  * Process the upload items.
  */
 object PickedFiles : Constants {
+    private const val COPY_BUFFER_SIZE_BYTES = 1024
+    private const val HEIC_JPEG_QUALITY = 95
+
     /**
      * tempImageDirectory
-     * @return temporary image directory to copy and perform exif changes.
+     * @return directory for the copies of pictures to upload, where exif changes are made.
+     * It is not in the cache folder, because Android deletes cache files when storage is low,
+     * and these copies are needed until the upload is done.
      */
     @JvmStatic
-    private fun tempImageDirectory(context: Context): File {
-        val privateTempDir = File(context.cacheDir, DEFAULT_FOLDER_NAME)
+    fun tempImageDirectory(context: Context): File {
+        val privateTempDir = File(context.noBackupFilesDir, DEFAULT_FOLDER_NAME)
         if (!privateTempDir.exists()) privateTempDir.mkdirs()
         return privateTempDir
     }
@@ -45,7 +50,7 @@ object PickedFiles : Constants {
     ) {
         inputStream.use { input ->
             FileOutputStream(file).use { output ->
-                val buffer = ByteArray(1024)
+                val buffer = ByteArray(COPY_BUFFER_SIZE_BYTES)
                 var length: Int
                 while (input.read(buffer).also { length = it } > 0) {
                     output.write(buffer, 0, length)
@@ -60,6 +65,20 @@ object PickedFiles : Constants {
      */
     @JvmStatic
     fun singleFileList(file: UploadableFile): List<UploadableFile> = listOf(file)
+
+    /**
+     * Prepares a shared phone video (MP4) to be converted to WebM. Nothing is copied: the video
+     * is read straight from [videoUri], and the WebM is written next to the other upload copies,
+     * so the same cleanup removes it.
+     */
+    @JvmStatic
+    fun videoToConvert(
+        context: Context,
+        videoUri: Uri,
+    ): UploadableFile =
+        UploadableFile(videoUri, File(tempImageDirectory(context), "${UUID.randomUUID()}.webm")).apply {
+            convertsFromVideo = true
+        }
 
     /**
      * pickedExistingPicture
@@ -114,7 +133,7 @@ object PickedFiles : Constants {
         ) {
             val src = android.graphics.ImageDecoder.createSource(cr, uri)
             val bmp = android.graphics.ImageDecoder.decodeBitmap(src)
-            FileOutputStream(outFile).use { bmp.compress(Bitmap.CompressFormat.JPEG, 95, it) }
+            FileOutputStream(outFile).use { bmp.compress(Bitmap.CompressFormat.JPEG, HEIC_JPEG_QUALITY, it) }
         }
     }
 

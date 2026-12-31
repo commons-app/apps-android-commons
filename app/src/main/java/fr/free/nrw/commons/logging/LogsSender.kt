@@ -28,23 +28,19 @@ abstract class LogsSender(
     var mailTo: String? = null
     var logFileName: String? = null
     var emailSubject: String? = null
-    var emailBody: String? = null
 
     /**
-     * Overrides the send method of ACRA's ReportSender to send logs.
+     * Zips the log files and opens an email app to send them.
      *
      * @param context The context in which to send the logs.
-     * @param report The crash report data, if any.
+     * @param report The crash report to add, or null when there is none,
+     * as with "Send log file" in Settings.
      */
     fun sendWithNullable(
         context: Context,
         report: CrashReportData?,
     ) {
-        if (report == null) {
-            errorReporter.handleSilentException(null)
-            return
-        }
-        send(context, report)
+        sendLogs(context, report)
     }
 
     override fun send(
@@ -82,6 +78,12 @@ abstract class LogsSender(
     protected abstract fun getExtraInfo(): String
 
     /**
+     * Subject of the log email. Evaluated when the email is sent.
+     */
+    protected open val currentEmailSubject: String?
+        get() = emailSubject
+
+    /**
      * Fires an intent to send an email with logs.
      *
      * @param context The context in which to send the email.
@@ -95,8 +97,8 @@ abstract class LogsSender(
             Intent(Intent.ACTION_SEND).apply {
                 type = "message/rfc822"
                 putExtra(Intent.EXTRA_EMAIL, arrayOf(mailTo))
-                putExtra(Intent.EXTRA_SUBJECT, emailSubject)
-                putExtra(Intent.EXTRA_TEXT, emailBody)
+                putExtra(Intent.EXTRA_SUBJECT, currentEmailSubject)
+                putExtra(Intent.EXTRA_TEXT, getExtraInfo())
                 putExtra(Intent.EXTRA_STREAM, logFileUri)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -181,28 +183,39 @@ abstract class LogsSender(
         zipFile: File,
     ) {
         val logDir = File(LogUtils.getLogDirectory())
-        if (!logDir.exists() || logDir.listFiles().isNullOrEmpty()) return
+        if (!logDir.exists()) return
+        val logFiles = logDir.listFiles().orEmpty()
+        if (logFiles.isEmpty()) return
 
         ZipOutputStream(BufferedOutputStream(FileOutputStream(zipFile))).use { zos ->
-            val buffer = ByteArray(1024)
-            logDir.listFiles()?.forEach { file ->
-                if (file.isDirectory) return@forEach
-                FileInputStream(file).use { fis ->
-                    BufferedInputStream(fis).use { bis ->
-                        zos.putNextEntry(ZipEntry(file.name))
-                        var length: Int
-                        while (bis.read(buffer).also { length = it } > 0) {
-                            zos.write(buffer, 0, length)
-                        }
-                        zos.closeEntry()
-                    }
-                }
-            }
+            val buffer = ByteArray(COPY_BUFFER_SIZE)
+            logFiles
+                .filterNot { it.isDirectory }
+                .forEach { file -> writeLogEntry(zos, file, buffer) }
 
             // Attach metadata as a separate file.
             zos.putNextEntry(ZipEntry("meta_data.txt"))
             zos.write(metaData)
             zos.closeEntry()
         }
+    }
+
+    private companion object {
+        const val COPY_BUFFER_SIZE = 1024
+    }
+}
+
+private fun writeLogEntry(
+    zos: ZipOutputStream,
+    file: File,
+    buffer: ByteArray,
+) {
+    BufferedInputStream(FileInputStream(file)).use { bis ->
+        zos.putNextEntry(ZipEntry(file.name))
+        var length: Int
+        while (bis.read(buffer).also { length = it } > 0) {
+            zos.write(buffer, 0, length)
+        }
+        zos.closeEntry()
     }
 }

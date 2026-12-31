@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.fileusages.FileUsagesUiModel
 import fr.free.nrw.commons.fileusages.toUiModel
@@ -30,24 +31,40 @@ class MediaDetailViewModel(
         MutableStateFlow<FileUsagesContainerState>(FileUsagesContainerState.Initial)
     val globalContainerState = _globalContainerState.asStateFlow()
 
+    /**
+     * The details last loaded for the file shown. This ViewModel survives a recreate
+     * so the file page can show them again without loading them again.
+     */
+    var loadedDetails: LoadedDetails? = null
+
+    /** What was loaded for one file. A part that hasn't finished loading yet is null. */
+    class LoadedDetails(
+        val filename: String,
+    ) {
+        var media: Media? = null
+        var wikiText: String? = null
+        var deletionPageExists: Boolean? = null
+        var discussion: String? = null
+        var depictions: List<IdAndLabels>? = null
+    }
+
     fun loadFileUsagesCommons(fileName: String) {
         viewModelScope.launch {
             _commonsContainerState.update { FileUsagesContainerState.Loading }
 
-            try {
-                val result =
-                    okHttpJsonApiClient.getFileUsagesOnCommons(fileName, 10)
-
-                val data =
-                    result
+            val result =
+                runCatching {
+                    okHttpJsonApiClient
+                        .getFileUsagesOnCommons(fileName, 10)
                         ?.query
                         ?.pages
-                        ?.first()
+                        ?.firstOrNull()
                         ?.fileUsage
                         ?.map { it.toUiModel() }
+                }
 
-                _commonsContainerState.update { FileUsagesContainerState.Success(data = data) }
-            } catch (e: Exception) {
+            if (result.isFailure) {
+                Timber.e(result.exceptionOrNull(), javaClass.simpleName)
                 _commonsContainerState.update {
                     FileUsagesContainerState.Error(
                         errorMessage =
@@ -56,9 +73,10 @@ class MediaDetailViewModel(
                             ),
                     )
                 }
-
-                Timber.e(e, javaClass.simpleName)
+                return@launch
             }
+
+            _commonsContainerState.update { FileUsagesContainerState.Success(data = result.getOrNull()) }
         }
     }
 
@@ -66,19 +84,19 @@ class MediaDetailViewModel(
         viewModelScope.launch {
             _globalContainerState.update { FileUsagesContainerState.Loading }
 
-            try {
-                val result = okHttpJsonApiClient.getGlobalFileUsages(fileName, 10)
-
-                val data =
-                    result
+            val result =
+                runCatching {
+                    okHttpJsonApiClient
+                        .getGlobalFileUsages(fileName, 10)
                         ?.query
                         ?.pages
-                        ?.first()
+                        ?.firstOrNull()
                         ?.fileUsage
                         ?.map { it.toUiModel() }
+                }
 
-                _globalContainerState.update { FileUsagesContainerState.Success(data = data) }
-            } catch (e: Exception) {
+            if (result.isFailure) {
+                Timber.e(result.exceptionOrNull(), javaClass.simpleName)
                 _globalContainerState.update {
                     FileUsagesContainerState.Error(
                         errorMessage =
@@ -87,9 +105,10 @@ class MediaDetailViewModel(
                             ),
                     )
                 }
-
-                Timber.e(e, javaClass.simpleName)
+                return@launch
             }
+
+            _globalContainerState.update { FileUsagesContainerState.Success(data = result.getOrNull()) }
         }
     }
 

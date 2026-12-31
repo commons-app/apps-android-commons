@@ -119,11 +119,31 @@ object FilePickerIntents {
             // We have to explicitly grant the write permission since Intent.setFlag works only on API Level >=20
             grantWritePermission(context, intent, capturedImageUri)
             intent.putExtra(MediaStore.EXTRA_OUTPUT, capturedImageUri)
-        } catch (e: Exception) {
+        } catch (e: IOException) {
+            Timber.e(e, "Could not prepare camera intent")
+        } catch (e: IllegalArgumentException) {
+            Timber.e(e, "Could not prepare camera intent")
+        } catch (e: SecurityException) {
             Timber.e(e, "Could not prepare camera intent")
         }
 
         return intent
+    }
+
+    /**
+     * Creates the intent that opens the in-app WebM video recorder.
+     *
+     * @param context The context used to store the caller type
+     * @param type Custom type of the caller, which is returned with the recorded video
+     * @return The intent targeting [RecordVideoActivity]
+     */
+    @JvmStatic
+    internal fun createVideoRecordIntent(
+        context: Context,
+        type: Int,
+    ): Intent {
+        storeType(context, type)
+        return Intent(context, RecordVideoActivity::class.java)
     }
 
     /**

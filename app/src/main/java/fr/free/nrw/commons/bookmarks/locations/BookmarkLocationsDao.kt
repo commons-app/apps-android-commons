@@ -26,10 +26,10 @@ abstract class BookmarkLocationsDao {
     abstract suspend fun getAllBookmarksLocations(): List<BookmarksLocations>
 
     /**
-     * Checks if a bookmark location exists by name.
+     * Checks if a bookmark location exists by its unique key.
      */
-    @Query("SELECT EXISTS (SELECT 1 FROM bookmarks_locations WHERE location_name = :name)")
-    abstract suspend fun findBookmarkLocation(name: String): Boolean
+    @Query("SELECT EXISTS (SELECT 1 FROM bookmarks_locations WHERE location_key = :key)")
+    abstract suspend fun findBookmarkLocation(key: String?): Boolean
 
     /**
      * Deletes a bookmark location from the database.
@@ -42,13 +42,14 @@ abstract class BookmarkLocationsDao {
      * @return `true` if added, `false` if removed.
      */
     suspend fun updateBookmarkLocation(bookmarkLocation: Place): Boolean {
-        val exists = findBookmarkLocation(bookmarkLocation.name)
+        val bookmark = bookmarkLocation.toBookmarksLocations()
+        val exists = findBookmarkLocation(bookmark.locationKey)
 
         if (exists) {
-            deleteBookmarkLocation(bookmarkLocation.toBookmarksLocations())
+            deleteBookmarkLocation(bookmark)
             NearbyController.updateMarkerLabelListBookmark(bookmarkLocation, false)
         } else {
-            addBookmarkLocation(bookmarkLocation.toBookmarksLocations())
+            addBookmarkLocation(bookmark)
             NearbyController.updateMarkerLabelListBookmark(bookmarkLocation, true)
         }
 

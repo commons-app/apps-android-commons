@@ -37,4 +37,12 @@ sealed class LoginResult(
         password: String?,
         message: String?,
     ) : LoginResult(status, userName, password, message)
+
+    /** The wiki wants a CAPTCHA solved before it accepts the login. */
+    class CaptchaResult(
+        status: String,
+        userName: String?,
+        password: String?,
+        message: String?,
+    ) : LoginResult(status, userName, password, message)
 }

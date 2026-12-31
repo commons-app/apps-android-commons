@@ -57,6 +57,13 @@ class BasePagingPresenterTest {
     }
 
     @Test
+    fun `onAttachView shows the no-results text again for a query that found nothing`() {
+        whenever(pageableBaseDataSource.emptyQuery).thenReturn("nothing")
+        basePagingPresenter.onAttachView(view)
+        verify(view).showEmptyText("nothing")
+    }
+
+    @Test
     fun `searchResults emission updates the view`() {
         val pagedListLiveData = mock<LiveData<PagedList<String>>>()
         searchResults.offer(pagedListLiveData)

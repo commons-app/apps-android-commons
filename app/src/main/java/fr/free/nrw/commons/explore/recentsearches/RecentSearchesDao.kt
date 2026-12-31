@@ -144,6 +144,7 @@ class RecentSearchesDao
          * @return a list containing recent searches
          */
         fun recentSearches(limit: Int): List<String> {
+            if (limit <= 0) return emptyList()
             val items: MutableList<String> = mutableListOf()
             var cursor: Cursor? = null
             val db = clientProvider.get()
@@ -154,9 +155,8 @@ class RecentSearchesDao
                         ALL_FIELDS,
                         null,
                         arrayOf(),
-                        "$COLUMN_LAST_USED DESC",
+                        "$COLUMN_LAST_USED DESC LIMIT $limit",
                     )
-                // fixme add a limit on the original query instead of falling out of the loop?
                 while (cursor != null && cursor.moveToNext() && cursor.position < limit) {
                     items.add(fromCursor(cursor).query)
                 }

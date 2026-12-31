@@ -74,6 +74,13 @@ class JsonKvStoreTest {
         Assert.assertNull(result)
     }
 
+    @Test
+    fun typedGetterUsesUnderlyingStore() {
+        whenever(prefs.getBoolean(PreferenceKeys.LOGIN_SKIPPED, false)).thenReturn(true)
+
+        Assert.assertTrue(store.loginSkipped)
+    }
+
     data class Person(
         val age: Int,
         val name: String,

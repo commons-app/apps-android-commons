@@ -6,6 +6,7 @@ import androidx.fragment.app.Fragment
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.contributions.MainActivity.ActiveFragment
+import fr.free.nrw.commons.kvstore.lastOpenedNearby
 import fr.free.nrw.commons.mwapi.UploadCount
 import fr.free.nrw.commons.navtab.NavTab
 import fr.free.nrw.commons.navtab.NavTabLayout
@@ -34,10 +35,8 @@ class MainTabHandler(
                     if (item.title != activity.getString(R.string.more)) {
                         activity.title = item.title
                     }
-                    activity.applicationKvStore?.putBoolean(
-                        "last_opened_nearby",
-                        item.title == activity.getString(R.string.nearby_fragment),
-                    )
+                    activity.applicationKvStore?.lastOpenedNearby =
+                        item.title == activity.getString(R.string.nearby_fragment)
                     val fragment = NavTab.of(item.order).newInstance()
                     onTabSelected(fragment, true)
                 }.also { navListener = it },

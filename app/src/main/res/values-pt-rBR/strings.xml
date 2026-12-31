@@ -64,10 +64,6 @@
     <item quantity="one">%1$d carregamento</item>
     <item quantity="other">%1$d carregamentos</item>
   </plurals>
-  <plurals name="share_license_summary">
-    <item quantity="one">Esta imagem será licenciada sob %1$s</item>
-    <item quantity="other">Estas imagens serão licenciadas sob %1$s</item>
-  </plurals>
   <plurals name="upload_count_title">
     <item quantity="one">%1$d carregamento</item>
     <item quantity="other">%1$d carregamentos</item>
@@ -107,7 +103,6 @@
   <string name="upload_completed_notification_title">%1$s enviado!</string>
   <string name="upload_completed_notification_text">Toque para ver os seu upload</string>
   <string name="upload_progress_notification_title_start">Carregando arquivo: %1$s</string>
-  <string name="upload_progress_notification_title_in_progress">%1$s enviando!</string>
   <string name="upload_progress_notification_title_finishing">Terminando o envio de %1$s</string>
   <string name="upload_failed_notification_title">Falha ao enviar %1$s</string>
   <string name="upload_paused_notification_title">Envio de %1$s em pausa</string>
@@ -435,7 +430,6 @@
   <string name="deletion_reason_bad_for_my_privacy">Eu percebi que é ruim para minha privacidade</string>
   <string name="deletion_reason_no_longer_want_public">Eu mudei de ideia, eu não quero mais que seja publicamente visível</string>
   <string name="deletion_reason_not_interesting">Desculpe, esta foto não é interessante para uma enciclopédia</string>
-  <string name="uploaded_by_myself" fuzzy="true">Carregada por mim em %1$s, usada em %2$d artigo(s).</string>
   <string name="no_uploads">Bem-vindo ao Commons!\n\nCarregue sua primeira mídia tocando no botão Adicionar.</string>
   <string name="no_categories_selected">Nenhuma categoria selecionada</string>
   <string name="no_categories_selected_warning_desc">Imagens sem categorias raramente são utilizáveis. Tem certeza de que deseja continuar sem selecionar categorias?</string>
@@ -493,7 +487,6 @@
   <string name="review_copyright_explanation">Logotipos, capturas de tela, pôsteres de filmes geralmente são violações de direitos autorais.\n  Clique em NÃO para indicar esta imagem para exclusão</string>
   <string name="review_thanks_explanation">%1$s será encorajado por sua apreciação</string>
   <string name="review_no_category">Ah, isso nem é categorizado!</string>
-  <string name="review_category_explanation">Esta imagem está abaixo das %1$s categorias</string>
   <string name="review_spam_report_question">Está fora do escopo porque é</string>
   <string name="review_c_violation_report_question">É violação de direitos autorais porque é</string>
   <string name="review_thanks_yes_button_text">Próxima imagem</string>

@@ -33,13 +33,12 @@ fun Cursor.getLong(name: String): Long = getLong(getColumnIndex(name))
  */
 fun stringToArray(listString: String?): List<String> {
     if (listString.isNullOrEmpty()) return emptyList()
-    val elements = listString.split(",".toRegex()).dropLastWhile { it.isEmpty() }.toTypedArray()
-    return listOf(*elements)
+    return listString.split(",".toRegex()).dropLastWhile { it.isEmpty() }
 }
 
 /**
- * Converts string to List
+ * Converts a list to a comma-separated string, preserving null elements as empty fields.
  * @param list list of items
  * @return string comma separated single string of items
  */
-fun arrayToString(list: List<String?>?): String? = list?.joinToString(",")
+fun arrayToString(list: List<String?>?): String? = list?.joinToString(",") { it.orEmpty() }

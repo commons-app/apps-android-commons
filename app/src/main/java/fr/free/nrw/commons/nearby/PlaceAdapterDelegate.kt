@@ -16,6 +16,7 @@ import com.hannesdorfmann.adapterdelegates4.dsl.AdapterDelegateViewBindingViewHo
 import com.hannesdorfmann.adapterdelegates4.dsl.adapterDelegateViewBinding
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.bookmarks.locations.BookmarkLocationsDao
+import fr.free.nrw.commons.bookmarks.locations.bookmarkKey
 import fr.free.nrw.commons.databinding.ItemPlaceBinding
 import kotlinx.coroutines.launch
 
@@ -40,24 +41,7 @@ fun placeAdapterDelegate(
     ItemPlaceBinding.inflate(layoutInflater, parent, false)
 }) {
     with(binding) {
-        root.setOnClickListener { _: View? ->
-            showOrHideAndScrollToIfLast()
-            onItemClick?.invoke(item)
-        }
-        root.setOnFocusChangeListener { _: View?, hasFocus: Boolean ->
-            val parentView = root.parent.parent.parent as? RelativeLayout
-            val bottomSheetBehavior = parentView?.let { BottomSheetBehavior.from(it) }
-
-            // Hide button layout if focus is lost, otherwise show it if it's not already visible
-            if (!hasFocus && nearbyButtonLayout.buttonLayout.isShown) {
-                nearbyButtonLayout.buttonLayout.visibility = GONE
-            } else if (hasFocus && !nearbyButtonLayout.buttonLayout.isShown) {
-                if (bottomSheetBehavior?.state != BottomSheetBehavior.STATE_HIDDEN) {
-                    showOrHideAndScrollToIfLast()
-                    onItemClick?.invoke(item)
-                }
-            }
-        }
+        bindRowInteraction(onItemClick)
         nearbyButtonLayout.cameraButton.setOnClickListener {
             onCameraClicked(item, inAppCameraLocationPermissionLauncher, cameraPickLauncherForResult)
         }
@@ -103,7 +87,7 @@ fun placeAdapterDelegate(
 
             scope?.launch {
                 bookmarkButtonImage.setImageResource(
-                    if (bookmarkLocationDao.findBookmarkLocation(item.name)) {
+                    if (bookmarkLocationDao.findBookmarkLocation(item.bookmarkKey())) {
                         R.drawable.ic_round_star_filled_24px
                     } else {
                         R.drawable.ic_round_star_border_24px
@@ -112,6 +96,34 @@ fun placeAdapterDelegate(
             }
         }
         nearbyButtonLayout.directionsButton.setOnLongClickListener { onDirectionsLongPressed() }
+    }
+}
+
+/**
+ * Expand the row and notify the caller when the row is clicked or gains focus.
+ */
+private fun AdapterDelegateViewBindingViewHolder<Place, ItemPlaceBinding>.bindRowInteraction(
+    onItemClick: ((Place) -> Unit)?,
+) {
+    with(binding) {
+        root.setOnClickListener { _: View? ->
+            showOrHideAndScrollToIfLast()
+            onItemClick?.invoke(item)
+        }
+        root.setOnFocusChangeListener { _: View?, hasFocus: Boolean ->
+            val parentView = root.parent.parent.parent as? RelativeLayout
+            val bottomSheetBehavior = parentView?.let { BottomSheetBehavior.from(it) }
+
+            // Hide button layout if focus is lost, otherwise show it if it's not already visible
+            if (!hasFocus && nearbyButtonLayout.buttonLayout.isShown) {
+                nearbyButtonLayout.buttonLayout.visibility = GONE
+            } else if (hasFocus && !nearbyButtonLayout.buttonLayout.isShown) {
+                if (bottomSheetBehavior?.state != BottomSheetBehavior.STATE_HIDDEN) {
+                    showOrHideAndScrollToIfLast()
+                    onItemClick?.invoke(item)
+                }
+            }
+        }
     }
 }
 

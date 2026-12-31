@@ -46,6 +46,19 @@ class ImageCoordinates internal constructor(
     @Throws(IOException::class)
     internal constructor(path: String, inAppPictureLocation: LatLng?) : this(ExifInterface(path), inAppPictureLocation)
 
+    /**
+     * Construct from a location read from somewhere else than EXIF, such as the location kept
+     * inside a phone video, which videos have instead of EXIF.
+     */
+    internal constructor(location: LatLng) : this(null, null) {
+        if (!(location.latitude == 0.0 && location.longitude == 0.0)) {
+            decLatitude = location.latitude
+            decLongitude = location.longitude
+            decimalCoords = "${roundCoordinate(decLatitude)}|${roundCoordinate(decLongitude)}"
+            imageCoordsExists = true
+        }
+    }
+
     init {
         // If image has no EXIF data and user has enabled GPS setting, get user's location
         // Always return null as a temporary fix for #1599
@@ -59,7 +72,9 @@ class ImageCoordinates internal constructor(
                 val latitudeRef = exif.getAttribute(ExifInterface.TAG_GPS_LATITUDE_REF)
                 val longitude = exif.getAttribute(ExifInterface.TAG_GPS_LONGITUDE)
                 val longitudeRef = exif.getAttribute(ExifInterface.TAG_GPS_LONGITUDE_REF)
-                if (latitude != null && longitude != null && latitudeRef != null && longitudeRef != null) {
+                val hasLatitude = latitude != null && latitudeRef != null
+                val hasLongitude = longitude != null && longitudeRef != null
+                if (hasLatitude && hasLongitude) {
                     decLatitude =
                         if (ExifInterface.LATITUDE_NORTH == latitudeRef) {
                             convertToDegree(latitude)

@@ -11,7 +11,6 @@ import android.widget.ImageView.ScaleType
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.github.chrisbanes.photoview.PhotoView
 import fr.free.nrw.commons.R
@@ -24,13 +23,15 @@ import fr.free.nrw.commons.location.LatLng
 import fr.free.nrw.commons.nearby.Place
 import fr.free.nrw.commons.recentlanguages.RecentLanguagesDao
 import fr.free.nrw.commons.settings.Prefs
+import fr.free.nrw.commons.upload.PendingWikidataItem
 import fr.free.nrw.commons.upload.UploadBaseFragment
 import fr.free.nrw.commons.upload.UploadMediaDetail
 import fr.free.nrw.commons.upload.UploadMediaDetailAdapter
 import fr.free.nrw.commons.upload.mediaDetails.UploadMediaPresenter.Companion.presenterCallback
 import fr.free.nrw.commons.utils.ActivityUtils.startActivityWithFlags
-import fr.free.nrw.commons.utils.DialogUtil.showAlertDialog
+import fr.free.nrw.commons.utils.ViewUtil.showLongToast
 import fr.free.nrw.commons.utils.handleKeyboardInsets
+import okhttp3.OkHttpClient
 import timber.log.Timber
 import java.io.File
 import java.util.ArrayList
@@ -38,7 +39,10 @@ import java.util.Objects
 import javax.inject.Inject
 import javax.inject.Named
 
+// File, EXIF and dialog helpers can fail with IO or platform-specific runtime errors at this UI boundary.
+
 /** Owns the lifecycle and setup of one upload media details step. */
+@Suppress("TooGenericExceptionCaught")
 class UploadMediaDetailFragment private constructor(
     private val mediaView: UploadMediaDetailView,
 ) : UploadBaseFragment(),
@@ -70,6 +74,13 @@ class UploadMediaDetailFragment private constructor(
     @Inject
     lateinit var recentLanguagesDao: RecentLanguagesDao
 
+    @Inject
+    @field:Named("media_playback")
+    lateinit var playbackHttpClient: OkHttpClient
+
+    /** Plays audio and video files after the user taps Play. */
+    internal val filePlayer = UploadFilePlayer(::requireContext, { _binding }, { playbackHttpClient })
+
     /**
      * True when user removes location from the current image
      */
@@ -85,9 +96,15 @@ class UploadMediaDetailFragment private constructor(
     private var _binding: FragmentUploadMediaDetailFragmentBinding? = null
     private val binding: FragmentUploadMediaDetailFragmentBinding get() = _binding!!
 
+    /** True when the user has entered a primary caption on this media step. */
+    internal val hasPrimaryCaption: Boolean get() = _binding?.btnNext?.isEnabled == true
+    internal val headerBinding: FragmentUploadMediaDetailFragmentBinding? get() = _binding
+
     private var basicKvStore: BasicKvStore? = null
     internal var uploadableFile: UploadableFile? = null
+    internal var hasChangedTrim = false
     internal var place: Place? = null
+    internal var pendingWikidataItem: PendingWikidataItem? = null
     private lateinit var uploadMediaDetailAdapter: UploadMediaDetailAdapter
     var indexOfFragment = 0
     var isExpanded = true
@@ -99,11 +116,19 @@ class UploadMediaDetailFragment private constructor(
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        lifecycle.addObserver(filePlayer)
+        mediaView.listenForTrim()
 
         if (savedInstanceState != null && uploadableFile == null) {
             uploadableFile = savedInstanceState.getParcelable(UPLOADABLE_FILE)
         }
-        if (savedInstanceState != null) {
+        if (savedInstanceState != null && place == null) {
+            place = savedInstanceState.getParcelable(PLACE)
+        }
+        if (savedInstanceState != null && pendingWikidataItem == null) {
+            pendingWikidataItem = savedInstanceState.getParcelable(PENDING_WIKIDATA_ITEM)
+        }
+        if (savedInstanceState != null && savedInstanceState.isStateOf(uploadableFile)) {
             mediaView.editedImageUri = savedInstanceState.getParcelable(EDITED_IMAGE_URI)
         }
         // Register the ActivityResultLauncher for LocationPickerActivity
@@ -161,7 +186,7 @@ class UploadMediaDetailFragment private constructor(
         basicKvStore = BasicKvStore(requireActivity(), "CurrentUploadImageQualities")
 
         // restore adapter items from savedInstanceState if available
-        if (savedInstanceState != null) {
+        if (savedInstanceState != null && savedInstanceState.isStateOf(uploadableFile)) {
             val savedItems = savedInstanceState.getParcelableArrayList<UploadMediaDetail>(UPLOAD_MEDIA_DETAILS)
             Timber.d("Restoring state: savedItems size = %s", savedItems?.size ?: "null")
             if (savedItems != null && savedItems.isNotEmpty()) {
@@ -189,7 +214,9 @@ class UploadMediaDetailFragment private constructor(
         }
 
         try {
+            // A video being converted is checked once it WebM is complete
             if (indexOfFragment >= 0 &&
+                uploadableFile?.convertsFromVideo != true &&
                 !presenter.getImageQuality(indexOfFragment, inAppPictureLocation, requireActivity())
             ) {
                 Timber.d("Image quality check failed, redirecting to MainActivity")
@@ -205,26 +232,25 @@ class UploadMediaDetailFragment private constructor(
         }
     }
 
+    /** "Edit Image", "Add Location" and the picture texts are only for pictures, not for audio or video */
+    private val isImage get() = uploadableFile?.getMimeType(requireContext())?.startsWith("image/") ?: true
+
     internal fun initializeFragment() {
-        if (_binding == null) {
-            return
+        if (_binding == null) return
+        refreshStepHeader()
+        if (!isImage) {
+            uploadMediaDetailAdapter.captionInfo = R.string.caption_info_file
         }
-        binding.tvTitle.text =
-            getString(
-                R.string.step_count,
-                (indexOfFragment + 1),
-                fragmentCallback!!.totalNumberOfSteps,
-                getString(R.string.media_detail_step_title),
-            )
         binding.tooltip.setOnClickListener {
             mediaView.dialogs.showInfoAlert(
                 R.string.media_detail_step_title,
-                R.string.media_details_tooltip,
+                mediaDetailsTooltip(uploadableFile?.getMimeType(requireContext()), uploadableFile?.getFilePath()),
             )
         }
         presenter.onAttachView(mediaView)
         presenter.setupBasicKvStoreFactory { BasicKvStore(requireActivity(), it) }
 
+        presenter.pendingWikidataItem = pendingWikidataItem
         presenter.receiveImage(uploadableFile, place, inAppPictureLocation)
 
         if (binding.backgroundImage is PhotoView) {
@@ -233,45 +259,18 @@ class UploadMediaDetailFragment private constructor(
         }
 
         with(binding) {
-            if (indexOfFragment == 0) {
-                btnPrevious.isEnabled = false
-                btnPrevious.alpha = 0.5f
-            } else {
-                btnPrevious.isEnabled = true
-                btnPrevious.alpha = 1.0f
-            }
+            btnPrevious.isEnabled = indexOfFragment != 0
+            btnPrevious.alpha = if (indexOfFragment == 0) 0.5f else 1.0f
 
-            // If the image EXIF data contains the location, show the map icon with a green tick
-            if (inAppPictureLocation != null || (uploadableFile != null && uploadableFile!!.hasLocation())) {
-                val mapTick =
-                    ContextCompat.getDrawable(requireContext(), R.drawable.ic_map_available_20dp)
-                locationImageView.setImageDrawable(mapTick)
-                locationTextView.setText(R.string.edit_location)
-            } else {
-                // Otherwise, show the map icon with a red question mark
-                val mapQuestionMark =
-                    ContextCompat.getDrawable(
-                        requireContext(),
-                        R.drawable.ic_map_not_available_20dp,
-                    )
-                locationImageView.setImageDrawable(mapQuestionMark)
-                locationTextView.setText(R.string.add_location)
-            }
-
-            // If this is the last media, we have nothing to copy, lets not show the button
-            btnCopySubsequentMedia.visibility =
-                if (indexOfFragment == fragmentCallback!!.totalNumberOfSteps - 4) {
-                    View.GONE
-                } else {
-                    View.VISIBLE
-                }
+            mediaView.locationController.setupLocationStatus()
 
             // Jpegtran only supports lossless JPEG rotation, so we disable editing for other formats
             val filePath = uploadableFile?.getFilePath()?.toString() ?: ""
-            val isJpeg =
-                filePath.endsWith(".jpeg", ignoreCase = true) ||
-                    filePath.endsWith(".jpg", ignoreCase = true)
-            llEditImage.visibility = View.VISIBLE
+            val isJpeg = listOf(".jpeg", ".jpg").any { filePath.endsWith(it, ignoreCase = true) }
+            // "Edit Image" and "Add Location" are only for pictures, not for audio or video
+            llContainerActions.visibility = if (isImage) View.VISIBLE else View.GONE
+            // Audio and video need the room above the card for their preview and progress
+            mediaDetailCardView.limitHeight = !isImage
             llEditImage.alpha = if (isJpeg) 1.0f else 0.5f
             // update the click listener to handle the both cases
             llEditImage.setOnClickListener {
@@ -279,22 +278,13 @@ class UploadMediaDetailFragment private constructor(
                     presenter.onEditButtonClicked(indexOfFragment)
                 } else {
                     // dialog for non jpg formats
-                    showAlertDialog(
-                        requireActivity(),
-                        getString(R.string.edit_image),
-                        getString(R.string.edit_unsupported_format_explanation),
-                        getString(R.string.ok),
-                        null,
-                    )
+                    mediaView.dialogs.showInfoAlert(R.string.edit_image, R.string.edit_unsupported_format_explanation)
                 }
             }
 
             btnNext.setOnClickListener {
-                presenter.displayLocDialog(
-                    indexOfFragment,
-                    inAppPictureLocation,
-                    hasUserRemovedLocation,
-                )
+                fragmentCallback?.clearPendingThumbnailNavigation()
+                validateForNavigation()
             }
             btnPrevious.setOnClickListener { fragmentCallback?.onPreviousButtonClicked(indexOfFragment) }
             llContainerTitle.setOnClickListener { mediaView.metadata.expandCollapseLlMediaDetail(!isExpanded) }
@@ -373,8 +363,14 @@ class UploadMediaDetailFragment private constructor(
         if (uploadableFile != null) {
             outState.putParcelable(UPLOADABLE_FILE, uploadableFile)
         }
+        if (place != null) {
+            outState.putParcelable(PLACE, place)
+        }
         if (mediaView.editedImageUri != null) {
             outState.putParcelable(EDITED_IMAGE_URI, mediaView.editedImageUri)
+        }
+        if (pendingWikidataItem != null) {
+            outState.putParcelable(PENDING_WIKIDATA_ITEM, pendingWikidataItem)
         }
         outState.putParcelableArrayList(
             UPLOAD_MEDIA_DETAILS,
@@ -404,7 +400,46 @@ class UploadMediaDetailFragment private constructor(
         const val LAST_LOCATION: String = "last_location_while_uploading"
         const val LAST_ZOOM: String = "last_zoom_level_while_uploading"
         const val UPLOADABLE_FILE: String = "uploadable_file"
+        const val PLACE: String = "nearby_place"
+        const val PENDING_WIKIDATA_ITEM: String = "pending_wikidata_item"
         const val UPLOAD_MEDIA_DETAILS: String = "upload_media_detail_adapter"
         private const val EDITED_IMAGE_URI: String = "edited_image_uri"
     }
 }
+
+private const val SHARED_STEP_OFFSET = 4
+
+/** Refreshes the step counter and copy button visibility when upload files change. */
+internal fun UploadMediaDetailFragment.refreshStepHeader() {
+    val currentBinding = headerBinding ?: return
+    val callback = fragmentCallback ?: return
+    currentBinding.tvTitle.text =
+        getString(
+            R.string.step_count,
+            indexOfFragment + 1,
+            callback.totalNumberOfSteps,
+            getString(R.string.media_detail_step_title),
+        )
+    currentBinding.btnCopySubsequentMedia.visibility =
+        if (indexOfFragment == callback.totalNumberOfSteps - SHARED_STEP_OFFSET) View.GONE else View.VISIBLE
+}
+
+/** Runs the same validation checks as pressing Next before leaving this media step. */
+internal fun UploadMediaDetailFragment.validateForNavigation() {
+    // A trimmed video has no WebM until its new conversion is complete
+    if (isTrimPending) {
+        fragmentCallback?.clearPendingThumbnailNavigation()
+        showLongToast(requireContext(), R.string.upload_trim_not_ready)
+        return
+    }
+    presenter.displayLocDialog(
+        indexOfFragment,
+        inAppPictureLocation,
+        hasUserRemovedLocation,
+    )
+}
+
+/** True when this saved state was written by the fragment that shows [file]. */
+private fun Bundle.isStateOf(file: UploadableFile?): Boolean =
+    getParcelable<UploadableFile>(UploadMediaDetailFragment.UPLOADABLE_FILE)?.getFilePath() ==
+        file?.getFilePath()

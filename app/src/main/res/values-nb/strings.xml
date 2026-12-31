@@ -48,10 +48,6 @@
     <item quantity="one">%1$d opplasting</item>
     <item quantity="other">%1$d opplastinger</item>
   </plurals>
-  <plurals name="share_license_summary">
-    <item quantity="one">Dette bildet vil bli lisensiert under %1$s</item>
-    <item quantity="other">Disse bildene vil bli lisensiert under %1$s</item>
-  </plurals>
   <plurals name="upload_count_title">
     <item quantity="one">%1$d opplasting</item>
     <item quantity="other">%1$d opplastinger</item>
@@ -91,7 +87,6 @@
   <string name="upload_completed_notification_title">%1$s lastet opp!</string>
   <string name="upload_completed_notification_text">Trykk for å vise din opplasting</string>
   <string name="upload_progress_notification_title_start">Laster opp fil: %1$s</string>
-  <string name="upload_progress_notification_title_in_progress">%1$s lastet opp</string>
   <string name="upload_progress_notification_title_finishing">Avslutter opplasting av %1$s</string>
   <string name="upload_failed_notification_title">Kunne ikke laste opp %1$s</string>
   <string name="upload_paused_notification_title">Opplasting av %1$s pauset</string>
@@ -427,7 +422,6 @@
   <string name="deletion_reason_bad_for_my_privacy">Jeg innså at det er dårlig for mitt personvern</string>
   <string name="deletion_reason_no_longer_want_public">Jeg ombestemte meg, jeg ønsker ikke at det skal være offentlig synlig lenger</string>
   <string name="deletion_reason_not_interesting">Beklager, dette bildet har ingen ensyklopedisk interesse</string>
-  <string name="uploaded_by_myself">Lastet opp av meg %1$s, brukt i minst %2$d artikkel/artikler.</string>
   <string name="no_uploads">Velkommen til Commons!\n\nLast opp din første mediefil ved å trykke på legg til-knappen.</string>
   <string name="no_categories_selected">Ingen kategorier valgt</string>
   <string name="no_categories_selected_warning_desc">Bilder uten kategorier er sjelden nyttige. Er du sikker på at du vil fortsette uten å velge kategorier?</string>
@@ -487,7 +481,6 @@
   <string name="review_copyright_explanation">Logoer, skjermbilder og filmplakater og ofte opphavsrettsbrudd.\nKlikk NEI for å nominere dette bildet for sletting</string>
   <string name="review_thanks_explanation">%1$s vil bli oppmuntret av din deltagelse</string>
   <string name="review_no_category">Oi, dette er ikke engang kategorisert!</string>
-  <string name="review_category_explanation">Dette bildet ligger i %1$s kategorier.</string>
   <string name="review_spam_report_question">Det er ikke relevant fordi det er</string>
   <string name="review_c_violation_report_question">Det er et opphavsrettbrudd fordi det er</string>
   <string name="review_thanks_yes_button_text">Neste bilde</string>

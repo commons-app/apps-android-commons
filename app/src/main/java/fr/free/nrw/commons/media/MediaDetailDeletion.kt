@@ -4,18 +4,17 @@ import android.annotation.SuppressLint
 import android.app.AlertDialog
 import android.text.Editable
 import android.text.TextWatcher
-import android.view.Gravity
 import android.view.View
-import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
-import android.widget.LinearLayout
 import android.widget.Spinner
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.auth.getUserName
+import fr.free.nrw.commons.delete.SpeedyDeletionHelper
 import fr.free.nrw.commons.media.MediaDetailFragment.Companion.NOMINATING_FOR_DELETION_MEDIA
 import fr.free.nrw.commons.utils.DialogUtil.showAlertDialog
 import fr.free.nrw.commons.utils.ViewUtil
+import fr.free.nrw.commons.wikidata.mwapi.MwException
 import io.reactivex.Single
 import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.schedulers.Schedulers
@@ -55,7 +54,7 @@ internal fun MediaDetailFragment.onDeletionPageExists(deletionPageExists: Boolea
         binding.nominateDeletion.visibility = View.GONE
 
         binding.nominatedDeletionBanner.visibility = View.VISIBLE
-    } else if (!isCategoryImage) {
+    } else if (!isCategoryImage && !isNominatedForDeletion) {
         binding.nominateDeletion.visibility = View.VISIBLE
         binding.nominatedDeletionBanner.visibility = View.GONE
     }
@@ -71,20 +70,8 @@ internal fun MediaDetailFragment.onDeleteButtonClicked() {
     }
 
     if (isOwnUpload()) {
-        val languageAdapter: ArrayAdapter<String> =
-            ArrayAdapter(
-                requireActivity(),
-                R.layout.simple_spinner_dropdown_list,
-                reasonList,
-            )
-        val spinner = Spinner(activity)
-        spinner.layoutParams =
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-            )
-        spinner.adapter = languageAdapter
-        spinner.gravity = Gravity.CENTER
+        val offerSpeedyDeletion = SpeedyDeletionHelper.isWithinTimeLimit(media?.dateUploaded)
+        val spinner = ownUploadReasonSpinner(offerSpeedyDeletion)
 
         val dialog: AlertDialog? =
             showAlertDialog(
@@ -93,7 +80,13 @@ internal fun MediaDetailFragment.onDeleteButtonClicked() {
                 null,
                 getString(R.string.about_translate_proceed),
                 getString(R.string.about_translate_cancel),
-                { onDeleteClicked(spinner) },
+                {
+                    if (offerSpeedyDeletion && spinner.selectedItemPosition == 0) {
+                        onSpeedyDeleteClicked()
+                    } else {
+                        onDeleteClicked(spinner, if (offerSpeedyDeletion) 1 else 0)
+                    }
+                },
                 {
                     // No action needed when the user cancels
                 },
@@ -157,9 +150,16 @@ internal fun MediaDetailFragment.onDeleteButtonClicked() {
     }
 }
 
-/** Submits the selected deletion reason. */
+/**
+ * Submits the selected deletion reason.
+ *
+ * @param reasonOffset how many entries are shown above the regular reasons in the spinner
+ */
 @SuppressLint("CheckResult")
-internal fun MediaDetailFragment.onDeleteClicked(spinner: Spinner) {
+internal fun MediaDetailFragment.onDeleteClicked(
+    spinner: Spinner,
+    reasonOffset: Int = 0,
+) {
     applicationKvStore.putBoolean(
         String.format(
             NOMINATING_FOR_DELETION_MEDIA,
@@ -168,17 +168,20 @@ internal fun MediaDetailFragment.onDeleteClicked(spinner: Spinner) {
         true,
     )
     enableProgressBar()
-    val reason: String = reasonListEnglishMappings[spinner.selectedItemPosition]
-    val finalReason: String = reason
+    val reason: String = reasonListEnglishMappings[spinner.selectedItemPosition - reasonOffset]
     val resultSingle: Single<Boolean> =
         reasonBuilder
             .getReason(media, reason)
-            .flatMap {
-                deleteHelper.makeDeletion(
-                    context,
-                    media,
-                    finalReason,
-                )
+            .flatMap { finalReason ->
+                if (finalReason.isBlank()) {
+                    Single.just(false)
+                } else {
+                    deleteHelper.makeDeletion(
+                        context,
+                        media,
+                        finalReason,
+                    ) ?: Single.just(false)
+                }
             }
     resultSingle
         .subscribeOn(Schedulers.io())
@@ -202,18 +205,35 @@ internal fun MediaDetailFragment.disableProgressBar() {
 /** Updates the controls after the nomination completes. */
 internal fun MediaDetailFragment.handleDeletionResult(success: Boolean) {
     if (success) {
+        isNominatedForDeletion = true
         binding.nominateDeletion.text = getString(R.string.nominated_for_deletion_btn)
+        binding.nominateDeletion.visibility = View.GONE
+        binding.nominatedDeletionBanner.visibility = View.VISIBLE
         ViewUtil.showLongSnackbar(requireView(), getString(R.string.nominated_for_deletion))
         disableProgressBar()
         checkAndClearDeletionFlag()
     } else {
+        isDeleted = false
         disableProgressBar()
+        checkAndClearDeletionFlag()
     }
 }
 
 /** Restores the controls and reports a nomination failure. */
 internal fun MediaDetailFragment.handleDeletionError(throwable: Throwable) {
+    if (throwable is MwException && throwable.errorCode == "articleexists") {
+        isNominatedForDeletion = true
+        disableProgressBar()
+        checkAndClearDeletionFlag()
+        if (currentBinding != null) {
+            onDeletionPageExists(true)
+        }
+        view?.let { ViewUtil.showLongSnackbar(it, getString(R.string.nominated_for_deletion)) }
+        return
+    }
     throwable.printStackTrace()
+    // The nomination dialog is blocked while isDeleted is set, so let the user try again
+    isDeleted = false
     disableProgressBar()
     checkAndClearDeletionFlag()
 }
@@ -224,7 +244,7 @@ internal fun MediaDetailFragment.checkAndClearDeletionFlag() {
             .getBoolean(format(NOMINATING_FOR_DELETION_MEDIA, media!!.imageUrl), false)
     ) {
         applicationKvStore.remove(format(NOMINATING_FOR_DELETION_MEDIA, media!!.imageUrl))
-        callback!!.nominatingForDeletion(index)
+        callback?.nominatingForDeletion(index)
     }
 }
 
@@ -242,12 +262,16 @@ internal fun MediaDetailFragment.onDeleteClickedDialogText(reason: String) {
     val resultSingletext: Single<Boolean> =
         reasonBuilder
             .getReason(media, reason)
-            .flatMap { _ ->
-                deleteHelper.makeDeletion(
-                    context,
-                    media,
-                    reason,
-                )
+            .flatMap { finalReason ->
+                if (finalReason.isBlank()) {
+                    Single.just(false)
+                } else {
+                    deleteHelper.makeDeletion(
+                        context,
+                        media,
+                        finalReason,
+                    ) ?: Single.just(false)
+                }
             }
     resultSingletext
         .subscribeOn(Schedulers.io())
@@ -259,6 +283,8 @@ internal fun MediaDetailFragment.onDeleteClickedDialogText(reason: String) {
  * Enable Progress Bar and Update delete button text.
  */
 internal fun MediaDetailFragment.enableProgressBar() {
+    // A nomination is on it way, so the deletion state loaded before is out of date
+    forgetLoadedDetails()
     binding.progressBarDeletion.visibility = View.VISIBLE
     binding.nominateDeletion.text = requireContext().getString(R.string.nominate_deletion)
     isDeleted = true

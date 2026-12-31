@@ -14,6 +14,13 @@ import fr.free.nrw.commons.contributions.ContributionsFragment.Companion.newInst
 import fr.free.nrw.commons.databinding.MainBinding
 import fr.free.nrw.commons.explore.ExploreFragment
 import fr.free.nrw.commons.kvstore.JsonKvStore
+import fr.free.nrw.commons.kvstore.firstEditDepict
+import fr.free.nrw.commons.kvstore.firstRun
+import fr.free.nrw.commons.kvstore.hasAlreadyLaunchedBigMultiupload
+import fr.free.nrw.commons.kvstore.hasAlreadyLaunchedCategoriesDialog
+import fr.free.nrw.commons.kvstore.inAppCameraFirstRun
+import fr.free.nrw.commons.kvstore.lastOpenedNearby
+import fr.free.nrw.commons.kvstore.loginSkipped
 import fr.free.nrw.commons.location.LocationServiceManager
 import fr.free.nrw.commons.mwapi.UploadCount
 import fr.free.nrw.commons.navtab.NavTabLayout
@@ -112,20 +119,20 @@ class MainActivity : BaseActivity() {
             onSupportNavigateUp()
         }
 
-        applicationKvStore!!.putBoolean("first_edit_depict", true)
-        if (applicationKvStore!!.getBoolean("login_skipped") == true) {
+        applicationKvStore!!.firstEditDepict = true
+        if (applicationKvStore!!.loginSkipped) {
             title = getString(R.string.navigation_item_explore)
             navigationHelper.loadFragment(ExploreFragment.newInstance(), false)
             tabHandler.setUpLoggedOutPager { fragment, showBottom ->
                 navigationHelper.loadFragment(fragment, showBottom)
             }
         } else {
-            if (applicationKvStore!!.getBoolean("firstrun", true)) {
-                applicationKvStore!!.putBoolean("hasAlreadyLaunchedBigMultiupload", false)
-                applicationKvStore!!.putBoolean("hasAlreadyLaunchedCategoriesDialog", false)
+            if (applicationKvStore!!.firstRun) {
+                applicationKvStore!!.hasAlreadyLaunchedBigMultiupload = false
+                applicationKvStore!!.hasAlreadyLaunchedCategoriesDialog = false
             }
             if (savedInstanceState == null) {
-                if (applicationKvStore!!.getBoolean("last_opened_nearby")) {
+                if (applicationKvStore!!.lastOpenedNearby) {
                     title = getString(R.string.nearby_fragment)
                     tabHandler.showNearby()
                     navigationHelper.loadFragment(NearbyParentFragment.newInstance(), false)
@@ -186,10 +193,10 @@ class MainActivity : BaseActivity() {
     override fun onResume() {
         super.onResume()
 
-        if ((applicationKvStore!!.getBoolean("firstrun", true)) &&
-            (!applicationKvStore!!.getBoolean("login_skipped"))
+        if (applicationKvStore!!.firstRun &&
+            !applicationKvStore!!.loginSkipped
         ) {
-            defaultKvStore.putBoolean("inAppCameraFirstRun", true)
+            defaultKvStore.inAppCameraFirstRun = true
             startWelcome()
         }
 

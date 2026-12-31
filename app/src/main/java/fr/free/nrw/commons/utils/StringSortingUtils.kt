@@ -49,8 +49,6 @@ object StringSortingUtils {
      */
     private fun levenshteinDistance(str1: String, str2: String): Int {
         if (str1 == str2) return 0
-        if (str1.isEmpty()) return str2.length
-        if (str2.isEmpty()) return str1.length
 
         var cost = IntArray(str1.length + 1) { it }
         var newCost = IntArray(str1.length + 1)

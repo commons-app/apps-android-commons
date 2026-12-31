@@ -6,6 +6,7 @@ import android.net.Uri
 import android.speech.RecognizerIntent
 import android.view.View
 import androidx.activity.result.ActivityResult
+import androidx.lifecycle.lifecycleScope
 import fr.free.nrw.commons.databinding.FragmentUploadMediaDetailFragmentBinding
 import fr.free.nrw.commons.edit.EditActivity
 import fr.free.nrw.commons.kvstore.BasicKvStore
@@ -46,16 +47,29 @@ internal class UploadMediaDetailView(
      */
     var editedImageUri: Uri? = null
 
-    /** Displays the edited image in preference to an asynchronous original preview. */
+    /**
+     * Displays the edited image in preference to an asynchronous original preview. Audio and video
+     * get a file card instead.
+     */
     override fun onImageProcessed(uploadItem: UploadItem) {
         if (currentBinding == null) {
             return
         }
-        // If the user has already edited the image, show the edited version
-        // instead of the original. This prevents the async preProcessImage
-        // callback from overwriting the edited preview.
-        val uriToShow = editedImageUri ?: uploadItem.mediaUri
-        binding.backgroundImage.setImageURI(uriToShow)
+        // Before the conversion card, so that videos being converted show their date too
+        binding.showUploadDate(uploadItem, fragment.childFragmentManager)
+        val mimeType = uploadItem.mimeType
+        val path = uploadItem.mediaUri?.toString()
+        when {
+            showConversion(binding, uploadItem) -> Unit
+            mimeType != null && !mimeType.startsWith("image/") && path != null ->
+                binding.showFileCard(path, uploadItem.contentUri, mimeType, fragment.lifecycleScope) { isAudio ->
+                    fragment.filePlayer.play(path, mimeType, isAudio)
+                }
+            // If the user has already edited the image, show the edited version
+            // instead of the original. This prevents the async preProcessImage
+            // callback from overwriting the edited preview.
+            else -> binding.backgroundImage.setImageURI(editedImageUri ?: uploadItem.mediaUri)
+        }
     }
 
     /** Updates progress through the upload activity. */

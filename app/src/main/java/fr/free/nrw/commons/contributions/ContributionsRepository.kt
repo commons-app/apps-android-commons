@@ -6,8 +6,10 @@ import io.reactivex.Single
 import javax.inject.Inject
 
 /**
- * The repository class for contributions
+ * The repository class for contributions.
+ * Suppressed TooManyFunctions because all functions delegate local CRUD/query operations for contributions.
  */
+@Suppress("TooManyFunctions")
 class ContributionsRepository
     @Inject
     constructor(
@@ -68,6 +70,14 @@ class ContributionsRepository
          */
         fun getAllContributionsWithStates(states: List<Int>): Single<List<Contribution>> =
             localDataSource.getAllContributionsWithStates(states)
+
+        fun hasContribution(
+            pageId: String,
+            state: Int,
+        ): Single<Boolean> = localDataSource.hasContribution(pageId, state)
+
+        fun hasContributionsWithStates(states: List<Int>): Single<Boolean> =
+            localDataSource.hasContributionsWithStates(states)
 
         fun save(contributions: List<Contribution>): Single<List<Long>> =
             localDataSource.saveContributions(contributions)

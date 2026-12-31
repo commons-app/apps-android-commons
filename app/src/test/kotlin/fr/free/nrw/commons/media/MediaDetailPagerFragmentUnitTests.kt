@@ -1,5 +1,6 @@
 package fr.free.nrw.commons.media
 
+import android.app.Activity
 import android.content.Context
 import android.graphics.Bitmap
 import android.os.Bundle
@@ -7,10 +8,12 @@ import android.os.Looper
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
+import android.view.ViewGroup
 import android.widget.PopupMenu
 import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.FragmentTransaction
 import androidx.test.core.app.ApplicationProvider
+import androidx.viewpager.widget.PagerAdapter
 import androidx.work.testing.WorkManagerTestInitHelper
 import com.facebook.drawee.backends.pipeline.Fresco
 import com.facebook.soloader.SoLoader
@@ -28,9 +31,12 @@ import fr.free.nrw.commons.R
 import fr.free.nrw.commons.TestCommonsApplication
 import fr.free.nrw.commons.auth.SessionManager
 import fr.free.nrw.commons.bookmarks.pictures.BookmarkPicturesDao
+import fr.free.nrw.commons.contributions.Contribution
 import fr.free.nrw.commons.createTestClient
 import fr.free.nrw.commons.databinding.FragmentMediaDetailPagerBinding
 import fr.free.nrw.commons.explore.SearchActivity
+import fr.free.nrw.commons.explore.SearchQueryController
+import fr.free.nrw.commons.explore.media.SearchMediaFragment
 import fr.free.nrw.commons.mwapi.OkHttpJsonApiClient
 import io.reactivex.android.plugins.RxAndroidPlugins
 import io.reactivex.plugins.RxJavaPlugins
@@ -141,10 +147,14 @@ class MediaDetailPagerFragmentUnitTests {
         Assert.assertNotNull(fragment)
     }
 
-    private fun createOptionsMenuFor(mediaType: MediaType): Menu {
+    private fun createOptionsMenuFor(
+        mediaType: MediaType,
+        contributionState: Int? = null,
+        withMedia: Boolean = true,
+    ): Menu {
         val provider = mock<MediaDetailProvider>()
-        doReturn(media).whenever(provider).getMediaAtPosition(any())
-        doReturn(null).whenever(provider).getContributionStateAt(any())
+        doReturn(if (withMedia) media else null).whenever(provider).getMediaAtPosition(any())
+        doReturn(contributionState).whenever(provider).getContributionStateAt(any())
         fragment.mediaDetailProvider = provider
 
         whenever(media.mediaType).thenReturn(mediaType)
@@ -286,5 +296,151 @@ class MediaDetailPagerFragmentUnitTests {
         verify(menu, never()).findItem(any())
         verify(menuItem, never()).isEnabled = true
         verify(menuItem, never()).isVisible = true
+    }
+
+    @Test
+    fun testDestroyViewReleasesBinding() {
+        // When the file page closes, it must let go of it views so they can be freed
+        fragment.onDestroyView()
+
+        Assert.assertNull(fragment.binding)
+    }
+
+    @Test
+    fun testSwipeThenCloseDoesNotCrash() {
+        // Let the file page finish opening first (the search screen needs a media tab for that)
+        val queryController: SearchQueryController =
+            Whitebox.getInternalState(activity, "searchQueryController")
+        Whitebox.setInternalState(queryController, "searchMediaFragment", mock<SearchMediaFragment>())
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+        // Put the pager on screen, so the work it schedules really runs
+        val shownActivity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        shownActivity.addContentView(
+            fragment.binding!!.root,
+            ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
+        )
+
+        // Swipe to another file, then close the file page before the scheduled work runs
+        fragment.onPrimaryMediaChanging(1, mock<MediaDetailFragment>())
+        fragment.onDestroyView()
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    @Test
+    fun testSavedPageIsKeptAfterViewIsDestroyed() {
+        // Give the pager 5 simple pages and move to the 4th one
+        val pager = fragment.binding!!.mediaDetailsPager
+        pager.adapter =
+            object : PagerAdapter() {
+                override fun getCount(): Int = 5
+
+                override fun isViewFromObject(
+                    view: View,
+                    item: Any,
+                ): Boolean = view === item
+
+                override fun instantiateItem(
+                    container: ViewGroup,
+                    position: Int,
+                ): Any = View(container.context).also { container.addView(it) }
+
+                override fun destroyItem(
+                    container: ViewGroup,
+                    position: Int,
+                    item: Any,
+                ) = container.removeView(item as View)
+            }
+        pager.setCurrentItem(3, false)
+
+        // The views go away first, then the page saves its state
+        fragment.onDestroyView()
+        val savedState = Bundle()
+        fragment.onSaveInstanceState(savedState)
+
+        Assert.assertEquals(3, savedState.getInt("current-page"))
+    }
+
+    private val fileActions =
+        listOf(
+            R.id.menu_browser_current_image,
+            R.id.menu_copy_link,
+            R.id.menu_share_current_image,
+            R.id.menu_download_current_image,
+            R.id.menu_bookmark_current_image,
+            R.id.menu_set_as_wallpaper,
+        )
+
+    @Test
+    fun testFileActionsAreShownForAnUploadedImage() {
+        val menu = createOptionsMenuFor(MediaType.IMAGE, Contribution.STATE_COMPLETED)
+
+        fileActions.forEach { Assert.assertTrue(menu.findItem(it).isVisible) }
+    }
+
+    @Test
+    fun testFileActionsAreHiddenForContributionsNotUploadedYet() {
+        listOf(Contribution.STATE_FAILED, Contribution.STATE_IN_PROGRESS, Contribution.STATE_QUEUED).forEach {
+            val menu = createOptionsMenuFor(MediaType.IMAGE, it)
+
+            fileActions.forEach { id -> Assert.assertFalse(menu.findItem(id).isVisible) }
+        }
+    }
+
+    @Test
+    fun testFileActionsAreHiddenWhenThereIsNoMedia() {
+        val menu = createOptionsMenuFor(MediaType.IMAGE, withMedia = false)
+
+        fileActions.forEach { Assert.assertFalse(menu.findItem(it).isVisible) }
+        Assert.assertFalse(menu.findItem(R.id.menu_set_as_avatar).isVisible)
+    }
+
+    @Test
+    fun testOpenFileComesBackOnceTheListHasItAfterARecreate() {
+        // The pager has room for 5 pages, but the list has no files yet, like right after a
+        // dark/light mode switch
+        var filesInList = 0
+        val provider = mock<MediaDetailProvider>()
+        whenever(provider.getTotalMediaCount()).thenAnswer { filesInList }
+        fragment.mediaDetailProvider = provider
+        fragment.adapter = mock<MediaDetailAdapter>().also { whenever(it.count).thenAnswer { filesInList } }
+        val pager = fragment.binding!!.mediaDetailsPager
+        pager.adapter =
+            object : PagerAdapter() {
+                override fun getCount(): Int = 5
+
+                override fun isViewFromObject(
+                    view: View,
+                    item: Any,
+                ): Boolean = view === item
+
+                override fun instantiateItem(
+                    container: ViewGroup,
+                    position: Int,
+                ): Any = View(container.context).also { container.addView(it) }
+
+                override fun destroyItem(
+                    container: ViewGroup,
+                    position: Int,
+                    item: Any,
+                ) = container.removeView(item as View)
+            }
+        // The 4th file was open before the switch
+        Whitebox.setInternalState(fragment, "pageToRestore", 3)
+        fragment.binding!!.itemProgressBar.visibility = View.VISIBLE
+
+        // The list is not back yet: keep waiting, and remember the open file if saved again
+        fragment.notifyDataSetChanged()
+        Assert.assertEquals(0, pager.currentItem)
+        Assert.assertEquals(View.VISIBLE, fragment.binding!!.itemProgressBar.visibility)
+        val savedState = Bundle()
+        fragment.onSaveInstanceState(savedState)
+        Assert.assertEquals(3, savedState.getInt("current-page"))
+
+        // The list has its files again: go to the open file and hide the loading circle
+        filesInList = 5
+        fragment.notifyDataSetChanged()
+        Assert.assertEquals(3, pager.currentItem)
+        Assert.assertEquals(View.GONE, fragment.binding!!.itemProgressBar.visibility)
     }
 }

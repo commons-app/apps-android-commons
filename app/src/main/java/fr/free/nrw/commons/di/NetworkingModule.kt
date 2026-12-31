@@ -7,7 +7,10 @@ import dagger.Provides
 import fr.free.nrw.commons.BetaConstants
 import fr.free.nrw.commons.BuildConfig
 import fr.free.nrw.commons.CommonHeaderRequestInterceptor
+import fr.free.nrw.commons.ForceCacheInterceptor
 import fr.free.nrw.commons.OkHttpConnectionFactory
+import fr.free.nrw.commons.actions.CaptchaSolver
+import fr.free.nrw.commons.actions.HCaptchaSolver
 import fr.free.nrw.commons.actions.PageEditClient
 import fr.free.nrw.commons.actions.PageEditInterface
 import fr.free.nrw.commons.actions.ThanksInterface
@@ -18,6 +21,7 @@ import fr.free.nrw.commons.auth.csrf.LogoutClient
 import fr.free.nrw.commons.auth.login.LoginClient
 import fr.free.nrw.commons.auth.login.LoginInterface
 import fr.free.nrw.commons.category.CategoryInterface
+import fr.free.nrw.commons.delete.SpeedyDeletionInterface
 import fr.free.nrw.commons.explore.depictions.DepictsClient
 import fr.free.nrw.commons.kvstore.JsonKvStore
 import fr.free.nrw.commons.media.MediaDetailInterface
@@ -52,8 +56,12 @@ import java.util.concurrent.TimeUnit
 import javax.inject.Named
 import javax.inject.Singleton
 
+// TooManyFunctions is suppressed because almost every member function is an independent Dagger
+// @Provides method that supplies one app-wide networking dependency (the only exception is a
+// small private logging helper shared by two providers). Splitting this module would only
+// add wiring without making the code clearer.
 @Module
-@Suppress("unused")
+@Suppress("unused", "TooManyFunctions")
 class NetworkingModule {
     @Provides
     @Singleton
@@ -66,6 +74,7 @@ class NetworkingModule {
             .connectTimeout(120, TimeUnit.SECONDS)
             .writeTimeout(120, TimeUnit.SECONDS)
             .addInterceptor(httpLoggingInterceptor)
+            .addInterceptor(ForceCacheInterceptor())
             .addInterceptor(CommonHeaderRequestInterceptor())
             .readTimeout(120, TimeUnit.SECONDS)
             .cache(Cache(File(context.cacheDir, "okHttpCache"), OK_HTTP_CACHE_SIZE))
@@ -191,7 +200,10 @@ class NetworkingModule {
 
     @Provides
     @Singleton
-    fun provideLoginClient(loginInterface: LoginInterface): LoginClient = LoginClient(loginInterface)
+    fun provideLoginClient(
+        loginInterface: LoginInterface,
+        captchaSolver: HCaptchaSolver,
+    ): LoginClient = LoginClient(loginInterface, captchaSolver)
 
     @Provides
     @Named("tools_forge")
@@ -249,7 +261,8 @@ class NetworkingModule {
     fun provideCommonsPageEditClient(
         @Named(NAMED_COMMONS_CSRF) csrfTokenClient: CsrfTokenClient,
         @Named("commons-page-edit-service") pageEditInterface: PageEditInterface,
-    ): PageEditClient = PageEditClient(csrfTokenClient, pageEditInterface)
+        captchaSolver: HCaptchaSolver,
+    ): PageEditClient = PageEditClient(csrfTokenClient, pageEditInterface, captchaSolver)
 
     /**
      * Provides a singleton instance of PageEditClient for Wikidata.
@@ -264,7 +277,13 @@ class NetworkingModule {
     fun provideWikidataPageEditClient(
         @Named(NAMED_WIKI_CSRF) csrfTokenClient: CsrfTokenClient,
         @Named("wikidata-page-edit-service") pageEditInterface: PageEditInterface,
-    ): PageEditClient = PageEditClient(csrfTokenClient, pageEditInterface)
+        captchaSolver: HCaptchaSolver,
+    ): PageEditClient = PageEditClient(csrfTokenClient, pageEditInterface, captchaSolver)
+
+    @Named(NAMED_CAPTCHA_WHILE_APP_OPEN)
+    @Provides
+    @Singleton
+    fun provideCaptchaSolverWhileAppIsOpen(captchaSolver: HCaptchaSolver): CaptchaSolver = captchaSolver.whileAppIsOpen
 
     @Provides
     @Singleton
@@ -289,6 +308,11 @@ class NetworkingModule {
     @Provides
     @Singleton
     fun provideCategoryInterface(factory: CommonsServiceFactory): CategoryInterface =
+        factory.create(BuildConfig.COMMONS_URL)
+
+    @Provides
+    @Singleton
+    fun provideSpeedyDeletionInterface(factory: CommonsServiceFactory): SpeedyDeletionInterface =
         factory.create(BuildConfig.COMMONS_URL)
 
     @Provides
@@ -340,5 +364,6 @@ class NetworkingModule {
 
         const val NAMED_COMMONS_CSRF: String = "commons-csrf"
         const val NAMED_WIKI_CSRF: String = "wiki-csrf"
+        const val NAMED_CAPTCHA_WHILE_APP_OPEN: String = "captcha-while-app-open"
     }
 }

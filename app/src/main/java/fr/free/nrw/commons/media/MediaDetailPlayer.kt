@@ -7,6 +7,7 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
@@ -20,7 +21,8 @@ private const val MIN_BUFFER_MS = 10_000
 private const val MAX_BUFFER_MS = 30_000
 
 /**
- * Owns the ExoPlayer used on the media detail screen.
+ * Owns the ExoPlayer used on the media detail screen, and on the upload screen to play the file
+ * about to be uploaded.
  *
  * Holds the available playback sources, the selected source, and the
  * position to resume from after an error. 'onError' is called when
@@ -122,8 +124,9 @@ class MediaDetailPlayer(
     private fun createPlayer(): ExoPlayer =
         ExoPlayer
             .Builder(context)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(OkHttpDataSource.Factory(httpClient)))
-            .setLoadControl(
+            .setMediaSourceFactory(
+                DefaultMediaSourceFactory(DefaultDataSource.Factory(context, OkHttpDataSource.Factory(httpClient))),
+            ).setLoadControl(
                 DefaultLoadControl
                     .Builder()
                     .setBufferDurationsMs(

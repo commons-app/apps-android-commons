@@ -14,7 +14,9 @@ data class DialogOptions(
     val onPositiveBtnClick: Runnable? = null,
     val onNegativeBtnClick: Runnable? = null,
     val customView: View? = null,
-    val cancelable: Boolean = false,
+    val cancelable: Boolean = true,
+    val onCancel: Runnable? = onNegativeBtnClick,
+    val canceledOnTouchOutside: Boolean = false,
 )
 
 object DialogUtil {
@@ -81,7 +83,7 @@ object DialogUtil {
         negativeButtonText: String?,
         onPositiveBtnClick: Runnable?,
         onNegativeBtnClick: Runnable?,
-        cancelable: Boolean = false,
+        cancelable: Boolean = true,
     ): AlertDialog? =
         showAlertDialog(
             activity = activity,
@@ -163,6 +165,7 @@ object DialogUtil {
                     message = message,
                     positiveButtonText = positiveButtonText,
                     onPositiveBtnClick = onPositiveBtnClick,
+                    onCancel = onPositiveBtnClick,
                 ),
         )
 
@@ -186,13 +189,19 @@ object DialogUtil {
                     options.message?.also { setMessage(it) }
                     setView(options.customView)
                     setCancelable(options.cancelable)
+                    if (options.cancelable) {
+                        setOnCancelListener { options.onCancel?.run() }
+                    }
                     options.positiveButtonText?.let {
                         setPositiveButton(it) { _, _ -> options.onPositiveBtnClick?.run() }
                     }
                     options.negativeButtonText?.let {
                         setNegativeButton(it) { _, _ -> options.onNegativeBtnClick?.run() }
                     }
-                }.create(),
+                }.create()
+                .apply {
+                    setCanceledOnTouchOutside(options.canceledOnTouchOutside)
+                },
         )
     }
 }

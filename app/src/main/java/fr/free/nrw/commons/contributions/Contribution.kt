@@ -7,6 +7,7 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.auth.SessionManager
+import fr.free.nrw.commons.upload.PendingWikidataItem
 import fr.free.nrw.commons.upload.UploadItem
 import fr.free.nrw.commons.upload.UploadMediaDetail
 import fr.free.nrw.commons.upload.WikidataPlace
@@ -35,6 +36,11 @@ data class Contribution constructor(
      * is in turn used to upload depictions to wikibase
      */
     val depictedItems: List<DepictedItem> = ArrayList(),
+    /**
+     * Optional place where the picture was taken but which it does not really depict. It is saved
+     * as "location of creation" (P1071) instead of "depicts" (P180).
+     */
+    val locationOfCreation: DepictedItem? = null,
     var mimeType: String? = null,
     val localUri: Uri? = null,
     var dataLength: Long = 0,
@@ -55,6 +61,15 @@ data class Contribution constructor(
      * until captions and depicts are saved too
      */
     var uploadedFilename: String? = null,
+    /**
+     * Time before which a failed upload is not retried automatically, because the server asked to
+     * wait or the last tries failed with a server problem
+     */
+    var retryNotBefore: Date? = null,
+    /**
+     * New Wikidata item to create after the file upload succeeds on Commons.
+     */
+    var pendingWikidataItem: PendingWikidataItem? = null,
 ) : Parcelable {
     fun completeWith(media: Media): Contribution =
         copy(pageId = media.pageId, media = media, state = STATE_COMPLETED, uploadedFilename = null)
@@ -65,6 +80,8 @@ data class Contribution constructor(
         depictedItems: List<DepictedItem>,
         categories: List<String>,
         imageSHA1: String,
+        locationOfCreation: DepictedItem? = null,
+        pendingWikidataItem: PendingWikidataItem? = null,
     ) : this(
         Media(
             formatCaptions(item.uploadMediaDetails),
@@ -78,10 +95,12 @@ data class Contribution constructor(
         decimalCoords = item.gpsCoords?.decimalCoords,
         dateCreatedSource = "",
         depictedItems = depictedItems,
+        locationOfCreation = locationOfCreation,
         wikidataPlace = from(item.place),
         contentUri = item.contentUri,
         dateCreatedString = item.fileCreatedDateString,
         imageSHA1 = imageSHA1,
+        pendingWikidataItem = pendingWikidataItem,
     )
 
     /**

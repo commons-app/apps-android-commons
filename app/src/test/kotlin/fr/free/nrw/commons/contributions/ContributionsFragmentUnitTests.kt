@@ -13,12 +13,14 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.FragmentTransaction
 import androidx.test.core.app.ApplicationProvider
+import androidx.work.testing.WorkManagerTestInitHelper
 import fr.free.nrw.commons.MapController
 import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.OkHttpConnectionFactory
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.TestCommonsApplication
 import fr.free.nrw.commons.campaigns.CampaignView
+import fr.free.nrw.commons.campaigns.CampaignsPresenter
 import fr.free.nrw.commons.campaigns.models.Campaign
 import fr.free.nrw.commons.createTestClient
 import fr.free.nrw.commons.databinding.FragmentContributionsBinding
@@ -37,6 +39,7 @@ import org.junit.Assert
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.anyBoolean
 import org.mockito.ArgumentMatchers.anyInt
@@ -55,10 +58,13 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
+import org.robolectric.annotation.SQLiteMode
 import java.lang.reflect.Method
+import com.nhaarman.mockitokotlin2.any as anyKt
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [21], application = TestCommonsApplication::class)
+@SQLiteMode(SQLiteMode.Mode.NATIVE)
 @LooperMode(LooperMode.Mode.PAUSED)
 class ContributionsFragmentUnitTests {
     @Mock
@@ -117,6 +123,7 @@ class ContributionsFragmentUnitTests {
         OkHttpConnectionFactory.CLIENT = createTestClient()
 
         context = ApplicationProvider.getApplicationContext()
+        WorkManagerTestInitHelper.initializeTestWorkManager(context)
         activity = Robolectric.buildActivity(MainActivity::class.java).create().get()
 
         fragment = ContributionsFragment.newInstance()
@@ -604,5 +611,123 @@ class ContributionsFragmentUnitTests {
         verify(locationManager).addLocationListener(controller)
         verify(locationManager).removeLocationListener(controller)
         verify(locationManager).unregisterLocationManager()
+    }
+
+    /** Nearby cards are hidden when viewing user profile. */
+    @Test
+    fun testNearbyControllerHidesCardWhenUserProfile() {
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        fragment.binding = FragmentContributionsBinding.bind(view)
+        fragment.isUserProfile = true
+        val controller = ContributionsNearbyController(fragment)
+        val places = mock(MapController::class.java).NearbyPlacesInfo()
+        places.placeList =
+            listOf(
+                Place().apply {
+                    pic = ""
+                    exists = true
+                },
+            )
+        nearbyNotificationCardView.visibility = View.VISIBLE
+
+        controller.updateNearbyNotification(places)
+        Assert.assertEquals(View.GONE, nearbyNotificationCardView.visibility)
+    }
+
+    /** The nearby controller suppresses location registration when viewing user profile. */
+    @Test
+    fun testNearbyControllerSuppressedWhenUserProfile() {
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        val locationManager = mock(LocationServiceManager::class.java)
+        fragment.locationManager = locationManager
+        fragment.isUserProfile = true
+        val controller = ContributionsNearbyController(fragment)
+        controller.create()
+
+        controller.resumeLocation()
+        controller.resumeSensor()
+
+        verifyNoInteractions(locationManager)
+    }
+
+    @Test
+    fun testOnResumeChecksForNewContributionsWhenShowingList() {
+        val activityController = Robolectric.buildActivity(MainActivity::class.java).create().start()
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        val hostedFragment = activityController.get().navigationHelper.contributionsFragment!!
+        Assert.assertNotNull(hostedFragment.binding)
+        hostedFragment.presenter = mock(CampaignsPresenter::class.java)
+        Whitebox.setInternalState(hostedFragment, "contributionsListFragment", contributionsListFragment)
+        Whitebox.setInternalState(hostedFragment, "notificationController", notificationController)
+        `when`(notificationController.getUnreadCount()).thenReturn(Single.just(0))
+
+        activityController.resume()
+
+        verify(contributionsListFragment).checkForNewContributions(anyKt())
+    }
+
+    @Test
+    fun testOnResumeDoesNotCheckForNewContributionsWhenViewingDetails() {
+        val activityController = Robolectric.buildActivity(MainActivity::class.java).create().start()
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        val hostedFragment = activityController.get().navigationHelper.contributionsFragment!!
+        Assert.assertNotNull(hostedFragment.binding)
+        Whitebox.setInternalState(hostedFragment, "contributionsListFragment", contributionsListFragment)
+        Whitebox.setInternalState(hostedFragment, "mediaDetailPagerFragment", mediaDetailPagerFragment)
+        `when`(mediaDetailPagerFragment.isVisible).thenReturn(true)
+
+        activityController.resume()
+
+        verify(contributionsListFragment, never()).checkForNewContributions(anyKt())
+    }
+
+    @Test
+    fun testOnResumeChecksForNewContributionsAfterClosingDetails() {
+        val activityController = Robolectric.buildActivity(MainActivity::class.java).create().start()
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        val hostedFragment = activityController.get().navigationHelper.contributionsFragment!!
+        Assert.assertNotNull(hostedFragment.binding)
+        hostedFragment.presenter = mock(CampaignsPresenter::class.java)
+        Whitebox.setInternalState(hostedFragment, "contributionsListFragment", contributionsListFragment)
+        Whitebox.setInternalState(hostedFragment, "mediaDetailPagerFragment", mediaDetailPagerFragment)
+        `when`(mediaDetailPagerFragment.isVisible).thenReturn(false)
+
+        activityController.resume()
+
+        verify(contributionsListFragment).checkForNewContributions(anyKt())
+    }
+
+    @Test
+    fun testOnResumeDoesNotCheckForNewContributionsForUserProfile() {
+        val activityController = Robolectric.buildActivity(MainActivity::class.java).create().start()
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        val hostedFragment = activityController.get().navigationHelper.contributionsFragment!!
+        Assert.assertNotNull(hostedFragment.binding)
+        Whitebox.setInternalState(hostedFragment, "contributionsListFragment", contributionsListFragment)
+        Whitebox.setInternalState(hostedFragment, "isUserProfile", true)
+
+        activityController.resume()
+
+        verify(contributionsListFragment, never()).checkForNewContributions(anyKt())
+    }
+
+    @Test
+    fun testOnCreateOptionsMenuRefreshButtonTriggersListRefresh() {
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        val uploadBadge = TextView(context).apply { id = R.id.pending_uploads_count_badge }
+        val uploadMenuItem = mock(MenuItem::class.java)
+        val refreshMenuItem = mock(MenuItem::class.java)
+        `when`(menu.findItem(R.id.notifications)).thenReturn(menuItem)
+        `when`(menuItem.actionView).thenReturn(notification)
+        `when`(menu.findItem(R.id.upload_tab)).thenReturn(uploadMenuItem)
+        `when`(uploadMenuItem.actionView).thenReturn(uploadBadge)
+        `when`(menu.findItem(R.id.menu_refresh)).thenReturn(refreshMenuItem)
+
+        fragment.onCreateOptionsMenu(menu, menuInflater)
+
+        val listenerCaptor = ArgumentCaptor.forClass(MenuItem.OnMenuItemClickListener::class.java)
+        verify(refreshMenuItem).setOnMenuItemClickListener(listenerCaptor.capture())
+        Assert.assertTrue(listenerCaptor.value.onMenuItemClick(refreshMenuItem))
+        verify(contributionsListFragment).refreshList()
     }
 }

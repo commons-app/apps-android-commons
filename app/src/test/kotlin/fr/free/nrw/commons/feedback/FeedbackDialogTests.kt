@@ -3,6 +3,7 @@ package fr.free.nrw.commons.feedback
 import android.content.Context
 import android.os.Looper.getMainLooper
 import android.text.Editable
+import android.view.WindowManager
 import androidx.test.core.app.ApplicationProvider
 import com.nhaarman.mockitokotlin2.doReturn
 import fr.free.nrw.commons.OkHttpConnectionFactory
@@ -89,5 +90,15 @@ class FeedbackDialogTests {
 
         Assert.assertEquals(ed.text.toString(), "1234")
         dialog.submitFeedback()
+    }
+
+    @Test
+    @Suppress("DEPRECATION")
+    fun testWindowResizesForKeyboard() {
+        val adjustMode =
+            dialog.window!!.attributes.softInputMode and
+                WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST
+
+        Assert.assertEquals(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE, adjustMode)
     }
 }

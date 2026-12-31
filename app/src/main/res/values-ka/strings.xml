@@ -42,10 +42,6 @@
     <item quantity="one">%1$d ატვირთვა</item>
     <item quantity="other">%1$d ატვირთვები</item>
   </plurals>
-  <plurals name="share_license_summary" fuzzy="true">
-    <item quantity="one">ეს სურათი გავრცელდება %1$s ლიცენზიით</item>
-    <item quantity="other">ეს სურათი გავრცელდება %1$s ლიცენზიით</item>
-  </plurals>
   <plurals name="upload_count_title">
     <item quantity="one">%1$d ატვირთვა</item>
     <item quantity="other">%1$d ატვირთვა</item>
@@ -85,7 +81,6 @@
   <string name="upload_completed_notification_title">%1$s ატვირთულია!</string>
   <string name="upload_completed_notification_text">დააჭირეთ თქვენი ატვირთვის სანახავად</string>
   <string name="upload_progress_notification_title_start">ფაილის ატვირთვა: %1$s</string>
-  <string name="upload_progress_notification_title_in_progress">%1$ ატვირთვა</string>
   <string name="upload_progress_notification_title_finishing">ატვირთვის დასრულება %1$s</string>
   <string name="upload_failed_notification_title">%1$s ატვირთვა ვერ მოხერხდა</string>
   <string name="upload_paused_notification_title">%1$s-ის ატვირთვა შეჩერებულია</string>
@@ -410,7 +405,6 @@
   <string name="deletion_reason_bad_for_my_privacy">მივხვდი, რომ ეს ჩემს კონფიდენციალურობას აზიანებს</string>
   <string name="deletion_reason_no_longer_want_public">გადავიფიქრე, აღარ მინდა, რომ საჯაროდ ჩანდეს</string>
   <string name="deletion_reason_not_interesting">ბოდიშს გიხდით, ეს სურათი ენციკლოპედიისთვის საინტერესო არ არის</string>
-  <string name="uploaded_by_myself">ავტვირთე ჩემ მიერ %1$s ზე, გამოყენებულია სულ მცირე %2$d სტატიაში.</string>
   <string name="no_uploads">კეთილი იყოს თქვენი მობრძანება Commons-ში!\n\nატვირთეთ თქვენი პირველი მედიაფაილი დამატების ღილაკზე დაჭერით.</string>
   <string name="no_categories_selected">კატეგორია არ არის არჩეული</string>
   <string name="no_categories_selected_warning_desc">კატეგორიების გარეშე სურათები იშვიათად გამოიყენება. დარწმუნებული ხართ, რომ გსურთ გააგრძელოთ კატეგორიების არჩევის გარეშე?</string>

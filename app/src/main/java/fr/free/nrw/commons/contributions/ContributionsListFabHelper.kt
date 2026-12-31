@@ -17,7 +17,8 @@ import fr.free.nrw.commons.utils.ViewUtil.showShortToast
 class ContributionsListFabHelper(
     private val fragment: Fragment,
     private val bindingProvider: () -> FragmentContributionsListBinding?,
-    private val controllerProvider: () -> ContributionController?,
+    private val cameraCoordinatorProvider: () -> ContributionCameraCoordinator?,
+    private val imagePickerProvider: () -> ContributionImagePicker?,
     private val launchers: Launchers,
 ) {
     /**
@@ -26,6 +27,7 @@ class ContributionsListFabHelper(
     data class Launchers(
         val inAppCameraLocationPermissionLauncher: ActivityResultLauncher<Array<String>>,
         val cameraPickLauncherForResult: ActivityResultLauncher<Intent>,
+        val videoRecordLauncherForResult: ActivityResultLauncher<Intent>,
         val galleryPickLauncherForResult: ActivityResultLauncher<Intent>,
         val customSelectorLauncherForResult: ActivityResultLauncher<Intent>,
     )
@@ -47,8 +49,23 @@ class ContributionsListFabHelper(
     fun setListeners() {
         val binding = bindingProvider() ?: return
         binding.fabPlus.setOnClickListener { animateFAB(isFabOpen) }
+        binding.fabVideo.setOnClickListener {
+            cameraCoordinatorProvider()?.initiateVideoRecord(
+                fragment.requireActivity(),
+                launchers.inAppCameraLocationPermissionLauncher,
+                launchers.videoRecordLauncherForResult,
+            )
+            animateFAB(isFabOpen)
+        }
+        binding.fabVideo.setOnLongClickListener {
+            showShortToast(
+                fragment.context,
+                R.string.add_contribution_from_video,
+            )
+            true
+        }
         binding.fabCamera.setOnClickListener {
-            controllerProvider()?.initiateCameraPick(
+            cameraCoordinatorProvider()?.initiateCameraPick(
                 fragment.requireActivity(),
                 launchers.inAppCameraLocationPermissionLauncher,
                 launchers.cameraPickLauncherForResult,
@@ -63,7 +80,7 @@ class ContributionsListFabHelper(
             true
         }
         binding.fabGallery.setOnClickListener {
-            controllerProvider()?.initiateGalleryPick(
+            imagePickerProvider()?.initiateGalleryPick(
                 fragment.requireActivity(),
                 launchers.galleryPickLauncherForResult,
                 true,
@@ -85,7 +102,7 @@ class ContributionsListFabHelper(
      * Launch Custom Selector.
      */
     fun launchCustomSelector() {
-        controllerProvider()?.initiateCustomGalleryPickWithPermission(
+        imagePickerProvider()?.initiateCustomGalleryPickWithPermission(
             fragment.requireActivity(),
             launchers.customSelectorLauncherForResult,
         )
@@ -98,17 +115,21 @@ class ContributionsListFabHelper(
         if (binding.fabPlus.isShown) {
             if (isFabOpen) {
                 binding.fabPlus.startAnimation(rotateBackward)
+                binding.fabVideo.startAnimation(fabClose)
                 binding.fabCamera.startAnimation(fabClose)
                 binding.fabGallery.startAnimation(fabClose)
                 binding.fabCustomGallery.startAnimation(fabClose)
+                binding.fabVideo.hide()
                 binding.fabCamera.hide()
                 binding.fabGallery.hide()
                 binding.fabCustomGallery.hide()
             } else {
                 binding.fabPlus.startAnimation(rotateForward)
+                binding.fabVideo.startAnimation(fabOpen)
                 binding.fabCamera.startAnimation(fabOpen)
                 binding.fabGallery.startAnimation(fabOpen)
                 binding.fabCustomGallery.startAnimation(fabOpen)
+                binding.fabVideo.show()
                 binding.fabCamera.show()
                 binding.fabGallery.show()
                 binding.fabCustomGallery.show()

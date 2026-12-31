@@ -13,6 +13,7 @@ import fr.free.nrw.commons.wikidata.mwapi.MwQueryResult
 import io.reactivex.Single
 import media
 import org.junit.Test
+import org.mockito.Mockito.verifyNoInteractions
 
 class MediaCollectionClientTest {
     private val mediaInterface: MediaInterface = mock()
@@ -104,6 +105,41 @@ class MediaCollectionClientTest {
         whenever(mediaInterface.getMediaListFromGeoSearch("1|2", 30, 10000))
             .thenReturn(Single.just(response))
         mediaClient.getMediaListFromGeoSearch("1|2").test().assertValue(listOf(media))
+    }
+
+    @Test
+    fun `getLatestMediaPageIdForUser returns pageId without fetching entities or changing continuation`() {
+        val (page1Response, page1Media) = expectSuccessfulMapping(continuationMap)
+        whenever(mediaInterface.getMediaListForUser("user", 10, emptyMap()))
+            .thenReturn(Single.just(page1Response))
+        mediaClient.getMediaListForUser("user").test().assertValue(listOf(page1Media))
+
+        val latestPage = mock<MwQueryPage>()
+        whenever(latestPage.pageId()).thenReturn(98765)
+        val latestResponse =
+            mockQuery {
+                whenever(firstPage()).thenReturn(latestPage)
+            }
+        whenever(mediaInterface.getLatestMediaForUser("user"))
+            .thenReturn(Single.just(latestResponse))
+
+        mediaClient.getLatestMediaPageIdForUser("user").test().assertValue("98765")
+        assert(mediaClient.userNameContinuation("user") == continuationMap)
+    }
+
+    @Test
+    fun `getLatestMediaPageIdForUser completes empty when user has no uploads`() {
+        val emptyResponse = mock<MwQueryResponse>()
+        whenever(emptyResponse.query()).thenReturn(null)
+        whenever(mediaInterface.getLatestMediaForUser("emptyUser"))
+            .thenReturn(Single.just(emptyResponse))
+
+        mediaClient
+            .getLatestMediaPageIdForUser("emptyUser")
+            .test()
+            .assertComplete()
+            .assertNoValues()
+        verifyNoInteractions(mediaDetailInterface)
     }
 
     private fun mockQuery(queryReceiver: MwQueryResult.() -> Unit): MwQueryResponse {

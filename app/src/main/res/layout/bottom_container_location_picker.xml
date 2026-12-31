@@ -25,13 +25,14 @@
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
     android:layout_marginBottom="20dp"
-    android:contentDescription="@string/select_location_location_picker"
-    app:backgroundTint="@color/white"
+    android:contentDescription="@string/center_on_current_location"
+    app:backgroundTint="?attr/colorSurface"
     app:elevation="3dp"
     app:layout_anchorGravity="bottom|end"
     app:layout_constraintBottom_toTopOf="@+id/location_chosen_button"
     app:layout_constraintEnd_toEndOf="@id/location_chosen_button"
-    app:srcCompat="@drawable/ic_my_location_black_24dp" />
+    app:srcCompat="@drawable/ic_my_location_black_24dp"
+    app:tint="?attr/colorOnSurface" />
 
   <androidx.appcompat.widget.AppCompatTextView
     android:id="@+id/tv_attribution"

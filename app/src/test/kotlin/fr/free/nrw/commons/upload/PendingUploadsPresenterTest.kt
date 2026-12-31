@@ -6,6 +6,7 @@ import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.contributions.Contribution
 import fr.free.nrw.commons.contributions.Contribution.Companion.STATE_FAILED
 import fr.free.nrw.commons.contributions.Contribution.Companion.STATE_METADATA_PENDING
+import fr.free.nrw.commons.contributions.Contribution.Companion.STATE_PAUSED
 import fr.free.nrw.commons.contributions.Contribution.Companion.STATE_QUEUED
 import fr.free.nrw.commons.contributions.ContributionsRepository
 import fr.free.nrw.commons.repository.UploadRepository
@@ -26,6 +27,8 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
+import java.io.IOException
+import java.net.UnknownHostException
 
 /**
  * The unit test class for PendingUploadsPresenter
@@ -69,9 +72,26 @@ class PendingUploadsPresenterTest {
             contributionsRepository.getAllContributionsWithStates(listOf(STATE_FAILED))
         } returns Single.just(failedContributions)
 
-        presenter.restartFailedUploads(context)
+        presenter.restartUploadsWithState(STATE_FAILED, context)
 
         failedContributions.forEach { assertEquals(STATE_QUEUED, it.state) }
+        verify(exactly = 40) { contributionsRepository.save(any<Contribution>()) }
+    }
+
+    /**
+     * Test that resuming queues every paused upload stored in the database, not only the ones
+     * loaded in the list on the screen
+     */
+    @Test
+    fun testRestartPausedUploadsQueuesEveryPausedUpload() {
+        val pausedContributions = List(40) { failedContribution().apply { state = STATE_PAUSED } }
+        every {
+            contributionsRepository.getAllContributionsWithStates(listOf(STATE_PAUSED))
+        } returns Single.just(pausedContributions)
+
+        presenter.restartUploadsWithState(STATE_PAUSED, context)
+
+        pausedContributions.forEach { assertEquals(STATE_QUEUED, it.state) }
         verify(exactly = 40) { contributionsRepository.save(any<Contribution>()) }
     }
 
@@ -104,6 +124,57 @@ class PendingUploadsPresenterTest {
 
         (all + single).forEach { assertEquals(STATE_QUEUED, it.state) }
         verify(exactly = 0) { contributionsRepository.deleteContributionFromDB(any()) }
+    }
+
+    /**
+     * Test that retrying an upload while Commons cannot be reached says so, and leaves the upload
+     * failed so it can be retried later
+     */
+    @Test
+    fun testRestartUploadThatCannotReachCommonsSaysSo() {
+        every { uploadRepository.checkDuplicateImage(any(), any()) } returns
+            Single.error(UnknownHostException("commons.wikimedia.org"))
+        val contribution = failedContribution()
+        var cannotConnect = 0
+
+        presenter.restartUpload(contribution, context) { cannotConnect++ }
+
+        assertEquals(1, cannotConnect)
+        assertEquals(STATE_FAILED, contribution.state)
+        verify(exactly = 0) { contributionsRepository.save(any<Contribution>()) }
+    }
+
+    /**
+     * Test that retrying all uploads while Commons cannot be reached says so once, instead of
+     * once per upload
+     */
+    @Test
+    fun testRestartUploadsThatCannotReachCommonsSaysSoOnce() {
+        every { uploadRepository.checkDuplicateImage(any(), any()) } returns
+            Single.error(UnknownHostException("commons.wikimedia.org"))
+        val contributions = List(3) { failedContribution() }
+        var cannotConnect = 0
+
+        presenter.restartUploads(contributions, 0, context) { cannotConnect++ }
+
+        assertEquals(1, cannotConnect)
+        contributions.forEach { assertEquals(STATE_FAILED, it.state) }
+        verify(exactly = 0) { contributionsRepository.save(any<Contribution>()) }
+    }
+
+    /**
+     * Test that an error that is not about the connection does not show the connection message
+     */
+    @Test
+    fun testRestartUploadWithOtherErrorDoesNotBlameTheConnection() {
+        every { uploadRepository.checkDuplicateImage(any(), any()) } returns
+            Single.error(IOException("The file could not be read"))
+        var cannotConnect = 0
+
+        presenter.restartUpload(failedContribution(), context) { cannotConnect++ }
+        presenter.restartUploads(List(2) { failedContribution() }, 0, context) { cannotConnect++ }
+
+        assertEquals(0, cannotConnect)
     }
 
     private fun metadataPendingContribution() =

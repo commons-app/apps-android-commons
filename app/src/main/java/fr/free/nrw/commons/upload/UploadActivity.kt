@@ -10,11 +10,16 @@ import android.os.Build.VERSION_CODES
 import android.os.Bundle
 import android.view.View
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.auth.SessionManager
 import fr.free.nrw.commons.contributions.ContributionController
 import fr.free.nrw.commons.databinding.ActivityUploadBinding
 import fr.free.nrw.commons.filepicker.Constants.RequestCodes
+import fr.free.nrw.commons.filepicker.DefaultCallback
+import fr.free.nrw.commons.filepicker.FilePicker
+import fr.free.nrw.commons.filepicker.UploadableFile
 import fr.free.nrw.commons.kvstore.BasicKvStore
 import fr.free.nrw.commons.kvstore.JsonKvStore
 import fr.free.nrw.commons.location.LocationServiceManager
@@ -23,8 +28,12 @@ import fr.free.nrw.commons.nearby.Place
 import fr.free.nrw.commons.theme.BaseActivity
 import fr.free.nrw.commons.upload.ThumbnailsAdapter.OnThumbnailDeletedListener
 import fr.free.nrw.commons.utils.DialogUtil.showAlertDialog
+import fr.free.nrw.commons.utils.PermissionUtils.PERMISSIONS_STORAGE
+import fr.free.nrw.commons.utils.PermissionUtils.hasPartialAccess
 import fr.free.nrw.commons.utils.PermissionUtils.hasPermission
+import fr.free.nrw.commons.utils.ViewUtil.showShortToast
 import fr.free.nrw.commons.utils.applyEdgeToEdgeAllInsets
+import fr.free.nrw.commons.wikidata.WikidataConstants.PENDING_WIKIDATA_ITEM
 import fr.free.nrw.commons.wikidata.WikidataConstants.PLACE_OBJECT
 import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.schedulers.Schedulers
@@ -109,8 +118,35 @@ class UploadActivity private constructor(
 
     @Suppress("ktlint:standard:backing-property-naming")
     private var _binding: ActivityUploadBinding? = null
+
+    /** Whether Upload was tapped for converted videos, so that their WebMs are kept. */
+    internal var isUploadSubmitted = false
     internal val binding: ActivityUploadBinding get() = _binding!!
     private lateinit var onBackPressedCallback: OnBackPressedCallback
+    private val addMoreImagesLauncher =
+        registerForActivityResult(StartActivityForResult()) { result ->
+            FilePicker.onPictureReturnedFromCustomSelector(
+                result,
+                this,
+                object : DefaultCallback() {
+                    override fun onImagePickerError(
+                        e: Exception,
+                        source: FilePicker.ImageSource,
+                        type: Int,
+                    ) {
+                        showShortToast(this@UploadActivity, R.string.error_occurred_in_picking_images)
+                    }
+
+                    override fun onImagesPicked(
+                        imagesFiles: List<UploadableFile>,
+                        source: FilePicker.ImageSource,
+                        type: Int,
+                    ) {
+                        uploadView.steps.addMoreFiles(imagesFiles)
+                    }
+                },
+            )
+        }
 
     @SuppressLint("CheckResult")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -158,6 +194,9 @@ class UploadActivity private constructor(
         uploadView.initProgressDialog()
         uploadView.navigation.initViewPager()
         uploadView.navigation.initThumbnailsRecyclerView()
+        binding.ibAddMoreImages.setOnClickListener {
+            launchAddMoreImagesPicker(addMoreImagesLauncher, uploadView)
+        }
         // And init other things you need to
         binding.rlContainerTitle.setOnClickListener { _: View? ->
             uploadView.navigation.onRlContainerTitleClicked()
@@ -238,9 +277,12 @@ class UploadActivity private constructor(
             }
             // wipe the shared model and the ui lists
             presenter?.cleanup()
+            stopVideoConversions()
             uploadView.uploadableFiles.clear()
             uploadView.fragments = null
             uploadView.uploadImagesAdapter = null
+            uploadView.thumbnailsAdapter?.furthestReachedPosition = 0
+            uploadView.navigation.clearPendingThumbnailNavigation()
             uploadView.isFragmentsSaved = false
         }
         uploadView.input.checkStoragePermissions()
@@ -287,8 +329,11 @@ class UploadActivity private constructor(
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
     }
 
-    /** Clears the nearby place selection after reading the upload intent. */
-    fun resetDirectPrefs() = directKvStore!!.remove(PLACE_OBJECT)
+    /** Clears the nearby place and pending item selections after reading the upload intent. */
+    fun resetDirectPrefs() {
+        directKvStore!!.remove(PLACE_OBJECT)
+        directKvStore!!.remove(PENDING_WIKIDATA_ITEM)
+    }
 
     /** Uses the Android activity implementation when closing the flow. */
     override fun finish() = super.finish()
@@ -302,6 +347,7 @@ class UploadActivity private constructor(
         store!!.clearAll()
         if (isFinishing) {
             presenter?.cleanup()
+            stopVideoConversions()
         }
         presenter!!.onDetachView()
         compositeDisposable.clear()
@@ -341,5 +387,17 @@ class UploadActivity private constructor(
         fun setUploadIsOfAPlace(uploadOfAPlace: Boolean) {
             uploadIsOfAPlace = uploadOfAPlace
         }
+    }
+}
+
+/** Launches the custom image picker to add more images during the upload wizard. */
+internal fun UploadActivity.launchAddMoreImagesPicker(
+    addMoreImagesLauncher: ActivityResultLauncher<Intent>,
+    uploadView: UploadActivityView,
+) {
+    if (hasPermission(this, PERMISSIONS_STORAGE) || hasPartialAccess(this)) {
+        FilePicker.openCustomSelector(this, addMoreImagesLauncher, 0, false)
+    } else {
+        uploadView.input.checkStoragePermissions()
     }
 }

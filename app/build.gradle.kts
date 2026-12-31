@@ -221,6 +221,7 @@ android {
             buildConfigField("String", "TEST_PASSWORD", "\"" + getTestPassword() + "\"")
             buildConfigField("String", "DEPICTS_PROPERTY", "\"P180\"")
             buildConfigField("String", "CREATOR_PROPERTY", "\"P170\"")
+            buildConfigField("String", "LOCATION_OF_CREATION_PROPERTY", "\"P1071\"")
         }
 
         create("beta") {
@@ -311,6 +312,7 @@ android {
             buildConfigField("String", "TEST_PASSWORD", "\"" + getTestPassword() + "\"")
             buildConfigField("String", "DEPICTS_PROPERTY", "\"P245962\"")
             buildConfigField("String", "CREATOR_PROPERTY", "\"P253075\"")
+            buildConfigField("String", "LOCATION_OF_CREATION_PROPERTY", "\"P1071\"")
         }
     }
     compileOptions {
@@ -348,6 +350,7 @@ android {
         }
         unitTests.all {
             it.jvmArgs("-noverify")
+            it.maxHeapSize = "2g"
         }
     }
     lint {
@@ -380,12 +383,10 @@ dependencies {
     // UI
     implementation("${libs.viewpagerindicator.library.get()}@aar")
     implementation(libs.photoview)
-    implementation(libs.android.sdk)
-    implementation(libs.android.plugin.scalebar)
+    implementation(libs.hcaptcha)
 
     implementation(libs.timber)
     implementation(libs.android.material)
-    implementation(libs.dexter)
 
     // Jetpack Compose
     implementation(libs.androidx.core.ktx)
@@ -545,19 +546,23 @@ project.gradle.taskGraph.whenReady {
     }
 }
 
-fun getTestUserName(): String? {
+/**
+ * Reads a value from local.properties. Android Studio creates that file, but a fresh clone built
+ * from the command line does not have it, so a missing file gives null instead of failing the build.
+ */
+fun getLocalProperty(name: String): String? {
     val propFile = rootProject.file("./local.properties")
+    if (!propFile.exists()) {
+        return null
+    }
     val properties = Properties()
     propFile.inputStream().use { properties.load(it) }
-    return properties.getProperty("TEST_USER_NAME")
+    return properties.getProperty(name)
 }
 
-fun getTestPassword(): String? {
-    val propFile = rootProject.file("./local.properties")
-    val properties = Properties()
-    propFile.inputStream().use { properties.load(it) }
-    return properties.getProperty("TEST_USER_PASSWORD")
-}
+fun getTestUserName(): String? = getLocalProperty("TEST_USER_NAME")
+
+fun getTestPassword(): String? = getLocalProperty("TEST_USER_PASSWORD")
 
 if (isRunningOnTravisAndIsNotPRBuild) {
     configure<com.github.triplet.gradle.play.PlayPublisherExtension> {

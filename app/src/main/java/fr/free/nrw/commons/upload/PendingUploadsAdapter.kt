@@ -3,23 +3,18 @@ package fr.free.nrw.commons.upload
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context.CLIPBOARD_SERVICE
-import android.net.Uri
-import android.text.TextUtils
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.webkit.URLUtil
 import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.paging.PagedListAdapter
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
-import com.facebook.imagepipeline.request.ImageRequest
 import com.google.android.material.snackbar.Snackbar
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.contributions.Contribution
-import java.io.File
 
 /**
  * Adapter for displaying pending uploads in a paginated list in PendingUploadsFragment. This adapter
@@ -122,25 +117,17 @@ class PendingUploadsAdapter(
                 true
             }
 
-            val imageSource: String = contribution.localUri.toString()
-            var imageRequest: ImageRequest? = null
-
-            if (!TextUtils.isEmpty(imageSource)) {
-                if (URLUtil.isFileUrl(imageSource)) {
-                    imageRequest = ImageRequest.fromUri(Uri.parse(imageSource))
-                } else {
-                    val file = File(imageSource)
-                    imageRequest = ImageRequest.fromFile(file)
-                }
-            }
-
-            if (imageRequest != null) {
-                itemImage.setImageRequest(imageRequest)
-            }
+            itemImage.showUploadThumbnail(contribution)
 
             bindState(contribution.state)
             bindProgress(contribution.transferred, contribution.dataLength, contribution.state)
         }
+
+        /**
+         * Paused uploads say "Paused", the others that are waiting say "Queued".
+         */
+        private fun waitingText(state: Int): String =
+            if (state == Contribution.STATE_PAUSED) itemView.context.getString(R.string.paused) else "Queued"
 
         fun bindState(state: Int) {
             if (state == Contribution.STATE_METADATA_PENDING) {
@@ -148,7 +135,7 @@ class PendingUploadsAdapter(
                 errorTextView.visibility = View.VISIBLE
                 itemProgress.visibility = View.GONE
             } else if (state == Contribution.STATE_QUEUED || state == Contribution.STATE_PAUSED) {
-                errorTextView.text = "Queued"
+                errorTextView.text = waitingText(state)
                 errorTextView.visibility = View.VISIBLE
                 itemProgress.visibility = View.GONE
             } else {
@@ -165,12 +152,12 @@ class PendingUploadsAdapter(
             if (state == Contribution.STATE_METADATA_PENDING) {
                 bindState(state)
             } else if (transferred == 0L) {
-                errorTextView.text = "Queued"
+                errorTextView.text = waitingText(state)
                 errorTextView.visibility = View.VISIBLE
                 itemProgress.visibility = View.GONE
             } else {
                 if (state == Contribution.STATE_QUEUED || state == Contribution.STATE_PAUSED) {
-                    errorTextView.text = "Queued"
+                    errorTextView.text = waitingText(state)
                     errorTextView.visibility = View.VISIBLE
                     itemProgress.visibility = View.GONE
                 } else {

@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.Uri
 import android.webkit.MimeTypeMap
 import androidx.exifinterface.media.ExifInterface
+import fr.free.nrw.commons.filepicker.MimeTypeMapWrapper
 import fr.free.nrw.commons.location.LatLng
 import timber.log.Timber
 import java.io.BufferedReader
@@ -34,7 +35,7 @@ object FileUtils {
 
         val buffer = ByteArray(8192)
         var read: Int
-        try {
+        return try {
             while ((stream.read(buffer).also { read = it }) > 0) {
                 digest.update(buffer, 0, read)
             }
@@ -45,10 +46,10 @@ object FileUtils {
             output = String.format(Locale.ROOT, "%40s", output).replace(' ', '0')
             Timber.i("File SHA1: %s", output)
 
-            return output
+            output
         } catch (e: IOException) {
             Timber.e(e, "IO Exception")
-            return ""
+            ""
         } finally {
             try {
                 stream.close()
@@ -174,18 +175,18 @@ object FileUtils {
             // HEIC/HEIF formats are not accepted by Commons, but the app converts them to JPEG before upload
             "image/heic",
             "image/heif",
-            "audio/ogg",
-        )
+        ) + MimeTypeMapWrapper.audioVideoExtensions.keys
 
     fun isSupportedFileType(
         context: Context,
         uri: Uri,
     ): Boolean {
-        val mimeType = getMimeType(context, uri)
-        return if (mimeType == null) {
-            false
-        } else {
-            uploadableFileFormats.contains(mimeType.lowercase(Locale.getDefault()))
+        val mimeType = getMimeType(context, uri)?.lowercase(Locale.getDefault())
+        return when {
+            mimeType == null || !uploadableFileFormats.contains(mimeType) -> false
+            // Pictures are not checked
+            !MimeTypeMapWrapper.audioVideoExtensions.containsKey(mimeType) -> true
+            else -> FileSignature.matches(mimeType, FileSignature.readFirstBytes(context, uri))
         }
     }
 }

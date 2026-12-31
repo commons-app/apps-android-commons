@@ -1,9 +1,12 @@
 package fr.free.nrw.commons.wikidata
 
+import fr.free.nrw.commons.actions.CaptchaSolver
+import fr.free.nrw.commons.actions.postSolvingWikibaseCaptcha
 import fr.free.nrw.commons.auth.csrf.CsrfTokenClient
 import fr.free.nrw.commons.di.NetworkingModule
 import fr.free.nrw.commons.media.PAGE_ID_PREFIX
 import fr.free.nrw.commons.upload.WikiBaseInterface
+import fr.free.nrw.commons.upload.depicts.ClaimsForEdit
 import fr.free.nrw.commons.wikidata.model.DataValue
 import fr.free.nrw.commons.wikidata.model.StatementPartial
 import fr.free.nrw.commons.wikidata.mwapi.MwException
@@ -26,15 +29,24 @@ class WikiBaseClient
     constructor(
         private val wikiBaseInterface: WikiBaseInterface,
         @param:Named(NetworkingModule.NAMED_COMMONS_CSRF) private val csrfTokenClient: CsrfTokenClient,
+        // Also used by uploads in the background, so it only shows a CAPTCHA while the app is open
+        @param:Named(NetworkingModule.NAMED_CAPTCHA_WHILE_APP_OPEN) private val captchaSolver: CaptchaSolver,
     ) {
         fun postEditEntity(
             fileEntityId: String?,
             data: String?,
+        ): Observable<Boolean> = postEditEntity(fileEntityId, data, null)
+
+        /** Saves the entity changes against the revision from which they were prepared. */
+        fun postEditEntity(
+            fileEntityId: String?,
+            data: String?,
+            baseRevision: Long?,
         ): Observable<Boolean> =
             csrfToken().switchMap { editToken ->
-                wikiBaseInterface
-                    .postEditEntity(fileEntityId!!, editToken, data!!)
-                    .map { response: MwPostResponse -> response.successVal == 1 }
+                postSolvingWikibaseCaptcha(captchaSolver) { captchaWord ->
+                    wikiBaseInterface.postEditEntity(fileEntityId!!, editToken, data!!, captchaWord, baseRevision)
+                }.map { response: MwPostResponse -> response.successVal == 1 }
             }
 
         /**
@@ -54,12 +66,6 @@ class WikiBaseClient
                     .map { response: MwPostResponse -> response.successVal == 1 }
             }
 
-        fun getClaimIdsByProperty(
-            fileEntityId: String,
-            property: String,
-        ): Observable<List<String>> =
-            getClaimsByProperty(fileEntityId, property).map { claims -> claims.mapNotNull { it.id } }
-
         /**
          * Ids of the items the property points to, for example the depicted items for P180
          */
@@ -70,6 +76,29 @@ class WikiBaseClient
             getClaimsByProperty(fileEntityId, property).map { claims ->
                 claims.mapNotNull { (it.mainSnak.dataValue as? DataValue.EntityId)?.value?.id }
             }
+
+        /** Reads the current claims and revision together for an edit to the selected property. */
+        fun getClaimsForEdit(
+            fileEntityId: String,
+            property: String,
+        ): Observable<ClaimsForEdit> =
+            wikiBaseInterface
+                .getEntityForEdit(fileEntityId)
+                .map { response ->
+                    val entity = checkNotNull(response.entities[fileEntityId])
+                    if (entity.missing != null) {
+                        ClaimsForEdit(emptyList(), null)
+                    } else {
+                        ClaimsForEdit(entity.claims?.get(property).orEmpty(), checkNotNull(entity.revisionId))
+                    }
+                }.onErrorResumeNext { throwable: Throwable ->
+                    if (throwable is MwException && throwable.errorCode == NO_SUCH_ENTITY) {
+                        // A file without structured data has no MediaInfo revision yet.
+                        Observable.just(ClaimsForEdit(emptyList(), null))
+                    } else {
+                        Observable.error(throwable)
+                    }
+                }
 
         /**
          * Claims of the file for the property, empty when the file has no structured data yet
@@ -90,16 +119,6 @@ class WikiBaseClient
                     }
                 }
 
-        fun postDeleteClaims(
-            entityId: String,
-            data: String?,
-        ): Observable<Boolean> =
-            csrfToken().switchMap { editToken ->
-                wikiBaseInterface
-                    .postDeleteClaims(editToken, entityId, data!!)
-                    .map { response: MwPostResponse -> response.successVal == 1 }
-            }
-
         fun getFileEntityId(filename: String): Observable<Long> =
             wikiBaseInterface
                 .getFileEntityId("File:$filename")
@@ -117,12 +136,15 @@ class WikiBaseClient
             captionValue: String?,
         ): Observable<MwPostResponse> =
             csrfToken().switchMap { editToken ->
-                wikiBaseInterface.addLabelstoWikidata(
-                    PAGE_ID_PREFIX + fileEntityId,
-                    editToken,
-                    languageCode,
-                    captionValue,
-                )
+                postSolvingWikibaseCaptcha(captchaSolver) { captchaWord ->
+                    wikiBaseInterface.addLabelstoWikidata(
+                        PAGE_ID_PREFIX + fileEntityId,
+                        editToken,
+                        languageCode,
+                        captionValue,
+                        captchaWord,
+                    )
+                }
             }
 
         private fun csrfToken(): Observable<String> =

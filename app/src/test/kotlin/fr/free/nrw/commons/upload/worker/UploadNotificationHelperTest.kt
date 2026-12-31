@@ -10,6 +10,7 @@ import com.nhaarman.mockitokotlin2.argumentCaptor
 import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.spy
+import com.nhaarman.mockitokotlin2.times
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import fr.free.nrw.commons.CommonsApplication
@@ -84,6 +85,21 @@ class UploadNotificationHelperTest {
                 contribution.media.displayTitle,
             ),
             notification.extras.getString(NotificationCompat.EXTRA_TITLE),
+        )
+    }
+
+    @Test
+    fun testShowUploadStartedRemovesTheResultOfTheLastTry() {
+        val contribution = createMockContribution()
+        notificationHelper.showUploadStarted(contribution)
+        notificationHelper.showFailedNotification(contribution)
+
+        // Retrying the upload
+        notificationHelper.showUploadStarted(contribution)
+
+        verify(notificationManager, times(2)).cancel(
+            notificationHelper.currentNotificationTag,
+            notificationHelper.currentNotificationID,
         )
     }
 
@@ -250,6 +266,25 @@ class UploadNotificationHelperTest {
     }
 
     @Test
+    fun testShowErrorNotification_serverErrorShowsClearReason() {
+        val contribution = createMockContribution()
+        contribution.errorInfo = "Unsuccessful response: HTTP 503"
+
+        val captor = argumentCaptor<Notification>()
+        notificationHelper.showErrorNotification(contribution)
+
+        verify(notificationManager).notify(
+            eq("test-tag"),
+            eq(1001),
+            captor.capture(),
+        )
+        assertEquals(
+            context.getString(R.string.upload_failed_server_error, 503),
+            captor.firstValue.extras.getString(NotificationCompat.EXTRA_TEXT),
+        )
+    }
+
+    @Test
     fun testShowInvalidLoginNotification() {
         val contribution = createMockContribution()
         val captor = argumentCaptor<Notification>()
@@ -279,7 +314,7 @@ class UploadNotificationHelperTest {
     fun testShowPausedNotification() {
         val contribution = createMockContribution()
         val captor = argumentCaptor<Notification>()
-        notificationHelper.showPausedNotification(contribution)
+        notificationHelper.showPausedNotification(contribution, R.string.upload_paused_notification_subtitle)
 
         verify(notificationManager).notify(
             eq("test-tag"),

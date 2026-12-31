@@ -36,7 +36,7 @@
               android:id="@+id/tooltip"
               android:layout_width="wrap_content"
               android:layout_height="match_parent"
-              android:src="@drawable/maplibre_info_icon_default" />
+              app:srcCompat="@drawable/ic_info_outline_24dp" />
         </LinearLayout>
 
     <TextView
@@ -130,6 +130,35 @@
               android:textColor="#2D8BA4"
               android:textSize="@dimen/normal_text"
               android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+          android:id="@+id/location_of_creation_container"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginStart="@dimen/standard_gap"
+          android:layout_marginEnd="@dimen/standard_gap"
+          android:layout_marginBottom="@dimen/small_gap"
+          android:gravity="center_vertical"
+          android:orientation="horizontal"
+          android:visibility="gone"
+          tools:visibility="visible">
+
+            <TextView
+              android:id="@+id/location_of_creation_text"
+              android:layout_width="0dp"
+              android:layout_height="wrap_content"
+              android:layout_weight="1"
+              android:textSize="@dimen/normal_text"
+              tools:text="Photo taken at: Detroit" />
+
+            <ImageButton
+              android:id="@+id/location_of_creation_clear"
+              android:layout_width="48dp"
+              android:layout_height="48dp"
+              android:background="?attr/selectableItemBackgroundBorderless"
+              android:contentDescription="@string/location_of_creation_clear"
+              android:src="@drawable/ic_clear_black_24dp" />
         </LinearLayout>
 
         <androidx.recyclerview.widget.RecyclerView

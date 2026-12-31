@@ -1,6 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <!--accessibility UI description strings-->
+  <string name="preference_category_sync">Cloud Backup &amp; Sync</string>
+  <string name="backup_settings">Backup settings to Commons</string>
+  <string name="backup_settings_summary">Save app settings, bookmarks and handled pictures to your user page on Wikimedia Commons</string>
+  <string name="restore_settings">Restore settings from Commons</string>
+  <string name="restore_settings_summary">Restore app settings, bookmarks and handled pictures from your user page on Wikimedia Commons</string>
+  <string name="sync_backup_confirm_title">Backup Settings to User Page?</string>
+  <string name="sync_backup_confirm_message">This will save your app settings, bookmarked places (including coordinates) and checksums of your uploaded and \"not for upload\" pictures to User:%1$s/commons-android-app.json. Note that Wikimedia user pages are publicly accessible.</string>
+  <string name="sync_backup_success">Settings successfully saved to your user page!</string>
+  <string name="sync_backup_failed">Failed to save settings: %1$s</string>
+  <string name="sync_restore_confirm_title">Restore Settings from User Page?</string>
+  <string name="sync_restore_confirm_message">This will restore your app settings and merge bookmarked places and picture checksums from User:%1$s/commons-android-app.json.</string>
+  <string name="sync_restore_success">Settings and bookmarks successfully restored!</string>
+  <string name="sync_restore_failed">Failed to restore settings: %1$s</string>
+  <string name="sync_no_backup_found">No settings backup found on user page.</string>
+  <string name="sync_in_progress">Syncing settings with Wikimedia Commons…</string>
   <string name="commons_facebook">Commons Facebook Page</string>
   <string name="commons_github">Commons GitHub Source Code</string>
   <string name="commons_logo">Commons Logo</string>
@@ -41,10 +56,6 @@
     <item quantity="one">%1$d upload</item>
     <item quantity="other">%1$d uploads</item>
   </plurals>
-  <plurals name="share_license_summary">
-    <item quantity="one">This image will be licensed under %1$s</item>
-    <item quantity="other">These images will be licensed under %1$s</item>
-  </plurals>
   <plurals name="upload_count_title">
     <item quantity="one">%1$d Upload</item>
     <item quantity="other">%1$d Uploads</item>
@@ -62,6 +73,7 @@
   <string name="menu_settings">Settings</string>
   <string name="intent_share_upload_label">Upload to Commons</string>
   <string name="upload_in_progress">Upload in progress</string>
+  <string name="conversion_in_progress">Converting video to WebM</string>
   <string name="username">Username</string>
   <string name="password">Password</string>
   <string name="login_credential">Log in to your Commons Beta account</string>
@@ -84,7 +96,6 @@
   <string name="upload_completed_notification_title">%1$s uploaded!</string>
   <string name="upload_completed_notification_text">Tap to view your upload</string>
   <string name="upload_progress_notification_title_start">Uploading file: %1$s</string>
-  <string name="upload_progress_notification_title_in_progress">%1$s uploading</string>
   <string name="upload_progress_notification_title_finishing">Finishing uploading %1$s</string>
   <string name="upload_failed_notification_title">Failed to upload %1$s</string>
   <string name="upload_metadata_pending_notification_title">%1$s is uploaded, but its captions and depicts are not saved yet</string>
@@ -113,6 +124,10 @@
   <string name="file_name_banned_extension_toast">This caption contains a file type like \".com\". Please change it.</string>
   <string name="share_description_hint">Description</string>
   <string name="share_caption_hint">Caption</string>
+  <string name="upload_date_label">Date</string>
+  <string name="upload_date_hint">When was this recorded? (optional)</string>
+  <string name="upload_date_found">This date is a guess. Change it if it is wrong.</string>
+  <string name="upload_date_picker_title">When was this recorded?</string>
   <string name="login_failed_network">Unable to log in - network failure</string>
   <string name="login_failed_throttled">Too many unsuccessful attempts. Please try again in a few minutes.</string>
   <string name="login_failed_blocked">Sorry, this user has been blocked on Commons</string>
@@ -397,6 +412,7 @@
   <string name="autodetect_description">You can discard false positives using the ❌ button of each blurring area.</string>
   <string name="autoblur_failed_to_load">Failed to load image for AutoBlur</string>
   <string name="autoblur_no_region_detected">No regions detected for AutoBlur</string>
+  <string name="autoblur_not_available">AutoBlur is not available on this device</string>
 
   <string name="error_fetching_nearby_places">Could not load nearby places</string>
   <string name="no_pictures_in_this_area">No pictures in this area</string>
@@ -426,6 +442,16 @@
   <string name="achievements_info_message">Your level increases as you meet these requirements. Items in the "statistics" section do not count towards your level.</string>
   <string name="achievements_revert_limit_message">minimum required:</string>
   <string name="images_uploaded_explanation">The number of images you have uploaded to Commons, via any upload software</string>
+
+  <string name="achievements_info_content_description">Achievements information</string>
+  <string name="images_uploaded_info_content_description">Images uploaded information</string>
+  <string name="image_reverts_info_content_description">Image reverts information</string>
+  <string name="images_used_info_content_description">Images used by wiki information</string>
+
+  <string name="wikidata_edits_badge_content_description">Wikidata edits badge</string>
+  <string name="featured_images_badge_content_description">Featured images badge</string>
+  <string name="quality_images_badge_content_description">Quality images badge</string>
+  <string name="thanks_badge_content_description">Thanks received badge</string>
 
   <string name="images_reverted_explanation">The percentage of images you have uploaded to Commons that were not deleted</string>
   <string name="images_used_explanation">The number of images you have uploaded to Commons that were used in Wikimedia articles</string>
@@ -469,8 +495,10 @@
   <string name="deletion_reason_bad_for_my_privacy">I realized it is bad for my privacy</string>
   <string name="deletion_reason_no_longer_want_public">I changed my mind, I don\'t want it to be publicly visible anymore</string>
   <string name="deletion_reason_not_interesting">Sorry this picture is not interesting for an encyclopedia</string>
-
-  <string name="uploaded_by_myself">Uploaded by myself on %1$s, used in %2$d article(s) at least.</string>
+  <string name="deletion_reason_speedy_g7">I uploaded it less than 7 days ago and it is not used anywhere (speedy deletion)</string>
+  <string name="speedy_deletion_file_in_use">This file is used on a wiki, so it cannot be deleted quickly. Please choose another reason to request its deletion.</string>
+  <string name="speedy_deletion_failed">Could not request speedy deletion. Please try again, or choose another reason.</string>
+  <string name="speedy_deletion_usage_unknown">Could not check whether this file is used. Please try again, or choose another reason.</string>
 
   <string name="no_uploads">Welcome to Commons!\n
 Upload your first media by tapping on the add button.</string>
@@ -481,6 +509,11 @@ Upload your first media by tapping on the add button.</string>
   <string name="no_depictions_selected">No Depictions Selected</string>
   <string name="no_depictions_selected_warning_desc">Images with depictions are more easily found and more likely to be used. Are you sure you want to continue without selecting depictions?</string>
   <string name="depictions_choose_from_map">Choose from map</string>
+  <string name="location_of_creation_dialog_title">Photo taken here?</string>
+  <string name="location_of_creation_dialog_message">Save \"%1$s\" as the place where this photo was taken? This is separate from what the photo shows, so your selected depictions stay as they are.</string>
+  <string name="location_of_creation_dialog_positive">Use as location</string>
+  <string name="location_of_creation_selected">Photo taken at: %1$s</string>
+  <string name="location_of_creation_clear">Remove the place where the photo was taken</string>
   <string name="depictions_map_confirm">Confirm</string>
   <string name="depictions_map_no_photo_location">Photo has no location, showing your current location</string>
 
@@ -541,7 +574,7 @@ Upload your first media by tapping on the add button.</string>
   <string name="review_copyright_explanation">Logos, screenshots, movie posters are often copyright violations.\nClick NO to nominate this image for deletion</string>
   <string name="review_thanks_explanation">%1$s will be encouraged by your appreciation</string>
   <string name="review_no_category">Oh, this is not even categorized!</string>
-  <string name="review_category_explanation">This image is under %1$s categories.</string>
+  <string name="review_category_list_intro">This image is under these categories:</string>
   <string name="review_spam_report_question">It is out of scope because it is</string>
   <string name="review_c_violation_report_question">It is copyright violation because it is</string>
   <string name="review_thanks_yes_button_text">Next image</string>
@@ -666,6 +699,8 @@ Upload your first media by tapping on the add button.</string>
   <string name="upload_nearby_place_found_title">Nearby Place Found</string>
   <string name="upload_nearby_place_found_description_plural">Are these pictures of %1$s?</string>
   <string name="upload_nearby_place_found_description_singular">Is this a picture of %1$s?</string>
+  <string name="upload_nearby_place_found_description_plural_file">Do these files show %1$s?</string>
+  <string name="upload_nearby_place_found_description_singular_file">Does this file show %1$s?</string>
   <string name="title_app_shortcut_bookmark">Bookmarks</string>
   <string name="title_app_shortcut_setting">Settings</string>
   <string name="remove_bookmark">Removed from bookmarks</string>
@@ -739,12 +774,17 @@ Upload your first media by tapping on the add button.</string>
   <string name="cancelling_upload">Cancelling upload…</string>
   <string name="retrying_upload">Retrying upload…</string>
   <string name="retrying_failed_uploads">Retrying all failed uploads…</string>
+  <string name="retry_could_not_connect">Could not connect to Commons. Check your internet connection and tap Retry again.</string>
+  <string name="upload_failed_server_error">Commons could not handle the request right now. Please try again later. (HTTP %1$d)</string>
+  <string name="upload_failed_no_connection">Could not connect to Commons. Check your internet connection and try again.</string>
+  <string name="upload_waiting_for_connection">Waiting for an internet connection. The upload will continue by itself.</string>
   <string name="cancel_upload">Cancel Upload</string>
   <string name="limited_connection_explanation">You have enabled limited connection mode. All uploads are paused and will resume once you disable this mode.</string>
   <string name="limited_connection_is_on">Limited connection mode is on.</string>
 
   <string name="media_details_tooltip">Please write a short caption that says what your picture shows. In the description, say what makes the picture interesting or typical or rare, and explain the context, visible or not. Use exact terminology as much as you can.</string>
   <string name="depicts_tooltip">Please find and select all concepts that this image portrays. Be as specific as you can. If the image portrays multiple items, choose them all within reason. Do not choose generic tags if more specific tags are available.</string>
+  <string name="depicts_location_tooltip">Long-press an item to use it as the place where the photo was taken.</string>
   <string name="categories_tooltip">Please select the appropriate categories. Unlike depictions, categories are only in English.</string>
   <string name="license_tooltip">Commons makes your pictures reusable and adapted by everyone. Do you want to waive all rights? Do you want to be attributed? Do you want adaptations to use the same license?</string>
   <string name="depicts_step_title">Depicts</string>
@@ -761,6 +801,7 @@ Upload your first media by tapping on the add button.</string>
   <string name="choose_a_location">Choose a location</string>
   <string name="pan_and_zoom_to_adjust">Pan and zoom to adjust</string>
   <string name="select_location_location_picker">Select location</string>
+  <string name="center_on_current_location">Center on current location</string>
   <string name="show_in_map_app">Show in map app</string>
   <string name="modify_location">Edit location</string>
   <string name="location_picker_image_view">The image view of the location picker</string>
@@ -784,6 +825,11 @@ Upload your first media by tapping on the add button.</string>
   <string name="custom_selector_duplicates_warning">Some selected images are duplicates and will be removed before upload.</string>
   <string name="custom_selector_button_limit_text">Max: %1$d</string>
   <string name="custom_selector_limit_error_desc">Error: Upload Limit Exceeded</string>
+  <string name="custom_selector_switch_to_list_view">Switch to list view</string>
+  <string name="custom_selector_switch_to_grid_view">Switch to grid view</string>
+  <string name="custom_selector_image_dimensions">%1$d × %2$d</string>
+  <string name="custom_selector_image_has_location">Has location data</string>
+  <string name="custom_selector_image_no_location">No location data</string>
   <string name="place_state_wlm">WLM</string>
   <string name="wlm_upload_info">This image will be entered into the Wiki Loves Monuments contest</string>
   <string name="display_monuments">Display monuments</string>
@@ -865,6 +911,7 @@ Upload your first media by tapping on the add button.</string>
   <string name="error_sending_thanks">Error sending thanks to author.</string>
   <string name="invalid_login_message">Your log-in has expired. Please log in again.</string>
   <string name="no_application_available_to_open_gpx_files">No application available to open GPX files</string>
+  <string name="no_application_available_to_open_kml_files">No application available to open KML files</string>
   <string name="file_saved_successfully">File Saved Successfully</string>
   <string name="do_you_want_to_open_gpx_file">Do you want to open the GPX file?</string>
   <string name="do_you_want_to_open_kml_file">Do you want to open the KML file?</string>
@@ -872,6 +919,7 @@ Upload your first media by tapping on the add button.</string>
   <string name="failed_to_save_gpx_file">Failed to save the GPX file.</string>
   <string name="saving_kml_file">Saving as a KML file...</string>
   <string name="saving_gpx_file">Saving as a GPX file...</string>
+  <string name="saving_in_progress">Saving in progress...</string>
   <plurals name="custom_picker_images_selected_title_appendix">
     <item quantity="one">%1$d image selected</item>
     <item quantity="other">%1$d images selected</item>
@@ -929,6 +977,8 @@ Upload your first media by tapping on the add button.</string>
   <string name="congratulations_all_pictures_in_this_album_have_been_either_uploaded_or_marked_as_not_for_upload">Congratulations, all pictures in this album have been either uploaded or marked as not for upload.</string>
 
   <string name="show_in_explore">Show in Explore</string>
+  <string name="nearby_show_only_needs_photo">Show only places that need a photo</string>
+  <string name="nearby_show_all_places">Show all places</string>
   <string name="show_in_nearby">Show in Nearby</string>
   <string name="image_tag_line_created_and_uploaded_by">Created and uploaded by: %1$s</string>
   <string name="image_tag_line_created_by_and_uploaded_by">Created by %1$s and uploaded by %2$s</string>
@@ -954,10 +1004,110 @@ Upload your first media by tapping on the add button.</string>
   <string name="format_png">PNG</string>
   <string name="format_svg">SVG</string>
   <string name="format_ogg_audio">OGG (Audio)</string>
+  <string name="format_opus">Opus</string>
+  <string name="format_flac">FLAC</string>
+  <string name="format_wav">WAV</string>
+  <string name="format_midi">MIDI</string>
+  <string name="format_ogg_video">OGG (Video)</string>
+  <string name="format_webm">WebM</string>
+  <string name="format_mpeg">MPEG</string>
 
   <string name="unsupported_format_title">Unsupported Format</string>
   <string name="unsupported_format_desc">The selected files could not be opened. Wikimedia Commons strictly requires the following formats:\n\n%s</string>
 
   <string name="unsupported_files_skipped_title">Unsupported Files Skipped</string>
   <string name="unsupported_files_skipped_desc">Some files were skipped due to an unsupported format. The app will continue uploading remaining files that match the following supported formats:\n\n%s</string>
+  <string name="upload_file_too_large_title">File Too Large</string>
+  <string name="upload_file_too_large_desc">Wikimedia Commons does not accept files larger than 5\u00A0GiB. Files over this size were skipped.</string>
+  <string name="upload_mp4_not_accepted_title">MP4 and M4A Not Accepted</string>
+  <string name="upload_mp4_not_accepted_desc">Wikimedia Commons does not accept MP4 and M4A files, so they were skipped. Please convert videos to WebM and sounds to Ogg, then share them again.</string>
+  <string name="upload_play_file">Play</string>
+  <string name="upload_cannot_play_file">This file can\'t be played on this phone. You can still upload it.</string>
+  <string name="upload_conversion_progress">Converting to WebM… %1$d%%</string>
+  <string name="upload_conversion_note">Commons does not accept MP4, so the app converts it. You can fill in the details meanwhile.</string>
+  <string name="upload_conversion_done">Converted to WebM</string>
+  <string name="upload_conversion_ready">Ready to upload.</string>
+  <string name="upload_conversion_failed">Could not convert to WebM</string>
+  <string name="upload_conversion_failed_desc">This video can\'t be uploaded. Remove it from this upload.</string>
+  <string name="upload_conversion_failed_no_space">There is not enough free space on the phone to convert this video.</string>
+  <string name="upload_conversion_stop_title">Stop converting?</string>
+  <string name="upload_conversion_stop_desc">The video will be removed from this upload. Its caption and description will be lost.</string>
+  <string name="upload_conversion_keep">Keep converting</string>
+  <string name="upload_conversion_stop">Stop</string>
+  <string name="upload_conversion_remove">Remove</string>
+  <string name="upload_conversion_waiting">Finishing the video conversion… %1$d%%</string>
+  <string name="upload_conversion_failed_upload">A video could not be converted to WebM, so the upload can\'t start. Remove it from this upload and try again.</string>
+  <string name="custom_selector_folder_handled">All pictures in this folder have been uploaded or marked as not for upload</string>
+  <string name="no_depictions_selected_warning_desc_file">Files with depictions are more easily found and more likely to be used. Are you sure you want to continue without selecting depictions?</string>
+  <string name="no_categories_selected_warning_desc_file">Files without categories are rarely usable. Are you sure you want to continue without selecting categories?</string>
+  <string name="media_upload_policy_file">By submitting this file, I declare that this is my own work, that it does not contain copyrighted material or selfies, and otherwise adheres to &lt;a href=\"https://commons.wikimedia.org/wiki/Commons:Policies_and_guidelines\"&gt;Wikimedia Commons policies&lt;/a&gt;.</string>
+  <string name="upload_problem_file">Problems found in file</string>
+  <string name="upload_problem_exist_file">Potential problems with this file:</string>
+  <string name="upload_problem_file_duplicate">File is already on Commons.</string>
+  <string name="upload_problem_do_you_continue_file">Do you still want to upload this file?</string>
+  <string name="media_details_tooltip_file">Please write a short caption that says what your file is about. In the description, say what makes the file interesting or typical or rare, and explain the context, visible or not. Use exact terminology as much as you can.</string>
+  <string name="caption_info_file">Please write a brief description of the file. The first caption would be used as the Title for the file. Limit 255 characters.</string>
+  <string name="depicts_tooltip_file">Please find and select all concepts that this file portrays. Be as specific as you can. If the file portrays multiple items, choose them all within reason. Do not choose generic tags if more specific tags are available.</string>
+  <string name="upload_flow_all_files_in_set">(For all files in set)</string>
+  <string name="multiple_files_depiction_file">Please remember that all files in a multi-upload get the same categories and depictions. If the files do not share depictions and categories, please perform several separate uploads.</string>
+  <string name="license_tooltip_file">Commons makes your files reusable and adapted by everyone. Do you want to waive all rights? Do you want to be attributed? Do you want adaptations to use the same license?</string>
+  <string name="suggest_unrestricted_mode_file">Uploading more than 3 files works more reliably when the battery optimization is turned off. Please turn battery optimization off for the Commons app from the settings for a smooth upload experience. \n\nPossible steps to turn battery optimization off:\n\nStep 1: Tap on the \'Settings\' button below.\n\nStep 2: Switch from \'Not optimized\' to \'All apps\'.\n\nStep 3: Search for \"Commons\" or \"fr.free.nrw.commons\".\n\nStep 4: Tap it and select \'Don\'t optimize\'.\n\nStep 5: Press \'Done\'.</string>
+  <string name="upload_limit_exceeded_file">Only the first %1$d files will be uploaded.</string>
+  <string name="media_details_tooltip_audio">Please write a short caption that says what your file is about. In the description, say what makes the file interesting or typical or rare, and explain the context, audible or not. Use exact terminology as much as you can.</string>
+  <string name="depicts_location_tooltip_file">Long-press an item to use it as the place where the file was recorded.</string>
+  <string name="location_of_creation_dialog_title_file">Recorded here?</string>
+  <string name="location_of_creation_dialog_message_file">Save \"%1$s\" as the place where this file was recorded? This is separate from what the file is about, so your selected depictions stay as they are.</string>
+  <string name="location_of_creation_selected_file">Recorded at: %1$s</string>
+  <string name="location_of_creation_clear_file">Remove the place where the file was recorded</string>
+  <string name="menu_pause_upload">Pause</string>
+  <string name="menu_resume_upload">Resume</string>
+  <string name="no_pending_uploads">You do not have any pending uploads!</string>
+  <string name="no_failed_uploads">You do not have any failed uploads!</string>
+  <string name="upload_progress_label">Progress:</string>
+  <string name="feedback_comments_hint">Comments</string>
+  <string name="feedback_send_button">Send</string>
+  <string name="show_more_licenses">(more)</string>
+  <string name="save_as_gpx_file">Save as GPX file</string>
+  <string name="save_as_kml_file">Save as KML file</string>
+  <string name="autodetect_initial_percent" translatable="false">0%</string>
+  <string name="add_more_images">Add more images</string>
+  <string name="new_wikidata_item_wizard_title">Create Wikidata place</string>
+  <string name="new_wikidata_item_intro_title">Create a new Wikidata place?</string>
+  <string name="new_wikidata_item_intro_body">Only add places that do not already exist on Wikidata and are clearly notable or publicly verifiable.</string>
+  <string name="new_wikidata_item_intro_guidelines">Good examples include theatres, museums, parks, bridges, monuments, stations, schools, and historic buildings. Do not add private homes, temporary events, or personal spots.</string>
+  <string name="new_wikidata_item_intro_photo_note">The Wikidata item will only be created after your photo finishes uploading to Wikimedia Commons.</string>
+  <string name="new_wikidata_item_coordinates">Selected location: %1$s</string>
+  <string name="new_wikidata_item_form_title">Describe the place</string>
+  <string name="new_wikidata_item_form_example">Example: Orb theatre / theatre in Shibuya / english / musical theater</string>
+  <string name="new_wikidata_item_label_hint">Label (name of the place)</string>
+  <string name="new_wikidata_item_description_hint">Short description</string>
+  <string name="new_wikidata_item_language_label">Language</string>
+  <string name="new_wikidata_item_class_hint">Type of place (instance of)</string>
+  <string name="new_wikidata_item_selected_class">Selected type: %1$s (%2$s)</string>
+  <string name="new_wikidata_item_error_label_required">Please enter a name for the place.</string>
+  <string name="new_wikidata_item_error_description_required">Please enter a short description.</string>
+  <string name="new_wikidata_item_error_class_required">Please search and select a type of place.</string>
+  <string name="new_wikidata_item_duplicate_title">Nearby item already exists</string>
+  <string name="new_wikidata_item_duplicate_message">\"%1$s\" is already within 50 meters of this point. Do you still want to create a new Wikidata place?</string>
+  <string name="new_wikidata_item_photo_source_title">Add a photo for the new place</string>
+  <string name="new_wikidata_item_photo_source_camera">Take photo</string>
+  <string name="new_wikidata_item_photo_source_gallery">Choose from gallery</string>
+  <string name="wikidata_item_error_permission_denied">Your account does not have permission to create this Wikidata item. Your photo is uploaded and you can retry later.</string>
+  <string name="wikidata_item_error_blocked">Your account is currently blocked from creating this Wikidata item. Your photo is uploaded and you can retry later.</string>
+  <string name="wikidata_item_error_rate_limited">Wikidata rate limit reached. Your photo is uploaded and item creation will retry later.</string>
+  <string name="upload_trim_video">Trim video</string>
+  <string name="upload_trim_apply">Trim</string>
+  <string name="upload_trim_reset">Use whole video</string>
+  <string name="upload_trim_selection">%1$s to %2$s (%3$s)</string>
+  <string name="upload_trim_too_short">This video is too short to trim.</string>
+  <string name="upload_trim_not_ready">Wait until the trimmed video is ready.</string>
+  <string name="add_contribution_from_video">Record video</string>
+  <string name="video_camera_permission_rationale">Camera and microphone permissions are needed to record a video.</string>
+  <string name="video_recording_failed">Could not record video</string>
+  <string name="switch_camera">Switch camera</string>
+  <string name="start_recording">Start recording</string>
+  <string name="stop_recording">Stop recording</string>
+  <string name="nearby_report_tap_map_hint">Tap on the map to pinpoint the new location</string>
+  <string name="nearby_report_no_location_selected">No new location selected yet</string>
+  <string name="nearby_report_new_coordinates">New location: %1$s</string>
 </resources>

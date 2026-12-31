@@ -1,6 +1,5 @@
 package fr.free.nrw.commons.contributions
 
-import android.Manifest.permission
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.res.Configuration
@@ -28,19 +27,30 @@ import fr.free.nrw.commons.filepicker.FilePicker
 import fr.free.nrw.commons.media.DeletedFileActivity
 import fr.free.nrw.commons.media.MediaClient
 import fr.free.nrw.commons.profile.ProfileActivity
+import fr.free.nrw.commons.utils.NetworkUtils.isInternetConnectionEstablished
 import fr.free.nrw.commons.wikidata.model.WikiSite
 import javax.inject.Inject
 import javax.inject.Named
 
 /**
  * Created by root on 01.06.2018.
+ * Suppressed TooManyFunctions because this Fragment handles Android lifecycle callbacks and list refresh actions.
  */
+@Suppress("TooManyFunctions")
 class ContributionsListFragment :
     BaseContributionsListFragment(),
     ContributionsListAdapter.Callback {
     @JvmField
     @Inject
-    var controller: ContributionController? = null
+    var cameraCoordinator: ContributionCameraCoordinator? = null
+
+    @JvmField
+    @Inject
+    var imagePicker: ContributionImagePicker? = null
+
+    @JvmField
+    @Inject
+    var uploadCoordinator: ContributionUploadCoordinator? = null
 
     @JvmField
     @Inject
@@ -78,10 +88,10 @@ class ContributionsListFragment :
         registerForActivityResult<Intent, ActivityResult>(
             StartActivityForResult(),
         ) { result: ActivityResult? ->
-            controller!!.handleActivityResultWithCallback(
+            uploadCoordinator!!.handleActivityResultWithCallback(
                 requireActivity(),
             ) { callbacks: FilePicker.Callbacks? ->
-                controller!!.onPictureReturnedFromGallery(
+                imagePicker!!.onPictureReturnedFromGallery(
                     result!!,
                     requireActivity(),
                     callbacks!!,
@@ -93,10 +103,10 @@ class ContributionsListFragment :
         registerForActivityResult<Intent, ActivityResult>(
             StartActivityForResult(),
         ) { result: ActivityResult? ->
-            controller!!.handleActivityResultWithCallback(
+            uploadCoordinator!!.handleActivityResultWithCallback(
                 requireActivity(),
             ) { callbacks: FilePicker.Callbacks? ->
-                controller!!.onPictureReturnedFromCustomSelector(
+                FilePicker.onPictureReturnedFromCustomSelector(
                     result!!,
                     requireActivity(),
                     callbacks!!,
@@ -108,10 +118,25 @@ class ContributionsListFragment :
         registerForActivityResult<Intent, ActivityResult>(
             StartActivityForResult(),
         ) { result: ActivityResult? ->
-            controller!!.handleActivityResultWithCallback(
+            uploadCoordinator!!.handleActivityResultWithCallback(
                 requireActivity(),
             ) { callbacks: FilePicker.Callbacks? ->
-                controller!!.onPictureReturnedFromCamera(
+                FilePicker.onPictureReturnedFromCamera(
+                    result!!,
+                    requireActivity(),
+                    callbacks!!,
+                )
+            }
+        }
+
+    private val videoRecordLauncherForResult =
+        registerForActivityResult<Intent, ActivityResult>(
+            StartActivityForResult(),
+        ) { result: ActivityResult? ->
+            uploadCoordinator!!.handleActivityResultWithCallback(
+                requireActivity(),
+            ) { callbacks: FilePicker.Callbacks? ->
+                fr.free.nrw.commons.filepicker.RecordVideoActivity.onVideoRecordedFromCamera(
                     result!!,
                     requireActivity(),
                     callbacks!!,
@@ -133,29 +158,13 @@ class ContributionsListFragment :
         }
         inAppCameraLocationPermissionLauncher =
             registerForActivityResult(RequestMultiplePermissions()) { result ->
-                val areAllGranted = result.values.all { it }
-
-                if (areAllGranted) {
-                    controller?.locationPermissionCallback?.onLocationPermissionGranted()
-                } else {
-                    activity?.let { currentActivity ->
-                        if (currentActivity.shouldShowRequestPermissionRationale(
-                                permission.ACCESS_FINE_LOCATION,
-                            )
-                        ) {
-                            controller?.handleShowRationaleFlowCameraLocation(
-                                currentActivity,
-                                inAppCameraLocationPermissionLauncher, // Pass launcher
-                                cameraPickLauncherForResult,
-                            )
-                        } else {
-                            controller?.locationPermissionCallback?.onLocationPermissionDenied(
-                                currentActivity.getString(
-                                    R.string.in_app_camera_location_permission_denied,
-                                ),
-                            )
-                        }
-                    }
+                activity?.let { currentActivity ->
+                    cameraCoordinator?.handleLocationPermissionResult(
+                        currentActivity,
+                        result,
+                        inAppCameraLocationPermissionLauncher,
+                        cameraPickLauncherForResult,
+                    )
                 }
             }
 
@@ -168,6 +177,7 @@ class ContributionsListFragment :
             ContributionsListFabHelper.Launchers(
                 inAppCameraLocationPermissionLauncher = inAppCameraLocationPermissionLauncher,
                 cameraPickLauncherForResult = cameraPickLauncherForResult,
+                videoRecordLauncherForResult = videoRecordLauncherForResult,
                 galleryPickLauncherForResult = galleryPickLauncherForResult,
                 customSelectorLauncherForResult = customSelectorLauncherForResult,
             )
@@ -175,7 +185,8 @@ class ContributionsListFragment :
             ContributionsListFabHelper(
                 fragment = this,
                 bindingProvider = { binding },
-                controllerProvider = { controller },
+                cameraCoordinatorProvider = { cameraCoordinator },
+                imagePickerProvider = { imagePicker },
                 launchers = fabLaunchers,
             )
     }
@@ -212,9 +223,7 @@ class ContributionsListFragment :
         // pull down to refresh only enabled for self user.
         if (sessionManager!!.userName == userName) {
             binding!!.swipeRefreshLayout.setOnRefreshListener {
-                contributionsListPresenter!!.refreshList(
-                    binding!!.swipeRefreshLayout,
-                )
+                refreshList()
             }
         } else {
             binding!!.swipeRefreshLayout.isEnabled = false
@@ -226,6 +235,37 @@ class ContributionsListFragment :
     override fun onDestroyView() {
         binding = null
         super.onDestroyView()
+    }
+
+    /**
+     * Silently checks whether Commons has a newer upload than what is stored locally,
+     * without showing any refresh spinner. Only runs for the logged-in user's own list
+     * when network connectivity is available.
+     */
+    fun checkForNewContributions(onNewContributionsLoaded: () -> Unit = {}) {
+        val currentUser = sessionManager?.userName
+        if (currentUser.isNullOrEmpty() ||
+            currentUser != userName ||
+            !isInternetConnectionEstablished(context)
+        ) {
+            return
+        }
+        contributionsListPresenter?.checkForNewContributions(onNewContributionsLoaded)
+    }
+
+    /**
+     * Refreshes the contributions list with the same behavior as pull-to-refresh.
+     * Only runs for the logged-in user's own list.
+     */
+    fun refreshList() {
+        val currentUser = sessionManager?.userName
+        val swipeRefreshLayout = binding?.swipeRefreshLayout ?: return
+        if (currentUser.isNullOrEmpty() || currentUser != userName) {
+            swipeRefreshLayout.isRefreshing = false
+            return
+        }
+        swipeRefreshLayout.isRefreshing = true
+        contributionsListPresenter?.refreshList(swipeRefreshLayout)
     }
 
     private fun initAdapter() {
@@ -278,6 +318,19 @@ class ContributionsListFragment :
             }
         }
         rvContributionsList!!.adapter = adapter
+        rvContributionsList!!.addOnScrollListener(
+            object : RecyclerView.OnScrollListener() {
+                override fun onScrollStateChanged(
+                    recyclerView: RecyclerView,
+                    newState: Int,
+                ) {
+                    // at the end of the list, try again if loading older ones failed
+                    if (!recyclerView.canScrollVertically(1)) {
+                        contributionsListPresenter?.retryLoadingOlder()
+                    }
+                }
+            },
+        )
         adapter!!.registerAdapterDataObserver(
             object : AdapterDataObserver() {
                 override fun onItemRangeInserted(

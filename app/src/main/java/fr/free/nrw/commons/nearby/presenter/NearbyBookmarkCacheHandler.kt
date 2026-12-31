@@ -38,6 +38,9 @@ class NearbyBookmarkCacheHandler(
     var lockNearby: ((Boolean) -> Unit)? = null,
     var updateMapAndList: ((LocationChangeType?) -> Unit)? = null,
 ) : NearbyPlaceOperations {
+    // Called when a search shows its places
+    var onPlacesShown: (() -> Unit)? = null
+
     /**
      * Handles the user action of toggling the bookmarked status of a given place. Updates the
      * bookmark status in the database, updates the UI to reflect the new state.
@@ -50,17 +53,10 @@ class NearbyBookmarkCacheHandler(
         scope: LifecycleCoroutineScope?,
     ) {
         if (place == null) return
-        var nowBookmarked: Boolean
         scope?.launch {
-            nowBookmarked = bookmarkLocationDao.updateBookmarkLocation(place)
+            val nowBookmarked = bookmarkLocationDao.updateBookmarkLocation(place)
             placeDetailsLoader.bookmarkChangedPlaces.add(place)
-            val placeIndex =
-                NearbyController.markerLabelList.indexOfFirst { it.place.location == place.location }
-            NearbyController.markerLabelList[placeIndex] =
-                MarkerPlaceGroup(
-                    nowBookmarked,
-                    NearbyController.markerLabelList[placeIndex].place,
-                )
+            NearbyController.updateMarkerLabelListBookmark(place, nowBookmarked)
             viewProvider().setFilterState()
         }
     }
@@ -108,7 +104,7 @@ class NearbyBookmarkCacheHandler(
                 ?.sortedBy { it.getDistanceInDouble(currentLatLng) }
                 ?.take(NearbyController.MAX_RESULTS)
                 ?.map {
-                    // currently only the place's location is known but bookmarks are stored by name
+                    // The bookmark state is loaded with the details for each place.
                     MarkerPlaceGroup(
                         false,
                         it,
@@ -116,6 +112,7 @@ class NearbyBookmarkCacheHandler(
                 }
                 ?: return
 
+        onPlacesShown?.invoke()
         lockNearby?.invoke(false) // So that new location updates wont come
         viewProvider().setProgressBarVisibility(false)
         loadPlacesDataAsync(nearbyPlaceGroups, scope)

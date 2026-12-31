@@ -3,8 +3,6 @@ agp = "8.13.0"
 acra = "5.8.4"
 activityCompose = "1.9.3"
 adapterdelegates = "4.3.0"
-androidSdkVersion = "11.13.5"
-androidPluginScalebar = "1.0.0"
 androidxJunitVersion = "1.1.5"
 annotation = "1.3.0"
 ajpegtran = "0.1.13"
@@ -24,14 +22,14 @@ coreKtx = "1.16.0"
 coreTesting = "2.2.0"
 dagger = "2.23"
 databindingCompiler = "8.0.2"
-dexterVersion = "5.0.0"
 espresso = "3.6.1"
 exifinterface = "1.3.7"
 fragmentTesting = "1.6.2"
 frescoVersion = "3.6.0"
 commonsLang3Version = "3.8.1"
 glide = "4.12.0"
-gson = "2.8.5"
+gson = "2.10.1"
+hcaptcha = "4.4.0"
 junit = "4.13.2"
 junitJupiter = "5.10.0"
 kotlin = "2.1.0"
@@ -75,7 +73,7 @@ slf4jApi = "1.7.25"
 soloader = "0.10.5"
 timber = "4.7.1"
 uiautomator = "2.2.0"
-workManager = "2.8.1"
+workManager = "2.10.5"
 
 [libraries]
 # AndroidX Core Dependencies
@@ -138,6 +136,7 @@ glide-compiler = { module = "com.github.bumptech.glide:compiler", version.ref = 
 glide = { module = "com.github.bumptech.glide:glide", version.ref = "glide" }
 kotlinx-coroutines-rx2 = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-rx2", version.ref = "kotlinxCoroutinesRx2" }
 photoview = { module = "com.github.chrisbanes:PhotoView", version.ref = "photoviewVersion" }
+hcaptcha = { module = "com.github.hCaptcha.hcaptcha-android-sdk:sdk", version.ref = "hcaptcha" }
 
 # Media playback
 media3-exoplayer = { module = "androidx.media3:media3-exoplayer", version.ref = "media3" }
@@ -183,7 +182,6 @@ androidx-cardview = { module = "androidx.cardview:cardview", version.ref = "card
 android-material = { group = "com.google.android.material", name = "material", version.ref = "material" }
 adapterdelegates4-kotlin-dsl-viewbinding = { module = "com.hannesdorfmann:adapterdelegates4-kotlin-dsl-viewbinding", version.ref = "adapterdelegates" }
 adapterdelegates4-pagination = { module = "com.hannesdorfmann:adapterdelegates4-pagination", version.ref = "adapterdelegates" }
-dexter = { module = "com.karumi:dexter", version.ref = "dexterVersion" }
 recyclerview-fastscroll = { module = "com.simplecityapps:recyclerview-fastscroll", version.ref = "recyclerviewFastscroll" }
 swipelayout-library = { module = "com.daimajia.swipelayout:library", version.ref = "swipelayout" }
 viewpagerindicator-library = { module = "fr.avianey.com.viewpagerindicator:library", version.ref = "viewpagerIndicator" }
@@ -211,8 +209,6 @@ slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4jApi" }
 timber = { module = "com.jakewharton.timber:timber", version.ref = "timber" }
 
 # Map & location services
-android-sdk = { module = "org.maplibre.gl:android-sdk", version.ref = "androidSdkVersion" }
-android-plugin-scalebar = { module = "org.maplibre.gl:android-plugin-scalebar-v9", version.ref = "androidPluginScalebar" }
 coordinates2country-android = { module = "io.github.coordinates2country:coordinates2country-android", version.ref = "coordinates2country" }
 osmdroid-android = { module = "org.osmdroid:osmdroid-android", version.ref = "osmdroidAndroid" }
 kotlin-stdlib-jdk7 = { group = "org.jetbrains.kotlin", name = "kotlin-stdlib-jdk7", version.ref = "kotlinStdlib" }

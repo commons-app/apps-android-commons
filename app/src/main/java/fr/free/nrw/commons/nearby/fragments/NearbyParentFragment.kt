@@ -2,6 +2,7 @@ package fr.free.nrw.commons.nearby.fragments
 
 import android.Manifest.permission
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.app.ProgressDialog
 import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
@@ -25,9 +26,11 @@ import android.text.method.LinkMovementMethod
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuInflater
+import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.Animation
+import android.view.inputmethod.EditorInfo
 import android.view.animation.AnimationUtils
 import android.widget.RelativeLayout
 import android.widget.Toast
@@ -58,7 +61,9 @@ import fr.free.nrw.commons.MapController.NearbyPlacesInfo
 import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.bookmarks.locations.BookmarkLocationsDao
-import fr.free.nrw.commons.contributions.ContributionController
+import fr.free.nrw.commons.contributions.ContributionCameraCoordinator
+import fr.free.nrw.commons.contributions.ContributionImagePicker
+import fr.free.nrw.commons.contributions.ContributionUploadCoordinator
 import fr.free.nrw.commons.contributions.MainActivity
 import fr.free.nrw.commons.contributions.MainActivity.ActiveFragment
 import fr.free.nrw.commons.contributions.loadExploreMapFromNearby
@@ -66,6 +71,9 @@ import fr.free.nrw.commons.databinding.FragmentNearbyParentBinding
 import fr.free.nrw.commons.di.CommonsDaggerSupportFragment
 import fr.free.nrw.commons.filepicker.FilePicker
 import fr.free.nrw.commons.kvstore.JsonKvStore
+import fr.free.nrw.commons.kvstore.doNotAskForLocationPermission
+import fr.free.nrw.commons.kvstore.lastLocation
+import fr.free.nrw.commons.kvstore.loginSkipped
 import fr.free.nrw.commons.location.LatLng
 import fr.free.nrw.commons.location.LocationPermissionsHelper
 import fr.free.nrw.commons.location.LocationPermissionsHelper.LocationPermissionCallback
@@ -77,13 +85,15 @@ import fr.free.nrw.commons.media.MediaDetailPagerFragment
 import fr.free.nrw.commons.media.MediaDetailProvider
 import fr.free.nrw.commons.navtab.NavTab
 import fr.free.nrw.commons.nearby.BottomSheetAdapter
-import fr.free.nrw.commons.nearby.BottomSheetAdapter.ItemClickListener
 import fr.free.nrw.commons.nearby.CheckBoxTriStates
 import fr.free.nrw.commons.nearby.Label
+import fr.free.nrw.commons.nearby.NewWikidataItemWizardActivity
 import fr.free.nrw.commons.nearby.PlaceTypeLabelsClient
+import fr.free.nrw.commons.nearby.findNearbyDuplicatePlace
 import fr.free.nrw.commons.nearby.MarkerPlaceGroup
 import fr.free.nrw.commons.nearby.NearbyController
 import fr.free.nrw.commons.nearby.NearbyFilterSearchRecyclerViewAdapter
+import fr.free.nrw.commons.nearby.enableSearchIconFocus
 import fr.free.nrw.commons.nearby.NearbyFilterState
 import fr.free.nrw.commons.nearby.NearbyUtil
 import fr.free.nrw.commons.nearby.Place
@@ -91,8 +101,11 @@ import fr.free.nrw.commons.nearby.PlacesRepository
 import fr.free.nrw.commons.nearby.WikidataFeedback
 import fr.free.nrw.commons.nearby.contract.NearbyParentFragmentContract
 import fr.free.nrw.commons.nearby.model.BottomSheetItem
+import fr.free.nrw.commons.nearby.model.NearbyQueryParams
+import fr.free.nrw.commons.nearby.presenter.NearbyFilterHandler
 import fr.free.nrw.commons.nearby.presenter.NearbyParentFragmentPresenter
 import fr.free.nrw.commons.upload.FileUtils
+import fr.free.nrw.commons.upload.PendingWikidataItem
 import fr.free.nrw.commons.utils.DialogUtil.showAlertDialog
 import fr.free.nrw.commons.utils.ExecutorUtils.get
 import fr.free.nrw.commons.utils.LayoutUtils.getScreenWidth
@@ -117,6 +130,7 @@ import fr.free.nrw.commons.wikidata.WikidataEditListener.WikidataP18EditListener
 import io.reactivex.Completable
 import io.reactivex.Observable
 import io.reactivex.android.schedulers.AndroidSchedulers
+import io.reactivex.disposables.CompositeDisposable
 import io.reactivex.disposables.Disposable
 import io.reactivex.schedulers.Schedulers
 import org.osmdroid.events.MapEventsReceiver
@@ -157,7 +171,6 @@ class NearbyParentFragment :
     WikidataP18EditListener,
     LocationUpdateListener,
     LocationPermissionCallback,
-    ItemClickListener,
     MediaDetailProvider {
     var binding: FragmentNearbyParentBinding? = null
 
@@ -179,7 +192,35 @@ class NearbyParentFragment :
                     return true
                 }
 
-                override fun longPressHelper(p: GeoPoint): Boolean = false
+                override fun longPressHelper(p: GeoPoint): Boolean =
+                    if (isDepictsPickerMode) {
+                        false
+                    } else if (applicationKvStore.loginSkipped) {
+                        displayLoginSkippedWarning()
+                        true
+                    } else {
+                        val nearbyDuplicate =
+                            findNearbyDuplicatePlace(
+                                p.latitude,
+                                p.longitude,
+                                NearbyController.markerLabelList.map { it.place },
+                            )
+                        if (nearbyDuplicate != null) {
+                            showAlertDialog(
+                                requireActivity(),
+                                getString(R.string.new_wikidata_item_duplicate_title),
+                                getString(R.string.new_wikidata_item_duplicate_message, nearbyDuplicate.name),
+                                getString(R.string.continue_message),
+                                getString(R.string.cancel),
+                                { launchNewWikidataItemWizard(p) },
+                                null,
+                                null,
+                            )
+                        } else {
+                            launchNewWikidataItemWizard(p)
+                        }
+                        true
+                    }
             },
         )
 
@@ -207,7 +248,13 @@ class NearbyParentFragment :
     lateinit var placesRepository: PlacesRepository
 
     @Inject
-    lateinit var controller: ContributionController
+    lateinit var cameraCoordinator: ContributionCameraCoordinator
+
+    @Inject
+    lateinit var contributionImagePicker: ContributionImagePicker
+
+    @Inject
+    lateinit var uploadCoordinator: ContributionUploadCoordinator
 
     @Inject
     lateinit var wikidataEditListener: WikidataEditListener
@@ -241,11 +288,13 @@ class NearbyParentFragment :
     @Suppress("ktlint:standard:backing-property-naming")
     private var _isDarkTheme = false
     private var isFABsExpanded = false
-    private var selectedPlace: Place? = null
+    private var placeSheet: NearbyPlaceSheet? = null
     private var clickedMarker: Marker? = null
     private var progressDialog: ProgressDialog? = null
+    private val exportDisposable = CompositeDisposable()
     private var isPermissionDenied = false
     private var recenterToUserLocation = false
+    private var hasCenteredMapOnLocation = false
     private var mapCenter: GeoPoint? = null
     var intentFilter: IntentFilter = IntentFilter(NETWORK_INTENT_ACTION)
     private var lastPlaceToCenter: Place? = null
@@ -275,21 +324,28 @@ class NearbyParentFragment :
     private val searchHandler = Handler()
     private val searchRunnable: Runnable? = null
 
-    private var gridLayoutManager: GridLayoutManager? = null
-    private var dataList: MutableList<BottomSheetItem>? = null
-    private var bottomSheetAdapter: BottomSheetAdapter? = null
-
     private var userLocationOverlay: Overlay? = null
     private var userLocationErrorOverlay: Overlay? = null
 
+    private val newWikidataItemWizardLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode != Activity.RESULT_OK) return@registerForActivityResult
+            @Suppress("DEPRECATION")
+            val pendingItem =
+                result.data?.getParcelableExtra<PendingWikidataItem>(
+                    NewWikidataItemWizardActivity.EXTRA_PENDING_ITEM,
+                ) ?: return@registerForActivityResult
+            showPendingItemPhotoSourceDialog(pendingItem)
+        }
+
     private val galleryPickLauncherForResult =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            controller?.handleActivityResultWithCallback(
+            uploadCoordinator.handleActivityResultWithCallback(
                 requireActivity(),
                 object : FilePicker.HandleActivityResult {
                     override fun onHandleActivityResult(callbacks: FilePicker.Callbacks) {
                         // Handle the result from the gallery
-                        controller?.onPictureReturnedFromGallery(
+                        contributionImagePicker.onPictureReturnedFromGallery(
                             result,
                             requireActivity(),
                             callbacks,
@@ -301,12 +357,12 @@ class NearbyParentFragment :
 
     private val customSelectorLauncherForResult =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result: ActivityResult? ->
-            controller?.handleActivityResultWithCallback(
+            uploadCoordinator.handleActivityResultWithCallback(
                 requireActivity(),
                 object : FilePicker.HandleActivityResult {
                     override fun onHandleActivityResult(callbacks: FilePicker.Callbacks) {
                         if (result != null) {
-                            controller?.onPictureReturnedFromCustomSelector(
+                            FilePicker.onPictureReturnedFromCustomSelector(
                                 result,
                                 requireActivity(),
                                 callbacks,
@@ -319,12 +375,30 @@ class NearbyParentFragment :
 
     private val cameraPickLauncherForResult =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result: ActivityResult? ->
-            controller?.handleActivityResultWithCallback(
+            uploadCoordinator.handleActivityResultWithCallback(
                 requireActivity(),
                 object : FilePicker.HandleActivityResult {
                     override fun onHandleActivityResult(callbacks: FilePicker.Callbacks) {
                         if (result != null) {
-                            controller?.onPictureReturnedFromCamera(
+                            FilePicker.onPictureReturnedFromCamera(
+                                result,
+                                requireActivity(),
+                                callbacks,
+                            )
+                        }
+                    }
+                },
+            )
+        }
+
+    private val videoRecordLauncherForResult =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result: ActivityResult? ->
+            uploadCoordinator.handleActivityResultWithCallback(
+                requireActivity(),
+                object : FilePicker.HandleActivityResult {
+                    override fun onHandleActivityResult(callbacks: FilePicker.Callbacks) {
+                        if (result != null) {
+                            fr.free.nrw.commons.filepicker.RecordVideoActivity.onVideoRecordedFromCamera(
                                 result,
                                 requireActivity(),
                                 callbacks,
@@ -395,7 +469,7 @@ class NearbyParentFragment :
             )
         progressDialog = ProgressDialog(activity)
         progressDialog!!.setCancelable(false)
-        progressDialog!!.setMessage("Saving in progress...")
+        progressDialog!!.setMessage(getString(fr.free.nrw.commons.R.string.saving_in_progress))
         setHasOptionsMenu(true)
 
         // Inflate the layout for this fragment
@@ -414,12 +488,17 @@ class NearbyParentFragment :
         val showInExploreButton = menu.findItem(fr.free.nrw.commons.R.id.list_item_show_in_explore)
         val saveAsGPXButton = menu.findItem(fr.free.nrw.commons.R.id.list_item_gpx)
         val saveAsKMLButton = menu.findItem(fr.free.nrw.commons.R.id.list_item_kml)
+        val onlyNeedsPhotoButton = menu.findItem(fr.free.nrw.commons.R.id.item_only_needs_photo)
+        showOnlyNeedsPhotoState(onlyNeedsPhotoButton)
+        onlyNeedsPhotoButton.setOnMenuItemClickListener {
+            NearbyFilterState.setNeedPhotoSelected(!NearbyFilterState.getInstance().isNeedPhotoSelected)
+            showOnlyNeedsPhotoState(it)
+            setFilterState()
+            presenter?.onOnlyNeedsPhotoChanged()
+            true
+        }
         refreshButton.setOnMenuItemClickListener {
-            try {
-                emptyCache()
-            } catch (e: Exception) {
-                throw IllegalStateException(e)
-            }
+            runNearbyMenuAction { emptyCache() }
             false
         }
         listMenu.setOnMenuItemClickListener {
@@ -437,24 +516,43 @@ class NearbyParentFragment :
         }
 
         saveAsGPXButton.setOnMenuItemClickListener {
-            try {
-                progressDialog!!.setTitle(getString(fr.free.nrw.commons.R.string.saving_gpx_file))
-                progressDialog!!.show()
+            runNearbyMenuAction {
+                val dialog = progressDialog ?: return@runNearbyMenuAction
+                dialog.setTitle(getString(fr.free.nrw.commons.R.string.saving_gpx_file))
+                dialog.show()
                 savePlacesAsGPX()
-            } catch (e: Exception) {
-                throw IllegalStateException(e)
             }
             false
         }
         saveAsKMLButton.setOnMenuItemClickListener {
-            try {
-                progressDialog!!.setTitle(getString(fr.free.nrw.commons.R.string.saving_kml_file))
-                progressDialog!!.show()
+            runNearbyMenuAction {
+                val dialog = progressDialog ?: return@runNearbyMenuAction
+                dialog.setTitle(getString(fr.free.nrw.commons.R.string.saving_kml_file))
+                dialog.show()
                 savePlacesAsKML()
-            } catch (e: Exception) {
-                throw IllegalStateException(e)
             }
             false
+        }
+    }
+
+    /** Shows a red pin when only places without a picture are shown, red and green pins otherwise. */
+    private fun showOnlyNeedsPhotoState(item: MenuItem) {
+        if (NearbyFilterState.getInstance().isNeedPhotoSelected) {
+            item.setIcon(fr.free.nrw.commons.R.drawable.ic_nearby_red_pin)
+            item.setTitle(fr.free.nrw.commons.R.string.nearby_show_all_places)
+        } else {
+            item.setIcon(fr.free.nrw.commons.R.drawable.ic_nearby_all_pins)
+            item.setTitle(fr.free.nrw.commons.R.string.nearby_show_only_needs_photo)
+        }
+    }
+
+    // Cache and export actions surface all storage failures as IllegalStateException to the menu host.
+    @Suppress("TooGenericExceptionCaught")
+    private inline fun runNearbyMenuAction(action: () -> Unit) {
+        try {
+            action()
+        } catch (e: Exception) {
+            throw IllegalStateException(e)
         }
     }
 
@@ -466,42 +564,76 @@ class NearbyParentFragment :
         // Initialize the launcher in the appropriate lifecycle method (e.g., onViewCreated)
         inAppCameraLocationPermissionLauncher =
             registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
-                val areAllGranted = result.values.all { it }
-
-                if (areAllGranted) {
-                    controller?.locationPermissionCallback?.onLocationPermissionGranted()
-                } else {
-                    if (shouldShowRequestPermissionRationale(permission.ACCESS_FINE_LOCATION)) {
-                        controller?.handleShowRationaleFlowCameraLocation(
-                            requireActivity(),
-                            inAppCameraLocationPermissionLauncher, // Reference it directly
-                            cameraPickLauncherForResult,
-                        )
-                    } else {
-                        controller?.locationPermissionCallback?.onLocationPermissionDenied(
-                            getString(fr.free.nrw.commons.R.string.in_app_camera_location_permission_denied),
-                        )
-                    }
-                }
+                cameraCoordinator.handleLocationPermissionResult(
+                    requireActivity(),
+                    result,
+                    inAppCameraLocationPermissionLauncher,
+                    cameraPickLauncherForResult,
+                )
             }
+        registerCameraLocationPermissionLauncher()
         _isDarkTheme = systemThemeUtils?.isDeviceInNightMode() == true
-        if (isMonumentsEnabled) {
-            binding?.rlContainerWlmMonthMessage?.visibility = View.VISIBLE
-        } else {
-            binding?.rlContainerWlmMonthMessage?.visibility = View.GONE
-        }
+        binding?.rlContainerWlmMonthMessage?.visibility =
+            if (isMonumentsEnabled) View.VISIBLE else View.GONE
         locationPermissionsHelper =
             locationManager?.let { LocationPermissionsHelper(requireActivity(), it, this) }
 
         // Set up the floating activity button to toggle the visibility of the legend
         binding?.fabLegend?.setOnClickListener {
-            if (binding?.nearbyLegendLayout?.root?.visibility == View.VISIBLE) {
-                binding?.nearbyLegendLayout?.root?.visibility = View.GONE
-            } else {
-                binding?.nearbyLegendLayout?.root?.visibility = View.VISIBLE
-            }
+            val legendRoot = binding?.nearbyLegendLayout?.root
+            legendRoot?.visibility =
+                if (legendRoot?.visibility == View.VISIBLE) View.GONE else View.VISIBLE
         }
 
+        parseDepictsPickerArguments()
+
+        presenter?.attachView(this)
+        isPermissionDenied = false
+        recenterToUserLocation = false
+        hasCenteredMapOnLocation = false
+        initThemePreferences()
+        initViews()
+        presenter?.setActionListeners(applicationKvStore)
+        presenter?.removeOldCachedPlaces(applicationKvStore)
+
+        initMapAndAttribution()
+
+        nearbyParentFragmentInstanceReadyCallback?.onReady()
+        initNearbyFilter()
+        addCheckBoxCallback()
+        if (!isCameFromExploreMap()) {
+            // Jump instead of animating from 0,0: searches use the visible map area
+            binding?.map?.controller?.setCenter(lastMapFocus)
+        }
+        moveCameraToPosition(lastMapFocus!!)
+        initRvNearbyList()
+        onResume()
+
+        if (isDepictsPickerMode) {
+            hideViewsForDepictsPickerMode()
+        } else {
+            initAdvancedQueryAndLearnMore()
+        }
+
+        if (!locationPermissionsHelper?.checkLocationPermission(requireActivity())!!) {
+            askForLocationPermission()
+        }
+        applyNearbyFabLayout()
+    }
+
+    private fun registerCameraLocationPermissionLauncher() {
+        inAppCameraLocationPermissionLauncher =
+            registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+                cameraCoordinator.handleLocationPermissionResult(
+                    requireActivity(),
+                    result,
+                    inAppCameraLocationPermissionLauncher,
+                    cameraPickLauncherForResult,
+                )
+            }
+    }
+
+    private fun parseDepictsPickerArguments() {
         arguments?.let {
             isDepictsPickerMode = it.getBoolean(ARG_PICKER_MODE, false)
             if (isDepictsPickerMode) {
@@ -514,55 +646,21 @@ class NearbyParentFragment :
                 }
             }
         }
+    }
 
-        presenter?.attachView(this)
-        isPermissionDenied = false
-        recenterToUserLocation = false
-        initThemePreferences()
-        initViews()
-        presenter?.setActionListeners(applicationKvStore)
-        presenter?.removeOldCachedPlaces(applicationKvStore)
-        org.osmdroid.config.Configuration
-            .getInstance()
-            .load(requireContext(), PreferenceManager.getDefaultSharedPreferences(requireContext()))
-
-        // Use the Wikimedia tile server, rather than OpenStreetMap (Mapnik)
-        binding?.map?.setTileSource(TileSourceFactory.WIKIMEDIA)
-        binding?.map?.setTilesScaledToDpi(true)
-
-        // Add referer HTTP header because the Wikimedia tile server requires it.
-        org.osmdroid.config.Configuration
-            .getInstance()
-            .getAdditionalHttpRequestProperties()
-            .put("Referer", "http://maps.wikimedia.org/")
-
-        if (lastMapFocus == null && applicationKvStore?.getString("LastLocation") != null) {
-            // Checking for last searched location
-            val locationLatLng = applicationKvStore!!.getString("LastLocation")!!.split(",")
+    private fun initMapAndAttribution() {
+        if (lastMapFocus == null && applicationKvStore?.lastLocation != null) {
+            val locationLatLng = applicationKvStore!!.lastLocation!!.split(",")
             lastMapFocus = GeoPoint(locationLatLng[0].toDouble(), locationLatLng[1].toDouble())
         } else if (lastMapFocus == null) {
             lastMapFocus = GeoPoint(DEFAULT_LATITUDE, DEFAULT_LONGITUDE)
         }
 
-        val scaleBarOverlay = ScaleBarOverlay(binding?.map)
-        scaleBarOverlay.setScaleBarOffset(SCALE_BAR_OFFSET_X, SCALE_BAR_OFFSET_Y)
-        val barPaint =
-            Paint().apply {
-                setARGB(
-                    SCALE_BAR_BACKGROUND_ALPHA,
-                    SCALE_BAR_BACKGROUND_RED,
-                    SCALE_BAR_BACKGROUND_GREEN,
-                    SCALE_BAR_BACKGROUND_BLUE,
-                )
-            }
-        scaleBarOverlay.setBackgroundPaint(barPaint)
-        scaleBarOverlay.enableScaleBar()
-        binding?.map?.overlays?.add(scaleBarOverlay)
-        binding
-            ?.map
-            ?.getZoomController()
-            ?.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
-        binding?.map?.controller?.setZoom(ZOOM_LEVEL.toInt())
+        binding?.map?.configureForNearby(
+            context = requireContext(),
+            eventsOverlay = mapEventsOverlay,
+            onScrolled = { presenter?.handleMapScrolled(scope, !isNetworkErrorOccurred) },
+        )
 
         // if we came from Explore map using 'Show in Nearby', load Explore map camera position
         if (isCameFromExploreMap()) {
@@ -572,107 +670,75 @@ class NearbyParentFragment :
                 1L,
             )
         }
-        binding?.map?.getOverlays()?.add(mapEventsOverlay)
 
-        binding?.map?.addMapListener(
-            object : MapListener {
-                override fun onScroll(event: ScrollEvent): Boolean {
-                    presenter?.handleMapScrolled(scope, !isNetworkErrorOccurred)
-                    return true
-                }
+        binding?.tvAttribution?.bindMapAttribution()
+    }
 
-                override fun onZoom(event: ZoomEvent): Boolean = false
-            },
-        )
-
-        binding?.map?.setMultiTouchControls(true)
-        nearbyParentFragmentInstanceReadyCallback?.onReady()
-        initNearbyFilter()
-        addCheckBoxCallback()
-        if (!isCameFromExploreMap()) {
-            moveCameraToPosition(lastMapFocus!!)
-        }
-        moveCameraToPosition(lastMapFocus!!)
-        initRvNearbyList()
-        onResume()
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            binding?.tvAttribution?.text =
-                Html.fromHtml(
-                    getString(fr.free.nrw.commons.R.string.map_attribution),
-                    Html.FROM_HTML_MODE_LEGACY,
-                )
-        } else {
-            @Suppress("DEPRECATION")
-            binding?.tvAttribution?.text =
-                Html.fromHtml(getString(fr.free.nrw.commons.R.string.map_attribution))
-        }
-        binding?.tvAttribution?.movementMethod = LinkMovementMethod.getInstance()
-        if (!isDepictsPickerMode) {
-            binding?.nearbyFilterList?.btnAdvancedOptions?.setOnClickListener {
-                binding
-                    ?.nearbyFilter
-                    ?.searchViewLayout
-                    ?.searchView
-                    ?.clearFocus()
-                showHideAdvancedQueryFragment(true)
-                val fragment = AdvanceQueryFragment()
-                val bundle = Bundle()
-                try {
-                    bundle.putString(
-                        "query",
-                        FileUtils.readFromResource("/queries/radius_query_for_upload_wizard.rq"),
-                    )
-                } catch (e: IOException) {
-                    Timber.e(e)
-                }
-                fragment.arguments = bundle
-                fragment.callback =
-                    object : AdvanceQueryFragment.Callback {
-                        override fun close() {
-                            showHideAdvancedQueryFragment(false)
-                        }
-
-                        override fun reset() {
-                            resetAdvancedQuery()
-                        }
-
-                        override fun apply(query: String) {
-                            presenter?.setAdvancedQuery(query)
-                            presenter?.updateMapAndList(LocationChangeType.CUSTOM_QUERY)
-                            showHideAdvancedQueryFragment(false)
-                        }
+    private fun initAdvancedQueryAndLearnMore() {
+        binding?.nearbyFilterList?.btnAdvancedOptions?.setOnClickListener {
+            binding
+                ?.nearbyFilter
+                ?.searchViewLayout
+                ?.searchView
+                ?.clearFocus()
+            showHideAdvancedQueryFragment(true)
+            openAdvancedQueryFragment(
+                childFragmentManager,
+                object : AdvanceQueryFragment.Callback {
+                    override fun close() {
+                        showHideAdvancedQueryFragment(false)
                     }
-                childFragmentManager
-                    .beginTransaction()
-                    .replace(fr.free.nrw.commons.R.id.fl_container_nearby_children, fragment)
-                    .commit()
-            }
 
-            binding?.tvLearnMore?.setOnClickListener {
-                onLearnMoreClicked()
-            }
+                    override fun reset() {
+                        resetAdvancedQuery()
+                    }
+
+                    override fun apply(query: String) {
+                        presenter?.setAdvancedQuery(query)
+                        presenter?.updateMapAndList(LocationChangeType.CUSTOM_QUERY)
+                        showHideAdvancedQueryFragment(false)
+                    }
+                },
+            )
         }
 
-        // hide fab components if depicts picker mode
-        if (isDepictsPickerMode) {
-            binding?.fabCamera?.visibility = View.GONE
-            binding?.fabPlus?.visibility = View.GONE
-            binding?.fabLegend?.visibility = View.GONE
-            binding?.nearbyFilter?.root?.visibility = View.GONE
-            binding?.rlContainerWlmMonthMessage?.visibility = View.GONE
-            binding?.bottomSheetNearby?.root?.visibility = View.GONE
+        binding?.tvLearnMore?.setOnClickListener {
+            onLearnMoreClicked()
         }
+    }
 
-        if (!locationPermissionsHelper?.checkLocationPermission(requireActivity())!!) {
-            askForLocationPermission()
-        }
-        applyNearbyFabLayout()
+    private fun hideViewsForDepictsPickerMode() {
+        binding?.fabVideo?.visibility = View.GONE
+        binding?.fabCamera?.visibility = View.GONE
+        binding?.fabPlus?.visibility = View.GONE
+        binding?.fabLegend?.visibility = View.GONE
+        binding?.nearbyFilter?.root?.visibility = View.GONE
+        binding?.rlContainerWlmMonthMessage?.visibility = View.GONE
+        binding?.bottomSheetNearby?.root?.visibility = View.GONE
     }
 
     fun addPhotoMarkerIfDepictsMode() {
         if (isDepictsPickerMode) {
             addPhotoMarkers(allPhotoLatLngs!!)
+        }
+    }
+
+    /**
+     * called when new location data is received from Explore map without re-creating the fragment
+     */
+    fun onExploreMapDataReceived(bundle: Bundle) {
+        if (bundle.containsKey("prev_zoom")) {
+            prevZoom = bundle.getDouble("prev_zoom")
+            prevLatitude = bundle.getDouble("prev_latitude")
+            prevLongitude = bundle.getDouble("prev_longitude")
+            if (binding?.map != null) {
+                moveCameraToPosition(GeoPoint(prevLatitude, prevLongitude), prevZoom, 1L)
+            }
+            if (isResumed) {
+                val changeType =
+                    fr.free.nrw.commons.location.LocationServiceManager.LocationChangeType.MAP_UPDATED
+                presenter?.updateMapAndList(changeType)
+            }
         }
     }
 
@@ -774,7 +840,7 @@ class NearbyParentFragment :
             activity is MainActivity &&
             (activity as MainActivity).activeFragment == ActiveFragment.NEARBY
         ) {
-            if (applicationKvStore!!.getBoolean("doNotAskForLocationPermission", false) &&
+            if (applicationKvStore!!.doNotAskForLocationPermission &&
                 !locationPermissionsHelper!!.checkLocationPermission(requireActivity())
             ) {
                 isPermissionDenied = true
@@ -845,19 +911,22 @@ class NearbyParentFragment :
         locationPermissionLauncher.launch(permission.ACCESS_FINE_LOCATION)
     }
 
-    private fun locationPermissionGranted() {
+    private fun locationPermissionGranted(shouldRecenter: Boolean = true) {
         isPermissionDenied = false
-        applicationKvStore.putBoolean("doNotAskForLocationPermission", false)
+        applicationKvStore.doNotAskForLocationPermission = false
         lastKnownLocation = locationManager.getLastLocation()
         val target = lastKnownLocation
 
         if (target != null) {
             val targetP = GeoPoint(target.latitude, target.longitude)
-            mapCenter = targetP
-            binding?.map?.controller?.setCenter(targetP)
             updateUserLocationOverlays(targetP, true)
-            if (!isCameFromExploreMap() && !isDepictsPickerMode) {
-                moveCameraToPosition(targetP)
+            if (shouldRecenter) {
+                mapCenter = targetP
+                binding?.map?.controller?.setCenter(targetP)
+                if (!isCameFromExploreMap() && !isDepictsPickerMode) {
+                    moveCameraToPosition(targetP)
+                }
+                hasCenteredMapOnLocation = true
             }
         } else if (locationManager.isGPSProviderEnabled() || locationManager.isNetworkProviderEnabled()) {
             locationManager.requestLocationUpdatesFromProvider(LocationManager.NETWORK_PROVIDER)
@@ -904,7 +973,6 @@ class NearbyParentFragment :
         presenter?.attachView(this)
         registerNetworkReceiver()
 
-        binding?.coordinatorLayout?.visibility = View.VISIBLE
         binding?.map?.setMultiTouchControls(true)
         binding?.map?.isClickable = true
 
@@ -913,9 +981,9 @@ class NearbyParentFragment :
             !isDepictsPickerMode
         ) {
             if (activity?.let { locationPermissionsHelper?.checkLocationPermission(it) } == true) {
-                locationPermissionGranted()
+                locationPermissionGranted(shouldRecenter = !hasCenteredMapOnLocation)
             } else {
-                startMapWithoutPermission()
+                startMapWithoutPermission(shouldRecenter = !hasCenteredMapOnLocation)
             }
         }
         drawableCache = HashMap()
@@ -926,11 +994,11 @@ class NearbyParentFragment :
      * coordinates, other than that it points to the last known location which can be get by the key
      * "LastLocation" from applicationKvStore
      */
-    private fun startMapWithoutPermission() {
-        if (applicationKvStore!!.getString("LastLocation") != null) {
+    private fun startMapWithoutPermission(shouldRecenter: Boolean = true) {
+        if (applicationKvStore!!.lastLocation != null) {
             val locationLatLng =
                 applicationKvStore!!
-                    .getString("LastLocation")!!
+                    .lastLocation!!
                     .split(",".toRegex())
                     .dropLastWhile { it.isEmpty() }
                     .toTypedArray()
@@ -943,10 +1011,13 @@ class NearbyParentFragment :
         } else {
             lastKnownLocation = defaultLatLng
         }
-        if (binding!!.map != null && !isCameFromExploreMap()) {
-            moveCameraToPosition(
-                GeoPoint(lastKnownLocation!!.latitude, lastKnownLocation!!.longitude),
-            )
+        if (shouldRecenter) {
+            if (binding!!.map != null && !isCameFromExploreMap()) {
+                moveCameraToPosition(
+                    GeoPoint(lastKnownLocation!!.latitude, lastKnownLocation!!.longitude),
+                )
+            }
+            hasCenteredMapOnLocation = true
         }
         presenter!!.onMapReady()
     }
@@ -961,6 +1032,10 @@ class NearbyParentFragment :
         super.onPause()
         binding!!.map.onPause()
         compositeDisposable.clear()
+        exportDisposable.clear()
+        if (progressDialog?.isShowing == true) {
+            progressDialog?.dismiss()
+        }
         presenter!!.detachView()
         registerUnregisterLocationListener(true)
         try {
@@ -972,15 +1047,24 @@ class NearbyParentFragment :
                 locationManager!!.removeLocationListener(presenter!!)
                 locationManager!!.unregisterLocationManager()
             }
-        } catch (e: Exception) {
+        } catch (e: IllegalArgumentException) {
             Timber.e(e)
             // Broadcast receivers should always be unregistered inside catch,
             // you never know if they were already registered or not
+        } catch (e: IllegalStateException) {
+            Timber.e(e)
+        } catch (e: SecurityException) {
+            Timber.e(e)
         }
     }
 
     override fun onDestroyView() {
         super.onDestroyView()
+        exportDisposable.clear()
+        if (progressDialog?.isShowing == true) {
+            progressDialog?.dismiss()
+        }
+        progressDialog = null
         searchQueryDisposable?.dispose()
         searchQueryDisposable = null
         searchRunnable?.let {
@@ -991,6 +1075,10 @@ class NearbyParentFragment :
 
         if (presenter == null) Timber.w("NearbyParentFragment: presenter is null")
         if (applicationKvStore == null) Timber.w("NearbyParentFragment: applicationKvStore is null")
+
+        if (::uploadCoordinator.isInitialized && uploadCoordinator.isInternalUploadInProgress) {
+            return
+        }
 
         presenter?.removeNearbyPreferences(applicationKvStore ?: return)
     }
@@ -1025,36 +1113,35 @@ class NearbyParentFragment :
         bottomSheetListBehavior?.setState(BottomSheetBehavior.STATE_HIDDEN)
     }
 
-    private val spanCount: Int
-        /**
-         * Determines the number of spans (columns) in the RecyclerView based on device orientation
-         * and adapter item count.
-         *
-         * @return The number of spans to be used in the RecyclerView.
-         */
-        get() {
-            val orientation = resources.configuration.orientation
-            return if (bottomSheetAdapter != null) {
-                if ((orientation == Configuration.ORIENTATION_PORTRAIT)) {
-                    PORTRAIT_SPAN_COUNT
-                } else {
-                    bottomSheetAdapter!!.itemCount
-                }
-            } else {
-                if ((orientation == Configuration.ORIENTATION_PORTRAIT)) PORTRAIT_SPAN_COUNT else LANDSCAPE_SPAN_COUNT
-            }
-        }
-
     fun initNearbyFilter() {
         binding!!.nearbyFilterList.root.visibility = View.GONE
         hideBottomSheet()
+        configureFilterSearchView()
+        configureFilterRecyclerView()
+        restoreStoredFilterSelection()
+        loadLocalizedPlaceTypeNames()
+        binding!!
+            .nearbyFilterList.root
+            .layoutParams.width =
+            getScreenWidth(
+                requireActivity(),
+                FILTER_LIST_WIDTH_FRACTION,
+            ).toInt()
+        setLayoutHeightAlignedToWidth(FILTER_LIST_HEIGHT_TO_WIDTH_RATIO, binding!!.nearbyFilterList.root)
+        subscribeFilterSearchQuery()
+    }
+
+    private fun configureFilterSearchView() {
         binding!!.nearbyFilter.searchViewLayout.searchView.apply {
             setIconifiedByDefault(false)
             isIconified = false
             setQuery("", false)
             clearFocus()
+
+            imeOptions = imeOptions or EditorInfo.IME_FLAG_NO_EXTRACT_UI
+            enableSearchIconFocus(R.string.nearby_filter_search)
         }
-        binding!!.nearbyFilter.searchViewLayout.searchView.setOnQueryTextFocusChangeListener { v, hasFocus ->
+        binding!!.nearbyFilter.searchViewLayout.searchView.setOnQueryTextFocusChangeListener { _, hasFocus ->
             setLayoutHeightAlignedToWidth(
                 FILTER_LIST_HEIGHT_TO_WIDTH_RATIO,
                 binding!!.nearbyFilterList.root,
@@ -1066,6 +1153,9 @@ class NearbyParentFragment :
                 binding!!.nearbyFilterList.root.visibility = View.GONE
             }
         }
+    }
+
+    private fun configureFilterRecyclerView() {
         binding!!.nearbyFilterList.searchListView.setHasFixedSize(true)
         binding!!.nearbyFilterList.searchListView.addItemDecoration(
             DividerItemDecoration(
@@ -1101,17 +1191,10 @@ class NearbyParentFragment :
                 override fun isDarkTheme(): Boolean = _isDarkTheme
             },
         )
-        restoreStoredFilterSelection()
-        loadLocalizedPlaceTypeNames()
-        binding!!
-            .nearbyFilterList.root
-            .layoutParams.width =
-            getScreenWidth(
-                requireActivity(),
-                FILTER_LIST_WIDTH_FRACTION,
-            ).toInt()
         binding!!.nearbyFilterList.searchListView.adapter = nearbyFilterSearchRecyclerViewAdapter
-        setLayoutHeightAlignedToWidth(FILTER_LIST_HEIGHT_TO_WIDTH_RATIO, binding!!.nearbyFilterList.root)
+    }
+
+    private fun subscribeFilterSearchQuery() {
         searchQueryDisposable?.dispose()
         searchQueryDisposable =
             binding!!
@@ -1201,14 +1284,14 @@ class NearbyParentFragment :
                 override fun onSlide(bottomSheet: View, slideOffset: Float) = Unit
             },
         )
+        // NestedScrollView never calls performClick(), so listen on its child instead
+        binding!!.bottomSheetDetails.detailsContainer.setOnClickListener {
+            when (bottomSheetDetailsBehavior!!.state) {
+                BottomSheetBehavior.STATE_COLLAPSED ->
+                    bottomSheetDetailsBehavior!!.state = BottomSheetBehavior.STATE_EXPANDED
 
-        binding!!.bottomSheetDetails.root.setOnClickListener { v ->
-            if (bottomSheetDetailsBehavior!!.state == BottomSheetBehavior.STATE_COLLAPSED) {
-                bottomSheetDetailsBehavior!!.setState(BottomSheetBehavior.STATE_EXPANDED)
-            } else if (bottomSheetDetailsBehavior!!.state
-                == BottomSheetBehavior.STATE_EXPANDED
-            ) {
-                bottomSheetDetailsBehavior!!.setState(BottomSheetBehavior.STATE_COLLAPSED)
+                BottomSheetBehavior.STATE_EXPANDED ->
+                    bottomSheetDetailsBehavior!!.state = BottomSheetBehavior.STATE_COLLAPSED
             }
         }
 
@@ -1335,10 +1418,10 @@ class NearbyParentFragment :
      * @return returns the last location, if available, else returns default location
      */
     override fun getMapCenter(): LatLng {
-        if (applicationKvStore!!.getString("LastLocation") != null) {
+        if (applicationKvStore!!.lastLocation != null) {
             val locationLatLng =
                 applicationKvStore!!
-                    .getString("LastLocation")!!
+                    .lastLocation!!
                     .split(",".toRegex())
                     .dropLastWhile { it.isEmpty() }
                     .toTypedArray()
@@ -1504,82 +1587,31 @@ class NearbyParentFragment :
     }
 
     override fun populatePlaces(currentLatLng: LatLng) {
-        // these two variables have historically been assigned values the opposite of what their
-        // names imply, and quite some existing code depends on this fact
-        var screenTopRightLatLng = screenBottomLeft
-        var screenBottomLeftLatLng = screenTopRight
+        val (screenTopRightLatLng, screenBottomLeftLatLng) =
+            NearbyQueryParams.resolveSearchBounds(
+                currentLatLng = currentLatLng,
+                screenBottomLeft = screenBottomLeft,
+                screenTopRight = screenTopRight,
+                delta = FALLBACK_BOUNDS_DELTA_DEGREES,
+            )
 
-        // When the nearby fragment is opened immediately upon app launch, the {screenTopRightLatLng}
-        // and {screenBottomLeftLatLng} variables return {LatLng(0.0,0.0)} as output.
-        // To address this issue, A small delta value {delta = 0.02} is used to adjust the latitude
-        // and longitude values for {ZOOM_LEVEL = 15f}.
-        // This adjustment helps in calculating the east and west corner LatLng accurately.
-        // Note: This only happens when the nearby fragment is opened immediately upon app launch,
-        // otherwise {screenTopRightLatLng} and {screenBottomLeftLatLng} are used to determine
-        // the east and west corner LatLng.
-        if (screenTopRightLatLng?.latitude == 0.0 &&
-            screenTopRightLatLng?.longitude == 0.0 &&
-            screenBottomLeftLatLng?.latitude == 0.0 &&
-            screenBottomLeftLatLng.longitude == 0.0
-        ) {
-            val delta = FALLBACK_BOUNDS_DELTA_DEGREES
-            val westCornerLat = currentLatLng.latitude - delta
-            val westCornerLong = currentLatLng.longitude - delta
-            val eastCornerLat = currentLatLng.latitude + delta
-            val eastCornerLong = currentLatLng.longitude + delta
-            screenTopRightLatLng =
-                LatLng(
-                    westCornerLat,
-                    westCornerLong,
-                    0f,
-                )
-            screenBottomLeftLatLng =
-                LatLng(
-                    eastCornerLat,
-                    eastCornerLong,
-                    0f,
-                )
-            if (currentLatLng.equals(
-                    getLastMapFocus(),
-                )
-            ) { // Means we are checking around current location
-                populatePlacesForCurrentLocation(
-                    mapFocus,
-                    screenTopRightLatLng,
-                    screenBottomLeftLatLng,
-                    currentLatLng,
-                    null,
-                )
-            } else {
-                populatePlacesForAnotherLocation(
-                    mapFocus,
-                    screenTopRightLatLng,
-                    screenBottomLeftLatLng,
-                    currentLatLng,
-                    null,
-                )
-            }
+        if (currentLatLng == getLastMapFocus()) {
+            // Means we are checking around current location
+            populatePlacesForCurrentLocation(
+                mapFocus,
+                screenTopRightLatLng,
+                screenBottomLeftLatLng,
+                currentLatLng,
+                null,
+            )
         } else {
-            if (currentLatLng.equals(
-                    getLastMapFocus(),
-                )
-            ) { // Means we are checking around current location
-                populatePlacesForCurrentLocation(
-                    mapFocus,
-                    screenTopRightLatLng,
-                    screenBottomLeftLatLng,
-                    currentLatLng,
-                    null,
-                )
-            } else {
-                populatePlacesForAnotherLocation(
-                    mapFocus,
-                    screenTopRightLatLng,
-                    screenBottomLeftLatLng,
-                    currentLatLng,
-                    null,
-                )
-            }
+            populatePlacesForAnotherLocation(
+                mapFocus,
+                screenTopRightLatLng,
+                screenBottomLeftLatLng,
+                currentLatLng,
+                null,
+            )
         }
 
         if (recenterToUserLocation) {
@@ -1680,7 +1712,8 @@ class NearbyParentFragment :
                 .fromCallable {
                     nearbyController?.getPlacesAsKML(mapFocus)
                 }
-        compositeDisposable.add(
+        exportDisposable.clear()
+        exportDisposable.add(
             savePlacesObservable
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
@@ -1695,7 +1728,7 @@ class NearbyParentFragment :
                             val fileName =
                                 "KML_" + timeStamp + "_" + System.currentTimeMillis() + ".kml"
                             val saved = saveFile(kmlString, fileName)
-                            progressDialog!!.hide()
+                            progressDialog?.dismiss()
                             if (saved) {
                                 showOpenFileDialog(requireContext(), fileName, false)
                             } else {
@@ -1706,9 +1739,12 @@ class NearbyParentFragment :
                                         Toast.LENGTH_SHORT,
                                     ).show()
                             }
+                        } else {
+                            progressDialog?.dismiss()
                         }
                     },
                     { throwable: Throwable ->
+                        progressDialog?.dismiss()
                         Timber.d(throwable)
                         showErrorMessage(
                             getString(fr.free.nrw.commons.R.string.error_fetching_nearby_places) +
@@ -1728,7 +1764,8 @@ class NearbyParentFragment :
                 .fromCallable {
                     nearbyController?.getPlacesAsGPX(mapFocus)
                 }
-        compositeDisposable.add(
+        exportDisposable.clear()
+        exportDisposable.add(
             savePlacesObservable
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
@@ -1743,7 +1780,7 @@ class NearbyParentFragment :
                             val fileName =
                                 "GPX_" + timeStamp + "_" + System.currentTimeMillis() + ".gpx"
                             val saved = saveFile(gpxString, fileName)
-                            progressDialog!!.hide()
+                            progressDialog?.dismiss()
                             if (saved) {
                                 showOpenFileDialog(requireContext(), fileName, true)
                             } else {
@@ -1754,9 +1791,12 @@ class NearbyParentFragment :
                                         Toast.LENGTH_SHORT,
                                     ).show()
                             }
+                        } else {
+                            progressDialog?.dismiss()
                         }
                     },
                     { throwable: Throwable ->
+                        progressDialog?.dismiss()
                         Timber.d(throwable)
                         showErrorMessage(
                             getString(fr.free.nrw.commons.R.string.error_fetching_nearby_places) +
@@ -1832,9 +1872,9 @@ class NearbyParentFragment :
         val intent = Intent(Intent.ACTION_VIEW)
 
         if (isGPX) {
-            intent.setDataAndType(uri, "application/gpx")
+            intent.setDataAndType(uri, "application/gpx+xml")
         } else {
-            intent.setDataAndType(uri, "application/kml")
+            intent.setDataAndType(uri, "application/vnd.google-earth.kml+xml")
         }
 
         intent.setFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -1842,10 +1882,16 @@ class NearbyParentFragment :
             context.startActivity(intent)
         } catch (e: ActivityNotFoundException) {
             Timber.e(e, "No application available to open the GPX/KML file")
+            val errorMessageRes =
+                if (isGPX) {
+                    fr.free.nrw.commons.R.string.no_application_available_to_open_gpx_files
+                } else {
+                    fr.free.nrw.commons.R.string.no_application_available_to_open_kml_files
+                }
             Toast
                 .makeText(
                     context,
-                    fr.free.nrw.commons.R.string.no_application_available_to_open_gpx_files,
+                    errorMessageRes,
                     Toast.LENGTH_SHORT,
                 ).show()
         }
@@ -1932,6 +1978,7 @@ class NearbyParentFragment :
                         true,
                         isMonumentsEnabled,
                         customQuery,
+                        isOnlyNeedsPhoto(),
                     )
                 }
 
@@ -1942,6 +1989,7 @@ class NearbyParentFragment :
                 .subscribe(
                     { nearbyPlacesInfo: NearbyPlacesInfo ->
                         if (nearbyPlacesInfo.placeList == null || nearbyPlacesInfo.placeList.isEmpty()) {
+                            showNoPlaces()
                             showErrorMessage(getString(fr.free.nrw.commons.R.string.no_nearby_places_around))
                             setProgressBarVisibility(false)
                             presenter!!.lockUnlockNearby(false)
@@ -1988,6 +2036,7 @@ class NearbyParentFragment :
                         true,
                         isMonumentsEnabled,
                         customQuery,
+                        isOnlyNeedsPhoto(),
                     )
                 }
 
@@ -1998,6 +2047,7 @@ class NearbyParentFragment :
                 .subscribe(
                     { nearbyPlacesInfo: NearbyPlacesInfo ->
                         if (nearbyPlacesInfo.placeList == null || nearbyPlacesInfo.placeList.isEmpty()) {
+                            showNoPlaces()
                             showErrorMessage(getString(fr.free.nrw.commons.R.string.no_nearby_places_around))
                             setProgressBarVisibility(false)
                             presenter!!.lockUnlockNearby(false)
@@ -2146,6 +2196,10 @@ class NearbyParentFragment :
             binding!!.fabCustomGallery,
             requireView().findViewById<View>(fr.free.nrw.commons.R.id.empty_view2).id,
         )
+        addAnchorToSmallFABs(
+            binding!!.fabVideo,
+            requireView().findViewById<View>(fr.free.nrw.commons.R.id.empty_view3).id,
+        )
     }
 
     /**
@@ -2157,10 +2211,12 @@ class NearbyParentFragment :
         if (!isFABsExpanded) {
             showFABs()
             binding!!.fabPlus.startAnimation(rotateForward)
+            binding!!.fabVideo.startAnimation(fabOpen)
             binding!!.fabCamera.startAnimation(fabOpen)
             binding!!.fabGallery.startAnimation(fabOpen)
             binding!!.fabCustomGallery.startAnimation(fabOpen)
             binding!!.fabCustomGallery.show()
+            binding!!.fabVideo.show()
             binding!!.fabCamera.show()
             binding!!.fabGallery.show()
             this.isFABsExpanded = true
@@ -2173,6 +2229,8 @@ class NearbyParentFragment :
     private fun hideFABs() {
         removeAnchorFromFAB(binding!!.fabPlus)
         binding!!.fabPlus.hide()
+        removeAnchorFromFAB(binding!!.fabVideo)
+        binding!!.fabVideo.hide()
         removeAnchorFromFAB(binding!!.fabCamera)
         binding!!.fabCamera.hide()
         removeAnchorFromFAB(binding!!.fabGallery)
@@ -2189,10 +2247,12 @@ class NearbyParentFragment :
     private fun collapseFABs(isFABsExpanded: Boolean) {
         if (isFABsExpanded) {
             binding!!.fabPlus.startAnimation(rotateBackward)
+            binding!!.fabVideo.startAnimation(fabClose)
             binding!!.fabCamera.startAnimation(fabClose)
             binding!!.fabGallery.startAnimation(fabClose)
             binding!!.fabCustomGallery.startAnimation(fabClose)
             binding!!.fabCustomGallery.hide()
+            binding!!.fabVideo.hide()
             binding!!.fabCamera.hide()
             binding!!.fabGallery.hide()
             this.isFABsExpanded = false
@@ -2200,7 +2260,7 @@ class NearbyParentFragment :
     }
 
     override fun displayLoginSkippedWarning() {
-        if (applicationKvStore!!.getBoolean("login_skipped", false)) {
+        if (applicationKvStore!!.loginSkipped) {
             // prompt the user to login
             AlertDialog
                 .Builder(requireContext())
@@ -2352,66 +2412,17 @@ class NearbyParentFragment :
         filterForPlaceState: Boolean,
         filterForAllNoneType: Boolean,
     ) {
-        val displayExists = false
-        val displayNeedsPhoto = false
-        val displayWlm = false
-        if (selectedLabels == null || selectedLabels.size == 0) {
-            replaceMarkerOverlays(NearbyController.markerLabelList)
+        val onlyNeedsPhoto = isOnlyNeedsPhoto()
+        if (selectedLabels.isNullOrEmpty()) {
+            replaceMarkerOverlays(placesToShow(NearbyController.markerLabelList, onlyNeedsPhoto))
             return
         }
-        val placeGroupsToShow = ArrayList<MarkerPlaceGroup>()
-        for (markerPlaceGroup in NearbyController.markerLabelList) {
-            val place = markerPlaceGroup.place
-            // When label filter is engaged
-            // then compare it against place's label
-            if (selectedLabels != null &&
-                (selectedLabels.size != 0 || !filterForPlaceState) &&
-                (
-                    !selectedLabels.contains(place.label) &&
-                        !(
-                            selectedLabels.contains(Label.BOOKMARKS) &&
-                                markerPlaceGroup.isBookmarked
-                        )
-                )
-            ) {
-                continue
-            }
-
-            if (!displayWlm && place.isMonument) {
-                continue
-            }
-
-            var shouldUpdateMarker = false
-
-            if (displayWlm && place.isMonument) {
-                shouldUpdateMarker = true
-            } else if (displayExists && displayNeedsPhoto) {
-                // Exists and needs photo
-                if (place.exists && place.pic.trim { it <= ' ' }.isEmpty()) {
-                    shouldUpdateMarker = true
-                }
-            } else if (displayExists) {
-                // Exists and all included needs and doesn't needs photo
-                if (place.exists) {
-                    shouldUpdateMarker = true
-                }
-            } else if (displayNeedsPhoto) {
-                // All and only needs photo
-                if (place.pic.trim { it <= ' ' }.isEmpty()) {
-                    shouldUpdateMarker = true
-                }
-            } else {
-                // all
-                shouldUpdateMarker = true
-            }
-
-            if (shouldUpdateMarker) {
-                placeGroupsToShow.add(
-                    MarkerPlaceGroup(markerPlaceGroup.isBookmarked, place),
-                )
-            }
-        }
-        replaceMarkerOverlays(placeGroupsToShow)
+        val placeGroupsToShow =
+            NearbyFilterHandler.filterPlaceGroups(
+                NearbyController.markerLabelList,
+                selectedLabels,
+            )
+        replaceMarkerOverlays(placesToShow(placeGroupsToShow, onlyNeedsPhoto))
     }
 
     override fun getCameraTarget(): LatLng? = if (binding!!.map == null) null else mapFocus
@@ -2711,166 +2722,102 @@ class NearbyParentFragment :
      * @param place Place of clicked nearby marker
      */
     private fun passInfoToSheet(place: Place) {
-        selectedPlace = place
-        dataList = ArrayList()
-        (dataList as ArrayList<BottomSheetItem>).add(
-            BottomSheetItem(
-                R.drawable.ic_round_star_border_24px,
-                resources.getString(fr.free.nrw.commons.R.string.nearby_bookmark),
-            ),
-        )
-        (dataList as ArrayList<BottomSheetItem>).add(
-            BottomSheetItem(
-                R.drawable.ic_directions_black_24dp,
-                resources.getString(fr.free.nrw.commons.R.string.nearby_directions),
-            ),
-        )
-        if (place.hasWikidataLink()) {
-            (dataList as ArrayList<BottomSheetItem>).add(
-                BottomSheetItem(
-                    R.drawable.ic_wikidata_logo_24dp,
-                    resources.getString(fr.free.nrw.commons.R.string.nearby_wikidata),
-                ),
-            )
-        }
-        (dataList as ArrayList<BottomSheetItem>).add(
-            BottomSheetItem(
-                R.drawable.ic_feedback_black_24dp,
-                resources.getString(fr.free.nrw.commons.R.string.nearby_report_problem_short),
-            ),
-        )
-        if (place.hasWikipediaLink()) {
-            (dataList as ArrayList<BottomSheetItem>).add(
-                BottomSheetItem(
-                    R.drawable.ic_wikipedia_logo_24dp,
-                    resources.getString(fr.free.nrw.commons.R.string.nearby_wikipedia),
-                ),
-            )
-        }
-        if (selectedPlace!!.hasCommonsLink()) {
-            (dataList as ArrayList<BottomSheetItem>).add(
-                BottomSheetItem(
-                    R.drawable.ic_commons_icon_vector,
-                    resources.getString(fr.free.nrw.commons.R.string.nearby_commons),
-                ),
-            )
-        }
+        val sheet =
+            placeSheet
+                ?: NearbyPlaceSheet(
+                    sheetBinding = binding!!.bottomSheetDetails,
+                    isDepictsPickerMode = isDepictsPickerMode,
+                    callbacks = createPlaceSheetCallbacks(),
+                ).also { placeSheet = it }
+        sheet.bind(place)
+        setupUploadFabListeners()
+    }
 
-        if (isDepictsPickerMode) {
-            // Hide the existing actions recyclerview and show the confirm button
-            binding!!.bottomSheetDetails.bottomSheetRecyclerView.visibility = View.GONE
-            binding!!.bottomSheetDetails.depictionsMapConfirm.visibility = View.VISIBLE
-            // increase the peek height to make the confirm button visible
-            bottomSheetDetailsBehavior!!.peekHeight =
-                (
-                    (resources.getDimension(R.dimen.overflow_button_dimen)) +
-                        (resources.getDimension(R.dimen.big_height))
-                ).toInt()
-            binding!!.bottomSheetDetails.depictionsMapConfirm.setOnClickListener {
+    private fun createPlaceSheetCallbacks(): NearbyPlaceSheet.Callbacks =
+        object : NearbyPlaceSheet.Callbacks {
+            override fun onConfirmDepictsPicker(place: Place) {
                 val intent = Intent()
-                intent.putExtra(PICKER_RESULT_PLACE, selectedPlace)
+                intent.putExtra(PICKER_RESULT_PLACE, place)
                 requireActivity().setResult(android.app.Activity.RESULT_OK, intent)
                 requireActivity().finish()
             }
-        } else {
-            val spanCount = spanCount
-            gridLayoutManager = GridLayoutManager(this.context, spanCount)
-            binding!!.bottomSheetDetails.bottomSheetRecyclerView.layoutManager = gridLayoutManager
-            bottomSheetAdapter =
-                BottomSheetAdapter(
-                    this.context,
-                    dataList as ArrayList<BottomSheetItem>,
-                )
-            bottomSheetAdapter!!.setClickListener(this)
-            binding!!.bottomSheetDetails.bottomSheetRecyclerView.adapter = bottomSheetAdapter
-            updateBookmarkButtonImage(selectedPlace!!)
-        }
 
-        selectedPlace?.pic?.substringAfterLast("/")?.takeIf { it.isNotEmpty() }?.let { imageName ->
-            Glide
-                .with(binding!!.bottomSheetDetails.icon.context)
-                .clear(binding!!.bottomSheetDetails.icon)
-
-            val loadingDrawable =
-                ContextCompat.getDrawable(
-                    binding!!.bottomSheetDetails.icon.context,
-                    R.drawable.loading_icon,
-                )
-            val animation =
-                AnimationUtils.loadAnimation(
-                    binding!!.bottomSheetDetails.icon.context,
-                    R.anim.rotate,
-                )
-
-            Glide
-                .with(binding!!.bottomSheetDetails.icon.context)
-                .load("https://commons.wikimedia.org/wiki/Special:Redirect/file/$imageName?width=25")
-                .placeholder(loadingDrawable)
-                .error(selectedPlace!!.label.icon)
-                .listener(
-                    object : RequestListener<Drawable> {
-                        override fun onLoadFailed(
-                            e: GlideException?,
-                            model: Any?,
-                            target: Target<Drawable>,
-                            isFirstResource: Boolean,
-                        ): Boolean {
-                            binding!!.bottomSheetDetails.icon.clearAnimation()
-                            return false
-                        }
-
-                        override fun onResourceReady(
-                            resource: Drawable,
-                            model: Any,
-                            target: Target<Drawable>?,
-                            dataSource: com.bumptech.glide.load.DataSource,
-                            isFirstResource: Boolean,
-                        ): Boolean {
-                            binding!!.bottomSheetDetails.icon.clearAnimation()
-                            return false
-                        }
-                    },
-                ).into(binding!!.bottomSheetDetails.icon)
-
-            if (binding!!.bottomSheetDetails.icon.drawable != null &&
-                binding!!
-                    .bottomSheetDetails.icon.drawable.constantState == loadingDrawable?.constantState
-            ) {
-                binding!!.bottomSheetDetails.icon.startAnimation(animation)
-            } else {
-                binding!!.bottomSheetDetails.icon.clearAnimation()
+            override fun onToggleBookmark(place: Place) {
+                presenter?.toggleBookmarkedStatus(place, scope)
             }
 
-            binding!!.bottomSheetDetails.icon.setOnClickListener {
+            override fun onUpdateBookmarkIcon(
+                place: Place,
+                adapter: BottomSheetAdapter,
+            ) {
+                NearbyUtil.getBookmarkLocationExists(
+                    bookmarkLocationDao,
+                    place,
+                    scope,
+                    adapter,
+                )
+            }
+
+            override fun onOpenDirections(place: Place) {
+                handleGeoCoordinates(requireContext(), place.getLocation())
+                binding?.map?.zoomLevelDouble ?: 0.0
+            }
+
+            override fun onOpenWikidata(url: Uri) {
+                handleWebUrl(requireContext(), url)
+            }
+
+            override fun onReportProblem(place: Place) {
+                val intent =
+                    Intent(context, WikidataFeedback::class.java).apply {
+                        putExtra("lat", place.location.latitude)
+                        putExtra("lng", place.location.longitude)
+                        putExtra("place", place.name)
+                        putExtra("qid", place.wikiDataEntityId)
+                    }
+                startActivity(intent)
+            }
+
+            override fun onOpenWikipedia(url: Uri) {
+                handleWebUrl(requireContext(), url)
+            }
+
+            override fun onOpenCommons(url: Uri) {
+                handleWebUrl(requireContext(), url)
+            }
+
+            override fun onMediaClicked(imageName: String) {
                 handleMediaClick(imageName)
             }
-        } ?: run {
-            binding!!.bottomSheetDetails.icon.setImageResource(selectedPlace!!.label.icon)
+
+            override fun onSetDepictsPickerPeekHeight(peekHeightPx: Int) {
+                bottomSheetDetailsBehavior!!.peekHeight = peekHeightPx
+            }
         }
 
-        binding!!.bottomSheetDetails.title.text = selectedPlace!!.name
-        binding!!.bottomSheetDetails.category.text = selectedPlace!!.distance
-        // Remove label since it is double information
-        var descriptionText =
-            selectedPlace!!
-                .longDescription
-                .replace(selectedPlace!!.getName() + " (", "")
-        descriptionText = (
-            if (descriptionText == selectedPlace!!.longDescription) {
-                descriptionText
-            } else {
-                descriptionText.replaceFirst(".$".toRegex(), "")
-            }
-        )
-        // Set the short description after we remove place name from long description
-        binding!!.bottomSheetDetails.description.text = descriptionText
-
-        binding!!.fabCamera.setOnClickListener { view ->
-            if (binding!!.fabCamera.isShown) {
-                Timber.d("Camera button tapped. Place: %s", selectedPlace.toString())
-                storeSharedPrefs(selectedPlace!!)
+    private fun setupUploadFabListeners() {
+        binding!!.fabVideo.setOnClickListener {
+            if (binding!!.fabVideo.isShown) {
+                val selected = placeSheet?.selectedPlace() ?: return@setOnClickListener
+                Timber.d("Video button tapped. Place: %s", selected.toString())
+                storeSharedPrefs(selected)
                 activity?.let {
-                    controller!!.initiateCameraPick(
+                    cameraCoordinator.initiateVideoRecord(
+                        it,
+                        inAppCameraLocationPermissionLauncher,
+                        videoRecordLauncherForResult,
+                    )
+                }
+            }
+        }
+
+        binding!!.fabCamera.setOnClickListener {
+            if (binding!!.fabCamera.isShown) {
+                val selected = placeSheet?.selectedPlace() ?: return@setOnClickListener
+                Timber.d("Camera button tapped. Place: %s", selected.toString())
+                storeSharedPrefs(selected)
+                activity?.let {
+                    cameraCoordinator.initiateCameraPick(
                         it,
                         inAppCameraLocationPermissionLauncher,
                         cameraPickLauncherForResult,
@@ -2879,12 +2826,13 @@ class NearbyParentFragment :
             }
         }
 
-        binding!!.fabGallery.setOnClickListener { view ->
+        binding!!.fabGallery.setOnClickListener {
             if (binding!!.fabGallery.isShown) {
-                Timber.d("Gallery button tapped. Place: %s", selectedPlace.toString())
-                storeSharedPrefs(selectedPlace!!)
+                val selected = placeSheet?.selectedPlace() ?: return@setOnClickListener
+                Timber.d("Gallery button tapped. Place: %s", selected.toString())
+                storeSharedPrefs(selected)
                 activity?.let {
-                    controller!!.initiateGalleryPick(
+                    contributionImagePicker.initiateGalleryPick(
                         it,
                         galleryPickLauncherForResult,
                         false,
@@ -2893,13 +2841,14 @@ class NearbyParentFragment :
             }
         }
 
-        binding!!.fabCustomGallery.setOnClickListener { view ->
+        binding!!.fabCustomGallery.setOnClickListener {
             if (binding!!.fabCustomGallery.isShown) {
-                Timber.d("Gallery button tapped. Place: %s", selectedPlace.toString())
-                storeSharedPrefs(selectedPlace!!)
+                val selected = placeSheet?.selectedPlace() ?: return@setOnClickListener
+                Timber.d("Gallery button tapped. Place: %s", selected.toString())
+                storeSharedPrefs(selected)
                 activity?.let {
                     // Pass singleSelection = true for Nearby flow
-                    controller!!.initiateCustomGalleryPickWithPermission(
+                    contributionImagePicker.initiateCustomGalleryPickWithPermission(
                         it,
                         customSelectorLauncherForResult,
                         singleSelection = true,
@@ -3001,25 +2950,50 @@ class NearbyParentFragment :
         childFragmentManager.executePendingTransactions()
     }
 
+    private fun launchNewWikidataItemWizard(point: GeoPoint) {
+        val intent = NewWikidataItemWizardActivity.createIntent(requireContext(), point.latitude, point.longitude)
+        newWikidataItemWizardLauncher.launch(intent)
+    }
+
+    private fun showPendingItemPhotoSourceDialog(pendingItem: PendingWikidataItem) {
+        val hostActivity = activity ?: return
+        val options =
+            arrayOf(
+                getString(R.string.new_wikidata_item_photo_source_camera),
+                getString(R.string.new_wikidata_item_photo_source_gallery),
+            )
+        AlertDialog
+            .Builder(hostActivity)
+            .setTitle(R.string.new_wikidata_item_photo_source_title)
+            .setItems(options) { _, which ->
+                applicationKvStore.remove(WikidataConstants.PLACE_OBJECT)
+                applicationKvStore.putJson(WikidataConstants.PENDING_WIKIDATA_ITEM, pendingItem)
+                uploadCoordinator.isInternalUploadInProgress = true
+                if (which == 0) {
+                    cameraCoordinator.initiateCameraPick(
+                        hostActivity,
+                        inAppCameraLocationPermissionLauncher,
+                        cameraPickLauncherForResult,
+                    )
+                } else {
+                    contributionImagePicker.initiateGalleryPick(
+                        hostActivity,
+                        galleryPickLauncherForResult,
+                        false,
+                    )
+                }
+            }.setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
     private fun storeSharedPrefs(selectedPlace: Place) {
+        applicationKvStore!!.remove(WikidataConstants.PENDING_WIKIDATA_ITEM)
         applicationKvStore!!.putJson<Place>(WikidataConstants.PLACE_OBJECT, selectedPlace)
+        uploadCoordinator.isInternalUploadInProgress = true
         val place =
             applicationKvStore!!.getJson<Place>(WikidataConstants.PLACE_OBJECT, Place::class.java)
 
         Timber.d("Stored place object %s", place.toString())
-    }
-
-    private fun updateBookmarkButtonImage(place: Place) {
-        NearbyUtil.getBookmarkLocationExists(
-            bookmarkLocationDao,
-            place.getName(),
-            scope,
-            bottomSheetAdapter!!,
-        )
-    }
-
-    private fun toggleBookmarkButtonImage() {
-        bottomSheetAdapter?.toggleBookmarkIcon()
     }
 
     override fun onAttach(context: Context) {
@@ -3054,9 +3028,13 @@ class NearbyParentFragment :
                 locationManager!!.registerLocationManager()
                 Timber.d("Location service manager added and registered")
             }
-        } catch (e: Exception) {
+        } catch (e: IllegalArgumentException) {
             Timber.e(e)
             // Broadcasts are tricky, should be catchedonR
+        } catch (e: IllegalStateException) {
+            Timber.e(e)
+        } catch (e: SecurityException) {
+            Timber.e(e)
         }
     }
 
@@ -3080,6 +3058,16 @@ class NearbyParentFragment :
      * Clears all markers from the map and resets certain map overlays and gestures. After clearing
      * markers, it re-adds a scale bar overlay and rotation gesture overlay to the map.
      */
+    override fun isOnlyNeedsPhoto(): Boolean =
+        NearbyFilterState.getInstance().isNeedPhotoSelected && !isDepictsPickerMode
+
+    override fun showNoPlaces() {
+        presenter?.placeDetailsLoader?.loadPlacesDataAyncJob?.cancel()
+        NearbyController.markerLabelList.clear()
+        replaceMarkerOverlays(emptyList())
+        updateListFragment(emptyList())
+    }
+
     override fun clearAllMarkers() {
         binding!!.map.overlayManager.clear()
 
@@ -3302,84 +3290,6 @@ class NearbyParentFragment :
         binding!!.map.controller.animateTo(geoPoint, zoom, speed)
     }
 
-    override fun onBottomSheetItemClick(
-        view: View?,
-        position: Int,
-    ) {
-        val item = dataList?.get(position) ?: return // Null check for dataList
-        when (item.imageResourceId) {
-            R.drawable.ic_round_star_border_24px -> {
-                presenter?.toggleBookmarkedStatus(selectedPlace, scope)
-                toggleBookmarkButtonImage()
-            }
-
-            R.drawable.ic_round_star_filled_24px -> {
-                presenter?.toggleBookmarkedStatus(selectedPlace, scope)
-                toggleBookmarkButtonImage()
-                selectedPlace?.let { updateBookmarkButtonImage(it) }
-            }
-
-            R.drawable.ic_directions_black_24dp -> {
-                selectedPlace?.let {
-                    handleGeoCoordinates(requireContext(), it.getLocation())
-                    binding?.map?.zoomLevelDouble ?: 0.0
-                }
-            }
-
-            R.drawable.ic_wikidata_logo_24dp -> {
-                selectedPlace?.siteLinks?.wikidataLink?.let {
-                    handleWebUrl(requireContext(), it)
-                }
-            }
-
-            R.drawable.ic_feedback_black_24dp -> {
-                selectedPlace?.let {
-                    val intent =
-                        Intent(this.context, WikidataFeedback::class.java).apply {
-                            putExtra("lat", it.location.latitude)
-                            putExtra("lng", it.location.longitude)
-                            putExtra("place", it.name)
-                            putExtra("qid", it.wikiDataEntityId)
-                        }
-                    startActivity(intent)
-                }
-            }
-
-            R.drawable.ic_wikipedia_logo_24dp -> {
-                selectedPlace?.siteLinks?.wikipediaLink?.let {
-                    handleWebUrl(requireContext(), it)
-                }
-            }
-
-            R.drawable.ic_commons_icon_vector -> {
-                selectedPlace?.siteLinks?.commonsLink?.let {
-                    handleWebUrl(requireContext(), it)
-                }
-            }
-
-            else -> Unit
-        }
-    }
-
-    override fun onBottomSheetItemLongClick(
-        view: View?,
-        position: Int,
-    ) {
-        val item = dataList!![position]
-        val message =
-            when (item.imageResourceId) {
-                R.drawable.ic_round_star_border_24px -> getString(fr.free.nrw.commons.R.string.menu_bookmark)
-                R.drawable.ic_round_star_filled_24px -> getString(fr.free.nrw.commons.R.string.menu_bookmark)
-                R.drawable.ic_directions_black_24dp -> getString(fr.free.nrw.commons.R.string.nearby_directions)
-                R.drawable.ic_wikidata_logo_24dp -> getString(fr.free.nrw.commons.R.string.nearby_wikidata)
-                R.drawable.ic_feedback_black_24dp -> getString(fr.free.nrw.commons.R.string.nearby_report_problem)
-                R.drawable.ic_wikipedia_logo_24dp -> getString(fr.free.nrw.commons.R.string.nearby_wikipedia)
-                R.drawable.ic_commons_icon_vector -> getString(fr.free.nrw.commons.R.string.nearby_commons)
-                else -> "Long click"
-            }
-        Toast.makeText(this.context, message, Toast.LENGTH_SHORT).show()
-    }
-
     interface NearbyParentFragmentInstanceReadyCallback {
         fun onReady()
     }
@@ -3395,6 +3305,7 @@ class NearbyParentFragment :
         val spacer1Px = res.getDimensionPixelSize(R.dimen.nearby_fab_spacer1_height)
         val spacer2Px = res.getDimensionPixelSize(R.dimen.nearby_fab_spacer2_height)
         val spacer3Px = res.getDimensionPixelSize(R.dimen.nearby_fab_spacer3_height)
+        val spacer4Px = res.getDimensionPixelSize(R.dimen.nearby_fab_spacer4_height)
         val spacingPx = res.getDimensionPixelSize(R.dimen.nearby_fab_spread_spacing)
         val marginPx = res.getDimensionPixelSize(R.dimen.nearby_fab_container_margin)
         val alignStart = res.getBoolean(R.bool.nearby_fab_container_align_start)
@@ -3405,6 +3316,8 @@ class NearbyParentFragment :
         binding!!.emptyView.requestLayout()
         binding!!.emptyView2.layoutParams.height = spacer3Px
         binding!!.emptyView2.requestLayout()
+        binding!!.emptyView3.layoutParams.height = spacer4Px
+        binding!!.emptyView3.requestLayout()
 
         binding!!.fabContainer.updateLayoutParams<RelativeLayout.LayoutParams> {
             if (alignStart) {
@@ -3421,6 +3334,7 @@ class NearbyParentFragment :
         }
 
         if (spacingPx == 0) {
+            binding!!.fabVideo.translationX = 0f
             binding!!.fabCamera.translationX = 0f
             binding!!.fabGallery.translationX = 0f
             binding!!.fabCustomGallery.translationX = 0f
@@ -3430,6 +3344,7 @@ class NearbyParentFragment :
                 binding!!.fabCustomGallery,
                 binding!!.fabGallery,
                 binding!!.fabCamera,
+                binding!!.fabVideo,
             ).forEachIndexed { index, fab ->
                 fab.translationX = direction * spacingPx * (index + 1f)
             }
@@ -3443,10 +3358,7 @@ class NearbyParentFragment :
             requireActivity().windowManager.defaultDisplay.height /
                 BOTTOM_SHEET_HEIGHT_DIVISOR * BOTTOM_SHEET_HEIGHT_MULTIPLIER
         binding!!.bottomSheetNearby.bottomSheet.layoutParams = rlBottomSheetLayoutParams
-        val spanCount = spanCount
-        if (gridLayoutManager != null) {
-            gridLayoutManager!!.spanCount = spanCount
-        }
+        placeSheet?.updateSpanCount(newConfig.orientation)
         applyNearbyFabLayout()
     }
 
@@ -3469,8 +3381,6 @@ class NearbyParentFragment :
         private const val BOUNDING_BOX_BORDER_SIZE_PX = 100
         private const val DEGREES_IN_FULL_CIRCLE = 360.0
         private const val MAP_TILE_SIZE_PX = 256.0
-        private const val PORTRAIT_SPAN_COUNT = 3
-        private const val LANDSCAPE_SPAN_COUNT = 6
         private const val BOTTOM_SHEET_HEIGHT_DIVISOR = 16
         private const val BOTTOM_SHEET_HEIGHT_MULTIPLIER = 9
         private const val FILTER_LIST_HEIGHT_TO_WIDTH_RATIO = 1.25
@@ -3516,6 +3426,23 @@ class NearbyParentFragment :
             return fragment
         }
 
+        /**
+         * Returns true if the given location is exactly (0.0, 0.0), which is what the map
+         * returns for its corners when it has not been laid out yet
+         */
+        internal fun isZeroLatLng(latLng: LatLng?): Boolean =
+            latLng?.latitude == 0.0 && latLng.longitude == 0.0
+
+        /**
+         * Returns true if the place has one of the selected labels, or if bookmarks are
+         * selected and the place is bookmarked
+         */
+        internal fun matchesSelectedLabels(
+            markerPlaceGroup: MarkerPlaceGroup,
+            selectedLabels: List<Label>
+        ): Boolean = selectedLabels.contains(markerPlaceGroup.place.label) ||
+            (selectedLabels.contains(Label.BOOKMARKS) && markerPlaceGroup.isBookmarked)
+
         private val isExternalStorageWritable: Boolean
             get() {
                 val state = Environment.getExternalStorageState()
@@ -3546,6 +3473,18 @@ class NearbyParentFragment :
          * @return `true` if '(' or ')' is found, `false` otherwise.
          */
         fun containsParentheses(input: String): Boolean = input.contains("(") || input.contains(")")
+
+        /**
+         * Drops the places that already have a picture (green pins) when [onlyNeedsPhoto] is set.
+         */
+        fun placesToShow(
+            placeGroups: List<MarkerPlaceGroup>,
+            onlyNeedsPhoto: Boolean,
+        ): List<MarkerPlaceGroup> =
+            if (onlyNeedsPhoto) {
+                placeGroups.filter { it.place.pic.isNullOrBlank() }
+            } else {
+                placeGroups
+            }
     }
 }
-

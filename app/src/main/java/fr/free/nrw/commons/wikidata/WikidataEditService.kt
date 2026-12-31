@@ -7,13 +7,16 @@ import androidx.annotation.RequiresApi
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.contributions.Contribution
 import fr.free.nrw.commons.kvstore.JsonKvStore
+import fr.free.nrw.commons.kvstore.pictureHasCorrectLocation
 import fr.free.nrw.commons.upload.WikidataItem
 import fr.free.nrw.commons.upload.WikidataPlace
 import fr.free.nrw.commons.utils.ViewUtil.showLongToast
+import fr.free.nrw.commons.wikidata.WikidataConstants.PENDING_WIKIDATA_PLACE_ID
 import fr.free.nrw.commons.wikidata.WikidataProperties.IMAGE
 import fr.free.nrw.commons.wikidata.WikidataProperties.MEDIA_LEGENDS
 import fr.free.nrw.commons.wikidata.model.DataValue.MonoLingualText
 import fr.free.nrw.commons.wikidata.model.DataValue.ValueString
+import fr.free.nrw.commons.wikidata.model.NewWikidataItemRequest
 import fr.free.nrw.commons.wikidata.model.SnakPartial
 import fr.free.nrw.commons.wikidata.model.StatementPartial
 import fr.free.nrw.commons.wikidata.model.WikiBaseMonolingualTextValue
@@ -40,6 +43,7 @@ internal data class ImageClaimResult(
  * Apis to make the necessary calls, log the edits and fire listeners on successful edits
  */
 @Singleton
+@Suppress("TooManyFunctions") // Keeps createItem with existing P18, caption, and depiction edits.
 class WikidataEditService
     @Inject
     constructor(
@@ -50,10 +54,12 @@ class WikidataEditService
         private val wikidataClient: WikidataClient,
         private val depictsEditor: DepictsEditor,
     ) {
+        /** Saves changes between the previous and updated selection of depictions. */
         fun updateDepictsProperty(
             fileEntityId: String?,
             depictedItems: List<String>,
-        ): Observable<Boolean> = depictsEditor.updateDepictsProperty(fileEntityId, depictedItems)
+            previousDepictedItems: List<String>,
+        ): Observable<Boolean> = depictsEditor.updateDepictsProperty(fileEntityId, depictedItems, previousDepictedItems)
 
         @SuppressLint("StringFormatInvalid")
         private fun showSuccessToast(wikiItemName: String) {
@@ -95,28 +101,39 @@ class WikidataEditService
             }
         }
 
-        /** Checks the current item before writing a claim because saved places can be stale. */
+        /**
+         * Checks the current item before writing a claim because saved places can be stale.
+         * Only pictures are set as the item's image (P18), so sounds and videos are skipped.
+         */
         internal fun createClaim(
             wikidataPlace: WikidataPlace?,
             fileName: String,
             captions: Map<String, String>,
-        ): ImageClaimResult {
-            if (!(directKvStore.getBoolean("Picture_Has_Correct_Location", true))) {
-                Timber.d(
-                    "Image location and nearby place location mismatched, so Wikidata item won't be edited",
-                )
-                return ImageClaimResult()
+            mimeType: String?,
+        ): ImageClaimResult =
+            when {
+                !isPicture(mimeType) -> {
+                    Timber.d("%s is not a picture, so it is not set as the image of the Wikidata item", fileName)
+                    ImageClaimResult(skipped = true)
+                }
+                !directKvStore.pictureHasCorrectLocation -> {
+                    Timber.d(
+                        "Image location and nearby place location mismatched, so Wikidata item won't be edited",
+                    )
+                    ImageClaimResult()
+                }
+                else -> {
+                    val place = checkNotNull(wikidataPlace)
+                    val entity = wikidataClient.getItemForImageEdit(place.id)
+                    val statements = checkNotNull(entity.statements)
+                    if (!statements[IMAGE.propertyName].isNullOrEmpty()) {
+                        ImageClaimResult(skipped = true)
+                    } else {
+                        val baseRevision = checkNotNull(entity.lastRevisionId)
+                        ImageClaimResult(addImageAndMediaLegends(place, fileName, captions, baseRevision))
+                    }
+                }
             }
-            val place = checkNotNull(wikidataPlace)
-            val entity = wikidataClient.getItemForImageEdit(place.id)
-            val statements = checkNotNull(entity.statements)
-            return if (!statements[IMAGE.propertyName].isNullOrEmpty()) {
-                ImageClaimResult(skipped = true)
-            } else {
-                val baseRevision = checkNotNull(entity.lastRevisionId)
-                ImageClaimResult(addImageAndMediaLegends(place, fileName, captions, baseRevision))
-            }
-        }
 
         private fun addImageAndMediaLegends(
             wikidataItem: WikidataItem,
@@ -173,7 +190,7 @@ class WikidataEditService
                 Timber.d("Unable to make wiki data edit for entity %s", wikidataItem)
                 showLongToast(context, context.getString(R.string.wikidata_edit_failure))
             } else {
-                Timber.d("Wikidata edit skipped for entity %s because P18 already exists", wikidataItem)
+                Timber.d("Wikidata edit skipped for entity %s (P18 already set, or not a picture)", wikidataItem)
                 // No error shown to user, as this is not a failure
             }
         }
@@ -203,6 +220,22 @@ class WikidataEditService
                         return@switchMap Observable.concat<Boolean>(
                             depictionEdits(contribution, fileEntityId, retrying),
                             captionEdits(contribution, fileEntityId),
+                            // The optional place where the picture was taken goes last. A
+                            // failure is logged and ignored so that it cannot undo the
+                            // depictions and captions that were already saved.
+                            contribution.locationOfCreation
+                                ?.let {
+                                    val edit =
+                                        if (retrying) {
+                                            depictsEditor.addMissingLocationOfCreationProperty(
+                                                fileEntityId.toString(),
+                                                it.id,
+                                            )
+                                        } else {
+                                            depictsEditor.addLocationOfCreationProperty(fileEntityId.toString(), it.id)
+                                        }
+                                    edit.onErrorReturnItem(false)
+                                } ?: Observable.empty(),
                         )
                     } else {
                         Timber.d("Error acquiring EntityId for image: %s", filename)
@@ -219,17 +252,26 @@ class WikidataEditService
                 .fromIterable(contribution.media.captions.entries)
                 .concatMap { addCaption(fileEntityId, it.key, it.value) }
 
+        /**
+         * Creates a new Wikidata item and returns its assigned QID.
+         */
+        fun createItem(request: NewWikidataItemRequest): String =
+            wikidataClient
+                .createItem(
+                    request = request,
+                    tags = COMMONS_APP_TAG,
+                    summary = CREATE_ITEM_SUMMARY,
+                ).blockingSingle()
+
         private fun depictionEdits(
             contribution: Contribution,
             fileEntityId: Long,
             retrying: Boolean,
         ): Observable<Boolean> {
             val depictedItems =
-                buildList {
-                    for ((_, _, _, _, _, _, id) in contribution.depictedItems) {
-                        add(id)
-                    }
-                }
+                contribution.depictedItems
+                    .map { it.id }
+                    .filter { it != PENDING_WIKIDATA_PLACE_ID }
             return if (retrying) {
                 depictsEditor.addMissingDepicts(fileEntityId.toString(), depictedItems)
             } else {
@@ -239,5 +281,12 @@ class WikidataEditService
 
         companion object {
             const val COMMONS_APP_TAG: String = "wikimedia-commons-app"
+            const val CREATE_ITEM_SUMMARY: String = "Created item from Wikimedia Commons Android app"
         }
     }
+
+/**
+ * True for pictures, which can be the image (P18) of a Wikidata item. An unknown type counts as a
+ * picture, as before audio and video could be uploaded.
+ */
+internal fun isPicture(mimeType: String?): Boolean = mimeType.isNullOrBlank() || mimeType.startsWith("image/")

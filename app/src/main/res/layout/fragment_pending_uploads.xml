@@ -12,7 +12,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:gravity="center"
-    android:text="You do not have any pending Uploads!"
+    android:text="@string/no_pending_uploads"
     android:visibility="gone" />
 
   <LinearLayout
@@ -33,7 +33,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_weight="1"
-        android:text="Progress:"
+        android:text="@string/upload_progress_label"
         android:textSize="22sp" />
 
       <LinearLayout

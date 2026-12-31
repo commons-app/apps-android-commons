@@ -49,27 +49,27 @@ object CustomSelectorUtils {
         context: Context,
         fileProcessor: FileProcessor,
         fileUtilsWrapper: FileUtilsWrapper,
-    ): String =
+    ): String? =
         withContext(defaultDispatcher) {
-            val uploadableFile = PickedFiles.pickedExistingPicture(context, image.uri)
-            val exifInterface: ExifInterface? =
+            try {
+                val copy = PickedFiles.pickedExistingPicture(context, image.uri).file
                 try {
-                    ExifInterface(uploadableFile.file)
-                } catch (e: IOException) {
-                    Timber.e(e)
-                    null
+                    val exif =
+                        try {
+                            ExifInterface(copy)
+                        } catch (e: IOException) {
+                            Timber.e(e)
+                            null
+                        }
+                    fileProcessor.redactExifTags(exif, fileProcessor.getExifTagsToRedact(), copy.path)
+                    fileUtilsWrapper.getFileInputStream(copy.path).use { fileUtilsWrapper.getSHA1(it) }
+                } finally {
+                    copy.delete()
                 }
-            fileProcessor.redactExifTags(
-                exifInterface,
-                fileProcessor.getExifTagsToRedact(),
-                uploadableFile.getFilePath(),
-            )
-            val sha1 =
-                fileUtilsWrapper.getSHA1(
-                    fileUtilsWrapper.getFileInputStream(uploadableFile.getFilePath()),
-                )
-            uploadableFile.file.delete()
-            sha1
+            } catch (e: IOException) {
+                Timber.w(e, "Could not prepare the modified image for duplicate checking")
+                null
+            }
         }
 
     /**

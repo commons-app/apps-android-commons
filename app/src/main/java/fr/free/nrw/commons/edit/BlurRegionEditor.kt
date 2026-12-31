@@ -21,6 +21,14 @@ internal data class BlurHandleMark(
 )
 
 /**
+ * Radii of the corner and the edge (midpoint) resize handles, in screen pixels.
+ */
+internal data class BlurHandleRadii(
+    val corner: Float,
+    val edge: Float,
+)
+
+/**
  * Fills and borders for blur-region resize handles.
  */
 internal data class BlurHandlePaints(
@@ -215,6 +223,39 @@ internal class BlurRegionEditor(
         val paint = if (mark.active) handlePaints.active else handlePaints.handle
         canvas.drawCircle(scratch[0], scratch[1], mark.radius, paint)
         canvas.drawCircle(scratch[0], scratch[1], mark.radius, handlePaints.border)
+    }
+
+    /**
+     * Draws the four corner handles and then the four edge handles of [region]. The handle in
+     * [activeHandle], if any, is drawn highlighted.
+     */
+    fun drawHandles(
+        canvas: Canvas,
+        ivMatrix: Matrix,
+        region: RectF,
+        radii: BlurHandleRadii,
+        activeHandle: Handle?,
+    ) {
+        val corners =
+            listOf(
+                Triple(Handle.TOP_LEFT, region.left, region.top),
+                Triple(Handle.TOP_RIGHT, region.right, region.top),
+                Triple(Handle.BOTTOM_LEFT, region.left, region.bottom),
+                Triple(Handle.BOTTOM_RIGHT, region.right, region.bottom),
+            )
+        val edges =
+            listOf(
+                Triple(Handle.TOP, region.centerX(), region.top),
+                Triple(Handle.BOTTOM, region.centerX(), region.bottom),
+                Triple(Handle.LEFT, region.left, region.centerY()),
+                Triple(Handle.RIGHT, region.right, region.centerY()),
+            )
+        for ((handle, x, y) in corners) {
+            drawHandleAt(canvas, ivMatrix, x, y, BlurHandleMark(radii.corner, handle == activeHandle))
+        }
+        for ((handle, x, y) in edges) {
+            drawHandleAt(canvas, ivMatrix, x, y, BlurHandleMark(radii.edge, handle == activeHandle))
+        }
     }
 
     /**

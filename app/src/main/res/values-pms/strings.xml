@@ -3,6 +3,21 @@
 * Borichèt
 -->
 <resources>
+  <string name="preference_category_sync">Còpia e sincronisassion an sla nìvola</string>
+  <string name="backup_settings">Paràmeter ëd còpia ansima a Commons</string>
+  <string name="backup_settings_summary">Argistré j\'ampostassion ëd l\'aplicassion, ij marcapàgine e le plance tratà ansima a soa pàgina d\'utent su Wikimedia Commons</string>
+  <string name="restore_settings">Ripristiné j\'ampostassion da Commons</string>
+  <string name="restore_settings_summary">Ripristiné j\'ampostassion ëd l\'aplicassion, ij marcapàgine e le plance tratà da soa pàgina utent su Wikimedia Commons</string>
+  <string name="sync_backup_confirm_title">Ampostassion ëd còpia a la pàgina utent?</string>
+  <string name="sync_backup_confirm_message">Sòn a argistrà ij sò ampostassion ëd l\'aplicassion, pòst marcà (comprèise le coordinà) e ël bilansi ëd soe fòro carià e «nen da carié» a User:%1$s/commons-android-app.json. Ch\'a nòta che le pàgine utent ëd Wikimedia a son acessìbij da tuti.</string>
+  <string name="sync_backup_success">Ampostassion argistrà për da bin su soa pàgina utent!</string>
+  <string name="sync_backup_failed">Falì a argistré j\'ampostassion: %1$s</string>
+  <string name="sync_restore_confirm_title">Ripristiné j\'ampostassion da la pàgina utent?</string>
+  <string name="sync_restore_confirm_message">Sòn a ripristinërà soe ampostassion dl\'aplicassion e a fondrà ansem ij pòst argistrà e ij bilansi dle plance da User:%1$s/commons-android-app.json.</string>
+  <string name="sync_restore_success">Ampostassion e marcapàgine ripristinà për da bin!</string>
+  <string name="sync_restore_failed">Falì a ripristiné j\'ampostassion: %1$s</string>
+  <string name="sync_no_backup_found">Gnun-a còpia dj\'ampostassion trovà an sla pàgina utent.</string>
+  <string name="sync_in_progress">Sincronisassion ëd j\'ampostassion con Wikimedia Commons…</string>
   <string name="commons_facebook">Pàgina su Facebook ëd Comun</string>
   <string name="commons_github">Còdes sorgiss GitHub ëd Comun</string>
   <string name="commons_logo">Marca ëd Comun</string>
@@ -37,10 +52,6 @@
     <item quantity="one">%1$d cariament</item>
     <item quantity="other">%1$d cariament</item>
   </plurals>
-  <plurals name="share_license_summary">
-    <item quantity="one">Costa plancia a sarà sota la licensa %1$s</item>
-    <item quantity="other">Coste plance a saran sota la licensa %1$s</item>
-  </plurals>
   <plurals name="upload_count_title">
     <item quantity="one">%1$d cariament</item>
     <item quantity="other">%1$d cariament</item>
@@ -58,6 +69,7 @@
   <string name="menu_settings">Paràmeter</string>
   <string name="intent_share_upload_label">Carié su Commons</string>
   <string name="upload_in_progress">Cariament an cors</string>
+  <string name="conversion_in_progress">Conversion dël filmà an WebM</string>
   <string name="username">Stranòm</string>
   <string name="password">Ciav</string>
   <string name="login_credential">Ch\'a intra an sò cont Comun beta</string>
@@ -80,9 +92,10 @@
   <string name="upload_completed_notification_title">%1$s carià!</string>
   <string name="upload_completed_notification_text">Sgnaché për vëdde sò cariament</string>
   <string name="upload_progress_notification_title_start">Inissi dël cariament %1$s</string>
-  <string name="upload_progress_notification_title_in_progress">%1$s carià</string>
   <string name="upload_progress_notification_title_finishing">Fin dël cariament %1$s</string>
   <string name="upload_failed_notification_title">Falì a carué %1$s</string>
+  <string name="upload_metadata_pending_notification_title">%1$s a l\'é carià, ma soe legende e descrission a son ancor nen argistrà</string>
+  <string name="upload_metadata_pending">Carià, legende e descrission ancor nen argistrà</string>
   <string name="upload_paused_notification_title">Cariament %1$s an pàusa</string>
   <string name="upload_failed_notification_subtitle">Sgnaché për ësmon-e</string>
   <string name="upload_paused_notification_subtitle">Sgnaché për vëdde</string>
@@ -101,8 +114,16 @@
   <string name="menu_view_file_page">Vëdde la pàgina dl\'archivi</string>
   <string name="share_title_hint">Legenda (obligatòria)</string>
   <string name="add_caption_toast">Për piasì, ch\'a-j buta na legenda a s\'archivi</string>
+  <string name="file_name_blacklisted_toast">Commons a aceta nen cost nòm d\'archivi. Për piasì ch\'a deuvra na legenda pi descritiva.</string>
+  <string name="file_name_too_long_toast">Costa legensa a l\'é tròp longa për esse dovrà tanme nòm d\'archivi. Për piasì, ch\'a la scursa.</string>
+  <string name="file_name_invalid_toast">Costa legenda a peul pa esse dovrà tanme nòm d\'archivi su Commons. Për piasì, ch\'a la modìfica.</string>
+  <string name="file_name_banned_extension_toast">Costa legenda a conten na sòrt d\'archivi tanme «.com». Për piasì, ch\'a la modìfica.</string>
   <string name="share_description_hint">Descrission</string>
   <string name="share_caption_hint">Legenda</string>
+  <string name="upload_date_label">Dàita</string>
+  <string name="upload_date_hint">Cand a l\'é stàit argistrà? (opsional)</string>
+  <string name="upload_date_found">Dàita trovà ant l\'archivi. Cangela s\'a l\'é sbalià.</string>
+  <string name="upload_date_picker_title">Cand a l\'é stàit argistrà sòn?</string>
   <string name="login_failed_network">Impossìbil rintré ant ël sistema - la rej a marcia nen</string>
   <string name="login_failed_throttled">Tròpi tentativ falì. Për piasì, ch\'a preuva torna da-sì chèiche minute.</string>
   <string name="login_failed_blocked">An dëspias, s\'utent-sì a l\'é stàit blocà ansima a Commons</string>
@@ -120,6 +141,7 @@
   <string name="refresh_button">Agiorné</string>
   <string name="display_list_button">Lista</string>
   <string name="contributions_subtitle_zero">(Ancor gnun cariament)</string>
+  <string name="contributions_subtitle_capped">(%1$d+)</string>
   <string name="categories_not_found">Gnun-e categorìe rëspondente a %1$s trovà</string>
   <string name="depictions_not_found">Gnun element Wikidata trovà ch\'a corësponda a %1$s</string>
   <string name="no_child_classes">%1$s a l\'ha gnun-e classe masnà</string>
@@ -215,6 +237,12 @@
   <string name="media_detail_license">Licensa</string>
   <string name="media_detail_coordinates">Coordinà</string>
   <string name="media_detail_coordinates_empty">Nen fornì</string>
+  <string name="playback_quality">Qualità dël son argistrà</string>
+  <string name="original">Original</string>
+  <string name="video_quality">Qualità dël filmà</string>
+  <string name="video_quality_auto">Automàtica</string>
+  <string name="video_quality_higher">Fòto ëd qualità pi àuta</string>
+  <string name="video_quality_data_saver">Risparmi ëd dàit</string>
   <string name="become_a_tester_title">Dventé në sperimentador Beta</string>
   <string name="become_a_tester_description">Anscriv-se a nòstr canal beta su Google Play a oten-e n\'acess antissipà a le neuve fonsionalità e coression ëd givo</string>
   <string name="_2fa_code">Còdes 2FA</string>
@@ -291,6 +319,7 @@
   <string name="upload_location_access_denied">Acess a la localisassion arfudà. Për piasì, ch\'a definissa soa localisassion a man për dovré costa fonsionalità.</string>
   <string name="location_permission_rationale_nearby">A-i é da manca dël përmess pr\'ësmon-e na lista dij pòst davzin</string>
   <string name="location_permission_rationale_explore">A-i é da manca dël përmess pr\'ësmon-e na lista dle plance pijà lì-davzin</string>
+  <string name="nearby_bookmark">Marcapàgine</string>
   <string name="nearby_directions">Diression</string>
   <string name="nearby_wikidata">Wikidata</string>
   <string name="nearby_wikipedia">Wikipedia</string>
@@ -367,6 +396,7 @@
   <string name="autodetect_description">A peul ëscarté ij fàuss positiv dovrand ël boton ❌ ëd minca n\'àrea ëd turbolensa.</string>
   <string name="autoblur_failed_to_load">Falì a carié la plancia për la turbolensa automàtica</string>
   <string name="autoblur_no_region_detected">Gnun-e region trovà për la turbolensa automàtica</string>
+  <string name="autoblur_not_available">AutoBlur a l\'é nen disponìbil su cost angign</string>
   <string name="error_fetching_nearby_places">Impossìbil carié j\'anviron.</string>
   <string name="no_pictures_in_this_area">Gnun-e plance an cost\'àrea</string>
   <string name="no_nearby_places_around">Gnun pòst sì-davzin</string>
@@ -393,6 +423,14 @@
   <string name="achievements_info_message">Sò livel a aumenta viaman che chiel a argionz costi sucess. J\'element ant la session «statìstiche» a conto nen për sò livel.</string>
   <string name="achievements_revert_limit_message">mìnim necessari:</string>
   <string name="images_uploaded_explanation">Ël nùmer ëd plance che chiel a l\'ha carià su Comun, a travers un programa qualsëssìa</string>
+  <string name="achievements_info_content_description">Anformassion an sij sucess</string>
+  <string name="images_uploaded_info_content_description">Anformassion an sj\'anformassion carià</string>
+  <string name="image_reverts_info_content_description">Anformassion an sj\'anulament ëd le plance</string>
+  <string name="images_used_info_content_description">Plance dovrà për d\'anformassion a sla wiki</string>
+  <string name="wikidata_edits_badge_content_description">Distintiv ëd modìfiche ëd Wikidata</string>
+  <string name="featured_images_badge_content_description">Distintiv dle plance an evidensa</string>
+  <string name="quality_images_badge_content_description">Distintiv dle plance ëd qualità</string>
+  <string name="thanks_badge_content_description">Distintiv dj\'aringrassiament arseivù</string>
   <string name="images_reverted_explanation">La përsentual ëd plance che chiel a l\'ha carià su Comun e ch\'a son nen ëstàite dëscancelà</string>
   <string name="images_used_explanation">Ël nùmer ëd plance che chiel a l\'ha carià su Comun e che a son ëstàite dovrà an dj\'artìcoj ëd Wikimedia</string>
   <string name="error_occurred">A-i é staje n\'eror!</string>
@@ -429,13 +467,21 @@
   <string name="deletion_reason_bad_for_my_privacy">I l\'hai pensa ch\'a l\'era nen bon për mia arservatëssa</string>
   <string name="deletion_reason_no_longer_want_public">I l\'hai cangià d\'idèja, i veui pi nen ch\'a sia visìbil ëd fasson pùblica</string>
   <string name="deletion_reason_not_interesting">Am dëspias, ma costa plancia a l\'é nen anteressanta për n\'enciclopedìa</string>
-  <string name="uploaded_by_myself">Carià da mi-midem ai %1$s, dovrà an almanch %2$d artìcoj.</string>
+  <string name="deletion_reason_speedy_g7">I l\'hai carialo men che 7 di fa e a l\'é dovrà da gnun-e part (dëscancelament lest)</string>
+  <string name="speedy_deletion_file_in_use">Cost archivi-sì a l\'é dovrà ansima a na wiki, parèj a peul pa esse dëscancelà an pressa. Për piasì, ch\'a serna n\'àutra rason për ciamé sò dëscancelament.</string>
+  <string name="speedy_deletion_failed">Impossìbil ciamé un dëscancelament lest. Për piasì, ch\'a preuva torna o ch\'a serna n\'àutra rason.</string>
+  <string name="speedy_deletion_usage_unknown">Impossìbil controlé si cost archivi a l\'é dovrà. Për piasì, ch\'a preuva torna o ch\'a serna n\'àutra rason.</string>
   <string name="no_uploads">Bin-ëvnù su Commons!\n\nCh\'a caria sò prim archivi multimedial an sgnacand an sël boton për gionté.</string>
   <string name="no_categories_selected">Gnun-a categorìa selessionà</string>
   <string name="no_categories_selected_warning_desc">Le plance sensa categorìa, a so da ràir dovràbij. É-lo sigur ëd vorèj continué sensa serne dle categorìe?</string>
   <string name="no_depictions_selected">Gnun-e descrission selessionà</string>
   <string name="no_depictions_selected_warning_desc">Le plance con dle descrission a l\'é pi bel fé troveje e a l\'é pi probàbil ch\'as deuvro. É-lo sigur ëd vorèj continué sensa selessioné dla descrission?</string>
   <string name="depictions_choose_from_map">Serne da la carta</string>
+  <string name="location_of_creation_dialog_title">Fòto pijà ambelessì?</string>
+  <string name="location_of_creation_dialog_message">Argistré «%1$s» coma pòst andoa a l\'é stàita fàita la fòto? Sòn a l\'é separà da lòn ch\'a mostra la fòto, antlora le descrission ch\'a l\'ha selessionà a resto \'me ch\'a son.</string>
+  <string name="location_of_creation_dialog_positive">Dovré coma pòst</string>
+  <string name="location_of_creation_selected">Fòto fàita a: %1$s</string>
+  <string name="location_of_creation_clear">Gavé ël pòst andoa la fòto a l\'é stàita fàita</string>
   <string name="depictions_map_confirm">Confirmé</string>
   <string name="depictions_map_no_photo_location">La fòto a l\'ha gnun-a localisassion, a së smon soa localisassion atual</string>
   <string name="back_button_warning">Anulé ël cariament</string>
@@ -492,7 +538,7 @@
   <string name="review_copyright_explanation">Le marche, le schërmà, ij tilèt dij film a son soens dle violassion dij drit d\'autor.\nCh\'a sgnaca su NÒ për propon-e la dëscancelassion ëd costa plancia</string>
   <string name="review_thanks_explanation">%1$s a sarà ancoragià da sò sostegn</string>
   <string name="review_no_category">Contacc, sòn a l\'ha gnanca na categorìa!</string>
-  <string name="review_category_explanation">Costa plancia a l\'é ant le categorìe %1$s .</string>
+  <string name="review_category_list_intro">Costa plancia a l\'é sota coste categorìe:</string>
   <string name="review_spam_report_question">A l\'é fòra argoment përché a l\'é</string>
   <string name="review_c_violation_report_question">A l\'é na violassion dij drit d\'autor përché a l\'é</string>
   <string name="review_thanks_yes_button_text">Plancia apress</string>
@@ -604,6 +650,8 @@
   <string name="upload_nearby_place_found_title">Trovà un pòst davzin</string>
   <string name="upload_nearby_place_found_description_plural">Son-lo le fòto ëd %1$s?</string>
   <string name="upload_nearby_place_found_description_singular">É-lo na fòto ëd %1$s?</string>
+  <string name="upload_nearby_place_found_description_plural_file">Costi archivi, smon-lo %1$s?</string>
+  <string name="upload_nearby_place_found_description_singular_file">Cost archivi, smon-lo %1$s?</string>
   <string name="title_app_shortcut_bookmark">Marcapàgine</string>
   <string name="title_app_shortcut_setting">Paràmeter</string>
   <string name="remove_bookmark">Gavà dai marca-pàgina</string>
@@ -671,11 +719,15 @@
   <string name="resuming_upload">Arpijé ël cariament…</string>
   <string name="pausing_upload">Pàusa ant ël cariament…</string>
   <string name="cancelling_upload">Anulament dël cariament…</string>
+  <string name="retrying_upload">Neuv tentativ ëd carié…</string>
+  <string name="retrying_failed_uploads">Neuv tentativ ëd fé tuti ij cariament falì…</string>
+  <string name="upload_failed_server_error">Commons a l\'ha nen podù gestì l\'arcesta an cost moment. Për piasì, ch\'a preuva torna pi tard. (HTTP %1$d)</string>
   <string name="cancel_upload">Anulé ël cariament</string>
   <string name="limited_connection_explanation">A l\'ha abilità ël meud ëd conession limità. Tuti ij cariament a son an pàusa e a arpijëran na vira che chiel a l\'avrà disabilità ës meud.</string>
   <string name="limited_connection_is_on">Ël meud ëd conession limità a l\'e ativ.</string>
   <string name="media_details_tooltip">Për piasì, ch\'a scriva na curta legenda ch\'a disa lòn ch\'a smon la plancia. Ant la descrission, ch\'a disa lòn ch\'a rend la plancia anteressanta o tìpica o ràira, e ch\'a spiega ël contest, visìbil o pa. Dovré na terminologìa pi precisa ch\'a peul.</string>
   <string name="depicts_tooltip">Për piasì, ch\'a treuva tuti ij concet che costa plancia a arpresenta. Ch\'a sia pi spessìfich ch\'a peul. Si la plancia a arpresenta vàire element, ch\'a-j serna con na rason. Ch\'a serna nen dle tichëtte genériche s\'a-i na j\'é ëd pi spessìfiche disponìbij.</string>
+  <string name="depicts_location_tooltip">Sgnaché për vàire temp ansima a n\'element për dovrelo coma pòst andoa a l\'é stàita fàita la fòto.</string>
   <string name="categories_tooltip">Për piasì, ch\'a selession-a dle categorìe apropià. A diferensa da le descrission, le categorìe a son mach an anglèis.</string>
   <string name="license_tooltip">Comun a rend soe plance dovràbij e adatà a tutin. Veul-lo arnonsié a tuti ij drit? Veul-lo esse arconossù për sò travaj? Veul-lo dj\'adatament për dovré la midema licensa?</string>
   <string name="depicts_step_title">A arpresenta</string>
@@ -692,6 +744,7 @@
   <string name="choose_a_location">Serne na locassion</string>
   <string name="pan_and_zoom_to_adjust">Slarghé e strenze për buté bin</string>
   <string name="select_location_location_picker">Selessioné na locassion</string>
+  <string name="center_on_current_location">Sentré an sla localisassion atual</string>
   <string name="show_in_map_app">Smon-e andrinta a l\'aplicassion carta</string>
   <string name="modify_location">Modifiché ël pòst</string>
   <string name="location_picker_image_view">La vista dla plancia dël selessionador ëd locassion</string>
@@ -715,6 +768,11 @@
   <string name="custom_selector_duplicates_warning">Cheidun-e dle plance selessionà a son dij dobion e a saran gavà prima ëd carieje.</string>
   <string name="custom_selector_button_limit_text">Max: %1$d</string>
   <string name="custom_selector_limit_error_desc">Eror: Lìmit ëd cariament passà</string>
+  <string name="custom_selector_switch_to_list_view">Passé a la vista a lista</string>
+  <string name="custom_selector_switch_to_grid_view">Passé a la vista a grija</string>
+  <string name="custom_selector_image_dimensions">%1$d × %2$d</string>
+  <string name="custom_selector_image_has_location">A l\'ha dij dàit ëd localisassion</string>
+  <string name="custom_selector_image_no_location">Gnun dàit ëd localisassion</string>
   <string name="wlm_upload_info">Costa plancia a sarà giontà al concors Wiki a-j veul bin ai monument.</string>
   <string name="display_monuments">Smon-e ij monument</string>
   <string name="wlm_month_message">A l\'é ël mèis ëd Wiki a-j veul bin ai monument!</string>
@@ -793,6 +851,7 @@
   <string name="error_sending_thanks">Eror an mandand n\'aringrassiament a l\'autor.</string>
   <string name="invalid_login_message">Soa conession a l\'é scadùa. Për piasì ch\'a rintra torna ant ël sistema.</string>
   <string name="no_application_available_to_open_gpx_files">Gnun-a aplicassion disponìbil për duverté j\'archivi GPX</string>
+  <string name="no_application_available_to_open_kml_files">Gnun-a aplicassion disponìbil për duverté j\'archivi KML</string>
   <string name="file_saved_successfully">Archivi argistrà për da bin</string>
   <string name="do_you_want_to_open_gpx_file">Veul-lo duverté l\'archivi GPX?</string>
   <string name="do_you_want_to_open_kml_file">Veul-lo duverté l\'archivi KML?</string>
@@ -800,6 +859,7 @@
   <string name="failed_to_save_gpx_file">Falì a argistré l\'archivi GPX.</string>
   <string name="saving_kml_file">Argistrassion tanme archivi KML...</string>
   <string name="saving_gpx_file">Argistrassion tanme archivi GPX...</string>
+  <string name="saving_in_progress">Argistrassion an cors...</string>
   <plurals name="custom_picker_images_selected_title_appendix">
     <item quantity="one">%1$d plancia selessionà</item>
     <item quantity="other">%1$d plance selessionà</item>
@@ -807,6 +867,7 @@
   <string name="multiple_files_depiction">Ch\'a ten-a da ment che tute le plance ant un cariament mùltipl a pijo j\'istesse categorìe e descrission. Si le plance a partagio nen descrission e categorìe, për piasì ch\'a fasa tanti cariament separà.</string>
   <string name="multiple_files_depiction_header">Nòta an sij cariament mùltipl</string>
   <string name="nearby_report_problem">Signalé un problema su cost element a Wikidata</string>
+  <string name="nearby_report_problem_short">Arporté un problema</string>
   <string name="please_enter_some_comments">Për piasì, ch\'a buta dij coment</string>
   <string name="talk">Ciaciarade</string>
   <string name="write_something_about_the_item">Scrive cheicòs a propòsit ëd l\'element \'%1$s\'. Sòn a sarà visìbil për tuti.</string>
@@ -835,6 +896,10 @@
   <string name="green_pin">Ës pòst a l\'ha già dle fòto.</string>
   <string name="grey_pin">An camin ch\'as verìfica si cost pòst -sì a l\'ha dle fòto.</string>
   <string name="error_while_loading">Eror durant ël cariament</string>
+  <string name="play_video">Vëdde ël filmà</string>
+  <string name="play_audio">Fé andé ël sonor</string>
+  <string name="video_unavailable">Filmà nen disponìbil. Sgnaché për prové torna.</string>
+  <string name="audio_unavailable">Sonor nen disponìbil. Sgnaché për prové torna.</string>
   <string name="no_usages_found">Gnun usagi trovà</string>
   <string name="usages_on_commons_heading">Commons</string>
   <string name="usages_on_other_wikis_heading">Àutre wiki</string>
@@ -848,11 +913,14 @@
   <string name="caption_copied_to_clipboard">Legenda copià an sla taulëtta</string>
   <string name="congratulations_all_pictures_in_this_album_have_been_either_uploaded_or_marked_as_not_for_upload">Congratulassion, tute le fòto ëd s\'àlbom a son ëstàita carià opura marcà coma da nen carié.</string>
   <string name="show_in_explore">Smon-e andrinta a Explore</string>
+  <string name="nearby_show_only_needs_photo">Smon-e mach ij pòst che a l\'han damanca ëd na fòto</string>
+  <string name="nearby_show_all_places">Smon-e tuti ij pòst</string>
   <string name="show_in_nearby">Smon-e andrinta a Nearby</string>
   <string name="image_tag_line_created_and_uploaded_by">Creà e carià da: %1$s</string>
   <string name="image_tag_line_created_by_and_uploaded_by">Creà da %1$s e carià da %2$s</string>
   <string name="nominated_for_deletion_btn">Nominà për esse dëscancelà</string>
   <string name="custom_selector_max_image_limit_reached">A peul selessioné al màssim %d plance.</string>
+  <string name="upload_limit_exceeded">Mach le prime %1$d plance a saran carià.</string>
   <string name="edit_unsupported_format_explanation">Le modìfiche andrinta a l\'aplicassion a son disponìbij mach për j\'archivi JPEG. Për modifiché d\'àutri formà, për piasì ch\'a deuvra n\'utiss estern.</string>
   <string name="license_cc0_description">Gnun drit d\'autor. Chiel a conced tuti ij drit, parèj che tuti a peulo dovré cost travaj an qualsëssìa manera.</string>
   <string name="license_cc_by_description">Atribussion. J\'àutri a son lìber ëd partagé e adaté, për tant che a-j dan l\'arconossiment.</string>
@@ -869,8 +937,34 @@
   <string name="format_png">PNG</string>
   <string name="format_svg">SVG</string>
   <string name="format_ogg_audio">OGG (sonor)</string>
+  <string name="format_ogg_video">OGG (Filmà)</string>
   <string name="unsupported_format_title">Formà nen mantnù</string>
   <string name="unsupported_format_desc">J\'archivi selessionà a son nen podusse duverté. Wikimedia Commons a ciama për fòrsa ij formà sì-dapress:\n\n%s</string>
   <string name="unsupported_files_skipped_title">Archivi nen mantnù sautà</string>
   <string name="unsupported_files_skipped_desc">Chèich archivi a son ëstàit sautà për via dël formà nen mantnù. L\'aplicassion a andrà anans a carié j\'archivi ch\'a-i resto che a van d\'acòrd con ij formà mantnù sì-dapress:\n\n%s</string>
+  <string name="upload_file_too_large_title">Archivi tròp gròss</string>
+  <string name="upload_file_too_large_desc">Wikimedia Commons a aceta nen j\'archivi pi gròss che 5 GiB. J\'archivi ch\'a sorpasso costa taja a son ëstàit sautà.</string>
+  <string name="upload_mp4_not_accepted_title">MP4 e M4A nen acetà</string>
+  <string name="upload_mp4_not_accepted_desc">Wikimedia Commons a aceta nen j\'archivi MP4 e M4A, antlora a costi a son ëstàit sautà. Për piasì, ch\'a convertissa ij filmà an WebM e j\'argistrassion sonore an Ogg, peui ch\'a-j partagia torna.</string>
+  <string name="upload_play_file">Anandié</string>
+  <string name="upload_cannot_play_file">Cost archivi a peul pa esse duvertà su cost teléfon, ma a peul istess carielo.</string>
+  <string name="upload_conversion_progress">Conversion an WebM… %1$d%%</string>
+  <string name="upload_conversion_note">Commons a aceta nen l\'MP4, antlora l\'aplicassion a-j convertiss. Antratant chiel a peul buteje ij detaj.</string>
+  <string name="upload_conversion_done">Convertì an WebM</string>
+  <string name="upload_conversion_ready">Pront da carié.</string>
+  <string name="upload_conversion_failed">Nen podù convertisse an WebM</string>
+  <string name="upload_conversion_failed_desc">Cost filmà-sì a peul pa esse carià. Ch\'a lo gava dal càrich.</string>
+  <string name="upload_conversion_failed_no_space">A-i é nen a basta dë spassi lìber an sël teléfon për convertì cost filmà.</string>
+  <string name="upload_conversion_stop_title">Fërmé la conversion?</string>
+  <string name="upload_conversion_stop_desc">Ël filmà a sarà gavà da cost càrich. Soe legenda e descrission a saran përdùe.</string>
+  <string name="custom_selector_folder_handled">Tute le fòto an cost dossié a son ëstàite carià o marcà për nen esse carià</string>
+  <string name="no_depictions_selected_warning_desc_file">J\'archivi con dle descrission a l\'é pi bel fé troveje e a l\'é pi probàbil ch\'as deuvro. É-lo sigur ëd vorèj continué sensa selessioné dla descrission?</string>
+  <string name="no_categories_selected_warning_desc_file">J\'archivi sensa categorìe, a so da ràir dovràbij. É-lo sigur ëd vorèj continué sensa serne dle categorìe?</string>
+  <string name="media_upload_policy_file">An mandand cost archivi, i diciaro ch\'a l\'é euvra ëd mè travaj, ch\'a conten nen d\'element sota drit d\'autor o d\'àuto-scat, e che comsëssìa a l\'é conforma a le &lt;a href=\"https://commons.wikimedia.org/wiki/Commons:Policies_and_guidelines\"&gt;régole ëd Wikimedia Commons&lt;/a&gt;.</string>
+  <string name="upload_problem_file">Trovà dij problema con l\'archivi</string>
+  <string name="upload_problem_exist_file">Problema potensiaj con cost archivi:</string>
+  <string name="upload_problem_file_duplicate">L\'archivi a l\'é già su Commons.</string>
+  <string name="upload_problem_do_you_continue_file">Veul-lo istess carié cost archivi?</string>
+  <string name="media_details_tooltip_file">Për piasì, ch\'a scriva na curta legenda ch\'a disa ëd lòn ch\'a trata l\'archivi. Ant la descrission, ch\'a disa lòn ch\'a rend l\'archivi anteressant o tìpich o ràir, e ch\'a spiega ël contest, visìbil o pa. Dovré na terminologìa pi precisa ch\'a peul.</string>
+  <string name="caption_info_file">Për piasì, ch\'a scriva na curta descrission ëd l\'archivi. La prima legenda a sarà dovrà tanme tìtol ëd l\'archivi. Lìmit a 255 caràter.</string>
 </resources>

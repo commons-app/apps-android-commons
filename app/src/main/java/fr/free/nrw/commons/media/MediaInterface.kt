@@ -68,10 +68,26 @@ interface MediaInterface {
         "w/api.php?action=query&format=json&formatversion=2" + // Basic parameters
             "&generator=allimages&gaisort=timestamp&gaidir=older$MEDIA_PARAMS",
     )
+    @Headers("Cache-Control: no-cache")
     fun getMediaListForUser(
         @Query("gaiuser") username: String?,
         @Query("gailimit") itemLimit: Int,
         @QueryMap(encoded = true) continuation: Map<String, String>,
+    ): Single<MwQueryResponse>
+
+    /**
+     * Fetches only the page metadata (without imageinfo or thumbnails) for the user's most recent
+     * upload, used as a lightweight check before triggering a full refresh.
+     *
+     * @param username user's Wikimedia Commons username.
+     */
+    @GET(
+        "w/api.php?action=query&format=json&formatversion=2" +
+            "&generator=allimages&gaisort=timestamp&gaidir=older&gailimit=1",
+    )
+    @Headers(SUPPRESS_ERROR_LOG_HEADER, "Cache-Control: no-cache")
+    fun getLatestMediaForUser(
+        @Query("gaiuser") username: String?,
     ): Single<MwQueryResponse>
 
     /**
@@ -165,6 +181,20 @@ interface MediaInterface {
     ): Single<MwQueryResponse>
 
     /**
+     * Asks Commons for a preview of a file that is at least this wide, for example a PNG of an SVG.
+     * Commons picks one of the widths it serves and returns that preview's link as the thumburl.
+     *
+     * @param title the title of the file, for example "File:Map.svg"
+     * @param width the smallest width wanted, in pixels
+     * @return a single that emits the MediaWiki query response
+     */
+    @GET("w/api.php?action=query&format=json&formatversion=2&prop=imageinfo&iiprop=url")
+    fun getPreview(
+        @Query("titles") title: String,
+        @Query("iiurlwidth") width: Int,
+    ): Single<MwQueryResponse>
+
+    /**
      * Fetches Media object from the imageInfo API
      * Passes an image generator parameter
      *
@@ -226,7 +256,8 @@ interface MediaInterface {
          * fetches category detail(title, hidden) for each category along with File information
          */
         const val MEDIA_PARAMS_WITH_CATEGORY_DETAILS =
-            "&clprop=hidden&prop=categories|imageinfo&iiprop=url|extmetadata|user|mime|mediatype&&iiurlheight=" +
+            "&cllimit=max&clprop=hidden&prop=categories|imageinfo&iiprop=url|extmetadata|user|" +
+                "mime|mediatype&&iiurlheight=" +
                 THUMB_HEIGHT_PX +
                 "&iiextmetadatafilter=DateTime|GPSLatitude|GPSLongitude|ImageDescription|" +
                 "DateTimeOriginal|Artist|LicenseShortName|LicenseUrl"

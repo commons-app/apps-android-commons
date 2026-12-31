@@ -29,7 +29,7 @@
     android:layout_height="wrap_content"
     android:layout_marginTop="16dp"
     android:gravity="end"
-    android:text="0%"
+    android:text="@string/autodetect_initial_percent"
     android:textColor="?android:attr/textColorPrimary"
     android:textSize="13sp"
     android:textStyle="bold" />

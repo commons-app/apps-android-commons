@@ -20,7 +20,6 @@ import fr.free.nrw.commons.createTestClient
 import org.junit.Assert
 import org.junit.Assert.assertTrue
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentCaptor
@@ -107,12 +106,15 @@ class ExploreFragmentUnitTest {
     }
 
     @Test
-    @Ignore("TODO fix this test")
     @Throws(Exception::class)
     fun testOnBackPressedCaseTrueSelectedTabNonZero() {
+        val realTabLayout = view.findViewById<TabLayout>(R.id.tab_layout)
+        realTabLayout.getTabAt(1)?.select()
+        Shadows.shadowOf(getMainLooper()).idle()
+
         Whitebox.setInternalState(fragment, "mobileRootFragment", exploreRootFragment)
-        `when`(tabLayout.selectedTabPosition).thenReturn(1)
         `when`(exploreRootFragment.backPressed()).thenReturn(true)
+
         Assert.assertEquals(fragment.onBackPressed(), true)
     }
 

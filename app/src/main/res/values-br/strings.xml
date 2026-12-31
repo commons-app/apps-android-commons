@@ -54,13 +54,6 @@
     <item quantity="many">%1$d enporzhiadur</item>
     <item quantity="other">%1$d enporzhiadur</item>
   </plurals>
-  <plurals name="share_license_summary">
-    <item quantity="one">Dindan an aotre %1$s e vo ar skeudenn-mañ</item>
-    <item quantity="two">Dindan an aotre %1$s e vo ar skeudennoù-mañ</item>
-    <item quantity="few">Dindan an aotre %1$s e vo ar skeudennoù-mañ</item>
-    <item quantity="many">Dindan an aotre %1$s e vo ar skeudennoù-mañ</item>
-    <item quantity="other">Dindan an aotre %1$s e vo ar skeudennoù-mañ</item>
-  </plurals>
   <plurals name="upload_count_title">
     <item quantity="one">%1$d enporzhiadur</item>
     <item quantity="two">%1$d enporzhiadur</item>
@@ -106,7 +99,6 @@
   <string name="upload_completed_notification_title">%1$s bet pellgaset !</string>
   <string name="upload_completed_notification_text">Pouezit evit gwelet hoc\'h enporzhiadenn</string>
   <string name="upload_progress_notification_title_start">Oc\'h enporzhiañ ar restr: %1$s</string>
-  <string name="upload_progress_notification_title_in_progress">O enporzhiañ %1$s !</string>
   <string name="upload_progress_notification_title_finishing">Oc\'h echuiñ enporzhiadenn %1$s</string>
   <string name="upload_failed_notification_title">C\'hwitet en deus enporzhiañ %1$s</string>
   <string name="upload_paused_notification_title">Ehanet emañ ezkargañ %1$s</string>
@@ -447,7 +439,6 @@
   <string name="deletion_reason_bad_for_my_privacy">Komprenet em eus ez eo fall evit ma buhez prevez</string>
   <string name="deletion_reason_no_longer_want_public">Kemmet em eus ma mennozh, ne fell ket din e vefe a-wel d\'an holl ken.</string>
   <string name="deletion_reason_not_interesting">Digarezit, ar skeudenn-mañ n\'eo ket dedennus evit un holloueziadur</string>
-  <string name="uploaded_by_myself">Ezkarget ganin d\'an %1$s, implijet e %2$d pennad d\'an nebeutañ.</string>
   <string name="no_uploads">Donemat e Commons !\n\nEzkargit ho medioù ke,tañ dre stekiñ ar bouton Ouzhpennañ.</string>
   <string name="no_categories_selected">Rummad ebet diuzet</string>
   <string name="no_categories_selected_warning_desc">Ral a vwech e c\'heller implijout skeudennoù hep rummadoù. Ha sur oc\'h e vennit kenderc\'hel hep diuzañ rummadoù ?</string>
@@ -510,7 +501,6 @@
   <string name="review_copyright_explanation">Logoioù, tapadennoù-skramm, skritelloù filmoù a vez alies o terriñ ar gwirioù-eilañ.\n\nKlikit war KET evit kinnig ma vo diverket ar skeudenn-mañ</string>
   <string name="review_thanks_explanation">Kalonekaet e vo %1$s gant ho krad-vat</string>
   <string name="review_no_category">Opala ! N\'eus rummad ebet da gement-mañ zoken !</string>
-  <string name="review_category_explanation">E-barzh %1$s rummad emañ ar skeudenn-mañ.</string>
   <string name="review_spam_report_question">Ne glot ket gant ar raktres abalamour m\'eo</string>
   <string name="review_c_violation_report_question">Terriñ a ra ar gwirioù-eilañ abalamour m\'eo</string>
   <string name="review_thanks_yes_button_text">Skeudenn da-heul</string>
