@@ -111,4 +111,62 @@ class LoginResponseTest {
 
         assertEquals("Bad token.", response.errorMessage())
     }
+
+    @Test
+    fun uiLoginWithTotpRequestIsOAuthResult() {
+        val result =
+            toLoginResult(
+                """{"status":"UI","username":"User","requests":[{"id":"TOTPAuthenticationRequest"}]}""",
+            )
+
+        assertTrue(result is LoginResult.OAuthResult)
+        assertEquals("UI", result?.status)
+        assertEquals("User", result?.userName)
+        assertEquals("pw", result?.password)
+    }
+
+    @Test
+    fun uiLoginWithEmailAuthRequestIsEmailAuthResult() {
+        val result =
+            toLoginResult(
+                """{"status":"UI","requests":[{"id":"EmailAuthAuthenticationRequest"}]}""",
+            )
+
+        assertTrue(result is LoginResult.EmailAuthResult)
+        assertEquals("UI", result?.status)
+    }
+
+    @Test
+    fun uiLoginWithPasswordRequestIsResetPasswordResult() {
+        val result =
+            toLoginResult(
+                """{"status":"UI","requests":[{"id":"PasswordAuthenticationRequest"}]}""",
+            )
+
+        assertTrue(result is LoginResult.ResetPasswordResult)
+        assertEquals("UI", result?.status)
+    }
+
+    @Test
+    fun uiLoginWithFirstMatchingRequestWins() {
+        val result =
+            toLoginResult(
+                """{"status":"UI","requests":[""" +
+                    """{"id":"TOTPAuthenticationRequest"},""" +
+                    """{"id":"EmailAuthAuthenticationRequest"}]}""",
+            )
+
+        assertTrue(result is LoginResult.OAuthResult)
+    }
+
+    @Test
+    fun uiLoginWithoutMatchingRequestIsPlainResult() {
+        val result =
+            toLoginResult(
+                """{"status":"UI","requests":[{"id":"SomethingElse"}]}""",
+            )
+
+        assertTrue(result is LoginResult.Result)
+        assertEquals("UI", result?.status)
+    }
 }
