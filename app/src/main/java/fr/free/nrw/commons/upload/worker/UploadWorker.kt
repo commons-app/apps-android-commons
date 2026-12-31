@@ -42,9 +42,6 @@ import fr.free.nrw.commons.wikidata.mwapi.MwException
 import io.reactivex.schedulers.Schedulers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
@@ -406,39 +403,13 @@ class UploadWorker(
         contribution: Contribution,
         notificationProgressUpdater: NotificationUpdateProgressListener,
     ): StashUploadResult {
-        val stallWatcher =
-            UploadStallWatcher { waiting ->
-                notificationHelper.showWaitingForInternet(
-                    if (waiting) appContext.getString(R.string.upload_waiting_for_internet) else null,
-                )
-            }
+        val stallWatcher = notificationHelper.waitingForInternetWatcher(appContext)
         notificationProgressUpdater.stallWatcher = stallWatcher
-        return coroutineScope {
-            // A connection that stops sends no progress, so the time since data last moved is checked here
-            val watching =
-                launch {
-                    while (true) {
-                        delay(UploadStallWatcher.CHECK_EVERY_MILLIS)
-                        stallWatcher.check()
-                    }
-                }
-            try {
-                uploadClient
-                    .uploadFileToStash(
-                        filename,
-                        contribution,
-                        notificationProgressUpdater,
-                    ).onErrorReturn {
-                        return@onErrorReturn StashUploadResult(
-                            StashUploadState.FAILED,
-                            fileKey = null,
-                            errorMessage = it.message,
-                            retryAfterMillis = it.retryAfterMillis(),
-                        )
-                    }.blockingSingle()
-            } finally {
-                watching.cancel()
-            }
+        return stallWatcher.watchWhile {
+            uploadClient
+                .uploadFileToStash(filename, contribution, notificationProgressUpdater)
+                .onErrorReturn { it.failedStashResult() }
+                .blockingSingle()
         }
     }
 
