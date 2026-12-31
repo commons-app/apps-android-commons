@@ -1,5 +1,9 @@
 package fr.free.nrw.commons.db
 
+import androidx.sqlite.db.SupportSQLiteDatabase
+import com.nhaarman.mockitokotlin2.mock
+import com.nhaarman.mockitokotlin2.verify
+import com.nhaarman.mockitokotlin2.verifyNoMoreInteractions
 import fr.free.nrw.commons.category.CategoryRoomEntity
 import fr.free.nrw.commons.category.CategoryTable
 import junit.framework.TestCase.assertEquals
@@ -8,6 +12,27 @@ import junit.framework.TestCase.assertTrue
 import org.junit.Test
 
 class CategoryTableTest : InMemoryDatabaseTest() {
+    @Test
+    fun testOnUpdateFromVersion4CreatesTable() {
+        val db = mock<SupportSQLiteDatabase>()
+
+        CategoryTable.onUpdate(db, 4, 5)
+
+        verify(db).execSQL(CategoryTable.CREATE_TABLE_STATEMENT)
+        verifyNoMoreInteractions(db)
+    }
+
+    @Test
+    fun testOnUpdateFromVersion17AddsColumns() {
+        val db = mock<SupportSQLiteDatabase>()
+
+        CategoryTable.onUpdate(db, 17, 18)
+
+        verify(db).execSQL("ALTER TABLE categories ADD COLUMN description TEXT;")
+        verify(db).execSQL("ALTER TABLE categories ADD COLUMN thumbnail TEXT;")
+        verifyNoMoreInteractions(db)
+    }
+
     @Test
     fun testTableExists() {
         assertTablesExist(CategoryTable.TABLE_NAME)

@@ -12,6 +12,11 @@ object CategoryTable {
     const val COLUMN_LAST_USED = "last_used"
     const val COLUMN_TIMES_USED = "times_used"
 
+    // Database versions that onUpdate has to act on
+    private const val VERSION_BEFORE_TABLE_ADDED = 4
+    private const val VERSION_TABLE_ADDED = 5
+    private const val VERSION_BEFORE_DESCRIPTION_AND_THUMBNAIL_ADDED = 17
+
     // NOTE! KEEP IN SAME ORDER AS THEY ARE DEFINED UP THERE. HELPS HARD CODE COLUMN INDICES.
     val ALL_FIELDS =
         arrayOf(
@@ -48,16 +53,15 @@ object CategoryTable {
         to: Int,
     ) {
         if (from == to) return
-        if (from < 4) {
+        if (from < VERSION_BEFORE_TABLE_ADDED) {
             // doesn't exist yet
             onUpdate(db, from + 1, to)
-        } else if (from == 4) {
-            // table added in version 5
+        } else if (from == VERSION_BEFORE_TABLE_ADDED) {
             onCreate(db)
             onUpdate(db, from + 1, to)
-        } else if (from == 5) {
+        } else if (from == VERSION_TABLE_ADDED) {
             onUpdate(db, from + 1, to)
-        } else if (from == 17) {
+        } else if (from == VERSION_BEFORE_DESCRIPTION_AND_THUMBNAIL_ADDED) {
             db.execSQL("ALTER TABLE $TABLE_NAME ADD COLUMN description TEXT;")
             db.execSQL("ALTER TABLE $TABLE_NAME ADD COLUMN thumbnail TEXT;")
             onUpdate(db, from + 1, to)
