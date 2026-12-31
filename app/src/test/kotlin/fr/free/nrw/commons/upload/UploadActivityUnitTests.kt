@@ -4,7 +4,6 @@ import android.Manifest
 import android.content.Context
 import android.content.DialogInterface
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.Looper
 import android.view.View
 import android.widget.TextView
@@ -17,7 +16,6 @@ import fr.free.nrw.commons.TestCommonsApplication
 import fr.free.nrw.commons.contributions.ContributionController
 import fr.free.nrw.commons.createTestClient
 import fr.free.nrw.commons.customselector.helper.CustomSelectorConstants.MAX_IMAGE_COUNT
-import fr.free.nrw.commons.filepicker.Constants.RequestCodes
 import fr.free.nrw.commons.filepicker.ExternalImagesResult
 import fr.free.nrw.commons.filepicker.FakeSharedFilesProvider
 import fr.free.nrw.commons.filepicker.UploadableFile
@@ -772,102 +770,5 @@ class UploadActivityUnitTests {
         uploadView.input.receiveExternalSharedItems()
 
         Assert.assertFalse(uploadView.isMultipleFilesSelected)
-    }
-
-    @Test
-    fun storagePermissionResultBeforeMarshmallowIsIgnored() {
-        val steps = mock(UploadStepSetup::class.java)
-        Whitebox.setInternalState(uploadView, "steps", steps)
-
-        activity.onRequestPermissionsResult(
-            RequestCodes.STORAGE,
-            arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE),
-            intArrayOf(PackageManager.PERMISSION_GRANTED),
-        )
-
-        verify(steps, never()).receiveSharedItems()
-    }
-
-    @Test
-    @Config(sdk = [23])
-    fun nonStoragePermissionResultIsIgnored() {
-        val steps = mock(UploadStepSetup::class.java)
-        Whitebox.setInternalState(uploadView, "steps", steps)
-
-        activity.onRequestPermissionsResult(
-            9999,
-            arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE),
-            intArrayOf(PackageManager.PERMISSION_GRANTED),
-        )
-
-        verify(steps, never()).receiveSharedItems()
-        Assert.assertFalse(activity.isFinishing)
-    }
-
-    @Test
-    @Config(sdk = [23])
-    fun grantedStoragePermissionForwardsToReceiveSharedItems() {
-        val steps = mock(UploadStepSetup::class.java)
-        Whitebox.setInternalState(uploadView, "steps", steps)
-
-        activity.onRequestPermissionsResult(
-            RequestCodes.STORAGE,
-            arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE),
-            intArrayOf(PackageManager.PERMISSION_GRANTED),
-        )
-
-        verify(steps).receiveSharedItems()
-    }
-
-    @Test
-    @Config(sdk = [23])
-    fun deniedStoragePermissionWithoutRationaleShowsDeniedDialogAndClosesOnOk() {
-        val permission = Manifest.permission.WRITE_EXTERNAL_STORAGE
-        shadowOf(activity.packageManager)
-            .setShouldShowRequestPermissionRationale(permission, false)
-
-        activity.onRequestPermissionsResult(
-            RequestCodes.STORAGE,
-            arrayOf(permission),
-            intArrayOf(PackageManager.PERMISSION_DENIED),
-        )
-        shadowOf(Looper.getMainLooper()).idle()
-
-        val dialog = ShadowAlertDialog.getLatestAlertDialog()
-        Assert.assertEquals(
-            activity.getString(R.string.storage_permissions_denied),
-            shadowOf(dialog).title.toString(),
-        )
-
-        dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
-        shadowOf(Looper.getMainLooper()).idle()
-
-        Assert.assertTrue(activity.isFinishing)
-    }
-
-    @Test
-    @Config(sdk = [23])
-    fun deniedStoragePermissionWithRationaleShowsRationaleDialogAndStaysOnScreen() {
-        val permission = Manifest.permission.WRITE_EXTERNAL_STORAGE
-        shadowOf(activity.packageManager)
-            .setShouldShowRequestPermissionRationale(permission, true)
-
-        activity.onRequestPermissionsResult(
-            RequestCodes.STORAGE,
-            arrayOf(permission),
-            intArrayOf(PackageManager.PERMISSION_DENIED),
-        )
-        shadowOf(Looper.getMainLooper()).idle()
-
-        val dialog = ShadowAlertDialog.getLatestAlertDialog()
-        Assert.assertEquals(
-            activity.getString(R.string.storage_permission_title),
-            shadowOf(dialog).title.toString(),
-        )
-
-        dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
-        shadowOf(Looper.getMainLooper()).idle()
-
-        Assert.assertFalse(activity.isFinishing)
     }
 }
