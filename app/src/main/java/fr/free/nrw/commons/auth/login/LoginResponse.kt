@@ -53,7 +53,10 @@ internal class ClientLogin {
         return Result(status ?: "", userName, password, message)
     }
 
-    private fun loginResultFor(request: Request, password: String): LoginResult? {
+    private fun loginResultFor(
+        request: Request,
+        password: String,
+    ): LoginResult? {
         val id = request.id()
         return when {
             id == null -> null

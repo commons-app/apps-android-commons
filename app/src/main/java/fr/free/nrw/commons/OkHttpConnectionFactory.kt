@@ -154,7 +154,10 @@ internal class UnsuccessfulResponseInterceptor : Interceptor {
         throw UnsuccessfulResponseException(rsp.code, rsp.headers.retryAfterMillis())
     }
 
-    private fun handleSuccessfulResponse(rsp: Response, suppressErrors: Boolean) {
+    private fun handleSuccessfulResponse(
+        rsp: Response,
+        suppressErrors: Boolean,
+    ) {
         try {
             throwIfErrorResponse(rsp)
         } catch (e: MwIOException) {
