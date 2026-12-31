@@ -3,6 +3,7 @@ package fr.free.nrw.commons.utils
 import android.app.ProgressDialog
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.WorkManager
@@ -209,14 +210,37 @@ class ImageUtilsTest {
     }
 
     @Test
-    fun testCheckIfImageIsDark() {
-        val mockImageUtils = mock(ImageUtils::class.java)
+    fun testCheckIfImageIsDarkReturnsTrueForNullBitmap() {
+        Assert.assertTrue(invokeCheckIfImageIsDark(null))
+    }
+
+    @Test
+    fun testCheckIfImageIsDarkReturnsTrueForDarkBitmap() {
+        Assert.assertTrue(invokeCheckIfImageIsDark(solidBitmap(Color.rgb(50, 50, 50))))
+    }
+
+    @Test
+    fun testCheckIfImageIsDarkReturnsFalseForBrightBitmap() {
+        Assert.assertFalse(invokeCheckIfImageIsDark(solidBitmap(Color.WHITE)))
+    }
+
+    @Test
+    fun testCheckIfImageIsDarkReturnsFalseForMediumBrightnessBitmap() {
+        Assert.assertFalse(invokeCheckIfImageIsDark(solidBitmap(Color.rgb(100, 100, 100))))
+    }
+
+    private fun invokeCheckIfImageIsDark(bitmap: Bitmap?): Boolean {
         val method: Method =
             ImageUtils::class.java.getDeclaredMethod(
                 "checkIfImageIsDark",
                 Bitmap::class.java,
             )
         method.isAccessible = true
-        method.invoke(mockImageUtils, null)
+        return method.invoke(ImageUtils, bitmap) as Boolean
     }
+
+    private fun solidBitmap(color: Int): Bitmap =
+        Bitmap.createBitmap(20, 20, Bitmap.Config.ARGB_8888).apply {
+            eraseColor(color)
+        }
 }
