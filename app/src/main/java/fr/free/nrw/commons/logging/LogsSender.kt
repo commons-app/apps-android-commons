@@ -183,23 +183,15 @@ abstract class LogsSender(
         zipFile: File,
     ) {
         val logDir = File(LogUtils.getLogDirectory())
-        if (!logDir.exists() || logDir.listFiles().isNullOrEmpty()) return
+        if (!logDir.exists()) return
+        val logFiles = logDir.listFiles().orEmpty()
+        if (logFiles.isEmpty()) return
 
         ZipOutputStream(BufferedOutputStream(FileOutputStream(zipFile))).use { zos ->
             val buffer = ByteArray(COPY_BUFFER_SIZE)
-            logDir.listFiles()?.forEach { file ->
-                if (file.isDirectory) return@forEach
-                FileInputStream(file).use { fis ->
-                    BufferedInputStream(fis).use { bis ->
-                        zos.putNextEntry(ZipEntry(file.name))
-                        var length: Int
-                        while (bis.read(buffer).also { length = it } > 0) {
-                            zos.write(buffer, 0, length)
-                        }
-                        zos.closeEntry()
-                    }
-                }
-            }
+            logFiles
+                .filterNot { it.isDirectory }
+                .forEach { file -> writeLogEntry(zos, file, buffer) }
 
             // Attach metadata as a separate file.
             zos.putNextEntry(ZipEntry("meta_data.txt"))
@@ -210,5 +202,20 @@ abstract class LogsSender(
 
     private companion object {
         const val COPY_BUFFER_SIZE = 1024
+    }
+}
+
+private fun writeLogEntry(
+    zos: ZipOutputStream,
+    file: File,
+    buffer: ByteArray,
+) {
+    BufferedInputStream(FileInputStream(file)).use { bis ->
+        zos.putNextEntry(ZipEntry(file.name))
+        var length: Int
+        while (bis.read(buffer).also { length = it } > 0) {
+            zos.write(buffer, 0, length)
+        }
+        zos.closeEntry()
     }
 }
