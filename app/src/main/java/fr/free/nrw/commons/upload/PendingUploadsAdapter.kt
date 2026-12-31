@@ -3,12 +3,14 @@ package fr.free.nrw.commons.upload
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context.CLIPBOARD_SERVICE
+import android.content.res.ColorStateList
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.paging.PagedListAdapter
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
@@ -89,6 +91,14 @@ class PendingUploadsAdapter(
         var errorTextView: TextView = itemView.findViewById(R.id.errorTextView)
         var deleteButton: ImageView = itemView.findViewById(R.id.deleteButton)
 
+        // The bar's normal colour comes from the theme, so it is read from there to put it back
+        private val uploadingTint: ColorStateList? =
+            itemView.context.obtainStyledAttributes(intArrayOf(android.R.attr.colorControlActivated)).run {
+                getColorStateList(0).also { recycle() }
+            }
+        private val pausedTint =
+            ColorStateList.valueOf(ContextCompat.getColor(itemView.context, R.color.opak_middle_grey))
+
         fun bind(contribution: Contribution) {
             titleTextView.text = contribution.media.displayTitle
             val clipboardManager =
@@ -121,17 +131,35 @@ class PendingUploadsAdapter(
         fun bindStatus(contribution: Contribution) {
             errorTextView.text = pendingStatusText(itemView.context, contribution)
             errorTextView.visibility = View.VISIBLE
-            if (contribution.state != Contribution.STATE_IN_PROGRESS) {
-                itemProgress.visibility = View.GONE
-                return
-            }
-            itemProgress.visibility = View.VISIBLE
-            val sending = contribution.transferred in 1 until contribution.dataLength
-            itemProgress.isIndeterminate = !sending
-            if (sending) {
-                itemProgress.progress = uploadedPercent(contribution.transferred, contribution.dataLength)
+            val percent = uploadedPercent(contribution.transferred, contribution.dataLength)
+            when {
+                contribution.state == Contribution.STATE_IN_PROGRESS -> {
+                    val sending = contribution.transferred in 1 until contribution.dataLength
+                    showProgress(percent.takeIf { sending }, uploadingTint)
+                }
+                // A paused upload keeps its bar, in grey, so it is clear how far it got
+                isPausedPart(contribution, percent) -> showProgress(percent, pausedTint)
+                else -> itemProgress.visibility = View.GONE
             }
         }
+
+        /** Shows the bar at [percent], or moving when it is null, in [tint]. */
+        private fun showProgress(
+            percent: Int?,
+            tint: ColorStateList?,
+        ) {
+            itemProgress.visibility = View.VISIBLE
+            itemProgress.progressTintList = tint
+            itemProgress.isIndeterminate = percent == null
+            if (percent != null) {
+                itemProgress.progress = percent
+            }
+        }
+
+        private fun isPausedPart(
+            contribution: Contribution,
+            percent: Int,
+        ) = contribution.state == Contribution.STATE_PAUSED && contribution.chunkInfo != null && percent > 0
     }
 
     /**

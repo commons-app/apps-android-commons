@@ -49,14 +49,23 @@ internal fun failedStatusText(
     val reason =
         uploadErrorMessage(context, contribution.errorInfo)
             ?: context.getString(R.string.contribution_state_failed)
-    // Retry keeps the sent part only when the upload has a saved reason and its chunks
-    val percent = uploadedPercent(contribution.transferred, contribution.dataLength)
-    val continues = contribution.errorInfo != null && contribution.chunkInfo != null && percent > 0
-    return if (continues) {
+    val percent = retryContinuesFrom(contribution)
+    return if (percent != null) {
         reason + "\n" + context.getString(R.string.upload_list_stopped_at, percent)
     } else {
         reason
     }
+}
+
+/**
+ * How far a failed upload got, in percent, when Retry goes on from there, or null when Retry starts
+ * again from the beginning. Retry keeps the sent part only when the upload has a saved reason and
+ * its chunks.
+ */
+internal fun retryContinuesFrom(contribution: Contribution): Int? {
+    val percent = uploadedPercent(contribution.transferred, contribution.dataLength)
+    val continues = contribution.errorInfo != null && contribution.chunkInfo != null && percent > 0
+    return percent.takeIf { continues }
 }
 
 /** How much of the file is sent, from 0 to 100 */

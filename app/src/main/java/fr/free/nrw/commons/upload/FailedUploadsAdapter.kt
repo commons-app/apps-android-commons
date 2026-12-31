@@ -3,12 +3,14 @@ package fr.free.nrw.commons.upload
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context.CLIPBOARD_SERVICE
+import android.content.res.ColorStateList
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.paging.PagedListAdapter
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
@@ -78,7 +80,7 @@ class FailedUploadsAdapter(
             if (item.state == Contribution.STATE_FAILED) {
                 holder.errorTextView.text = failedStatusText(holder.itemView.context, item)
                 holder.errorTextView.visibility = View.VISIBLE
-                holder.itemProgress.visibility = View.GONE
+                holder.showStoppedAt(retryContinuesFrom(item))
             }
         }
         holder.deleteButton.setOnClickListener {
@@ -102,6 +104,21 @@ class FailedUploadsAdapter(
         var errorTextView: TextView = itemView.findViewById<TextView>(R.id.errorTextView)
         var deleteButton: ImageView = itemView.findViewById(R.id.deleteButton)
         var retryButton: ImageView = itemView.findViewById(R.id.retryButton)
+
+        /**
+         * Shows a grey bar frozen at [percent], where Retry continues from, or no bar when null.
+         */
+        fun showStoppedAt(percent: Int?) {
+            if (percent == null) {
+                itemProgress.visibility = View.GONE
+                return
+            }
+            itemProgress.visibility = View.VISIBLE
+            itemProgress.isIndeterminate = false
+            itemProgress.progress = percent
+            itemProgress.progressTintList =
+                ColorStateList.valueOf(ContextCompat.getColor(itemView.context, R.color.opak_middle_grey))
+        }
     }
 
     /**
