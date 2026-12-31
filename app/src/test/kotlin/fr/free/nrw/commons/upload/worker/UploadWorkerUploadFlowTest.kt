@@ -423,7 +423,7 @@ class UploadWorkerUploadFlowTest {
 
         runWorker()
 
-        verify(wikidataEditService, never()).createClaim(any(), any(), any(), any())
+        verify(wikidataEditService, never()).createClaim(anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull())
         verify(wikidataEditService).handleImageClaimResult(any(), anyOrNull(), eq(false))
     }
 
@@ -438,14 +438,14 @@ class UploadWorkerUploadFlowTest {
 
         runWorker()
 
-        verify(wikidataEditService, never()).createClaim(any(), any(), any(), any())
+        verify(wikidataEditService, never()).createClaim(anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull())
         verify(wikidataEditService).handleImageClaimResult(any(), anyOrNull(), eq(true))
     }
 
     @Test
     fun successfulClaimCachesThePlaceImageAndReportsTheRevision() {
         successfulPublish()
-        whenever(wikidataEditService.createClaim(any(), any(), any(), any()))
+        whenever(wikidataEditService.createClaim(anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull()))
             .thenReturn(ImageClaimResult(revisionId = 42L, skipped = false))
         val nearbyPlace = mock<Place>()
         whenever(placesRepository.fetchPlace("Q102")).thenReturn(nearbyPlace)

@@ -11,6 +11,7 @@ import com.nhaarman.mockitokotlin2.never
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import fr.free.nrw.commons.Media
+import fr.free.nrw.commons.auth.SessionManager
 import fr.free.nrw.commons.contributions.Contribution
 import fr.free.nrw.commons.kvstore.JsonKvStore
 import org.junit.Assert.assertEquals
@@ -18,9 +19,6 @@ import org.junit.Before
 import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.InjectMocks
-import org.mockito.Mock
-import org.mockito.MockitoAnnotations
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.ByteArrayInputStream
@@ -30,21 +28,16 @@ import java.io.FileNotFoundException
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [21], application = Application::class)
 class UploadControllerTest {
-    @Mock
-    internal var context: Context? = null
+    private val sessionManager = mock<SessionManager>()
+    private val context = mock<Context>()
+    private val store = mock<JsonKvStore>()
+    private val contentResolver = mock<ContentResolver>()
 
-    @Mock
-    internal lateinit var store: JsonKvStore
-
-    @Mock
-    internal lateinit var contentResolver: ContentResolver
-
-    @InjectMocks
-    var uploadController: UploadController? = null
+    private lateinit var uploadController: UploadController
 
     @Before
     fun setup() {
-        MockitoAnnotations.openMocks(this)
+        uploadController = UploadController(sessionManager, context, store)
     }
 
     @Ignore
@@ -54,8 +47,8 @@ class UploadControllerTest {
         val media = mock<Media>()
         whenever(contribution.media).thenReturn(media)
         whenever(media.author).thenReturn("Creator")
-        whenever(context?.contentResolver).thenReturn(contentResolver)
-        uploadController?.prepareMedia(contribution)
+        whenever(context.contentResolver).thenReturn(contentResolver)
+        uploadController.prepareMedia(contribution)
     }
 
     @Test
