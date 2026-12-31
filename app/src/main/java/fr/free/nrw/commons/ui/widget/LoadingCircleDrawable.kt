@@ -7,6 +7,7 @@ import android.graphics.drawable.Drawable
 import android.graphics.drawable.DrawableWrapper
 import android.os.Build
 import android.util.AttributeSet
+import androidx.annotation.Keep
 import androidx.annotation.RequiresApi
 import androidx.core.content.res.ResourcesCompat
 import fr.free.nrw.commons.R
@@ -15,7 +16,11 @@ import org.xmlpull.v1.XmlPullParser
 /**
  * Loading circle that shows a still ring when animations are off (for example in Battery Saver),
  * instead of Android's "refresh" arrow. When animations are on, it is Android's normal spinner.
+ *
+ * Annotated with [@Keep] because it is only referenced by name from the `loading_circle*.xml`
+ * drawables, so R8 would otherwise remove it from release builds.
  */
+@Keep
 @RequiresApi(Build.VERSION_CODES.O)
 class LoadingCircleDrawable :
     DrawableWrapper(null),
