@@ -36,6 +36,7 @@ import fr.free.nrw.commons.upload.FileUtilsWrapper
 import fr.free.nrw.commons.upload.StashUploadResult
 import fr.free.nrw.commons.upload.StashUploadState
 import fr.free.nrw.commons.upload.UploadClient
+import fr.free.nrw.commons.upload.WikidataPlace
 import fr.free.nrw.commons.wikidata.WikidataConstants.PENDING_WIKIDATA_PLACE_ID
 import fr.free.nrw.commons.wikidata.WikidataEditService
 import fr.free.nrw.commons.wikidata.mwapi.MwException
@@ -683,70 +684,63 @@ class UploadWorker(
         uniqueFileName: String,
     ) {
         val wikiDataPlace = contribution.wikidataPlace
-        if (wikiDataPlace != null) {
-            if (!contribution.hasInvalidLocation()) {
-                var revisionID: Long? = null
-                var p18WasSkipped = !wikiDataPlace.imageValue.isNullOrBlank()
-                try {
-                    if (!p18WasSkipped) {
-                        // Only set P18 if the place does not already have a picture
-                        // Use uniqueFileName (the space-separated title that was
-                        // actually uploaded, after findUniqueFileName's collision
-                        // check) rather than uploadResult.filename, which MediaWiki
-                        // returns in its underscored canonical form and triggers
-                        // Wikidata's "Commons link should be well-formed" warning.
-                        // contribution.media.filename must NOT be used here: it is
-                        // the pre-upload title, which can differ from the real
-                        // uploaded title when findUniqueFileName had to rename the
-                        // file to avoid a collision with an existing Commons page.
-                        val imageClaim =
-                            wikidataEditService.createClaim(
-                                wikiDataPlace,
-                                uniqueFileName,
-                                contribution.media.captions,
-                                contribution.mimeType,
-                            )
-                        revisionID = imageClaim.revisionId
-                        p18WasSkipped = imageClaim.skipped
-                        if (null != revisionID) {
-                            withContext(Dispatchers.IO) {
-                                // The place is only cached if Nearby could load its details
-                                val place = placesRepository.fetchPlace(wikiDataPlace.id)
-                                if (place != null) {
-                                    place.name = wikiDataPlace.name
-                                    place.pic = HOME_URL + "File:$filename"
-                                    placesRepository
-                                        .save(place)
-                                        .subscribeOn(Schedulers.io())
-                                        .blockingAwait()
-                                    Timber.d("Updated WikiItem place ${place.name} with image ${place.pic}")
-                                }
-                            }
-                        }
-                    }
-                    // Always show success notification, whether P18 was set or skipped
-                    notificationHelper.showSuccessNotification(contribution)
-                } catch (exception: Exception) {
-                    Timber.e(exception)
-                }
+        if (wikiDataPlace == null) return saveCompletedContribution(contribution, filename)
 
-                withContext(Dispatchers.Main) {
-                    wikidataEditService.handleImageClaimResult(
-                        contribution.wikidataPlace!!,
-                        revisionID,
-                        p18WasSkipped = p18WasSkipped,
-                    )
-                }
-            } else {
-                withContext(Dispatchers.Main) {
-                    wikidataEditService.handleImageClaimResult(
-                        contribution.wikidataPlace!!,
-                        null,
-                    )
-                }
-            }
+        if (contribution.hasInvalidLocation()) {
+            reportImageClaimResult(contribution, null)
+            return saveCompletedContribution(contribution, filename)
         }
+
+        var revisionID: Long? = null
+        var p18WasSkipped = !wikiDataPlace.imageValue.isNullOrBlank()
+        try {
+            if (!p18WasSkipped) {
+                // Only set P18 if the place does not already have a picture.
+                // uniqueFileName is the space-separated title actually uploaded (after
+                // findUniqueFileName's collision check); uploadResult.filename is the
+                // underscored canonical form and triggers Wikidata's well-formed warning.
+                // contribution.media.filename is the pre-upload title and may differ after
+                // a collision rename, so it must not be used here.
+                val imageClaim =
+                    wikidataEditService.createClaim(
+                        wikiDataPlace,
+                        uniqueFileName,
+                        contribution.media.captions,
+                        contribution.mimeType,
+                    )
+                revisionID = imageClaim.revisionId
+                p18WasSkipped = imageClaim.skipped
+                if (revisionID != null) cachePlaceImage(filename, wikiDataPlace)
+            }
+            // Always show success notification, whether P18 was set or skipped
+            notificationHelper.showSuccessNotification(contribution)
+        } catch (exception: Exception) {
+            Timber.e(exception)
+        }
+
+        reportImageClaimResult(contribution, revisionID, p18WasSkipped)
         saveCompletedContribution(contribution, filename)
+    }
+
+    private suspend fun cachePlaceImage(
+        filename: String,
+        wikiDataPlace: WikidataPlace,
+    ) = withContext(Dispatchers.IO) {
+        // The place is only cached if Nearby could load its details
+        placesRepository.fetchPlace(wikiDataPlace.id)?.let { place ->
+            place.name = wikiDataPlace.name
+            place.pic = HOME_URL + "File:$filename"
+            placesRepository.save(place).subscribeOn(Schedulers.io()).blockingAwait()
+            Timber.d("Updated WikiItem place ${place.name} with image ${place.pic}")
+        }
+    }
+
+    private suspend fun reportImageClaimResult(
+        contribution: Contribution,
+        revisionId: Long?,
+        p18WasSkipped: Boolean = false,
+    ) = withContext(Dispatchers.Main) {
+        wikidataEditService.handleImageClaimResult(contribution.wikidataPlace!!, revisionId, p18WasSkipped)
     }
 
     private fun saveCompletedContribution(

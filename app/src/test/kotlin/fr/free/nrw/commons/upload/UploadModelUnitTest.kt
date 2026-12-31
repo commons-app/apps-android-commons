@@ -222,4 +222,55 @@ class UploadModelUnitTest {
         org.junit.Assert.assertEquals(listOf("Q100"), uploadModel.selectedExistingDepictions)
         org.junit.Assert.assertEquals(listOf("Q200"), uploadModel.selectedDepictions.map { it.id })
     }
+
+    @Test
+    fun `selecting an existing media depiction adds it to selectedExistingDepictions once`() {
+        val mediaWithDepiction = media(filename = "File:Example.jpg", depictionIds = listOf("Q100"))
+        val existingItem =
+            DepictedItem("Existing", "desc", null, emptyList(), emptyList(), true, "Q100")
+
+        uploadModel.onDepictItemClicked(existingItem, mediaWithDepiction)
+        uploadModel.onDepictItemClicked(existingItem, mediaWithDepiction)
+
+        org.junit.Assert.assertEquals(listOf("Q100"), uploadModel.selectedExistingDepictions)
+        org.junit.Assert.assertTrue(uploadModel.selectedDepictions.isEmpty())
+    }
+
+    @Test
+    fun `deselecting an existing media depiction removes it from selectedExistingDepictions`() {
+        val mediaWithDepiction = media(filename = "File:Example.jpg", depictionIds = listOf("Q100"))
+        uploadModel.selectedExistingDepictions = mutableListOf("Q100")
+        val existingItem =
+            DepictedItem("Existing", "desc", null, emptyList(), emptyList(), false, "Q100")
+
+        uploadModel.onDepictItemClicked(existingItem, mediaWithDepiction)
+
+        org.junit.Assert.assertTrue(uploadModel.selectedExistingDepictions.isEmpty())
+    }
+
+    @Test
+    fun `deselecting a new media depiction removes it from selectedDepictions`() {
+        val mediaWithoutDepiction = media(filename = "File:Example.jpg", depictionIds = emptyList())
+        val newItem = DepictedItem("New", "desc", null, emptyList(), emptyList(), true, "Q200")
+        uploadModel.onDepictItemClicked(newItem, mediaWithoutDepiction)
+
+        val deselected =
+            DepictedItem("New", "desc", null, emptyList(), emptyList(), false, "Q200")
+        uploadModel.onDepictItemClicked(deselected, mediaWithoutDepiction)
+
+        org.junit.Assert.assertTrue(uploadModel.selectedDepictions.isEmpty())
+        org.junit.Assert.assertTrue(uploadModel.selectedExistingDepictions.isEmpty())
+    }
+
+    @Test
+    fun `selecting a new media depiction does not duplicate it in selectedDepictions`() {
+        val mediaWithoutDepiction = media(filename = "File:Example.jpg", depictionIds = emptyList())
+        val newItem = DepictedItem("New", "desc", null, emptyList(), emptyList(), true, "Q200")
+
+        uploadModel.onDepictItemClicked(newItem, mediaWithoutDepiction)
+        uploadModel.onDepictItemClicked(newItem, mediaWithoutDepiction)
+
+        org.junit.Assert.assertEquals(1, uploadModel.selectedDepictions.size)
+        org.junit.Assert.assertEquals("Q200", uploadModel.selectedDepictions.first().id)
+    }
 }

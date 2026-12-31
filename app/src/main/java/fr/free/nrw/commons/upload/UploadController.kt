@@ -102,37 +102,59 @@ class UploadController
             contribution: Contribution,
         ): Long {
             var resolvedLength = contribution.dataLength
-            try {
-                if (contribution.dataLength <= 0) {
-                    Timber.d(
-                        "UploadController/doInBackground, contribution.getLocalUri():%s",
-                        contribution.localUri,
-                    )
-
-                    val localUri = contribution.localUri
-                    val localPath = localUri?.path
-                    if (localUri != null && localPath != null) {
-                        contentResolver
-                            .openAssetFileDescriptor(Uri.fromFile(File(localPath)), "r")
-                            ?.use {
-                                resolvedLength =
-                                    if (it.length != -1L) {
-                                        it.length
-                                    } else {
-                                        contentResolver.openInputStream(localUri)?.let { stream ->
-                                            countBytes(stream)
-                                        } ?: contribution.dataLength
-                                    }
-                            }
-                    }
-                }
-            } catch (e: IOException) {
-                Timber.e(e, "Exception occurred while uploading image")
-            } catch (e: SecurityException) {
-                Timber.e(e, "Exception occurred while uploading image")
+            if (contribution.dataLength <= 0) {
+                resolvedLength = resolveUnknownDataLength(contentResolver, contribution)
             }
             return resolvedLength
         }
+
+        private fun resolveUnknownDataLength(
+            contentResolver: ContentResolver,
+            contribution: Contribution,
+        ): Long =
+            try {
+                Timber.d(
+                    "UploadController/doInBackground, contribution.getLocalUri():%s",
+                    contribution.localUri,
+                )
+
+                val localUri = contribution.localUri
+                val localPath = localUri?.path
+                if (localUri == null || localPath == null) {
+                    contribution.dataLength
+                } else {
+                    readDataLengthFromDescriptor(
+                        contentResolver,
+                        localUri,
+                        localPath,
+                        contribution.dataLength,
+                    )
+                }
+            } catch (e: IOException) {
+                Timber.e(e, "Exception occurred while uploading image")
+                contribution.dataLength
+            } catch (e: SecurityException) {
+                Timber.e(e, "Exception occurred while uploading image")
+                contribution.dataLength
+            }
+
+        private fun readDataLengthFromDescriptor(
+            contentResolver: ContentResolver,
+            localUri: Uri,
+            localPath: String,
+            fallbackLength: Long,
+        ): Long =
+            contentResolver
+                .openAssetFileDescriptor(Uri.fromFile(File(localPath)), "r")
+                ?.use { descriptor ->
+                    if (descriptor.length != -1L) {
+                        descriptor.length
+                    } else {
+                        contentResolver.openInputStream(localUri)?.let { countBytes(it) }
+                            ?: fallbackLength
+                    }
+                }
+                ?: fallbackLength
 
         private fun resolveDateTakenOrNow(
             contentResolver: ContentResolver,

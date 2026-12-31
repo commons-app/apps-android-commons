@@ -15,6 +15,7 @@ import androidx.activity.result.contract.ActivityResultContracts.StartActivityFo
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.auth.SessionManager
 import fr.free.nrw.commons.contributions.ContributionController
+import fr.free.nrw.commons.contributions.ContributionImagePicker
 import fr.free.nrw.commons.databinding.ActivityUploadBinding
 import fr.free.nrw.commons.filepicker.Constants.RequestCodes
 import fr.free.nrw.commons.filepicker.DefaultCallback
@@ -28,8 +29,6 @@ import fr.free.nrw.commons.nearby.Place
 import fr.free.nrw.commons.theme.BaseActivity
 import fr.free.nrw.commons.upload.ThumbnailsAdapter.OnThumbnailDeletedListener
 import fr.free.nrw.commons.utils.DialogUtil.showAlertDialog
-import fr.free.nrw.commons.utils.PermissionUtils.PERMISSIONS_STORAGE
-import fr.free.nrw.commons.utils.PermissionUtils.hasPartialAccess
 import fr.free.nrw.commons.utils.PermissionUtils.hasPermission
 import fr.free.nrw.commons.utils.ViewUtil.showShortToast
 import fr.free.nrw.commons.utils.applyEdgeToEdgeAllInsets
@@ -74,6 +73,10 @@ class UploadActivity private constructor(
     @JvmField
     @Inject
     var userClient: UserClient? = null
+
+    @JvmField
+    @Inject
+    var contributionImagePicker: ContributionImagePicker? = null
 
     @JvmField
     @Inject
@@ -125,7 +128,7 @@ class UploadActivity private constructor(
     private lateinit var onBackPressedCallback: OnBackPressedCallback
     private val addMoreImagesLauncher =
         registerForActivityResult(StartActivityForResult()) { result ->
-            FilePicker.onPictureReturnedFromCustomSelector(
+            contributionImagePicker?.onPictureReturnedFromGallery(
                 result,
                 this,
                 object : DefaultCallback() {
@@ -195,7 +198,7 @@ class UploadActivity private constructor(
         uploadView.navigation.initViewPager()
         uploadView.navigation.initThumbnailsRecyclerView()
         binding.ibAddMoreImages.setOnClickListener {
-            launchAddMoreImagesPicker(addMoreImagesLauncher, uploadView)
+            launchAddMoreImagesPicker(addMoreImagesLauncher)
         }
         // And init other things you need to
         binding.rlContainerTitle.setOnClickListener { _: View? ->
@@ -293,38 +296,39 @@ class UploadActivity private constructor(
         permissions: Array<String>,
         grantResults: IntArray,
     ) {
-        var areAllGranted = false
-        if (requestCode == RequestCodes.STORAGE) {
-            if (VERSION.SDK_INT >= VERSION_CODES.M) {
-                for (i in grantResults.indices) {
-                    val permission = permissions[i]
-                    areAllGranted = grantResults[i] == PackageManager.PERMISSION_GRANTED
-                    if (grantResults[i] == PackageManager.PERMISSION_DENIED) {
-                        val showRationale = shouldShowRequestPermissionRationale(permission)
-                        if (!showRationale) {
-                            showAlertDialog(
-                                this,
-                                getString(R.string.storage_permissions_denied),
-                                getString(R.string.unable_to_share_upload_item),
-                                getString(R.string.ok),
-                            ) { finish() }
-                        } else {
-                            showAlertDialog(
-                                this,
-                                getString(R.string.storage_permission_title),
-                                getString(
-                                    R.string.write_storage_permission_rationale_for_image_share,
-                                ),
-                                getString(R.string.ok),
-                            ) { uploadView.input.checkStoragePermissions() }
-                        }
-                    }
-                }
+        if (requestCode != RequestCodes.STORAGE || VERSION.SDK_INT < VERSION_CODES.M) {
+            super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+            return
+        }
 
-                if (areAllGranted) {
-                    uploadView.steps.receiveSharedItems()
-                }
+        fun showDeniedPermissionDialog(permission: String) {
+            if (shouldShowRequestPermissionRationale(permission)) {
+                showAlertDialog(
+                    this,
+                    getString(R.string.storage_permission_title),
+                    getString(R.string.write_storage_permission_rationale_for_image_share),
+                    getString(R.string.ok),
+                ) { uploadView.input.checkStoragePermissions() }
+            } else {
+                showAlertDialog(
+                    this,
+                    getString(R.string.storage_permissions_denied),
+                    getString(R.string.unable_to_share_upload_item),
+                    getString(R.string.ok),
+                ) { finish() }
             }
+        }
+
+        var areAllGranted = false
+        for (i in grantResults.indices) {
+            areAllGranted = grantResults[i] == PackageManager.PERMISSION_GRANTED
+            if (grantResults[i] == PackageManager.PERMISSION_DENIED) {
+                showDeniedPermissionDialog(permissions[i])
+            }
+        }
+
+        if (areAllGranted) {
+            uploadView.steps.receiveSharedItems()
         }
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
     }
@@ -391,13 +395,10 @@ class UploadActivity private constructor(
 }
 
 /** Launches the custom image picker to add more images during the upload wizard. */
-internal fun UploadActivity.launchAddMoreImagesPicker(
-    addMoreImagesLauncher: ActivityResultLauncher<Intent>,
-    uploadView: UploadActivityView,
-) {
-    if (hasPermission(this, PERMISSIONS_STORAGE) || hasPartialAccess(this)) {
-        FilePicker.openCustomSelector(this, addMoreImagesLauncher, 0, false)
-    } else {
-        uploadView.input.checkStoragePermissions()
-    }
+internal fun UploadActivity.launchAddMoreImagesPicker(addMoreImagesLauncher: ActivityResultLauncher<Intent>) {
+    contributionImagePicker?.initiateGalleryPick(
+        this,
+        addMoreImagesLauncher,
+        allowMultipleUploads = true,
+    )
 }

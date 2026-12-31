@@ -68,7 +68,9 @@ class FolderBrowserTest {
                 viewModel,
                 defaultKvStore,
                 folderDeletionLauncher,
-            ) { uploadLimitErrorClicks++ }
+                onUploadLimitErrorClick = { uploadLimitErrorClicks++ },
+                onSwitchToSystemPickerClick = {},
+            )
     }
 
     /**
@@ -142,20 +144,20 @@ class FolderBrowserTest {
     fun testOpenFolderWithoutDeletionButton() {
         folderBrowser.openFolder(1, "folder", 0)
 
-        assertEquals(View.GONE, overflowMenu().visibility)
+        assertEquals(View.VISIBLE, overflowMenu().visibility)
     }
 
     /**
      * Test onNavigatedBack hides the overflow menu again.
      */
     @Test
-    fun testOnNavigatedBackHidesOverflowMenu() {
+    fun testOnNavigatedBackKeepsOverflowMenuVisible() {
         whenever(defaultKvStore.getBoolean("displayDeletionButton", false)).thenReturn(true)
         folderBrowser.openFolder(1, "folder", 0)
 
         folderBrowser.onNavigatedBack()
 
-        assertEquals(View.INVISIBLE, overflowMenu().visibility)
+        assertEquals(View.VISIBLE, overflowMenu().visibility)
     }
 
     /**

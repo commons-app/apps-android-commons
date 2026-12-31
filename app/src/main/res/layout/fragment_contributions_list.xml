@@ -110,20 +110,6 @@
         app:useCompatPadding="true" />
 
       <com.google.android.material.floatingactionbutton.FloatingActionButton
-        android:id="@+id/fab_custom_gallery"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:background="@drawable/commons"
-        android:contentDescription="@string/add_contribution_from_contributions_gallery"
-        android:tint="@color/button_blue"
-        android:visibility="gone"
-        app:backgroundTint="@color/main_background_light"
-        app:elevation="@dimen/tiny_margin"
-        app:fabSize="mini"
-        app:srcCompat="@drawable/ic_custom_image_picker"
-        app:useCompatPadding="true" />
-
-      <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/fab_plus"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
