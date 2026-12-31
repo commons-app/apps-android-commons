@@ -23,8 +23,6 @@
     <ID>LongParameterList:UploadItem.kt$UploadItem$( var mediaUri: Uri?, val mimeType: String?, var gpsCoords: ImageCoordinates?, var place: Place?, val createdTimestamp: Long?, val createdTimestampSource: String?, /** * Uri of uploadItem * Uri points to image location or name, eg content://media/external/images/camera/10495 (Android 10) */ var contentUri: Uri?, // according to EXIF data val fileCreatedDateString: String?, val hasUnsupportedFormat: Boolean = false, )</ID>
     <ID>MagicNumber:AboutActivity.kt$AboutActivity$17</ID>
     <ID>MagicNumber:AboutActivity.kt$AboutActivity$50</ID>
-    <ID>MagicNumber:AbstractAnimatedZoomableController.kt$AbstractAnimatedZoomableController$8</ID>
-    <ID>MagicNumber:AbstractAnimatedZoomableController.kt$AbstractAnimatedZoomableController$9</ID>
     <ID>MagicNumber:BlurOverlayView.kt$BlurOverlayView$1.5f</ID>
     <ID>MagicNumber:BlurOverlayView.kt$BlurOverlayView$10f</ID>
     <ID>MagicNumber:BlurOverlayView.kt$BlurOverlayView$15</ID>
@@ -61,11 +59,8 @@
     <ID>MagicNumber:CropOverlayView.kt$CropOverlayView$56f</ID>
     <ID>MagicNumber:CropOverlayView.kt$CropOverlayView$80f</ID>
     <ID>MagicNumber:DataSourceClass.kt$DataSourceClass$200</ID>
-    <ID>MagicNumber:DefaultZoomableController.kt$DefaultZoomableController$180</ID>
-    <ID>MagicNumber:DefaultZoomableController.kt$DefaultZoomableController$9</ID>
     <ID>MagicNumber:DepictsDao.kt$DepictsDao$10</ID>
     <ID>MagicNumber:DepictsFragment.kt$DepictsFragment$500</ID>
-    <ID>MagicNumber:DoubleTapGestureListener.kt$DoubleTapGestureListener$0.001f</ID>
     <ID>MagicNumber:EditActivity.kt$EditActivity$180</ID>
     <ID>MagicNumber:EditActivity.kt$EditActivity$270</ID>
     <ID>MagicNumber:EditActivity.kt$EditActivity$300</ID>
@@ -82,7 +77,6 @@
     <ID>MagicNumber:FileProcessor.kt$FileProcessor$120</ID>
     <ID>MagicNumber:FileUtils.kt$FileUtils$16</ID>
     <ID>MagicNumber:FileUtils.kt$FileUtils$8192</ID>
-    <ID>MagicNumber:HeightLimitedRecyclerView.kt$HeightLimitedRecyclerView$0.3</ID>
     <ID>MagicNumber:ImageCoordinates.kt$ImageCoordinates$16.0</ID>
     <ID>MagicNumber:ImageCoordinates.kt$ImageCoordinates$3600</ID>
     <ID>MagicNumber:ImageCoordinates.kt$ImageCoordinates$60</ID>
@@ -193,8 +187,6 @@
     <ID>MagicNumber:LevelController.kt$LevelController.LevelInfo.LEVEL_9$90</ID>
     <ID>MagicNumber:LicenseAdapter.kt$LicenseAdapter$180f</ID>
     <ID>MagicNumber:LocationPickerActivity.kt$LocationPickerActivity$14.0</ID>
-    <ID>MagicNumber:MediaDetailAdapter.kt$MediaDetailAdapter$5</ID>
-    <ID>MagicNumber:MediaDetailViewModel.kt$MediaDetailViewModel$10</ID>
     <ID>MagicNumber:Namespace.kt$Namespace.ACL$162</ID>
     <ID>MagicNumber:Namespace.kt$Namespace.ANNOTATION$248</ID>
     <ID>MagicNumber:Namespace.kt$Namespace.ANNOTATION_TALK$249</ID>
@@ -308,10 +300,7 @@
     <ID>MagicNumber:Namespace.kt$Namespace.WIDGET$274</ID>
     <ID>MagicNumber:Namespace.kt$Namespace.WIDGET_TALK$275</ID>
     <ID>MagicNumber:NetworkingModule.kt$NetworkingModule$120</ID>
-    <ID>MagicNumber:NotificationAdapterDelegates.kt$279</ID>
-    <ID>MagicNumber:NotificationAdapterDelegates.kt$280</ID>
     <ID>MagicNumber:OkHttpConnectionFactory.kt$OkHttpConnectionFactory$120</ID>
-    <ID>MagicNumber:PasteSensitiveTextInputEditText.kt$PasteSensitiveTextInputEditText$23</ID>
     <ID>MagicNumber:PendingUploadsPresenter.kt$PendingUploadsPresenter$10</ID>
     <ID>MagicNumber:PendingUploadsPresenter.kt$PendingUploadsPresenter$50</ID>
     <ID>MagicNumber:QuizChecker.kt$QuizChecker$5</ID>
@@ -327,9 +316,6 @@
     <ID>MagicNumber:RecentLanguagesTable.kt$RecentLanguagesTable$19</ID>
     <ID>MagicNumber:RecentSearchesFragment.kt$RecentSearchesFragment$10</ID>
     <ID>MagicNumber:RecentSearchesTable.kt$RecentSearchesTable$7</ID>
-    <ID>MagicNumber:ReviewActivity.kt$ReviewActivity$3</ID>
-    <ID>MagicNumber:ReviewImageFragment.kt$ReviewImageFragment$0.5f</ID>
-    <ID>MagicNumber:ReviewImageFragment.kt$ReviewImageFragment$9</ID>
     <ID>MagicNumber:SettingsFragment.kt$SettingsFragment$0.90</ID>
     <ID>MagicNumber:SettingsFragment.kt$SettingsFragment$5</ID>
     <ID>MagicNumber:SettingsFragment.kt$SettingsFragment.Companion$3</ID>
