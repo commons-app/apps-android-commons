@@ -126,11 +126,15 @@ class UploadWorker(
         /** The last whole percentage shown, so that the same one is not shown and saved again */
         private var lastPercent = -1L
 
+        /** Told each time data is sent, so the upload is not shown as waiting for the internet */
+        internal var stallWatcher: UploadStallWatcher? = null
+
         @SuppressLint("MissingPermission")
         fun onProgress(
             transferred: Long,
             total: Long,
         ) {
+            stallWatcher?.dataMoved()
             // This is called each time OkHttp writes a block (every 8 KB), thousands of times for a
             // video, but only 0-100% can be shown. The end is always shown, even when it rounds to
             // the percentage before it.
@@ -394,24 +398,20 @@ class UploadWorker(
     /**
      * Uploads the file to stash, turning an error into a failed result
      */
-    private fun uploadToStash(
+    private suspend fun uploadToStash(
         filename: String,
         contribution: Contribution,
         notificationProgressUpdater: NotificationUpdateProgressListener,
-    ): StashUploadResult =
-        uploadClient
-            .uploadFileToStash(
-                filename,
-                contribution,
-                notificationProgressUpdater,
-            ).onErrorReturn {
-                return@onErrorReturn StashUploadResult(
-                    StashUploadState.FAILED,
-                    fileKey = null,
-                    errorMessage = it.message,
-                    retryAfterMillis = it.retryAfterMillis(),
-                )
-            }.blockingSingle()
+    ): StashUploadResult {
+        val stallWatcher = notificationHelper.waitingForInternetWatcher(appContext)
+        notificationProgressUpdater.stallWatcher = stallWatcher
+        return stallWatcher.watchWhile {
+            uploadClient
+                .uploadFileToStash(filename, contribution, notificationProgressUpdater)
+                .onErrorReturn { it.failedStashResult() }
+                .blockingSingle()
+        }
+    }
 
     /**
      * Saves captions, depicts and P18 again for a file that an earlier try already put on Commons

@@ -777,6 +777,7 @@ Upload your first media by tapping on the add button.</string>
   <string name="retry_could_not_connect">Could not connect to Commons. Check your internet connection and tap Retry again.</string>
   <string name="upload_failed_server_error">Commons could not handle the request right now. Please try again later. (HTTP %1$d)</string>
   <string name="upload_failed_no_connection">Could not connect to Commons. Check your internet connection and try again.</string>
+  <string name="upload_waiting_for_internet">Waiting for internet…</string>
   <string name="upload_waiting_for_connection">Waiting for an internet connection. The upload will continue by itself.</string>
   <string name="cancel_upload">Cancel Upload</string>
   <string name="limited_connection_explanation">You have enabled limited connection mode. All uploads are paused and will resume once you disable this mode.</string>
