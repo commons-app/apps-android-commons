@@ -282,7 +282,7 @@ class UploadMediaDetailFragment private constructor(
             llContainerActions.visibility = if (isImage) View.VISIBLE else View.GONE
             // Audio and video need the room above the card for their preview and progress
             mediaDetailCardView.limitHeight = !isImage
-            llEditImage.alpha = if (isJpeg) 1.0f else 0.5f
+            llEditImage.alpha = if (isJpeg) 1.0f else DISABLED_VIEW_ALPHA
             // update the click listener to handle the both cases
             llEditImage.setOnClickListener {
                 if (isJpeg) {
