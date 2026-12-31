@@ -1,5 +1,6 @@
 package fr.free.nrw.commons.upload
 
+import android.app.Application
 import android.content.ContentResolver
 import android.content.Context
 import android.content.res.AssetFileDescriptor
@@ -21,11 +22,13 @@ import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.MockitoAnnotations
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileNotFoundException
 
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [21], application = Application::class)
 class UploadControllerTest {
     @Mock
     internal var context: Context? = null
