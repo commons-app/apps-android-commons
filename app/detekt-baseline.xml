@@ -352,7 +352,6 @@
     <ID>MagicNumber:UploadWorker.kt$UploadWorker$101</ID>
     <ID>MagicNumber:UploadWorker.kt$UploadWorker$90000</ID>
     <ID>MagicNumber:WikiSite.kt$WikiSite.Companion$3</ID>
-    <ID>NestedBlockDepth:MwQueryResult.kt$MwQueryResult$private fun resolveRedirectedTitles()</ID>
     <ID>ReturnCount:AchievementsFragment.kt$AchievementsFragment$private fun checkAccount(): Boolean</ID>
     <ID>ReturnCount:BlurOverlayView.kt$BlurOverlayView$@SuppressLint("ClickableViewAccessibility") override fun onTouchEvent(event: MotionEvent): Boolean</ID>
     <ID>ReturnCount:BookmarkPicturesFragment.kt$BookmarkPicturesFragment$private fun handleSuccess(collection: List&lt;Media&gt;?)</ID>
