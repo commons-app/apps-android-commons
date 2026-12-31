@@ -35,17 +35,27 @@ import fr.free.nrw.commons.db.AppDatabase
 import fr.free.nrw.commons.di.ApplicationlessInjection
 import fr.free.nrw.commons.di.CommonsApplicationComponent
 import fr.free.nrw.commons.media.MediaClient
+import fr.free.nrw.commons.nearby.Place
+import fr.free.nrw.commons.nearby.PlacesRepository
 import fr.free.nrw.commons.upload.StashUploadResult
 import fr.free.nrw.commons.upload.StashUploadState
 import fr.free.nrw.commons.upload.UploadClient
 import fr.free.nrw.commons.upload.UploadResult
+import fr.free.nrw.commons.upload.WikidataPlace
+import fr.free.nrw.commons.wikidata.ImageClaimResult
 import fr.free.nrw.commons.wikidata.WikidataEditService
 import io.mockk.every
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
+import io.reactivex.Completable
 import io.reactivex.Observable
 import io.reactivex.Single
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -63,6 +73,7 @@ import java.util.Date
 /**
  * What the worker does with a queued upload for each result of the stash upload and the publish.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [21], application = Application::class)
 class UploadWorkerUploadFlowTest {
@@ -73,10 +84,12 @@ class UploadWorkerUploadFlowTest {
     private val wikidataEditService = mock<WikidataEditService>()
     private val mediaClient = mock<MediaClient>()
     private val notifications = mock<UploadNotificationHelper>()
+    private val placesRepository = mock<PlacesRepository>()
     private val application = mock<CommonsApplication>()
 
     @Before
     fun setUp() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
         context = ApplicationProvider.getApplicationContext()
         database =
             Room
@@ -110,7 +123,7 @@ class UploadWorkerUploadFlowTest {
             worker.uploadedStatusDao = mock()
             worker.mediaClient = mediaClient
             worker.fileUtilsWrapper = mock()
-            worker.placesRepository = mock()
+            worker.placesRepository = placesRepository
             worker.categoryRedirectResolver = redirects
             null
         }.whenever(component).inject(any<UploadWorker>())
@@ -121,6 +134,7 @@ class UploadWorkerUploadFlowTest {
 
     @After
     fun tearDown() {
+        Dispatchers.resetMain()
         unmockkObject(CommonsApplication)
         Whitebox.setInternalState(ApplicationlessInjection::class.java, "_instance", null as ApplicationlessInjection?)
         WorkRequestHelper.markUploadWorkerAsStopped()
@@ -395,6 +409,63 @@ class UploadWorkerUploadFlowTest {
         verify(wikidataEditService).addDepictionsAndCaptions(any(), any(), anyOrNull())
         assertEquals(Contribution.STATE_COMPLETED, dao.getContribution(DONE_PAGE_ID).state)
         assertTrue(dao.getContribution(listOf(Contribution.STATE_QUEUED)).blockingGet().isEmpty())
+    }
+
+    @Test
+    fun invalidLocationSkipsTheWikidataClaimAndReportsTheResult() {
+        successfulPublish()
+        dao.saveSynchronous(
+            queued().copy(
+                wikidataPlace = WikidataPlace("Q100", "Test Place", null, ""),
+                hasInvalidLocation = 1,
+            ),
+        )
+
+        runWorker()
+
+        verify(wikidataEditService, never()).createClaim(any(), any(), any(), any())
+        verify(wikidataEditService).handleImageClaimResult(any(), anyOrNull(), eq(false))
+    }
+
+    @Test
+    fun placeThatAlreadyHasAnImageSkipsTheClaimAndReportsSkipped() {
+        successfulPublish()
+        dao.saveSynchronous(
+            queued().copy(
+                wikidataPlace = WikidataPlace("Q101", "Pictured Place", "existing.jpg", ""),
+            ),
+        )
+
+        runWorker()
+
+        verify(wikidataEditService, never()).createClaim(any(), any(), any(), any())
+        verify(wikidataEditService).handleImageClaimResult(any(), anyOrNull(), eq(true))
+    }
+
+    @Test
+    fun successfulClaimCachesThePlaceImageAndReportsTheRevision() {
+        successfulPublish()
+        whenever(wikidataEditService.createClaim(any(), any(), any(), any()))
+            .thenReturn(ImageClaimResult(revisionId = 42L, skipped = false))
+        val nearbyPlace = mock<Place>()
+        whenever(placesRepository.fetchPlace("Q102")).thenReturn(nearbyPlace)
+        whenever(placesRepository.save(any())).thenReturn(Completable.complete())
+        dao.saveSynchronous(
+            queued().copy(
+                wikidataPlace = WikidataPlace("Q102", "Cache Place", null, ""),
+            ),
+        )
+
+        runWorker()
+
+        verify(placesRepository).save(any())
+        verify(wikidataEditService).handleImageClaimResult(any(), eq(42L), eq(false))
+    }
+
+    private fun successfulPublish() {
+        stashReturns(StashUploadResult(StashUploadState.SUCCESS, "key", null))
+        whenever(uploadClient.uploadFileFromStash(any(), any(), any()))
+            .thenReturn(Observable.just(UploadResult("Success", "key", 0, FILENAME)))
     }
 
     private fun stashReturns(result: StashUploadResult) {

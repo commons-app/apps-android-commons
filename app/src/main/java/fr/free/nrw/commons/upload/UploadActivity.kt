@@ -293,38 +293,39 @@ class UploadActivity private constructor(
         permissions: Array<String>,
         grantResults: IntArray,
     ) {
-        var areAllGranted = false
-        if (requestCode == RequestCodes.STORAGE) {
-            if (VERSION.SDK_INT >= VERSION_CODES.M) {
-                for (i in grantResults.indices) {
-                    val permission = permissions[i]
-                    areAllGranted = grantResults[i] == PackageManager.PERMISSION_GRANTED
-                    if (grantResults[i] == PackageManager.PERMISSION_DENIED) {
-                        val showRationale = shouldShowRequestPermissionRationale(permission)
-                        if (!showRationale) {
-                            showAlertDialog(
-                                this,
-                                getString(R.string.storage_permissions_denied),
-                                getString(R.string.unable_to_share_upload_item),
-                                getString(R.string.ok),
-                            ) { finish() }
-                        } else {
-                            showAlertDialog(
-                                this,
-                                getString(R.string.storage_permission_title),
-                                getString(
-                                    R.string.write_storage_permission_rationale_for_image_share,
-                                ),
-                                getString(R.string.ok),
-                            ) { uploadView.input.checkStoragePermissions() }
-                        }
-                    }
-                }
+        if (requestCode != RequestCodes.STORAGE || VERSION.SDK_INT < VERSION_CODES.M) {
+            super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+            return
+        }
 
-                if (areAllGranted) {
-                    uploadView.steps.receiveSharedItems()
-                }
+        fun showDeniedPermissionDialog(permission: String) {
+            if (shouldShowRequestPermissionRationale(permission)) {
+                showAlertDialog(
+                    this,
+                    getString(R.string.storage_permission_title),
+                    getString(R.string.write_storage_permission_rationale_for_image_share),
+                    getString(R.string.ok),
+                ) { uploadView.input.checkStoragePermissions() }
+            } else {
+                showAlertDialog(
+                    this,
+                    getString(R.string.storage_permissions_denied),
+                    getString(R.string.unable_to_share_upload_item),
+                    getString(R.string.ok),
+                ) { finish() }
             }
+        }
+
+        var areAllGranted = false
+        for (i in grantResults.indices) {
+            areAllGranted = grantResults[i] == PackageManager.PERMISSION_GRANTED
+            if (grantResults[i] == PackageManager.PERMISSION_DENIED) {
+                showDeniedPermissionDialog(permissions[i])
+            }
+        }
+
+        if (areAllGranted) {
+            uploadView.steps.receiveSharedItems()
         }
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
     }
