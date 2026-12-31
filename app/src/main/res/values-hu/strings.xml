@@ -316,9 +316,6 @@
   <string name="about_translate_proceed">Folytatás</string>
   <string name="about_translate_cancel">Mégse</string>
   <string name="retry">Újra</string>
-  <string name="showcase_view_needs_photo">Erről a helyről még hiányzik a fénykép.</string>
-  <string name="showcase_view_has_photo">Erről a helyről már van fénykép.</string>
-  <string name="showcase_view_no_longer_exists">A hely már nem létezik.</string>
   <string name="no_images_found">Nem található kép!</string>
   <string name="error_loading_images">Képbetöltés közben hiba történt</string>
   <string name="image_uploaded_by">Feltöltötte: %1$s</string>

@@ -300,9 +300,6 @@
   <string name="about_translate_proceed">Улантуу</string>
   <string name="about_translate_cancel">Жокко чыгаруу</string>
   <string name="retry">Кайра аракет кылуу</string>
-  <string name="showcase_view_needs_photo">Бул жер үчүн сүрөт керек.</string>
-  <string name="showcase_view_has_photo">Бул жердин сүрөтү мурунтан эле бар.</string>
-  <string name="showcase_view_no_longer_exists">Бул жер эми жок.</string>
   <string name="no_images_found">Сүрөттөр табылган жок!</string>
   <string name="error_loading_images">Сүрөттөрдү жүктөөдө ката кетти.</string>
   <string name="image_uploaded_by">Жүктөгөн: %1$s</string>

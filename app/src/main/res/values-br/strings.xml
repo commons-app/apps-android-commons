@@ -320,10 +320,6 @@
   <string name="about_translate_proceed">Kenderc\'hel</string>
   <string name="about_translate_cancel">Nullañ</string>
   <string name="retry">Klask en-dro</string>
-  <string name="showcase_view_whole_nearby_activity">Setu amañ al lec\'hioù amezek deoc\'h a rank bezañ skeudennaouet evit o fennadoù e Wikipedia.\n\nDre glikañ war \"FURCHAL AN TAKAD-MAÑ\" e vo prennet ar gartenn ha lañset ur furchadenn en ardremez d\'al lec\'hiadur-se.</string>
-  <string name="showcase_view_needs_photo">Ezhomm zo eus ul luc\'hskeudenn evit al lec\'h-mañ.</string>
-  <string name="showcase_view_has_photo">Bez\' ez eus c\'hoazh ul luc\'hskeudenn eus al lec\'h-mañ.</string>
-  <string name="showcase_view_no_longer_exists">N\'eus mui eus al lec\'h-mañ.</string>
   <string name="no_images_found">N\'eus bet kavet skeudenn ebet !</string>
   <string name="error_loading_images">Ur fazi zo c\'hoarvezet p\'eo bet karget ar skeudennoù.</string>
   <string name="image_uploaded_by">Pellgaset gant:%1$s</string>

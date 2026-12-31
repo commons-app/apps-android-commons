@@ -329,9 +329,6 @@
   <string name="about_translate_proceed">Davam et</string>
   <string name="about_translate_cancel">İmtina</string>
   <string name="retry">Yenidən cəhd et</string>
-  <string name="showcase_view_needs_photo">Bu yerə şəkil lazımdır.</string>
-  <string name="showcase_view_has_photo">Bu yerin artıq şəkli var.</string>
-  <string name="showcase_view_no_longer_exists">Bu yer artıq mövcud deyil.</string>
   <string name="no_images_found">Şəkil tapılmadı!</string>
   <string name="error_loading_images">Şəkillər yüklənərkən xəta baş verdi.</string>
   <string name="image_uploaded_by">%1$s tərəfindən yüklənilib</string>

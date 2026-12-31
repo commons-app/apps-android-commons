@@ -349,9 +349,6 @@
   <string name="about_translate_proceed">پرمخ‌ځه</string>
   <string name="about_translate_cancel">ناگارل</string>
   <string name="retry">بيا هڅه‌کول</string>
-  <string name="showcase_view_needs_photo">داځای انځور ته اړتيا لري.</string>
-  <string name="showcase_view_has_photo">دا ځای لادمخه انځور لري.</string>
-  <string name="showcase_view_no_longer_exists">دا ځای نور شتون نه لري.</string>
   <string name="no_images_found">هېڅ انځور و‌نه موندل شو!</string>
   <string name="error_loading_images">د انځورونو د راپورته کولو پرمهال يوه تېروتنه رامنځته شوه.</string>
   <string name="image_uploaded_by">راپورته کوونکی: %1$s</string>

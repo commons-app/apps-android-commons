@@ -338,10 +338,6 @@
   <string name="about_translate_proceed">اڳوں تے تھیوو</string>
   <string name="about_translate_cancel">منسوخ</string>
   <string name="retry">ولدا کوشش کرو</string>
-  <string name="showcase_view_whole_nearby_activity">ایہ تہاݙے نزدیک اوہ جاہیں ہن جِنّھاں کوں اپݨے ویکیپیڈیا مضمون واضع کرݨ سانگے تصویراں دی ضرورت ہے۔ \'ایہ علاقہ تلاش کرو\' تے کلک کرݨ نال نقشہ بند تھی ویسی تے اوس مقام دے گرد نزدیکی تلاش شروع تھی ویسی۔</string>
-  <string name="showcase_view_needs_photo">ایہ جاء کوں تصویر دی ضرورت ہے۔</string>
-  <string name="showcase_view_has_photo">ایہ جاء کوں پہلے ہی تصویر ہے۔</string>
-  <string name="showcase_view_no_longer_exists">ایہ جاء ہنڑ موجود نئیں ہے۔</string>
   <string name="no_images_found">کوئی تصویراں نئیں لبھیاں!</string>
   <string name="error_loading_images">تصویراں لوݙ کرݨ وچ خرابی آئی۔</string>
   <string name="image_uploaded_by">اپ لوڈ کیتا: %1$s</string>
