@@ -82,3 +82,12 @@ internal fun uploadedPercent(
 ): Int = if (total <= 0) 0 else (transferred * PERCENT / total).coerceIn(0, PERCENT).toInt()
 
 private const val PERCENT = 100L
+
+/**
+ * How many uploads are left, above the Pending list, e.g. "1 file uploading" or
+ * "3 files uploading", in the user's language.
+ */
+internal fun uploadsLeftText(
+    context: Context,
+    count: Int,
+): String = context.resources.getQuantityString(R.plurals.uploads_pending_notification_indicator, count, count)

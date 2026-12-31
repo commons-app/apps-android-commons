@@ -26,6 +26,16 @@ class UploadListStatusTest {
     }
 
     @Test
+    fun oneUploadLeftSaysFileInTheSingular() {
+        assertEquals("1 file uploading", uploadsLeftText(context, 1))
+    }
+
+    @Test
+    fun severalUploadsLeftSayFilesInThePlural() {
+        assertEquals("3 files uploading", uploadsLeftText(context, 3))
+    }
+
+    @Test
     fun uploadingShowsThePercentAndHowMuchIsSent() {
         val uploading = upload(Contribution.STATE_IN_PROGRESS, transferred = 18_000_000)
 
