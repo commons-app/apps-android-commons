@@ -116,6 +116,9 @@
   <string name="contribution_state_failed">Show status of upload as failed.\n{{Identical|Failed}}</string>
   <string name="contribution_state_in_progress">Show status of upload as currently in progress. &lt;code&gt;%1$d%%&lt;/code&gt; represents percentage of current file that has been uploaded; &lt;code&gt;%%&lt;/code&gt; is rendered \"%%\", because &lt;code&gt;%%&lt;/code&gt; is a special character here so to render one you have to write two.\n{{Identical|Complete}}</string>
   <string name="contribution_state_starting">Show status of upload as about to start.\n{{Identical|Uploading}}</string>
+  <string name="upload_list_uploading">Status under an upload in the pending uploads list while it is being sent. %1$d is how much of the file is sent, in percent (%% is written %%), %2$s is how much is sent and %3$s the size of the file, for example \"18 MB\" and \"40 MB\".</string>
+  <string name="upload_list_paused_at">Status under a paused upload in the pending uploads list that already sent part of the file. %1$d is how much of the file is sent, in percent (%% is written %%). When resumed, the upload continues from there.</string>
+  <string name="upload_list_stopped_at">Second line under a failed upload in the failed uploads list, under the reason it failed. %1$d is how much of the file was sent before it stopped, in percent (%% is written %%). Tapping Retry continues from there instead of starting again.</string>
   <string name="menu_from_gallery">Action bar item to prompt the user to pick a picture from the phone to upload</string>
   <string name="menu_from_camera">Action bar item to allow the user to take a picture to upload</string>
   <string name="menu_nearby">{{Identical|Nearby}}</string>

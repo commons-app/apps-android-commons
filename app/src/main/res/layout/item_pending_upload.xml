@@ -13,7 +13,6 @@
     android:id="@+id/itemImage"
     android:layout_width="50dp"
     android:layout_height="50dp"
-    android:layout_marginBottom="8dp"
     android:background="?attr/mainBackground"
     app:actualImageScaleType="centerCrop"
     app:layout_constraintBottom_toBottomOf="parent"
@@ -28,8 +27,10 @@
     android:gravity="center"
     android:orientation="vertical"
     android:paddingHorizontal="6dp"
+    app:layout_constraintBottom_toBottomOf="parent"
     app:layout_constraintEnd_toStartOf="@+id/deleteButton"
-    app:layout_constraintStart_toEndOf="@+id/itemImage">
+    app:layout_constraintStart_toEndOf="@+id/itemImage"
+    app:layout_constraintTop_toTopOf="parent">
 
     <TextView
       android:id="@+id/titleTextView"

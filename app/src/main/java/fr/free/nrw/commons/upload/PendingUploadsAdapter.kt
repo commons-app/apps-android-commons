@@ -3,12 +3,14 @@ package fr.free.nrw.commons.upload
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context.CLIPBOARD_SERVICE
+import android.content.res.ColorStateList
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.paging.PagedListAdapter
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
@@ -49,18 +51,11 @@ class PendingUploadsAdapter(
         position: Int,
         payloads: MutableList<Any>,
     ) {
-        if (payloads.isNotEmpty()) {
-            when (val latestPayload = payloads.lastOrNull()) {
-                is ContributionChangePayload.Progress ->
-                    holder.bindProgress(
-                        latestPayload.transferred,
-                        latestPayload.total,
-                        getItem(position)!!.state,
-                    )
-
-                is ContributionChangePayload.State -> holder.bindState(latestPayload.state)
-                else -> onBindViewHolder(holder, position)
-            }
+        val contribution = getItem(position)
+        val onlyStatusChanged =
+            payloads.isNotEmpty() && payloads.all { it is ContributionChangePayload }
+        if (onlyStatusChanged && contribution != null) {
+            holder.bindStatus(contribution)
         } else {
             onBindViewHolder(holder, position)
         }
@@ -96,6 +91,14 @@ class PendingUploadsAdapter(
         var errorTextView: TextView = itemView.findViewById(R.id.errorTextView)
         var deleteButton: ImageView = itemView.findViewById(R.id.deleteButton)
 
+        // The bar's normal colour comes from the theme, so it is read from there to put it back
+        private val uploadingTint: ColorStateList? =
+            itemView.context.obtainStyledAttributes(intArrayOf(android.R.attr.colorControlActivated)).run {
+                getColorStateList(0).also { recycle() }
+            }
+        private val pausedTint =
+            ColorStateList.valueOf(ContextCompat.getColor(itemView.context, R.color.opak_middle_grey))
+
         fun bind(contribution: Contribution) {
             titleTextView.text = contribution.media.displayTitle
             val clipboardManager =
@@ -119,58 +122,41 @@ class PendingUploadsAdapter(
 
             itemImage.showUploadThumbnail(contribution)
 
-            bindState(contribution.state)
-            bindProgress(contribution.transferred, contribution.dataLength, contribution.state)
+            bindStatus(contribution)
         }
 
         /**
-         * Paused uploads say "Paused", the others that are waiting say "Queued".
+         * Shows what the upload is doing in one line, and the progress bar while it is sent.
          */
-        private fun waitingText(state: Int): String =
-            if (state == Contribution.STATE_PAUSED) itemView.context.getString(R.string.paused) else "Queued"
-
-        fun bindState(state: Int) {
-            if (state == Contribution.STATE_METADATA_PENDING) {
-                errorTextView.setText(R.string.upload_metadata_pending)
-                errorTextView.visibility = View.VISIBLE
-                itemProgress.visibility = View.GONE
-            } else if (state == Contribution.STATE_QUEUED || state == Contribution.STATE_PAUSED) {
-                errorTextView.text = waitingText(state)
-                errorTextView.visibility = View.VISIBLE
-                itemProgress.visibility = View.GONE
+        fun bindStatus(contribution: Contribution) {
+            errorTextView.text = pendingStatusText(itemView.context, contribution)
+            errorTextView.visibility = View.VISIBLE
+            if (contribution.state == Contribution.STATE_IN_PROGRESS) {
+                val percent = uploadedPercent(contribution.transferred, contribution.dataLength)
+                val sending = contribution.transferred in 1 until contribution.dataLength
+                showProgress(percent.takeIf { sending }, uploadingTint)
+                return
+            }
+            // A paused upload, and one queued again after Resume, keeps its bar in grey, so it is
+            // clear how far it got and the bar does not disappear while it waits to go on
+            val saved = savedPartPercent(contribution)
+            if (saved != null) {
+                showProgress(saved, pausedTint)
             } else {
-                errorTextView.visibility = View.GONE
-                itemProgress.visibility = View.VISIBLE
+                itemProgress.visibility = View.GONE
             }
         }
 
-        fun bindProgress(
-            transferred: Long,
-            total: Long,
-            state: Int,
+        /** Shows the bar at [percent], or moving when it is null, in [tint]. */
+        private fun showProgress(
+            percent: Int?,
+            tint: ColorStateList?,
         ) {
-            if (state == Contribution.STATE_METADATA_PENDING) {
-                bindState(state)
-            } else if (transferred == 0L) {
-                errorTextView.text = waitingText(state)
-                errorTextView.visibility = View.VISIBLE
-                itemProgress.visibility = View.GONE
-            } else {
-                if (state == Contribution.STATE_QUEUED || state == Contribution.STATE_PAUSED) {
-                    errorTextView.text = waitingText(state)
-                    errorTextView.visibility = View.VISIBLE
-                    itemProgress.visibility = View.GONE
-                } else {
-                    errorTextView.visibility = View.GONE
-                    itemProgress.visibility = View.VISIBLE
-                    if (transferred >= total) {
-                        itemProgress.isIndeterminate = true
-                    } else {
-                        itemProgress.isIndeterminate = false
-                        itemProgress.progress =
-                            ((transferred.toDouble() / total.toDouble()) * 100).toInt()
-                    }
-                }
+            itemProgress.visibility = View.VISIBLE
+            itemProgress.progressTintList = tint
+            itemProgress.isIndeterminate = percent == null
+            if (percent != null) {
+                itemProgress.progress = percent
             }
         }
     }

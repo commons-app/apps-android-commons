@@ -266,7 +266,9 @@ class UploadWorker(
             var contribution = sortedQueuedContributionsList.firstOrNull() ?: break
 
             if (contributionDao.getContribution(contribution.pageId) != null) {
-                contribution.transferred = 0
+                // An upload that goes on from its sent chunks keeps how far it got, so the list
+                // does not show it starting again from 0 until its next chunk is sent
+                if (contribution.chunkInfo == null) contribution.transferred = 0
                 contribution.state = Contribution.STATE_IN_PROGRESS
                 contributionDao.saveSynchronous(contribution)
                 setProgressAsync(Data.Builder().putInt("progress", totalUploadsStarted).build())

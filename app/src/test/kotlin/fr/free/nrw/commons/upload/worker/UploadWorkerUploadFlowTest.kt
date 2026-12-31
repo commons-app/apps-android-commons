@@ -257,6 +257,26 @@ class UploadWorkerUploadFlowTest {
     }
 
     @Test
+    fun uploadThatGoesOnFromItsChunksKeepsHowFarItGot() {
+        stashReturns(StashUploadResult(StashUploadState.PAUSED, null, null))
+        dao.saveSynchronous(queued(chunkInfo = CHUNKS, transferred = SENT))
+
+        runWorker()
+
+        assertEquals(SENT, dao.getContribution(PAGE_ID).transferred)
+    }
+
+    @Test
+    fun uploadThatStartsFromTheBeginningStartsAt0() {
+        stashReturns(StashUploadResult(StashUploadState.PAUSED, null, null))
+        dao.saveSynchronous(queued(transferred = SENT))
+
+        runWorker()
+
+        assertEquals(0L, dao.getContribution(PAGE_ID).transferred)
+    }
+
+    @Test
     fun serverErrorKeepsTheSentChunksSoRetryContinues() {
         stashReturns(StashUploadResult(StashUploadState.FAILED, null, "Unsuccessful response: HTTP 503"))
         dao.saveSynchronous(queued(chunkInfo = CHUNKS))
@@ -478,6 +498,7 @@ class UploadWorkerUploadFlowTest {
     private fun queued(
         uploadedFilename: String? = null,
         chunkInfo: ChunkInfo? = null,
+        transferred: Long = 0,
     ) = Contribution(
         media = Media(pageId = PAGE_ID, filename = FILENAME),
         pageId = PAGE_ID,
@@ -485,10 +506,12 @@ class UploadWorkerUploadFlowTest {
         localUri = Uri.parse("file:///flow-test.jpg"),
         dateUploadStarted = Date(0),
         chunkInfo = chunkInfo,
+        transferred = transferred,
     ).apply { this.uploadedFilename = uploadedFilename }
 
     private companion object {
         const val PAGE_ID = "flow-test"
+        const val SENT = 24_000_000L
         const val DONE_PAGE_ID = "flow-test-done"
         const val FILENAME = "Flow test.jpg"
         val CHUNKS = ChunkInfo(UploadResult("Continue", "key", 10, FILENAME), 2, 4)

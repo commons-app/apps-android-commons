@@ -6,7 +6,7 @@
   xmlns:app="http://schemas.android.com/apk/res-auto"
   xmlns:fresco="http://schemas.android.com/tools"
   android:paddingBottom="8dp"
-  android:gravity="center"
+  android:gravity="top"
   android:orientation="horizontal">
 
   <com.facebook.drawee.view.SimpleDraweeView
