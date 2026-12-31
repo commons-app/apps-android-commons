@@ -311,7 +311,6 @@
   <string name="about_translate_proceed">Button.</string>
   <string name="about_translate_cancel">{{Identical|Cancel}}</string>
   <string name="retry">{{Identical|Retry}}</string>
-  <string name="showcase_view_whole_nearby_activity">\"Search this area\" refers to {{msg-wm|Commons-android-strings-search this area}}.</string>
   <string name="showcase_view_needs_photo">Notice in showcase.</string>
   <string name="showcase_view_has_photo">Notice in showcase.</string>
   <string name="showcase_view_no_longer_exists">Notice in showcase.</string>

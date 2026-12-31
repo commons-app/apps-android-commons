@@ -315,7 +315,6 @@
   <string name="about_translate_proceed">Lean ar aghaidh</string>
   <string name="about_translate_cancel">Cancel</string>
   <string name="retry">Déan iarracht eile</string>
-  <string name="showcase_view_whole_nearby_activity">Seo iad na háiteanna in aice leat a bhfuil pictiúir ag teastáil uathu chun a n-ailt Vicipéide a léiriú.\n\nMá chliceálann tú ar \'CUARDAIGH AN LIMISTÉAR SEO\', glasálann sé an léarscáil agus seolann sé cuardach in aice láimhe timpeall an áit sin.</string>
   <string name="showcase_view_needs_photo">Tá grianghraf ag teastáil ón áit seo.</string>
   <string name="showcase_view_has_photo">Tá grianghraf den áit seo cheana féin.</string>
   <string name="showcase_view_no_longer_exists">Níl an áit seo ann a thuilleadh.</string>

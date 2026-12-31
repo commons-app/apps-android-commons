@@ -310,7 +310,6 @@
   <string name="about_translate_proceed">Folytatás</string>
   <string name="about_translate_cancel">Mégse</string>
   <string name="retry">Újra</string>
-  <string name="showcase_view_whole_nearby_activity">Vannak olyan helyek a közeledben, amikről van Wikipédia szócikk és nincs bennük kép.\n\nA \"Keresés ezen a helyen\"-re kattintva közeli helyekre vonatkozó keresést indíthatsz el.</string>
   <string name="showcase_view_needs_photo">Erről a helyről még hiányzik a fénykép.</string>
   <string name="showcase_view_has_photo">Erről a helyről már van fénykép.</string>
   <string name="showcase_view_no_longer_exists">A hely már nem létezik.</string>

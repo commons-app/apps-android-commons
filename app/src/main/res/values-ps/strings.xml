@@ -299,7 +299,6 @@
   <string name="about_translate_proceed">پرمخ‌ځه</string>
   <string name="about_translate_cancel">ناگارل</string>
   <string name="retry">بيا هڅه‌کول</string>
-  <string name="showcase_view_whole_nearby_activity">دا تاسو ته نږدې ځايونه دي چې د ويکيپېډيا ليکنې يې د ښودلو لپاره انځورونو ته اړتيا لري.\n\n\'د دې ځای پلټل\' باندې کليک کولو سره نخچه تاله کوي او د هغه ځای شاوخوا نږدې سيمې لټون پيلول.</string>
   <string name="showcase_view_needs_photo">داځای انځور ته اړتيا لري.</string>
   <string name="showcase_view_has_photo">دا ځای لادمخه انځور لري.</string>
   <string name="showcase_view_no_longer_exists">دا ځای نور شتون نه لري.</string>
