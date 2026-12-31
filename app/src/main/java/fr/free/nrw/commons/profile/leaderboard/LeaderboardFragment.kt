@@ -25,6 +25,7 @@ import fr.free.nrw.commons.utils.ViewUtil.showLongToast
 import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.schedulers.Schedulers
 import timber.log.Timber
+import java.net.HttpURLConnection
 import javax.inject.Inject
 
 /**
@@ -206,7 +207,7 @@ class LeaderboardFragment : CommonsDaggerSupportFragment() {
                     .observeOn(AndroidSchedulers.mainThread())
                     .subscribe(
                         { response: LeaderboardResponse? ->
-                            if (response != null && response.status == 200) {
+                            if (response != null && response.status == HttpURLConnection.HTTP_OK) {
                                 userRank = response.rank!!
                                 setViews(response, duration, category, limit, offset)
                             }
