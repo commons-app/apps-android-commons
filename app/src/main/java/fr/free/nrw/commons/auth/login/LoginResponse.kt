@@ -58,13 +58,14 @@ internal class ClientLogin {
         password: String,
     ): LoginResult? {
         val id = request.id()
+        val resultStatus = status.orEmpty()
         return when {
             id == null -> null
-            id.endsWith("TOTPAuthenticationRequest") -> OAuthResult(status, userName, password, message)
+            id.endsWith("TOTPAuthenticationRequest") -> OAuthResult(resultStatus, userName, password, message)
             id.endsWith("EmailAuthAuthenticationRequest") ->
-                EmailAuthResult(status, userName, password, message)
+                EmailAuthResult(resultStatus, userName, password, message)
             id.endsWith("PasswordAuthenticationRequest") ->
-                ResetPasswordResult(status, userName, password, message)
+                ResetPasswordResult(resultStatus, userName, password, message)
             else -> null
         }
     }
