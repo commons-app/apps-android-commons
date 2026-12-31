@@ -230,8 +230,21 @@ class BookmarkListRootFragmentUnitTest {
     fun testGetMediaAtPositionCaseNonNull() {
         val listAdapter = mock(ListAdapter::class.java)
         whenever(bookmarksPagerAdapter.mediaAdapter).thenReturn(listAdapter)
+        whenever(listAdapter.count).thenReturn(1)
         whenever(listAdapter.getItem(0)).thenReturn(media)
         Assert.assertEquals(fragment.getMediaAtPosition(0), media)
+    }
+
+    @Test
+    fun testGetMediaAtPositionReturnsNullWhenOutOfBoundsOrAdapterMissing() {
+        val listAdapter = mock(ListAdapter::class.java)
+        whenever(bookmarksPagerAdapter.mediaAdapter).thenReturn(listAdapter)
+        whenever(listAdapter.count).thenReturn(0)
+        Assert.assertNull(fragment.getMediaAtPosition(0))
+
+        val restoredFragment = BookmarkListRootFragment()
+        Assert.assertNull(restoredFragment.getMediaAtPosition(0))
+        Assert.assertEquals(0, restoredFragment.getTotalMediaCount())
     }
 
     @Test

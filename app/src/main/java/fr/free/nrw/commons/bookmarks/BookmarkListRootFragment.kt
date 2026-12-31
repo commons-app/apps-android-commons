@@ -93,7 +93,10 @@ class BookmarkListRootFragment :
      * index of viewPager.
      * @return Media Object
      */
-    override fun getMediaAtPosition(i: Int): Media? = bookmarksPagerAdapter!!.mediaAdapter?.getItem(i) as Media?
+    override fun getMediaAtPosition(i: Int): Media? {
+        val adapter = bookmarksPagerAdapter?.mediaAdapter ?: return null
+        return if (i in 0 until adapter.count) adapter.getItem(i) as? Media else null
+    }
 
     /**
      * This method is called on from getCount of MediaDetailPagerFragment The viewpager will contain
@@ -101,7 +104,7 @@ class BookmarkListRootFragment :
      *
      * @return Total Media count in the adapter
      */
-    override fun getTotalMediaCount(): Int = bookmarksPagerAdapter!!.mediaAdapter?.count ?: 0
+    override fun getTotalMediaCount(): Int = bookmarksPagerAdapter?.mediaAdapter?.count ?: 0
 
     override fun getContributionStateAt(position: Int): Int? = null
 

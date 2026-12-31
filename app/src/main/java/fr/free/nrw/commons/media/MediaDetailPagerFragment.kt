@@ -212,28 +212,16 @@ class MediaDetailPagerFragment :
         }
 
         val pager = binding?.mediaDetailsPager ?: return true
-        val m = mediaDetailProvider!!.getMediaAtPosition(pager.currentItem)
-        val mediaDetailFragment = adapter!!.currentMediaDetailFragment
+        val m = resolveMediaAtPosition(pager.currentItem)
+        val mediaDetailFragment = adapter?.currentMediaDetailFragment
         return when (item.itemId) {
             R.id.menu_bookmark_current_image -> toggleBookmark(item)
             R.id.menu_copy_link -> copyLink(m)
             R.id.menu_share_current_image -> shareMedia(m)
-            R.id.menu_browser_current_image -> {
-                // View in browser
-                handleWebUrl(requireContext(), m!!.pageTitle.mobileUri.toUri())
-                true
-            }
+            R.id.menu_browser_current_image -> openInBrowser(m)
             R.id.menu_download_current_image -> downloadCurrentMedia(m)
-            R.id.menu_set_as_wallpaper -> {
-                // Set wallpaper
-                mediaDetailMenuHandler?.setWallpaper(requireActivity(), m!!)
-                true
-            }
-            R.id.menu_set_as_avatar -> {
-                // Set avatar
-                mediaDetailMenuHandler?.setAvatar(requireActivity(), m!!)
-                true
-            }
+            R.id.menu_set_as_wallpaper -> setWallpaper(m)
+            R.id.menu_set_as_avatar -> setAvatar(m)
             R.id.menu_view_user_page -> openUserPage(m)
             R.id.menu_view_report -> {
                 mediaReportHelper?.showReportDialog(requireActivity(), m)
@@ -246,7 +234,8 @@ class MediaDetailPagerFragment :
     }
 
     private fun toggleBookmark(item: MenuItem): Boolean {
-        val bookmarkExists = bookmarkDao!!.updateBookmark(bookmark!!)
+        val currentBookmark = bookmark ?: return true
+        val bookmarkExists = bookmarkDao!!.updateBookmark(currentBookmark)
         val snackbar =
             if (bookmarkExists) {
                 Snackbar.make(
@@ -264,7 +253,7 @@ class MediaDetailPagerFragment :
         snackbar.show()
         mediaDetailMenuHandler?.updateBookmarkState(
             item,
-            bookmark,
+            currentBookmark,
             binding!!.mediaDetailsPager.currentItem,
             removedItems,
         )
@@ -272,7 +261,8 @@ class MediaDetailPagerFragment :
     }
 
     private fun copyLink(m: Media?): Boolean {
-        val uri = m!!.pageTitle.canonicalUri
+        val media = m ?: return true
+        val uri = media.pageTitle.canonicalUri
         copy("shareLink", uri, requireContext())
         Timber.d("Copied share link to clipboard: %s", uri)
         Toast
@@ -285,12 +275,13 @@ class MediaDetailPagerFragment :
     }
 
     private fun shareMedia(m: Media?): Boolean {
+        val media = m ?: return true
         val shareIntent = Intent(Intent.ACTION_SEND)
         shareIntent.setType("text/plain")
         shareIntent.putExtra(
             Intent.EXTRA_TEXT,
-            """${m!!.displayTitle}
-${m.pageTitle.canonicalUri}""",
+            """${media.displayTitle}
+${media.pageTitle.canonicalUri}""",
         )
         startActivity(Intent.createChooser(shareIntent, "Share image via..."))
 
@@ -310,12 +301,14 @@ ${m.pageTitle.canonicalUri}""",
 
     private fun downloadCurrentMedia(m: Media?): Boolean {
         // Download
-        if (!isInternetConnectionEstablished(activity)) {
+        val media = m ?: return false
+        return if (!isInternetConnectionEstablished(activity)) {
             showShortSnackbar(requireView(), R.string.no_internet)
-            return false
+            false
+        } else {
+            downloadMedia(activity, media)
+            true
         }
-        downloadMedia(activity, m!!)
-        return true
     }
 
     private fun openUserPage(m: Media?): Boolean {
@@ -362,7 +355,7 @@ ${m.pageTitle.canonicalUri}""",
                         pager.currentItem
                     }
 
-                val m = provider.getMediaAtPosition(position)
+                val m = resolveMediaAtPosition(position)
                 if (m != null) {
                     prepareMenuForMedia(menu, m, provider, position)
                 } else {
@@ -492,14 +485,24 @@ ${m.pageTitle.canonicalUri}""",
         val currentAdapter = adapter ?: return
         currentAdapter.notifyDataSetChanged()
         // Go to the page that was open before the screen was recreated, once the list has it again
-        val page = pageToRestore ?: return
-        if (currentAdapter.count > page) {
+        val page = pageToRestore
+        if (page != null && currentAdapter.count > page) {
             binding?.mediaDetailsPager?.setCurrentItem(page, false)
             binding?.itemProgressBar?.visibility = View.GONE
             pageToRestore = null
             // The star, link and other buttons were set up for the page that was shown before
             activity?.invalidateOptionsMenu()
         }
+        val fragmentsToRefresh =
+            buildSet {
+                currentAdapter.currentMediaDetailFragment?.let(::add)
+                if (isAdded) {
+                    childFragmentManager.fragments
+                        .filterIsInstance<MediaDetailFragment>()
+                        .forEach(::add)
+                }
+            }
+        fragmentsToRefresh.forEach { it.refreshMediaFromProviderIfNeeded() }
     }
 
     fun onPrimaryMediaChanging(
@@ -569,3 +572,29 @@ ${m.pageTitle.canonicalUri}""",
  * Clears the removed items list for the media detail pager fragment.
  */
 fun MediaDetailPagerFragment.clearRemoved() = removedItems.clear()
+
+/** Resolves the media at [position], falling back to the restored detail fragment after process death. */
+private fun MediaDetailPagerFragment.resolveMediaAtPosition(position: Int): Media? =
+    mediaDetailProvider?.getMediaAtPosition(position)
+        ?: adapter
+            ?.currentMediaDetailFragment
+            ?.takeIf { it.index == position }
+            ?.media
+
+/** Opens the media file page in an external browser if [m] is loaded. */
+private fun MediaDetailPagerFragment.openInBrowser(m: Media?): Boolean {
+    m?.let { handleWebUrl(requireContext(), it.pageTitle.mobileUri.toUri()) }
+    return true
+}
+
+/** Launches the wallpaper flow if [m] is loaded. */
+private fun MediaDetailPagerFragment.setWallpaper(m: Media?): Boolean {
+    m?.let { mediaDetailMenuHandler?.setWallpaper(requireActivity(), it) }
+    return true
+}
+
+/** Launches the avatar flow if [m] is loaded. */
+private fun MediaDetailPagerFragment.setAvatar(m: Media?): Boolean {
+    m?.let { mediaDetailMenuHandler?.setAvatar(requireActivity(), it) }
+    return true
+}

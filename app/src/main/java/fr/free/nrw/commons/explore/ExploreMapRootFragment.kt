@@ -64,7 +64,7 @@ class ExploreMapRootFragment : ExploreMediaRootFragment {
      * index of viewPager.
      * @return Media Object
      */
-    override fun getMediaAtPosition(i: Int): Media? = mapFragment?.mediaList?.get(i)
+    override fun getMediaAtPosition(i: Int): Media? = mapFragment?.mediaList?.getOrNull(i)
 
     /**
      * This method is called on from getCount of MediaDetailPagerFragment The viewpager will contain

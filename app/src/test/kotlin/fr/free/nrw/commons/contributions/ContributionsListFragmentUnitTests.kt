@@ -19,6 +19,7 @@ import fr.free.nrw.commons.TestCommonsApplication
 import fr.free.nrw.commons.auth.SessionManager
 import fr.free.nrw.commons.createTestClient
 import fr.free.nrw.commons.upload.WikidataPlace
+import io.reactivex.disposables.CompositeDisposable
 import org.junit.Assert
 import org.junit.Before
 import org.junit.Test
@@ -280,6 +281,20 @@ class ContributionsListFragmentUnitTests {
         Shadows.shadowOf(Looper.getMainLooper()).idle()
         fragment.fabHelper.syncFabOrientation(Configuration.ORIENTATION_LANDSCAPE)
         fragment.fabHelper.syncFabOrientation(Configuration.ORIENTATION_PORTRAIT)
+    }
+
+    @Test
+    fun testContributionsListAdapterGetContributionOutOfBoundsReturnsNull() {
+        val listAdapter =
+            ContributionsListAdapter(
+                mock(),
+                mock(),
+                mock(),
+                CompositeDisposable(),
+            )
+
+        Assert.assertNull(listAdapter.getContributionForPosition(0))
+        Assert.assertNull(listAdapter.getContributionForPosition(-1))
     }
 
     @Test
