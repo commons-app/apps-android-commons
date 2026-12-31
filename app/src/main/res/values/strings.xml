@@ -780,6 +780,7 @@ Upload your first media by tapping on the add button.</string>
   <string name="retry_could_not_connect">Could not connect to Commons. Check your internet connection and tap Retry again.</string>
   <string name="upload_failed_server_error">Commons could not handle the request right now. Please try again later. (HTTP %1$d)</string>
   <string name="upload_failed_no_connection">Could not connect to Commons. Check your internet connection and try again.</string>
+  <string name="upload_waiting_for_internet">Waiting for internet…</string>
   <string name="upload_waiting_for_connection">Waiting for an internet connection. The upload will continue by itself.</string>
   <string name="cancel_upload">Cancel Upload</string>
   <string name="limited_connection_explanation">You have enabled limited connection mode. All uploads are paused and will resume once you disable this mode.</string>
@@ -1074,6 +1075,10 @@ Upload your first media by tapping on the add button.</string>
   <string name="save_as_kml_file">Save as KML file</string>
   <string name="autodetect_initial_percent" translatable="false">0%</string>
   <string name="add_more_images">Add more images</string>
+  <string name="switch_to_system_picker">Switch to system photo picker</string>
+  <string name="use_custom_picker">Use custom picker</string>
+  <string name="use_custom_picker_summary">Use the custom photo selector instead of the Android system photo picker</string>
+  <string name="system_picker_selected_message">You can choose your preferred picker in Settings.</string>
   <string name="new_wikidata_item_wizard_title">Create Wikidata place</string>
   <string name="new_wikidata_item_intro_title">Create a new Wikidata place?</string>
   <string name="new_wikidata_item_intro_body">Only add places that do not already exist on Wikidata and are clearly notable or publicly verifiable.</string>

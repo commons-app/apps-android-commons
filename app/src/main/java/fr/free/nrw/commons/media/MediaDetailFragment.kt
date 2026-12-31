@@ -1,3 +1,7 @@
+// Suppressed TooManyFunctions because this file hosts both the file-usages composables
+// and the cohesive top-level lifecycle and media-binding helpers for MediaDetailFragment.
+@file:Suppress("TooManyFunctions")
+
 package fr.free.nrw.commons.media
 
 import android.content.res.Configuration
@@ -48,6 +52,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.os.BundleCompat
 import androidx.core.view.doOnNextLayout
 import androidx.fragment.app.viewModels
 import com.facebook.drawee.controller.BaseControllerListener
@@ -85,6 +90,7 @@ import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Named
 
+private const val SAVED_MEDIA_KEY = "media"
 private const val MINIMUM_METADATA_HEIGHT_PX = 200
 private const val FILE_USAGE_LINK_COLOR = 0xFF5A6AEC
 
@@ -94,7 +100,7 @@ class MediaDetailFragment :
     CategoryEditHelper.Callback {
     private var editable: Boolean = false
     internal var isCategoryImage: Boolean = false
-    private var detailProvider: MediaDetailProvider? = null
+    internal var detailProvider: MediaDetailProvider? = null
     internal var index: Int = 0
     internal var isDeleted: Boolean = false
     internal var isNominatedForDeletion: Boolean = false
@@ -187,7 +193,7 @@ class MediaDetailFragment :
     internal var descriptionHtmlCode: String? = null
 
     internal val categoryNames: ArrayList<String> = ArrayList()
-    private val fragmentHandler = Handler(Looper.getMainLooper())
+    internal val fragmentHandler = Handler(Looper.getMainLooper())
 
     /**
      * Depicts is a feature part of Structured data.
@@ -201,13 +207,15 @@ class MediaDetailFragment :
     // kept while it loads again
     internal var restoredPictureSize: Size? = null
     internal var restoredPictureFilename: String? = null
-    private var oldWidthOfImageView: Int = 0
+    internal var oldWidthOfImageView: Int = 0
     private var newWidthOfImageView: Int = 0
     private var heightVerifyingBoolean: Boolean = true // helps in maintaining aspect ratio
 
     // Had to make this class variable, to implement various onClicks, which access the media,
     // also I fell why make separate variables when one can serve the purpose
     internal var media: Media? = null
+    internal var restoredMedia: Media? = null
+    internal var pendingLayoutBind: Boolean = false
 
     internal val mediaDetailPlayer by lazy {
         MediaDetailPlayer(requireContext(), playbackHttpClient, ::handleMediaUnavailable)
@@ -243,6 +251,7 @@ class MediaDetailFragment :
         scrollPosition
         outState.putInt("listTop", initialListTop)
         savePictureSize(outState)
+        outState.putParcelable(SAVED_MEDIA_KEY, media ?: restoredMedia)
     }
 
     private val scrollPosition: Unit
@@ -262,6 +271,7 @@ class MediaDetailFragment :
                 (parentFragment as MediaDetailPagerFragment).mediaDetailProvider
         }
         if (savedInstanceState != null) {
+            restoredMedia = BundleCompat.getParcelable(savedInstanceState, SAVED_MEDIA_KEY, Media::class.java)
             editable = savedInstanceState.getBoolean("editable")
             isCategoryImage = savedInstanceState.getBoolean("isCategoryImage")
             isWikipediaButtonDisplayed = savedInstanceState.getBoolean("isWikipediaButtonDisplayed")
@@ -303,25 +313,7 @@ class MediaDetailFragment :
         binding.copyWikicode.setOnClickListener { onCopyWikicodeClicked() }
 
         setUpFileUsagesView()
-
-        /**
-         * Gets the height of the frame layout as soon as the view is ready and updates aspect ratio
-         * of the picture.
-         */
-        fragmentHandler.post {
-            if (_binding == null) return@post
-
-            val width = binding.mediaDetailScrollView.width
-            if (width > 0) {
-                frameLayoutHeight = binding.mediaDetailFrameLayout.measuredHeight
-                updateAspectRatio(width)
-            } else {
-                fragmentHandler.postDelayed({
-                    if (_binding == null) return@postDelayed
-                    updateAspectRatio(binding.root.width)
-                }, 1)
-            }
-        }
+        scheduleInitialAspectRatioUpdate()
 
         return _binding?.root!!
     }
@@ -335,39 +327,22 @@ class MediaDetailFragment :
         }
 
         // detail provider is null when fragment is shown in review activity
+        val providerMedia = detailProvider?.getMediaAtPosition(index)
         media =
             if (detailProvider != null) {
-                detailProvider!!.getMediaAtPosition(index)
+                if (providerMedia != null) {
+                    restoredMedia = null
+                }
+                providerMedia ?: restoredMedia
             } else {
-                requireArguments().getParcelable("media")
+                BundleCompat.getParcelable(requireArguments(), SAVED_MEDIA_KEY, Media::class.java)
             }
 
-        if (media != null &&
-            applicationKvStore.getBoolean(
-                String.format(
-                    NOMINATING_FOR_DELETION_MEDIA,
-                    media!!.imageUrl,
-                ),
-                false,
-            )
-        ) {
-            enableProgressBar()
-        }
-
-        if (isOwnUpload()) {
-            binding.sendThanks.visibility = View.GONE
+        val currentMedia = media
+        if (currentMedia != null) {
+            bindLoadedMedia(currentMedia)
         } else {
             binding.sendThanks.visibility = View.VISIBLE
-        }
-
-        binding.mediaDetailScrollView.doOnNextLayout { view ->
-            if (_binding == null) return@doOnNextLayout
-            oldWidthOfImageView = view.width
-            if (media != null) {
-                keepPictureSpace(view.width)
-                displayMediaDetails()
-                fetchFileUsages(media?.filename!!)
-            }
         }
 
         binding.progressBarEdit.visibility = View.GONE
@@ -460,6 +435,7 @@ class MediaDetailFragment :
     }
 
     override fun onDestroyView() {
+        pendingLayoutBind = false
         fragmentHandler.removeCallbacksAndMessages(null)
 
         setMediaFullscreen(false)
@@ -751,4 +727,111 @@ internal fun MediaDetailFragment.initDeletionReasons() {
     // Add corresponding mappings in english locale so that we can upload it in deletion request
     val englishResources = getLocalizedResources(requireContext(), Locale.ENGLISH)
     reasonListEnglishMappings = ArrayList(deletionReasonIds.map { englishResources.getString(it) })
+}
+
+/**
+ * Reconciles this page with the provider once the parent list finishes reloading after process death.
+ */
+internal fun MediaDetailFragment.refreshMediaFromProviderIfNeeded() {
+    if (currentBinding == null || (media != null && restoredMedia == null)) return
+    val loadedMedia = detailProvider?.getMediaAtPosition(index) ?: return
+
+    val previousMedia = media
+    val isSameFilename =
+        previousMedia?.filename != null && previousMedia.filename == loadedMedia.filename
+    val isSameItem = previousMedia === loadedMedia || isSameFilename
+
+    restoredMedia = null
+    if (!isSameItem) {
+        if (previousMedia != null) {
+            resetStateForMediaRebind()
+        }
+        media = loadedMedia
+        bindLoadedMedia(loadedMedia)
+        activity?.invalidateOptionsMenu()
+    }
+}
+
+/**
+ * Updates UI controls and triggers detail loading for a resolved [Media] instance.
+ */
+internal fun MediaDetailFragment.bindLoadedMedia(loadedMedia: Media) {
+    if (applicationKvStore.getBoolean(
+            String.format(
+                MediaDetailFragment.NOMINATING_FOR_DELETION_MEDIA,
+                loadedMedia.imageUrl,
+            ),
+            false,
+        )
+    ) {
+        enableProgressBar()
+    }
+    binding.sendThanks.visibility = if (isOwnUpload()) View.GONE else View.VISIBLE
+
+    val scrollView = binding.mediaDetailScrollView
+    if (scrollView.isLaidOut && scrollView.width > 0) {
+        oldWidthOfImageView = scrollView.width
+        keepPictureSpace(scrollView.width)
+        displayMediaDetails()
+        loadedMedia.filename?.let(::fetchFileUsages)
+    } else if (!pendingLayoutBind) {
+        pendingLayoutBind = true
+        scrollView.doOnNextLayout { view ->
+            pendingLayoutBind = false
+            if (currentBinding == null || media == null) return@doOnNextLayout
+            oldWidthOfImageView = view.width
+            keepPictureSpace(view.width)
+            displayMediaDetails()
+            media?.filename?.let(::fetchFileUsages)
+        }
+    }
+}
+
+/** Schedules the initial aspect-ratio calculation once the view has a measured width. */
+private fun MediaDetailFragment.scheduleInitialAspectRatioUpdate() {
+    fragmentHandler.post {
+        if (currentBinding == null) return@post
+
+        val width = binding.mediaDetailScrollView.width
+        if (width > 0) {
+            frameLayoutHeight = binding.mediaDetailFrameLayout.measuredHeight
+            updateAspectRatio(width)
+        } else {
+            fragmentHandler.postDelayed({
+                if (currentBinding == null) return@postDelayed
+                val rootWidth = binding.root.width
+                if (rootWidth > 0) {
+                    frameLayoutHeight = binding.mediaDetailFrameLayout.measuredHeight
+                    updateAspectRatio(rootWidth)
+                }
+            }, 1)
+        }
+    }
+}
+
+/** Clears stale per-item state before rebinding a different [Media] at the same pager index. */
+private fun MediaDetailFragment.resetStateForMediaRebind() {
+    viewDisposables.clear()
+    forgetLoadedDetails()
+    viewModel.resetFileUsages()
+    imageInfoCache = null
+    restoredPictureSize = null
+    restoredPictureFilename = null
+    mediaRequestInProgress = false
+    if (mediaDetailPlayer.player != null) {
+        setMediaFullscreen(false)
+        cleanupMediaPlayer()
+    }
+    showMediaPoster(playButton = false)
+    fileWasDeletedFromCommons = false
+    isDeleted = false
+    isNominatedForDeletion = false
+    binding.deletedFileBanner.visibility = View.GONE
+    binding.nominatedDeletionBanner.visibility = View.GONE
+    binding.progressBarDeletion.visibility = View.GONE
+    binding.captionLayout.visibility = View.VISIBLE
+    binding.mediaDetailCategoryContainer.removeAllViews()
+    binding.mediaDetailDepictionContainer.removeAllViews()
+    binding.depictsLayout.visibility = View.GONE
+    binding.mediaDetailDisc.text = ""
 }

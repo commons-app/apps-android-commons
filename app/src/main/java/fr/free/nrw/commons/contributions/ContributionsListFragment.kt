@@ -99,21 +99,6 @@ class ContributionsListFragment :
             }
         }
 
-    private val customSelectorLauncherForResult =
-        registerForActivityResult<Intent, ActivityResult>(
-            StartActivityForResult(),
-        ) { result: ActivityResult? ->
-            uploadCoordinator!!.handleActivityResultWithCallback(
-                requireActivity(),
-            ) { callbacks: FilePicker.Callbacks? ->
-                FilePicker.onPictureReturnedFromCustomSelector(
-                    result!!,
-                    requireActivity(),
-                    callbacks!!,
-                )
-            }
-        }
-
     private val cameraPickLauncherForResult =
         registerForActivityResult<Intent, ActivityResult>(
             StartActivityForResult(),
@@ -179,7 +164,6 @@ class ContributionsListFragment :
                 cameraPickLauncherForResult = cameraPickLauncherForResult,
                 videoRecordLauncherForResult = videoRecordLauncherForResult,
                 galleryPickLauncherForResult = galleryPickLauncherForResult,
-                customSelectorLauncherForResult = customSelectorLauncherForResult,
             )
         fabHelper =
             ContributionsListFabHelper(
