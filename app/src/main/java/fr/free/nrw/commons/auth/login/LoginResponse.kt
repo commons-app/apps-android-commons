@@ -45,19 +45,25 @@ internal class ClientLogin {
             return CaptchaResult(status, userName, password, message)
         }
         if ("UI" == status) {
-            requests?.forEach { request ->
-                request.id()?.let {
-                    if (it.endsWith("TOTPAuthenticationRequest")) {
-                        return OAuthResult(status, userName, password, message)
-                    } else if (it.endsWith("EmailAuthAuthenticationRequest")) {
-                        return EmailAuthResult(status, userName, password, message)
-                    } else if (it.endsWith("PasswordAuthenticationRequest")) {
-                        return ResetPasswordResult(status, userName, password, message)
-                    }
-                }
+            val requestResult = requests?.firstNotNullOfOrNull { loginResultFor(it, password) }
+            if (requestResult != null) {
+                return requestResult
             }
         }
         return Result(status ?: "", userName, password, message)
+    }
+
+    private fun loginResultFor(request: Request, password: String): LoginResult? {
+        val id = request.id()
+        return when {
+            id == null -> null
+            id.endsWith("TOTPAuthenticationRequest") -> OAuthResult(status, userName, password, message)
+            id.endsWith("EmailAuthAuthenticationRequest") ->
+                EmailAuthResult(status, userName, password, message)
+            id.endsWith("PasswordAuthenticationRequest") ->
+                ResetPasswordResult(status, userName, password, message)
+            else -> null
+        }
     }
 
     private companion object {

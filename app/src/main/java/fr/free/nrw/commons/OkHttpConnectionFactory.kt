@@ -145,43 +145,49 @@ internal class UnsuccessfulResponseInterceptor : Interceptor {
             return rsp
         }
         if (rsp.isSuccessful) {
-            try {
-                rsp.peekBody(ERRORS_PREFIX.length.toLong()).use { responseBody ->
-                    if (ERRORS_PREFIX == responseBody.string()) {
-                        // Read a copy of the body, so that the caller can still read it. With
-                        // errorformat=plaintext the JSON has "errors" instead of "error", which
-                        // is not handled here but by MwResponse when the caller reads the body.
-                        val bodyString = rsp.peekBody(MAX_ERROR_BODY_BYTES).string()
-
-                        val errorResponse =
-                            GsonUtil.defaultGson.fromJson(
-                                bodyString,
-                                MwErrorResponse::class.java,
-                            )
-                        if (errorResponse?.error != null) {
-                            throw MwIOException(
-                                "MediaWiki API returned error: $bodyString",
-                                errorResponse.error,
-                            )
-                        }
-                    }
-                }
-            } catch (e: MwIOException) {
-                // Log the error as debug (and therefore, "expected") or at error level
-                if (suppressErrors) {
-                    Timber.d(e, "Suppressed (known / expected) error")
-                } else {
-                    Timber.e(e)
-                    rsp.close()
-                    throw e
-                }
-            }
+            handleSuccessfulResponse(rsp, suppressErrors)
             return rsp
         }
         // Nobody reads this response, so close it to release its connection
         rsp.close()
         // Keep the HTTP status code, so that the error tells what went wrong
         throw UnsuccessfulResponseException(rsp.code, rsp.headers.retryAfterMillis())
+    }
+
+    private fun handleSuccessfulResponse(rsp: Response, suppressErrors: Boolean) {
+        try {
+            throwIfErrorResponse(rsp)
+        } catch (e: MwIOException) {
+            // Log the error as debug (and therefore, "expected") or at error level
+            if (!suppressErrors) {
+                Timber.e(e)
+                rsp.close()
+                throw e
+            }
+            Timber.d(e, "Suppressed (known / expected) error")
+        }
+    }
+
+    private fun throwIfErrorResponse(rsp: Response) {
+        val prefix = rsp.peekBody(ERRORS_PREFIX.length.toLong()).use { it.string() }
+        if (ERRORS_PREFIX != prefix) {
+            return
+        }
+        // Read a copy of the body, so that the caller can still read it. With
+        // errorformat=plaintext the JSON has "errors" instead of "error", which
+        // is not handled here but by MwResponse when the caller reads the body.
+        val bodyString = rsp.peekBody(MAX_ERROR_BODY_BYTES).string()
+
+        val errorResponse =
+            GsonUtil.defaultGson.fromJson(
+                bodyString,
+                MwErrorResponse::class.java,
+            )
+        val error = errorResponse?.error ?: return
+        throw MwIOException(
+            "MediaWiki API returned error: $bodyString",
+            error,
+        )
     }
 
     private fun isExcludedUrl(request: Request): Boolean {

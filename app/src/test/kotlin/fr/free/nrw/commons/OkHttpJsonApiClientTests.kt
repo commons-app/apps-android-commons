@@ -397,4 +397,80 @@ class OkHttpJsonApiClientTests {
         val withoutMonuments = client.getNearbyPlaces(params, "en", false, null)!!
         assertEquals(listOf(false, false), withoutMonuments.map { it.isMonument })
     }
+
+    @Test
+    fun `getPlacesAsKML includes escaped placemarks and skips unmatched coordinates`() {
+        Mockito.`when`(response.isSuccessful).thenReturn(true)
+        Mockito.`when`(responseBody.string()).thenReturn(placesJson())
+        val client =
+            OkHttpJsonApiClient(okhttpClient, wikiMediaToolforgeUrl, sparqlQueryUrl, campaignsUrl, Gson())
+
+        val result = client.getPlacesAsKML(LatLng(1.0, 2.0, 1.0f), LatLng(3.0, 4.0, 1.0f))
+
+        val expected =
+            """<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!--Created by Wikimedia Commons Android app -->
+<kml xmlns="http://www.opengis.net/kml/2.2">
+    <Document>
+    <Placemark>
+        <name>A &amp; B (Q5)</name>
+        <description>https://www.wikidata.org/wiki/Q1</description>
+        <Point>
+            <coordinates>77.5,12.3</coordinates>
+        </Point>
+    </Placemark>
+    <Placemark>
+        <name>Plain</name>
+        <description>https://www.wikidata.org/wiki/Q3</description>
+        <Point>
+            <coordinates>78.5,13.3</coordinates>
+        </Point>
+    </Placemark>
+    </Document>
+</kml>
+"""
+        assertEquals(expected, result)
+    }
+
+    @Test
+    fun `getPlacesAsGPX includes escaped waypoints and skips unmatched coordinates`() {
+        Mockito.`when`(response.isSuccessful).thenReturn(true)
+        Mockito.`when`(responseBody.string()).thenReturn(placesJson())
+        val client =
+            OkHttpJsonApiClient(okhttpClient, wikiMediaToolforgeUrl, sparqlQueryUrl, campaignsUrl, Gson())
+
+        val result = client.getPlacesAsGPX(LatLng(1.0, 2.0, 1.0f), LatLng(3.0, 4.0, 1.0f))
+
+        val expected =
+            """<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<gpx
+ version="1.0"
+ creator="Wikimedia Commons Android app"
+ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xmlns="http://www.topografix.com/GPX/1/0"
+ xsi:schemaLocation="http://www.topografix.com/GPX/1/0 http://www.topografix.com/GPX/1/0/gpx.xsd">
+<bounds minlat="1.0" minlon="2.0" maxlat="3.0" maxlon="4.0"/>
+<wpt lat="12.3" lon="77.5">
+    <name>A &amp; B</name>
+    <url>https://www.wikidata.org/wiki/Q1</url>
+</wpt>
+<wpt lat="13.3" lon="78.5">
+    <name>Plain</name>
+    <url>https://www.wikidata.org/wiki/Q3</url>
+</wpt>
+</gpx>"""
+        assertEquals(expected, result)
+    }
+
+    private fun placesJson(): String =
+        """{"results":{"bindings":[""" +
+            """{"item":{"value":"https://www.wikidata.org/wiki/Q1"},""" +
+            """"label":{"value":"A & B"},"location":{"value":"Point(77.5 12.3)"},""" +
+            """"class":{"value":"Q5"}},""" +
+            """{"item":{"value":"https://www.wikidata.org/wiki/Q2"},""" +
+            """"label":{"value":"NoClass"},"location":{"value":"Not a point"},""" +
+            """"class":{"value":""}},""" +
+            """{"item":{"value":"https://www.wikidata.org/wiki/Q3"},""" +
+            """"label":{"value":"Plain"},"location":{"value":"Point(78.5 13.3)"},""" +
+            """"class":{"value":""}}]}}"""
 }
