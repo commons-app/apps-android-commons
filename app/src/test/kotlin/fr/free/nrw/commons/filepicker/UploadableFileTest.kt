@@ -70,6 +70,20 @@ class UploadableFileTest {
     }
 
     @Test
+    fun getFileCreatedDateFallsBackWhenExifDateIsTooShort() {
+        val image = temporaryFolder.newFile("short-date.jpg")
+        File(SAMPLE_IMAGE).copyTo(image, overwrite = true)
+        ExifInterface(image.absolutePath).apply {
+            setAttribute(ExifInterface.TAG_DATETIME_ORIGINAL, "2023")
+            saveAttributes()
+        }
+
+        val dateTime = UploadableFile(image).getFileCreatedDate(ApplicationProvider.getApplicationContext())
+
+        assertNotEquals(UploadableFile.DateTimeWithSource.EXIF_SOURCE, dateTime?.source)
+    }
+
+    @Test
     fun getFileCreatedDateIsNullWhenDateTakenIsEmpty() {
         assertNull(getFileCreatedDateWithDateTaken(null))
     }
