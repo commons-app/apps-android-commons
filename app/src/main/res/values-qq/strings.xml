@@ -735,6 +735,7 @@
   <string name="retry_could_not_connect">A notice when the user taps Retry on failed uploads but the phone cannot reach Commons, for example with no internet, so the retry cannot start.</string>
   <string name="upload_failed_server_error">The reason shown for a failed upload, on the failed uploads screen and in the notification, when the Commons server had a problem (HTTP status code 500 to 599) or received too many requests (HTTP status code 429). %1$d is the HTTP status code, for example 503.</string>
   <string name="upload_failed_no_connection">The reason shown for a failed upload, on the failed uploads screen and in the notification, when the phone could not reach the Commons server, for example because there is no internet or the connection dropped.</string>
+  <string name="upload_waiting_for_internet">Shown under the title of the upload progress notification when no data has been sent for a while, for example because the internet stopped. The upload continues by itself when data moves again.</string>
   <string name="upload_waiting_for_connection">Shown in the notification of an upload that stopped because the phone could not reach Commons, for example with no internet. The upload stays in the queue and continues automatically when the phone is online again.</string>
   <string name="cancel_upload">Button for canceling an upload</string>
   <string name="limited_connection_explanation">Seems to be unused.</string>
@@ -1014,6 +1015,10 @@
   <string name="save_as_gpx_file">Menu item on the Nearby screen. Exports places to a GPX file. GPX is a file format name.</string>
   <string name="save_as_kml_file">Menu item on the Nearby screen. Exports places to a KML file. KML is a file format name.</string>
   <string name="add_more_images">Button label and content description for selecting additional images during the upload steps.</string>
+  <string name="switch_to_system_picker">Description of the toolbar button that opens the Android system photo picker.</string>
+  <string name="use_custom_picker">Description of the setting that selects the custom photo picker.</string>
+  <string name="use_custom_picker_summary">Explanation of the custom photo picker setting.</string>
+  <string name="system_picker_selected_message">Toast message shown after switching to the Android system photo picker, informing users that they can choose their preferred picker in Settings.</string>
   <string name="new_wikidata_item_wizard_title">Activity title for the wizard that lets users create a new Wikidata place from the Nearby map.</string>
   <string name="new_wikidata_item_intro_title">Heading on page 1 of the new Wikidata place wizard, asking the user to confirm they want to create a new place.</string>
   <string name="new_wikidata_item_intro_body">Explanatory paragraph on page 1 of the new Wikidata place wizard advising users to only create missing, publicly verifiable places.</string>

@@ -301,21 +301,26 @@ class UploadModel
                     selectedDepictions.removeAll { it.id == depictedItem.id }
                 }
             } else {
-                if (depictedItem.isSelected) {
-                    if (media.depictionIds.contains(depictedItem.id)) {
-                        if (!selectedExistingDepictions.contains(depictedItem.id)) {
-                            selectedExistingDepictions.add(depictedItem.id)
-                        }
-                    } else if (selectedDepictions.none { it.id == depictedItem.id }) {
-                        selectedDepictions.add(depictedItem)
+                toggleMediaDepiction(depictedItem, media)
+            }
+        }
+
+        private fun toggleMediaDepiction(
+            depictedItem: DepictedItem,
+            media: Media,
+        ) {
+            if (depictedItem.isSelected) {
+                if (media.depictionIds.contains(depictedItem.id)) {
+                    if (!selectedExistingDepictions.contains(depictedItem.id)) {
+                        selectedExistingDepictions.add(depictedItem.id)
                     }
-                } else {
-                    if (media.depictionIds.contains(depictedItem.id)) {
-                        selectedExistingDepictions.removeAll { it == depictedItem.id }
-                    } else {
-                        selectedDepictions.removeAll { it.id == depictedItem.id }
-                    }
+                } else if (selectedDepictions.none { it.id == depictedItem.id }) {
+                    selectedDepictions.add(depictedItem)
                 }
+            } else if (media.depictionIds.contains(depictedItem.id)) {
+                selectedExistingDepictions.removeAll { it == depictedItem.id }
+            } else {
+                selectedDepictions.removeAll { it.id == depictedItem.id }
             }
         }
 

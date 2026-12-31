@@ -85,6 +85,7 @@ object PreferenceKeys {
     const val SHOW_DUPLICATE_PICTURE_POPUP = "showDuplicatePicturePopup"
     const val UPLOAD_COUNT = "uploadCount"
     const val USE_AUTHOR_NAME = "useAuthorName"
+    const val USE_CUSTOM_PICKER_PREF = "useCustomPickerPref"
     const val USE_EXTERNAL_STORAGE = "useExternalStorage"
     const val USER_ACHIEVEMENTS_LEVEL = "userAchievementsLevel"
 }
@@ -163,6 +164,9 @@ var KeyValueStore.loginSkipped: Boolean
     get() = getBoolean(PreferenceKeys.LOGIN_SKIPPED, false)
     set(value) = putBoolean(PreferenceKeys.LOGIN_SKIPPED, value)
 
+var KeyValueStore.useCustomPickerPref: Boolean
+    get() = getBoolean(PreferenceKeys.USE_CUSTOM_PICKER_PREF, true)
+    set(value) = putBoolean(PreferenceKeys.USE_CUSTOM_PICKER_PREF, value)
 var KeyValueStore.openDocumentPhotoPickerPref: Boolean
     get() = getBoolean(PreferenceKeys.OPEN_DOCUMENT_PHOTO_PICKER_PREF, true)
     set(value) = putBoolean(PreferenceKeys.OPEN_DOCUMENT_PHOTO_PICKER_PREF, value)

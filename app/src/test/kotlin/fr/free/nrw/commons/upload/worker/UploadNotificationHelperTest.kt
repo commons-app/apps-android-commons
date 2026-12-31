@@ -104,6 +104,22 @@ class UploadNotificationHelperTest {
     }
 
     @Test
+    fun testShowWaitingForInternetChangesTheUploadNotification() {
+        notificationHelper.showWaitingForInternet("Waiting for internet…")
+        notificationHelper.showWaitingForInternet(null)
+
+        val captor = argumentCaptor<Notification>()
+        verify(notificationManager, times(2)).notify(
+            eq(UploadNotificationHelper.FOREGROUND_NOTIFICATION_ID),
+            captor.capture(),
+        )
+        val waitingText = captor.firstValue.extras.getCharSequence(NotificationCompat.EXTRA_TEXT)
+        assertEquals("Waiting for internet…", waitingText.toString())
+        // When data moves again, the text goes away
+        assertEquals(null, captor.secondValue.extras.getCharSequence(NotificationCompat.EXTRA_TEXT))
+    }
+
+    @Test
     fun testUpdateProgress_determinate() {
         val captor = argumentCaptor<Notification>()
         notificationHelper.updateProgress(50L, 100L, "Finishing...", "startingTag", 101)
