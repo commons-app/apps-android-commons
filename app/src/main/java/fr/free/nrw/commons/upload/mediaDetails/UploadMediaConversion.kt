@@ -1,5 +1,6 @@
 package fr.free.nrw.commons.upload.mediaDetails
 
+import android.view.View
 import androidx.lifecycle.lifecycleScope
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.databinding.FragmentUploadMediaDetailFragmentBinding
@@ -27,6 +28,8 @@ internal fun UploadMediaDetailView.showConversion(
         return false
     }
     val scope = fragment.viewLifecycleOwner.lifecycleScope
+    binding.btnTrimVideo.visibility = View.VISIBLE
+    binding.btnTrimVideo.setOnClickListener { openTrimDialog() }
     binding.followConversion(
         path,
         videoUri,
@@ -35,6 +38,7 @@ internal fun UploadMediaDetailView.showConversion(
             onCancel = { confirmStopConversion() },
             onRemove = { removeVideo() },
             onConverted = {
+                if (fragment.hasChangedTrim || fragment.uploadableFile?.trim != null) forgetQualityCheck()
                 checkConvertedVideo()
                 scope.launch {
                     val context = fragment.requireContext().applicationContext

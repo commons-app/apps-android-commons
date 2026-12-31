@@ -10,6 +10,7 @@ import android.os.Parcelable
 import androidx.exifinterface.media.ExifInterface
 import fr.free.nrw.commons.upload.FileUtils
 import fr.free.nrw.commons.upload.ImageCoordinates
+import fr.free.nrw.commons.upload.conversion.TrimRange
 import timber.log.Timber
 import java.io.File
 import java.io.IOException
@@ -27,6 +28,9 @@ class UploadableFile : Parcelable {
      */
     var convertsFromVideo: Boolean = false
 
+    /** The part of the video the user chose to keep, or null for all of it. */
+    var trim: TrimRange? = null
+
     constructor(contentUri: Uri, file: File) {
         this.contentUri = contentUri
         this.file = file
@@ -42,6 +46,9 @@ class UploadableFile : Parcelable {
         file = parcel.readSerializable() as File
         hasUnsupportedFormat = parcel.readInt() == 1
         convertsFromVideo = parcel.readInt() == 1
+        if (parcel.readInt() == 1) {
+            trim = TrimRange(parcel.readLong(), parcel.readLong())
+        }
     }
 
     fun getFilePath(): String = file.path
@@ -112,25 +119,22 @@ class UploadableFile : Parcelable {
     /**
      * Get filePath creation date from URI using EXIF data
      */
-    private fun getDateTimeFromExif(): DateTimeWithSource? {
-        return try {
+    private fun getDateTimeFromExif(): DateTimeWithSource? =
+        try {
             val exif = ExifInterface(file.absolutePath)
-            val dateTimeSubString = exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL)
-            if (dateTimeSubString != null && dateTimeSubString.length >= EXIF_DATE_LENGTH) {
-                val year = dateTimeSubString.substring(0, EXIF_YEAR_END_INDEX).toInt()
-                val month = dateTimeSubString.substring(EXIF_MONTH_START_INDEX, EXIF_MONTH_END_INDEX).toInt()
-                val day = dateTimeSubString.substring(EXIF_DAY_START_INDEX, EXIF_DATE_LENGTH).toInt()
-                val dateCreatedString = "%04d-%02d-%02d".format(Locale.ROOT, year, month, day)
-                if (dateCreatedString.length == ISO_DATE_LENGTH) {
-                    @SuppressLint("RestrictedApi")
-                    val dateTime = exif.dateTimeOriginal
-                    if (dateTime != null) {
-                        val date = Date(dateTime)
-                        return DateTimeWithSource(date, dateCreatedString, DateTimeWithSource.EXIF_SOURCE)
-                    }
+            val dateCreatedString =
+                parseExifDate(exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL))
+            if (dateCreatedString == null) {
+                null
+            } else {
+                @SuppressLint("RestrictedApi")
+                val dateTime = exif.dateTimeOriginal
+                if (dateTime == null) {
+                    null
+                } else {
+                    DateTimeWithSource(Date(dateTime), dateCreatedString, DateTimeWithSource.EXIF_SOURCE)
                 }
             }
-            null
         } catch (e: IOException) {
             Timber.tag("UploadableFile").d(e)
             null
@@ -138,6 +142,16 @@ class UploadableFile : Parcelable {
             Timber.tag("UploadableFile").d(e)
             null
         }
+
+    private fun parseExifDate(dateTimeSubString: String?): String? {
+        if (dateTimeSubString == null || dateTimeSubString.length < EXIF_DATE_LENGTH) {
+            return null
+        }
+        val year = dateTimeSubString.substring(0, EXIF_YEAR_END_INDEX).toInt()
+        val month = dateTimeSubString.substring(EXIF_MONTH_START_INDEX, EXIF_MONTH_END_INDEX).toInt()
+        val day = dateTimeSubString.substring(EXIF_DAY_START_INDEX, EXIF_DATE_LENGTH).toInt()
+        val dateCreatedString = "%04d-%02d-%02d".format(Locale.ROOT, year, month, day)
+        return dateCreatedString.takeIf { it.length == ISO_DATE_LENGTH }
     }
 
     override fun writeToParcel(
@@ -148,6 +162,12 @@ class UploadableFile : Parcelable {
         parcel.writeSerializable(file)
         parcel.writeInt(if (hasUnsupportedFormat) 1 else 0)
         parcel.writeInt(if (convertsFromVideo) 1 else 0)
+        val range = trim
+        parcel.writeInt(if (range != null) 1 else 0)
+        if (range != null) {
+            parcel.writeLong(range.startUs)
+            parcel.writeLong(range.endUs)
+        }
     }
 
     class DateTimeWithSource {

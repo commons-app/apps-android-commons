@@ -71,4 +71,34 @@ class LogsSenderTest {
         assertTrue("The log file is missing from the zip: $names", "CommonsAppLogs.0.log" in names)
         assertTrue("meta_data.txt is missing from the zip: $names", "meta_data.txt" in names)
     }
+
+    @Test
+    fun `the attached zip skips nested directories and includes file contents`() {
+        val nestedDir = File(LogUtils.getLogDirectory(), "nested").apply { mkdirs() }
+        File(nestedDir, "nested.log").writeText("Nested log\n")
+        try {
+            logsSender.sendWithNullable(activity, null)
+
+            ZipFile(zipFile).use { zip ->
+                val names = zip.entries().toList().map { it.name }
+                val nestedEntries = names.filter { it == "nested.log" || it.startsWith("nested/") }
+                assertTrue(
+                    "Entries from nested directories should be skipped: $names",
+                    nestedEntries.isEmpty(),
+                )
+
+                val metaData =
+                    zip.getInputStream(zip.getEntry("meta_data.txt")).bufferedReader().use { it.readText() }
+                assertTrue("Missing user info: $metaData", metaData.contains("MediaWiki Username = "))
+                assertTrue("Missing extra info: $metaData", metaData.contains("Test extra info"))
+
+                val logEntry = zip.getEntry("CommonsAppLogs.0.log")
+                assertNotNull("The log file is missing from the zip: $names", logEntry)
+                val logText = zip.getInputStream(logEntry).bufferedReader().use { it.readText() }
+                assertEquals("A line from the log file\n", logText)
+            }
+        } finally {
+            nestedDir.deleteRecursively()
+        }
+    }
 }
