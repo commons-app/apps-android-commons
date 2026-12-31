@@ -32,19 +32,22 @@ class WebmConverter(
      * [ConversionStalledException] when it stops moving for [STALL_LIMIT_MS]. When it fails or is
      * cancelled, the half-written [target] is deleted.
      *
+     * @param trim the part of the video to keep, or null for all of it
      * @param onProgress called with how much of the video is converted, from 0 to 1, each time it
      * moves by at least 1%
      * @throws java.io.IOException when the file cannot be read or this phone cannot encode it
+     * or [trim] leaves too little of the video
      */
     suspend fun convert(
         source: Uri,
         target: File,
+        trim: TrimRange? = null,
         onProgress: (Float) -> Unit = {},
     ) = withContext(Dispatchers.IO) {
         var converted = false
         try {
-            VideoPipeline(context, source).use { video ->
-                AudioPipeline.open(context, source).use { audio ->
+            VideoPipeline(context, source, trim).use { video ->
+                AudioPipeline.open(context, source, video.trim).use { audio ->
                     val muxer = WebmMuxer(target, hasAudio = audio != null)
                     val watch = StallWatch()
                     try {
@@ -81,7 +84,8 @@ class WebmConverter(
             if (audio != null && !audio.isDone && audio.lastTimeUs <= video.lastTimeUs + AUDIO_LEAD_US) {
                 audio.step(muxer)
             }
-            position = checkMoving(watch, position, video.lastTimeUs + (audio?.lastTimeUs ?: 0L))
+            val reached = video.lastTimeUs + video.skippedFrames + (audio?.lastTimeUs ?: 0L)
+            position = checkMoving(watch, position, reached)
             reported = report(video, audio, reported, onProgress)
         }
         while (audio != null && !audio.isDone) {

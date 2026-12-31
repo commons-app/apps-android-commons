@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.os.Build
+import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import fr.free.nrw.commons.CommonsApplication
@@ -251,9 +252,13 @@ class UploadNotificationHelper
         /**
          * Notify that the current upload is paused
          * @param contribution
+         * @param subtitle why it is paused, for example tap to view, or waiting for the internet
          */
         @SuppressLint("MissingPermission")
-        fun showPausedNotification(contribution: Contribution) {
+        fun showPausedNotification(
+            contribution: Contribution,
+            @StringRes subtitle: Int,
+        ) {
             val displayTitle = contribution.media.displayTitle
             currentNotification.setContentIntent(getPendingIntent(UploadProgressActivity::class.java))
             currentNotification
@@ -262,7 +267,7 @@ class UploadNotificationHelper
                         R.string.upload_paused_notification_title,
                         displayTitle,
                     ),
-                ).setContentText(context.getString(R.string.upload_paused_notification_subtitle))
+                ).setContentText(context.getString(subtitle))
                 .setProgress(PROGRESS_ZERO, PROGRESS_ZERO, false)
                 .setOngoing(false)
             notificationManager.notify(

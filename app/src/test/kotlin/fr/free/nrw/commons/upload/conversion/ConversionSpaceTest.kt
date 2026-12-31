@@ -21,6 +21,21 @@ class ConversionSpaceTest {
     }
 
     @Test
+    fun aTrimmedVideoNeedsRoomForTheKeptPartOnly() {
+        assertEquals(3_000L, trimmedDurationMs(60_000, TrimRange(2_000_000L, 5_000_000L)))
+    }
+
+    @Test
+    fun aWholeVideoKeepsItsLength() {
+        assertEquals(60_000L, trimmedDurationMs(60_000, null))
+    }
+
+    @Test
+    fun aTrimPastTheEndCountsUpToTheEnd() {
+        assertEquals(2_000L, trimmedDurationMs(4_000, TrimRange(2_000_000L, 9_000_000L)))
+    }
+
+    @Test
     fun unknownSizeIsTriedAnyway() {
         assertTrue(hasRoomFor(null, 0))
     }

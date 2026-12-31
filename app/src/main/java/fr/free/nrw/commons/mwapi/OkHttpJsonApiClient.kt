@@ -260,56 +260,30 @@ class OkHttpJsonApiClient @Inject constructor(
 
     @Throws(Exception::class)
     fun getPlacesAsKML(leftLatLng: LatLng, rightLatLng: LatLng): String? {
-        var kmlString = """<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+        val header =
+            """<?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <!--Created by Wikimedia Commons Android app -->
 <kml xmlns="http://www.opengis.net/kml/2.2">
     <Document>"""
-        val placeBindings = runQuery(
-            leftLatLng,
-            rightLatLng
-        )
-        if (placeBindings != null) {
-            for (placeBinding in placeBindings) {
-                val input = placeBinding.location.value
-                val pattern = Pattern.compile(
-                    "Point\\(([-+]?[0-9]*\\.?[0-9]+) ([-+]?[0-9]*\\.?[0-9]+)\\)"
-                )
-                val matcher = pattern.matcher(input)
-
-                if (matcher.find()) {
-                    val longStr = matcher.group(1)
-                    val latStr = matcher.group(2)
-                    val itemUrl = placeBinding.item.value
-                    val itemName = placeBinding.label.value.replace("&", "&amp;")
-                    val itemLatitude = latStr
-                    val itemLongitude = longStr
-                    val itemClass = placeBinding.clas.value
-
-                    val formattedItemName =
-                        if (!itemClass.isEmpty())
-                            "$itemName ($itemClass)"
-                        else
-                            itemName
-
-                    val kmlEntry = ("""
+        val entries =
+            runQuery(leftLatLng, rightLatLng)
+                ?.mapNotNull { it.toPlaceEntry() }
+                .orEmpty()
+        val placemarks =
+            entries.joinToString("") { entry ->
+                """
     <Placemark>
-        <name>$formattedItemName</name>
-        <description>$itemUrl</description>
+        <name>${entry.formattedName}</name>
+        <description>${entry.url}</description>
         <Point>
-            <coordinates>$itemLongitude,$itemLatitude</coordinates>
+            <coordinates>${entry.longitude},${entry.latitude}</coordinates>
         </Point>
-    </Placemark>""")
-                    kmlString = kmlString + kmlEntry
-                } else {
-                    Timber.e("No match found")
-                }
+    </Placemark>"""
             }
-        }
-        kmlString = """$kmlString
+        return """$header$placemarks
     </Document>
 </kml>
 """
-        return kmlString
     }
 
     @Throws(Exception::class)
@@ -319,52 +293,29 @@ class OkHttpJsonApiClient @Inject constructor(
         val maxLat = maxOf(leftLatLng.latitude, rightLatLng.latitude)
         val maxLon = maxOf(leftLatLng.longitude, rightLatLng.longitude)
 
-        var gpxString = ("""<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+        val header =
+            """<?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <gpx
  version="1.0"
  creator="Wikimedia Commons Android app"
  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
  xmlns="http://www.topografix.com/GPX/1/0"
  xsi:schemaLocation="http://www.topografix.com/GPX/1/0 http://www.topografix.com/GPX/1/0/gpx.xsd">
-<bounds minlat="$minLat" minlon="$minLon" maxlat="$maxLat" maxlon="$maxLon"/>""")
+<bounds minlat="$minLat" minlon="$minLon" maxlat="$maxLat" maxlon="$maxLon"/>"""
 
-        val placeBindings = runQuery(leftLatLng, rightLatLng)
-        if (placeBindings != null) {
-            for (placeBinding in placeBindings) {
-                val input = placeBinding.location.value
-                val pattern = Pattern.compile(
-                    "Point\\(([-+]?[0-9]*\\.?[0-9]+) ([-+]?[0-9]*\\.?[0-9]+)\\)"
-                )
-                val matcher = pattern.matcher(input)
-
-                if (matcher.find()) {
-                    val longStr = matcher.group(1)
-                    val latStr = matcher.group(2)
-                    val itemUrl = placeBinding.item.value
-                    val itemName = placeBinding.label.value.replace("&", "&amp;")
-                    val itemLatitude = latStr
-                    val itemLongitude = longStr
-                    val itemClass = placeBinding.clas.value
-
-                    val formattedItemName = if (!itemClass.isEmpty())
-                        "$itemName ($itemClass)"
-                    else
-                        itemName
-
-                    val gpxEntry =
-                        ("""
-<wpt lat="$itemLatitude" lon="$itemLongitude">
-    <name>$itemName</name>
-    <url>$itemUrl</url>
-</wpt>""")
-                    gpxString = gpxString + gpxEntry
-                } else {
-                    Timber.e("No match found")
-                }
+        val entries =
+            runQuery(leftLatLng, rightLatLng)
+                ?.mapNotNull { it.toPlaceEntry() }
+                .orEmpty()
+        val waypoints =
+            entries.joinToString("") { entry ->
+                """
+<wpt lat="${entry.latitude}" lon="${entry.longitude}">
+    <name>${entry.name}</name>
+    <url>${entry.url}</url>
+</wpt>"""
             }
-        }
-        gpxString = "$gpxString\n</gpx>"
-        return gpxString
+        return "$header$waypoints\n</gpx>"
     }
 
     fun getCampaigns(): Single<CampaignResponseDTO> {
@@ -407,4 +358,31 @@ class OkHttpJsonApiClient @Inject constructor(
             return null
         }
     }
+}
+
+private val pointPattern = Pattern.compile("Point\\(([-+]?[0-9]*\\.?[0-9]+) ([-+]?[0-9]*\\.?[0-9]+)\\)")
+
+private data class PlaceEntry(
+    val latitude: String,
+    val longitude: String,
+    val url: String,
+    val name: String,
+    val formattedName: String,
+)
+
+private fun PlaceBindings.toPlaceEntry(): PlaceEntry? {
+    val matcher = pointPattern.matcher(location.value)
+    if (!matcher.find()) {
+        Timber.e("No match found")
+        return null
+    }
+    val itemName = label.value.replace("&", "&amp;")
+    val itemClass = clas.value
+    return PlaceEntry(
+        latitude = matcher.group(2),
+        longitude = matcher.group(1),
+        url = item.value,
+        name = itemName,
+        formattedName = if (itemClass.isEmpty()) itemName else "$itemName ($itemClass)",
+    )
 }

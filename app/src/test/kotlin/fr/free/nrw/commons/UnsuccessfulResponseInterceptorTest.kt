@@ -95,6 +95,22 @@ class UnsuccessfulResponseInterceptorTest {
     }
 
     @Test
+    fun suppressErrorsHeaderAllowsReadingErrorBody() {
+        server.enqueue(MockResponse().setBody(LEGACY_ERROR))
+        val request =
+            Request
+                .Builder()
+                .url(server.url("/w/api.php"))
+                .header("x-commons-suppress-error-log", "true")
+                .build()
+
+        val response = client.newCall(request).execute()
+
+        assertEquals(LEGACY_ERROR, response.body!!.string())
+        assertNull(server.takeRequest().headers["x-commons-suppress-error-log"])
+    }
+
+    @Test
     fun httpErrorStatusIsInTheExceptionMessage() {
         server.enqueue(MockResponse().setResponseCode(503))
 
