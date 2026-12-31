@@ -15,6 +15,10 @@
 * Əkrəm Cəfər
 -->
 <resources>
+  <string name="preference_category_sync">Buludda Yedəkləmə və Sinxronizasiya</string>
+  <string name="backup_settings">Parametrləri Vikianbara yedəklə</string>
+  <string name="backup_settings_summary" fuzzy="true">Tətbiq parametrlərini və əlfəcinləri Vikianbardakı istifadəçi səhifənizdə saxlayın.</string>
+  <string name="restore_settings">Parametrləri Vikianbardan bərpa et</string>
   <string name="commons_facebook">Commons Facebook səhifəsi</string>
   <string name="commons_github">Commons GitHub mənbə kodu</string>
   <string name="commons_logo">Commons Loqotipi</string>
@@ -445,7 +449,6 @@
   <string name="deletion_reason_bad_for_my_privacy">Bunun məxfiliyim üçün pis olduğunu anladım</string>
   <string name="deletion_reason_no_longer_want_public">Fikrimi dəyişdim, daha ictimaiyyətə görünməsini istəmirəm</string>
   <string name="deletion_reason_not_interesting">Təəssüf ki, bu şəkil ensiklopediya üçün maraqlı deyil</string>
-  <string name="uploaded_by_myself">%1$s tarixində yükləmişəm, ən azı %2$d məqalədə istifadə olunub.</string>
   <string name="no_uploads">Commons-a xoş gəlmisiniz!\n\nƏlavə düyməsini klikləməklə ilk medianızı yükləyin.</string>
   <string name="no_categories_selected">Heç bir kateqoriya seçilməyib</string>
   <string name="no_categories_selected_warning_desc">Kateqoriyaları olmayan şəkillər nadir hallarda istifadə olunur. Kateqoriya seçmədən davam etmək istədiyinizə əminsiniz?</string>

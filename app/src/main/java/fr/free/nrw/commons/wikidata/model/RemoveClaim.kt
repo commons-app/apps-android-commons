@@ -22,4 +22,4 @@ data class RemoveClaim(
 data class ClaimRemoveRequest(
     val id: String,
     val remove: String,
-)
+) : ClaimEdit

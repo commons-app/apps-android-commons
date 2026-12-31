@@ -391,7 +391,6 @@
   <string name="deletion_reason_bad_for_my_privacy">Tôi nhận ra rằng điều đó không tốt cho sự riêng tư của tôi</string>
   <string name="deletion_reason_no_longer_want_public">Tôi đã thay đổi ý định, tôi không muốn nó được công khai nữa</string>
   <string name="deletion_reason_not_interesting">Xin lỗi, bức ảnh này không thú vị cho một cuốn bách khoa toàn thư</string>
-  <string name="uploaded_by_myself">Tự tải lên vào ngày %1$s và đã sử dụng trong ít nhất %2$d bài viết.</string>
   <string name="no_uploads">Chào mừng đến với Commons!\n\nTải lên phương tiện đầu tiên của bạn bằng cách nhấp vào nút thêm.</string>
   <string name="no_categories_selected">Không có thể loại nào được chọn</string>
   <string name="no_categories_selected_warning_desc">Hình ảnh không có thể loại hiếm khi được sử dụng. Bạn có chắc chắn muốn tiếp tục mà không chọn thể loại không?</string>

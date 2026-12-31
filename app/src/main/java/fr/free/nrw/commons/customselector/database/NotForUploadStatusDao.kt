@@ -24,6 +24,12 @@ abstract class NotForUploadStatusDao {
     abstract suspend fun delete(notForUploadStatus: NotForUploadStatus)
 
     /**
+     * Query all Not For Upload entries.
+     */
+    @Query("SELECT * FROM images_not_for_upload_table")
+    abstract suspend fun getAll(): List<NotForUploadStatus>
+
+    /**
      * Query Not For Upload status with image sha1.
      */
     @Query("SELECT * FROM images_not_for_upload_table WHERE imageSHA1 = (:imageSHA1) ")

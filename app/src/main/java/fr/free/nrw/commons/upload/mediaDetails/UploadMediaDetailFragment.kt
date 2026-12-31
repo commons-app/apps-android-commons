@@ -23,11 +23,13 @@ import fr.free.nrw.commons.location.LatLng
 import fr.free.nrw.commons.nearby.Place
 import fr.free.nrw.commons.recentlanguages.RecentLanguagesDao
 import fr.free.nrw.commons.settings.Prefs
+import fr.free.nrw.commons.upload.PendingWikidataItem
 import fr.free.nrw.commons.upload.UploadBaseFragment
 import fr.free.nrw.commons.upload.UploadMediaDetail
 import fr.free.nrw.commons.upload.UploadMediaDetailAdapter
 import fr.free.nrw.commons.upload.mediaDetails.UploadMediaPresenter.Companion.presenterCallback
 import fr.free.nrw.commons.utils.ActivityUtils.startActivityWithFlags
+import fr.free.nrw.commons.utils.ViewUtil.showLongToast
 import fr.free.nrw.commons.utils.handleKeyboardInsets
 import okhttp3.OkHttpClient
 import timber.log.Timber
@@ -100,7 +102,9 @@ class UploadMediaDetailFragment private constructor(
 
     private var basicKvStore: BasicKvStore? = null
     internal var uploadableFile: UploadableFile? = null
+    internal var hasChangedTrim = false
     internal var place: Place? = null
+    internal var pendingWikidataItem: PendingWikidataItem? = null
     private lateinit var uploadMediaDetailAdapter: UploadMediaDetailAdapter
     var indexOfFragment = 0
     var isExpanded = true
@@ -113,12 +117,16 @@ class UploadMediaDetailFragment private constructor(
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         lifecycle.addObserver(filePlayer)
+        mediaView.listenForTrim()
 
         if (savedInstanceState != null && uploadableFile == null) {
             uploadableFile = savedInstanceState.getParcelable(UPLOADABLE_FILE)
         }
         if (savedInstanceState != null && place == null) {
             place = savedInstanceState.getParcelable(PLACE)
+        }
+        if (savedInstanceState != null && pendingWikidataItem == null) {
+            pendingWikidataItem = savedInstanceState.getParcelable(PENDING_WIKIDATA_ITEM)
         }
         if (savedInstanceState != null && savedInstanceState.isStateOf(uploadableFile)) {
             mediaView.editedImageUri = savedInstanceState.getParcelable(EDITED_IMAGE_URI)
@@ -206,7 +214,9 @@ class UploadMediaDetailFragment private constructor(
         }
 
         try {
+            // A video being converted is checked once it WebM is complete
             if (indexOfFragment >= 0 &&
+                uploadableFile?.convertsFromVideo != true &&
                 !presenter.getImageQuality(indexOfFragment, inAppPictureLocation, requireActivity())
             ) {
                 Timber.d("Image quality check failed, redirecting to MainActivity")
@@ -240,6 +250,7 @@ class UploadMediaDetailFragment private constructor(
         presenter.onAttachView(mediaView)
         presenter.setupBasicKvStoreFactory { BasicKvStore(requireActivity(), it) }
 
+        presenter.pendingWikidataItem = pendingWikidataItem
         presenter.receiveImage(uploadableFile, place, inAppPictureLocation)
 
         if (binding.backgroundImage is PhotoView) {
@@ -258,6 +269,8 @@ class UploadMediaDetailFragment private constructor(
             val isJpeg = listOf(".jpeg", ".jpg").any { filePath.endsWith(it, ignoreCase = true) }
             // "Edit Image" and "Add Location" are only for pictures, not for audio or video
             llContainerActions.visibility = if (isImage) View.VISIBLE else View.GONE
+            // Audio and video need the room above the card for their preview and progress
+            mediaDetailCardView.limitHeight = !isImage
             llEditImage.alpha = if (isJpeg) 1.0f else 0.5f
             // update the click listener to handle the both cases
             llEditImage.setOnClickListener {
@@ -356,6 +369,9 @@ class UploadMediaDetailFragment private constructor(
         if (mediaView.editedImageUri != null) {
             outState.putParcelable(EDITED_IMAGE_URI, mediaView.editedImageUri)
         }
+        if (pendingWikidataItem != null) {
+            outState.putParcelable(PENDING_WIKIDATA_ITEM, pendingWikidataItem)
+        }
         outState.putParcelableArrayList(
             UPLOAD_MEDIA_DETAILS,
             ArrayList(uploadMediaDetailAdapter.items),
@@ -385,6 +401,7 @@ class UploadMediaDetailFragment private constructor(
         const val LAST_ZOOM: String = "last_zoom_level_while_uploading"
         const val UPLOADABLE_FILE: String = "uploadable_file"
         const val PLACE: String = "nearby_place"
+        const val PENDING_WIKIDATA_ITEM: String = "pending_wikidata_item"
         const val UPLOAD_MEDIA_DETAILS: String = "upload_media_detail_adapter"
         private const val EDITED_IMAGE_URI: String = "edited_image_uri"
     }
@@ -409,6 +426,12 @@ internal fun UploadMediaDetailFragment.refreshStepHeader() {
 
 /** Runs the same validation checks as pressing Next before leaving this media step. */
 internal fun UploadMediaDetailFragment.validateForNavigation() {
+    // A trimmed video has no WebM until its new conversion is complete
+    if (isTrimPending) {
+        fragmentCallback?.clearPendingThumbnailNavigation()
+        showLongToast(requireContext(), R.string.upload_trim_not_ready)
+        return
+    }
     presenter.displayLocDialog(
         indexOfFragment,
         inAppPictureLocation,

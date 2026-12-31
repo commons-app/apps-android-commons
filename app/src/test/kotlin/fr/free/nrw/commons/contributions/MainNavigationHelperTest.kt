@@ -1,5 +1,6 @@
 package fr.free.nrw.commons.contributions
 
+import android.os.Looper
 import android.view.View
 import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.mock
@@ -22,6 +23,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
 import org.robolectric.annotation.SQLiteMode
@@ -124,6 +126,18 @@ class MainNavigationHelperTest {
     fun testLoadNearbyMapFromExplore() {
         navigationHelper.loadNearbyMapFromExplore(12.0, 22.0, 32.0)
         verify(tabLayout).selectedItemId = NavTab.NEARBY.code()
+    }
+
+    @Test
+    fun testMoreBottomSheetShownOnlyOnceOnQuickTaps() {
+        // Two taps on "More" before the main thread has run anything else.
+        navigationHelper.loadFragment(null, true)
+        navigationHelper.loadFragment(null, true)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val sheets =
+            activity.supportFragmentManager.fragments.filter { it.tag == "MoreBottomSheet" }
+        assertEquals(1, sheets.size)
     }
 
     @Test

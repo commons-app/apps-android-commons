@@ -15,15 +15,15 @@
 <resources>
   <string name="preference_category_sync">Säkerhetskopiering och synkronisering i molnet</string>
   <string name="backup_settings">Säkerhetskopiera inställningar till Commons</string>
-  <string name="backup_settings_summary">Spara appinställningar och bokmärken på din användarsida på Wikimedia Commons</string>
+  <string name="backup_settings_summary" fuzzy="true">Spara appinställningar och bokmärken på din användarsida på Wikimedia Commons</string>
   <string name="restore_settings">Återställ inställningar från Commons</string>
-  <string name="restore_settings_summary">Återställ appinställningar och bokmärken från din användarsida på Wikimedia Commons</string>
+  <string name="restore_settings_summary" fuzzy="true">Återställ appinställningar och bokmärken från din användarsida på Wikimedia Commons</string>
   <string name="sync_backup_confirm_title">Vill du säkerhetskopiera inställningar till användarsidan?</string>
-  <string name="sync_backup_confirm_message">Detta sparar dina appinställningar och bokmärkta platser (inklusive koordinater) i User:%1$s/commons-android-app.json. Observera att Wikimedias användarsidor är offentligt tillgängliga.</string>
+  <string name="sync_backup_confirm_message" fuzzy="true">Detta sparar dina appinställningar och bokmärkta platser (inklusive koordinater) i User:%1$s/commons-android-app.json. Observera att Wikimedias användarsidor är offentligt tillgängliga.</string>
   <string name="sync_backup_success">Inställningarna har sparats på din användarsida!</string>
   <string name="sync_backup_failed">Misslyckades att spara inställningarna: %1$s</string>
   <string name="sync_restore_confirm_title">Vill du återställa inställningarna från användarsidan?</string>
-  <string name="sync_restore_confirm_message">Detta återställer dina appinställningar och slår samman bokmärkta platser från User:%1$s/commons-android-app.json.</string>
+  <string name="sync_restore_confirm_message" fuzzy="true">Detta återställer dina appinställningar och slår samman bokmärkta platser från User:%1$s/commons-android-app.json.</string>
   <string name="sync_restore_success">Inställningar och bokmärken har återställts!</string>
   <string name="sync_restore_failed">Misslyckades att återställa inställningarna: %1$s</string>
   <string name="sync_no_backup_found">Inga säkerhetskopiade inställningar hittades på användarsidan.</string>
@@ -467,7 +467,6 @@
   <string name="speedy_deletion_file_in_use">Denna fil används på en wiki, så den kan inte snabbraderas. Välj en annan anledning för att begära radering.</string>
   <string name="speedy_deletion_failed">Kunde inte begära snabbradering. Försök igen eller välj en annan anledning.</string>
   <string name="speedy_deletion_usage_unknown">Kunde inte kontrollera om denna fil används. Försök igen eller välj en annan orsak.</string>
-  <string name="uploaded_by_myself">Laddades upp av mig den %1$s och används i minst %2$d artiklar.</string>
   <string name="no_uploads">Välkommen till Commons!\n\nLadda upp din första mediafil genom att trycka på knappen för att lägga till.</string>
   <string name="no_categories_selected">Inga kategorier har valts</string>
   <string name="no_categories_selected_warning_desc">Bilder utan kategorier används sällan. Är du säker på att du vill fortsätta utan att välja kategorier?</string>

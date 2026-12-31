@@ -7,7 +7,6 @@ import android.os.Bundle
 import android.text.Html
 import android.text.Spanned
 import android.text.method.LinkMovementMethod
-import android.view.WindowManager
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.databinding.DialogFeedbackBinding
 import fr.free.nrw.commons.feedback.model.Feedback
@@ -39,14 +38,11 @@ class FeedbackDialog(
 
     public override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        context.theme.applyStyle(R.style.ThemeOverlay_Commons_FeedbackDialog, true)
         _binding = DialogFeedbackBinding.inflate(layoutInflater)
         setContentView(binding.root)
         binding.feedbackDestination.text = feedbackDestinationHtml
         binding.feedbackDestination.movementMethod = LinkMovementMethod.getInstance()
-        // TODO("DEPRECATION") Issue : #6002
-        // 'SOFT_INPUT_ADJUST_RESIZE: Int' is deprecated. Deprecated in Java
-        @Suppress("DEPRECATION")
-        window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         binding.btnCancel.setOnClickListener { dismiss() }
         binding.btnSubmitFeedback.setOnClickListener {
             submitFeedback()

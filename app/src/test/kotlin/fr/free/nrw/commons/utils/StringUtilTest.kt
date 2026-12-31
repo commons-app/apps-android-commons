@@ -12,6 +12,12 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class StringUtilTest {
     @Test
+    fun `null becomes empty text`() {
+        val actual = StringUtil.fromHtml(null)
+        assertEquals("", actual.toString())
+    }
+
+    @Test
     fun `plain text remains plain text`() {
         val actual = StringUtil.fromHtml("foo bar")
         assertEquals("foo bar", actual.toString())

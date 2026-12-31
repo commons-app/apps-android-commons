@@ -10,15 +10,15 @@
 <resources>
   <string name="preference_category_sync">Varnostno kopiranje in sinhronizacija v oblaku</string>
   <string name="backup_settings">Nastavitve za varnostno kopiranje v Zbirko</string>
-  <string name="backup_settings_summary">Obnovite nastavitve aplikacij in zaznamke na svojo uporabniško stran v Wikimedijini zbirki</string>
+  <string name="backup_settings_summary">Obnovite nastavitve aplikacij, zaznamke in obdelane slike na svojo uporabniško stran v Wikimedijini zbirki</string>
   <string name="restore_settings">Obnova nastavitev iz Zbirke</string>
-  <string name="restore_settings_summary">Obnovite nastavitve aplikacij in zaznamke z vaše uporabniške strani v Wikimedijini zbirki</string>
+  <string name="restore_settings_summary" fuzzy="true">Obnovite nastavitve aplikacij in zaznamke z vaše uporabniške strani v Wikimedijini zbirki</string>
   <string name="sync_backup_confirm_title">Želite varnostno kopirati nastavitve na uporabniško stran?</string>
-  <string name="sync_backup_confirm_message">S tem boste shranili nastavitve aplikacije in zaznamke krajev (vključno s koordinatami) v datoteko User:%1$s/commons-android-app.json. Upoštevajte, da so uporabniške strani Wikimedie javno dostopne.</string>
+  <string name="sync_backup_confirm_message">S tem boste shranili nastavitve aplikacije, zaznamke krajev (vključno s koordinatami) in kontrolne vsote naloženih in »nenaloženih« slik v v datoteko User:%1$s/commons-android-app.json. Upoštevajte, da so uporabniške strani Wikimedie javno dostopne.</string>
   <string name="sync_backup_success">Nastavitve so bile uspešno shranjene na vašo uporabniško stran!</string>
   <string name="sync_backup_failed">Shranjevanje nastavitev ni uspelo: %1$s</string>
   <string name="sync_restore_confirm_title">Želite obnoviti nastavitve z uporabniške strani?</string>
-  <string name="sync_restore_confirm_message">To bo obnovilo vaše nastavitve aplikacij in združilo zaznamke krajev iz User:%1$s/commons-android-app.json.</string>
+  <string name="sync_restore_confirm_message">To bo obnovilo vaše nastavitve aplikacij in združilo zaznamke krajev in kontrolne vsote slik iz User:%1$s/commons-android-app.json.</string>
   <string name="sync_restore_success">Nastavitve in zaznamki so bili uspešno obnovljeni!</string>
   <string name="sync_restore_failed">Obnova nastavitev ni uspela: %1$s</string>
   <string name="sync_no_backup_found">Na uporabniški strani ni bila najdena varnostna kopija nastavitev.</string>
@@ -90,6 +90,7 @@
   <string name="menu_settings">Nastavitve</string>
   <string name="intent_share_upload_label">Naloži v Zbirko</string>
   <string name="upload_in_progress">Nalaganje poteka</string>
+  <string name="conversion_in_progress">Pretvorba videa v WebM</string>
   <string name="username">Uporabniško ime</string>
   <string name="password">Geslo</string>
   <string name="login_credential">Prijavite se v svoj betaračun v Zbirki</string>
@@ -488,7 +489,6 @@
   <string name="speedy_deletion_file_in_use">Ta datoteka se uporablja v vikiju, zato je ni mogoče hitro izbrisati. Izberite drug razlog za zahtevo za njen izbris.</string>
   <string name="speedy_deletion_failed">Hitrega izbrisa ni bilo mogoče zahtevati. Poskusite znova ali izberite drug razlog.</string>
   <string name="speedy_deletion_usage_unknown">Ni bilo mogoče preveriti, ali se ta datoteka uporablja. Poskusite znova ali izberite drug razlog.</string>
-  <string name="uploaded_by_myself">Sliko sem naložil/a sam/a dne %1$s. Uporablja se vsaj v %2$d članku(ih).</string>
   <string name="no_uploads">Pozdravljeni v Wikimedijini zbirki!\n\nTapnite gumb dodaj in naložite svojo prvo predstavnostno datoteko.</string>
   <string name="no_categories_selected">Izbrana ni nobena kategorija</string>
   <string name="no_categories_selected_warning_desc">Slike brez kategorij so le redko uporabne. Ali res želite nadaljevati brez izbire kategorij?</string>
@@ -672,6 +672,8 @@
   <string name="upload_nearby_place_found_title">Najden bližnji kraj</string>
   <string name="upload_nearby_place_found_description_plural">So to slike %1$s?</string>
   <string name="upload_nearby_place_found_description_singular">Ali je to slika %1$s?</string>
+  <string name="upload_nearby_place_found_description_plural_file">Ali te datoteke prikazujejo %1$s?</string>
+  <string name="upload_nearby_place_found_description_singular_file">Ali ta datoteka prikazuje %1$s?</string>
   <string name="title_app_shortcut_bookmark">Zaznamki</string>
   <string name="title_app_shortcut_setting">Nastavitve</string>
   <string name="remove_bookmark">Odstranjeno iz zaznamkov</string>
@@ -973,6 +975,20 @@
   <string name="unsupported_format_desc">Izbranih datotek ni bilo mogoče odpreti. Wikimedijina zbirka strogo zahteva naslednje formate: \n\n %s</string>
   <string name="unsupported_files_skipped_title">Nepodprte datoteke preskočene</string>
   <string name="unsupported_files_skipped_desc">Nekatere datoteke so bile preskočene zaradi nepodprtega formata. Aplikacija bo nadaljevala z nalaganjem preostalih datotek, ki ustrezajo naslednjim podprtim formatom: \n\n %s</string>
+  <string name="upload_conversion_progress">Pretvarjanje v WebM ... %1$d%%</string>
+  <string name="upload_conversion_note">Zbirka ne sprejema MP4, zato ga aplikacija pretvori. Medtem lahko izpolnite podatke.</string>
+  <string name="upload_conversion_done">Pretvorjeno v WebM</string>
+  <string name="upload_conversion_ready">Pripravljeno za nalaganje.</string>
+  <string name="upload_conversion_failed">Pretvorba v WebM ni bila mogoča</string>
+  <string name="upload_conversion_failed_desc">Tega videa ni mogoče naložiti. Odstranite ga iz tega nalaagnja.</string>
+  <string name="upload_conversion_failed_no_space">Na telefonu ni dovolj prostega prostora za pretvorbo tega videa.</string>
+  <string name="upload_conversion_stop_title">Želite prenehati s pretvorbo?</string>
+  <string name="upload_conversion_stop_desc">Video bo odstranjen iz te naložitve. Njegov napis in opis bosta izgubljena.</string>
+  <string name="upload_conversion_keep">Nadaljuj s pretvorbo</string>
+  <string name="upload_conversion_stop">Ustavi</string>
+  <string name="upload_conversion_remove">Odstrani</string>
+  <string name="upload_conversion_waiting">Dokončevanje pretvorbe videa ... %1$d%%</string>
+  <string name="upload_conversion_failed_upload">Videa ni bilo mogoče pretvoriti v WebM, zato nalaganja ni mogoče začeti. Odstranite ga iz tega nalaganja in poskusite znova.</string>
   <string name="custom_selector_folder_handled">Vse slike v tej mapi so bile posodobljene ali označene, da niso za naložitev.</string>
   <string name="no_depictions_selected_warning_desc_file">Datoteke z upodobitvami je lažje najti in bodo verjetneje uporabljene. Ali res želite nadaljevati brez izbire upodobitev?</string>
   <string name="no_categories_selected_warning_desc_file">Datoteke brez kategorij so redko uporabne. Ali res želite nadaljevati brez izbire kategorij?</string>
@@ -995,4 +1011,5 @@
   <string name="location_of_creation_dialog_message_file">Želite shraniti »%1$s« kot kraj, kjer je bila ta datoteka posneta? To je ločeno od tega, kar prikazuje fotografija, zato izbrani prikazi ostanejo takšni, kot so.</string>
   <string name="location_of_creation_selected_file">Posneto na: %1$s</string>
   <string name="location_of_creation_clear_file">Odstrani kraj, kjer je bila datoteka posneta</string>
+  <string name="add_more_images">Dodaj več slik</string>
 </resources>

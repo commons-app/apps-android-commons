@@ -16,6 +16,7 @@ import fr.free.nrw.commons.di.CommonsDaggerSupportFragment
 import fr.free.nrw.commons.media.MediaClient
 import fr.free.nrw.commons.profile.ProfileActivity
 import fr.free.nrw.commons.utils.DialogUtil
+import fr.free.nrw.commons.utils.NetworkUtils
 import fr.free.nrw.commons.utils.ViewUtil
 import org.apache.commons.lang3.StringUtils
 import java.util.Locale
@@ -108,7 +109,9 @@ class FailedUploadsFragment :
                 uploadProgressActivity.setErrorIconsVisibility(true)
                 binding.nofailedTextView.visibility = View.GONE
                 binding.failedUplaodsLl.visibility = View.VISIBLE
-                binding.failedUploadsRecyclerView.setAdapter(adapter)
+                // No setAdapter here: the adapter is set once above. Setting it again on every
+                // list update (any progress write of another upload) rebinds all rows and
+                // reloads every thumbnail, which made them flicker.
             }
         }
     }
@@ -117,11 +120,12 @@ class FailedUploadsFragment :
      * Restarts all the failed uploads.
      */
     fun restartUploads() {
+        if (!canRetryUploads(context)) return
         ViewUtil.showShortToast(context, R.string.retrying_failed_uploads)
-        pendingUploadsPresenter.restartUploadsWithState(
-            STATE_FAILED,
-            requireContext().applicationContext,
-        )
+        val appContext = requireContext().applicationContext
+        pendingUploadsPresenter.restartUploadsWithState(STATE_FAILED, appContext) {
+            ViewUtil.showShortToast(appContext, R.string.retry_could_not_connect)
+        }
     }
 
     /**
@@ -129,11 +133,12 @@ class FailedUploadsFragment :
      */
     override fun restartUpload(contribution: Contribution?) {
         contribution?.let {
+            if (!canRetryUploads(context)) return
             ViewUtil.showShortToast(context, R.string.retrying_upload)
-            pendingUploadsPresenter.restartUpload(
-                it,
-                requireContext().applicationContext,
-            )
+            val appContext = requireContext().applicationContext
+            pendingUploadsPresenter.restartUpload(it, appContext) {
+                ViewUtil.showShortToast(appContext, R.string.retry_could_not_connect)
+            }
         }
     }
 
@@ -188,4 +193,14 @@ class FailedUploadsFragment :
             {},
         )
     }
+}
+
+/**
+ * A retry first asks Commons if the file is already there, so without a network it cannot start.
+ * The user is told so at once, instead of seeing "Retrying" and nothing happening.
+ */
+private fun canRetryUploads(context: Context?): Boolean {
+    if (NetworkUtils.isInternetConnectionEstablished(context)) return true
+    ViewUtil.showShortToast(context, R.string.retry_could_not_connect)
+    return false
 }

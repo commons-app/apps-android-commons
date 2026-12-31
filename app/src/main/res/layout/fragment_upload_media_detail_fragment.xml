@@ -14,7 +14,7 @@
     app:actualImageScaleType="fitXY" />
 
   <!-- Shown instead of the picture preview for audio and video -->
-  <LinearLayout
+  <fr.free.nrw.commons.upload.mediaDetails.FileCardLayout
     android:id="@+id/ll_file_card"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -114,26 +114,61 @@
         android:visibility="gone"
         app:tint="@color/white" />
     </FrameLayout>
+      <!-- Scrolls when the card is too small for all of it -->
+      <ScrollView
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content">
 
-    <TextView
-      android:id="@+id/tv_file_name"
-      android:layout_width="wrap_content"
-      android:layout_height="wrap_content"
-      android:layout_marginTop="@dimen/standard_gap"
-      android:ellipsize="middle"
-      android:gravity="center"
-      android:maxLines="2"
-      android:textAppearance="?android:attr/textAppearanceMedium"
-      tools:text="recording.ogg" />
+      <LinearLayout
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:gravity="center_horizontal"
+          android:orientation="vertical">
 
-    <TextView
-      android:id="@+id/tv_file_details"
-      android:layout_width="wrap_content"
-      android:layout_height="wrap_content"
-      android:gravity="center"
-      android:textColor="?android:attr/textColorSecondary"
-      tools:text="03:12 · 4.2 MB" />
+      <!-- The trim button sits beside the name, so it takes almost no height of its own -->
+      <LinearLayout
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="@dimen/tiny_gap"
+          android:gravity="center_vertical"
+          android:orientation="horizontal">
 
+          <LinearLayout
+              android:layout_width="0dp"
+              android:layout_height="wrap_content"
+              android:layout_weight="1"
+              android:gravity="center_horizontal"
+              android:orientation="vertical">
+
+              <TextView
+                  android:id="@+id/tv_file_name"
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:ellipsize="middle"
+                  android:gravity="center"
+                  android:maxLines="2"
+                  android:textAppearance="?android:attr/textAppearanceMedium"
+                  tools:text="recording.ogg" />
+
+              <TextView
+                  android:id="@+id/tv_file_details"
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:gravity="center"
+                  android:textColor="?android:attr/textColorSecondary"
+                  tools:text="03:12 · 4.2 MB" />
+          </LinearLayout>
+
+          <!-- Only for phone videos, to choose the part that is converted and uploaded -->
+          <Button
+              android:id="@+id/btn_trim_video"
+              style="?android:attr/borderlessButtonStyle"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:text="@string/upload_trim_video"
+              android:textColor="?attr/colorAccent"
+              android:visibility="gone" />
+      </LinearLayout>
     <!-- Shown with a greyed out Play when the phone can't play the file -->
     <TextView
       android:id="@+id/tv_cannot_preview"
@@ -144,9 +179,60 @@
       android:text="@string/upload_cannot_play_file"
       android:textColor="?android:attr/textColorSecondary"
       android:visibility="gone" />
-  </LinearLayout>
 
-  <androidx.cardview.widget.CardView
+    <!-- Shown while a phone video is converted to WebM, which Commons accepts -->
+    <LinearLayout
+      android:id="@+id/ll_conversion"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/tiny_gap"
+      android:orientation="vertical"
+      android:visibility="gone">
+
+      <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+          android:id="@+id/tv_conversion_status"
+          android:layout_width="0dp"
+          android:layout_height="wrap_content"
+          android:layout_weight="1"
+          tools:text="Converting to WebM… 45%" />
+
+        <Button
+          android:id="@+id/btn_conversion_cancel"
+          style="?android:attr/borderlessButtonStyle"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:text="@string/cancel"
+          android:textColor="?attr/colorAccent" />
+      </LinearLayout>
+
+
+
+      <ProgressBar
+        android:id="@+id/pb_conversion"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:max="100"
+        tools:progress="45" />
+
+        <TextView
+            android:id="@+id/tv_conversion_note"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/dimen_6"
+            android:textColor="?android:attr/textColorSecondary"
+            tools:text="@string/upload_conversion_note" />
+    </LinearLayout>
+      </LinearLayout>
+      </ScrollView>
+  </fr.free.nrw.commons.upload.mediaDetails.FileCardLayout>
+  <fr.free.nrw.commons.upload.mediaDetails.MediaDetailCardView
     android:id="@+id/media_detail_card_view"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -219,8 +305,10 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
+        android:fadeScrollbars="false"
         android:fillViewport="false"
-        android:overScrollMode="never">
+        android:overScrollMode="never"
+        android:scrollbars="vertical">
 
         <LinearLayout
           android:id="@+id/ll_container_media_detail"
@@ -307,6 +395,37 @@
             android:overScrollMode="never"
             tools:visibility="visible" />
 
+          <androidx.cardview.widget.CardView
+            android:id="@+id/cv_upload_date"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="8dp"
+            android:layout_marginBottom="@dimen/activity_margin_horizontal"
+            android:visibility="gone"
+            app:elevation="6dp"
+            tools:visibility="visible">
+
+            <com.google.android.material.textfield.TextInputLayout
+              android:id="@+id/upload_date_input_layout"
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:layout_marginHorizontal="@dimen/tiny_gap"
+              android:layout_marginVertical="@dimen/standard_gap"
+              android:hint="@string/upload_date_hint"
+              app:endIconContentDescription="@string/upload_date_picker_title"
+              app:endIconDrawable="@drawable/ic_calendar"
+              app:endIconMode="custom">
+
+              <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/upload_date_edit_text"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:cursorVisible="false"
+                android:focusable="false"
+                android:inputType="none" />
+            </com.google.android.material.textfield.TextInputLayout>
+          </androidx.cardview.widget.CardView>
+
 
           <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btn_copy_subsequent_media"
@@ -351,5 +470,5 @@
       </androidx.core.widget.NestedScrollView>
     </LinearLayout>
 
-  </androidx.cardview.widget.CardView>
+  </fr.free.nrw.commons.upload.mediaDetails.MediaDetailCardView>
 </RelativeLayout>

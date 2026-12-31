@@ -122,7 +122,7 @@ class NearbyPlaceDetailsLoaderTest {
                     location = LatLng(1.0, 1.0, 0f)
                 }
             whenever(placesRepository.fetchPlace("Q1")).thenReturn(cachedPlace)
-            whenever(bookmarkLocationDao.findBookmarkLocation("Cached Name")).thenReturn(true)
+            whenever(bookmarkLocationDao.findBookmarkLocation("Q1")).thenReturn(true)
 
             val initialPlace =
                 Place().apply {
@@ -421,7 +421,7 @@ class NearbyPlaceDetailsLoaderTest {
             val groups = (0..19).map { greyGroup("Q$it") }
             val q10Bookmarked = AtomicBoolean(false)
             whenever(bookmarkLocationDao.findBookmarkLocation(any())).thenAnswer {
-                it.getArgument<String>(0) == "Name of Q10" && q10Bookmarked.get()
+                it.getArgument<String>(0) == "Q10" && q10Bookmarked.get()
             }
             // Hold the collector while it applies batch A, until batch B is fetched and waiting
             val collectorInA = CountDownLatch(1)

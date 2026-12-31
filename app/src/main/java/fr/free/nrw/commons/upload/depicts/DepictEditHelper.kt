@@ -43,8 +43,8 @@ class DepictEditHelper
          *
          * @param context context
          * @param media media
-         * @param depictions selected depictions to be added ex: ["Q12", "Q234"]
-         * @return Single<Boolean>
+         * @param depictions the complete selection after editing, for example ["Q12", "Q234"]
+         * @return emits whether the edit succeeded
          */
         fun makeDepictionEdit(
             context: Context,
@@ -64,10 +64,10 @@ class DepictEditHelper
         }
 
         /**
-         * Appends new depictions
+         * Saves changes to the depictions originally shown for the media
          *
          * @param media media
-         * @param depictions to be added
+         * @param depictions the updated selection
          * @return Observable<Boolean>
          */
         private fun addDepiction(
@@ -75,7 +75,7 @@ class DepictEditHelper
             depictions: List<String>,
         ): Observable<Boolean> {
             Timber.d("thread is adding depiction %s", Thread.currentThread().name)
-            return wikidataEditService.updateDepictsProperty(media.pageId, depictions)
+            return wikidataEditService.updateDepictsProperty(media.pageId, depictions, media.depictionIds)
         }
 
         /**

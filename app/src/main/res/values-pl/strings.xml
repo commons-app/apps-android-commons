@@ -478,7 +478,6 @@
   <string name="deletion_reason_bad_for_my_privacy">Zdjęcie to narusza moją prywatność</string>
   <string name="deletion_reason_no_longer_want_public">Cofam zgodę na publiczne udostępnienie pliku</string>
   <string name="deletion_reason_not_interesting">Przepraszamy, to zdjęcie nie jest interesujące dla encyklopedii</string>
-  <string name="uploaded_by_myself">Przesłane przeze mnie %1$s, używane w przynajmniej %2$d artykułach.</string>
   <string name="no_uploads">Witaj w Commons!\n\nPrześlij swoje pierwsze multimedia, dotykając przycisku Dodaj.</string>
   <string name="no_categories_selected">Nie wybrano kategorii</string>
   <string name="no_categories_selected_warning_desc">Obrazy bez kategorii rzadko nadają się do użycia. Czy na pewno chcesz kontynuować bez wybierania kategorii?</string>
@@ -946,4 +945,5 @@
   <string name="unsupported_files_skipped_desc">Niektóre pliki zostały pominięte z powodu nieobsługiwanego formatu. Aplikacja będzie kontynuować przesyłanie pozostałych plików, które są zgodne z następującymi obsługiwanymi formatami:\n\n%s</string>
   <string name="upload_file_too_large_title">Plik jest za duży</string>
   <string name="custom_selector_folder_handled">Wszystkie grafiki w tym folderze zostały przesłane lub oznaczone jako nieprzeznaczone do przesłania</string>
+  <string name="new_wikidata_item_class_hint">Rodzaj miejsca (jest to)</string>
 </resources>

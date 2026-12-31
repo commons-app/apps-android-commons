@@ -387,7 +387,6 @@ dependencies {
 
     implementation(libs.timber)
     implementation(libs.android.material)
-    implementation(libs.dexter)
 
     // Jetpack Compose
     implementation(libs.androidx.core.ktx)
@@ -547,19 +546,23 @@ project.gradle.taskGraph.whenReady {
     }
 }
 
-fun getTestUserName(): String? {
+/**
+ * Reads a value from local.properties. Android Studio creates that file, but a fresh clone built
+ * from the command line does not have it, so a missing file gives null instead of failing the build.
+ */
+fun getLocalProperty(name: String): String? {
     val propFile = rootProject.file("./local.properties")
+    if (!propFile.exists()) {
+        return null
+    }
     val properties = Properties()
     propFile.inputStream().use { properties.load(it) }
-    return properties.getProperty("TEST_USER_NAME")
+    return properties.getProperty(name)
 }
 
-fun getTestPassword(): String? {
-    val propFile = rootProject.file("./local.properties")
-    val properties = Properties()
-    propFile.inputStream().use { properties.load(it) }
-    return properties.getProperty("TEST_USER_PASSWORD")
-}
+fun getTestUserName(): String? = getLocalProperty("TEST_USER_NAME")
+
+fun getTestPassword(): String? = getLocalProperty("TEST_USER_PASSWORD")
 
 if (isRunningOnTravisAndIsNotPRBuild) {
     configure<com.github.triplet.gradle.play.PlayPublisherExtension> {

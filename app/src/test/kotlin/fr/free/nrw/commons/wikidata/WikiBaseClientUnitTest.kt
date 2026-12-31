@@ -1,13 +1,16 @@
 package fr.free.nrw.commons.wikidata
 
+import com.google.gson.JsonParser
 import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.isNotNull
+import com.nhaarman.mockitokotlin2.isNull
 import com.nhaarman.mockitokotlin2.never
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import fr.free.nrw.commons.auth.csrf.CsrfTokenClient
 import fr.free.nrw.commons.upload.WikiBaseInterface
 import fr.free.nrw.commons.upload.depicts.Claims
+import fr.free.nrw.commons.upload.depicts.EntityForEditResponse
 import fr.free.nrw.commons.wikidata.mwapi.MwException
 import fr.free.nrw.commons.wikidata.mwapi.MwPostResponse
 import fr.free.nrw.commons.wikidata.mwapi.MwQueryPage
@@ -75,7 +78,7 @@ class WikiBaseClientUnitTest {
         wikiBaseClient.postEditEntity("M123", "the-data").test().assertError(refusal)
 
         verify(wikiBaseInterface).postEditEntity("M123", "test", "the-data", null)
-        verify(wikiBaseInterface, never()).postEditEntity(any(), any(), any(), isNotNull())
+        verify(wikiBaseInterface, never()).postEditEntity(any(), any(), any(), isNotNull(), isNull())
     }
 
     @Test
@@ -90,14 +93,16 @@ class WikiBaseClientUnitTest {
     }
 
     @Test
-    fun postDeleteClaims_solvesCaptchaAndSendsItAgain() {
+    fun postEditEntity_preservesBaseRevisionWhenRetryingCaptcha() {
         solvedCaptcha = "solved-token"
-        whenever(wikiBaseInterface.postDeleteClaims("test", "M123", "the-data", null))
+        whenever(wikiBaseInterface.postEditEntity("M123", "test", "the-data", null, 42L))
             .thenReturn(Observable.error(mwException(CAPTCHA_REFUSED)))
-        whenever(wikiBaseInterface.postDeleteClaims("test", "M123", "the-data", "solved-token"))
+        whenever(wikiBaseInterface.postEditEntity("M123", "test", "the-data", "solved-token", 42L))
             .thenReturn(Observable.just(saved()))
 
-        assertTrue(wikiBaseClient.postDeleteClaims("M123", "the-data").blockingFirst())
+        wikiBaseClient.postEditEntity("M123", "the-data", 42L).test().assertResult(true)
+
+        verify(wikiBaseInterface).postEditEntity("M123", "test", "the-data", "solved-token", 42L)
     }
 
     @Test
@@ -125,22 +130,22 @@ class WikiBaseClientUnitTest {
     }
 
     @Test
-    fun getClaimIdsByProperty_fileWithoutStructuredDataHasNoClaims() {
+    fun getClaimItemIdsByProperty_fileWithoutStructuredDataHasNoClaims() {
         whenever(wikiBaseInterface.getClaimsByProperty("M123", "P180"))
             .thenReturn(Observable.error(mwException(NO_SUCH_ENTITY)))
 
-        val result = wikiBaseClient.getClaimIdsByProperty("M123", "P180").blockingFirst()
+        val result = wikiBaseClient.getClaimItemIdsByProperty("M123", "P180").blockingFirst()
 
         assertEquals(emptyList<String>(), result)
     }
 
     @Test
-    fun getClaimIdsByProperty_otherErrorsArePassedOn() {
+    fun getClaimItemIdsByProperty_otherErrorsArePassedOn() {
         val error = mwException(PARAM_INVALID)
         whenever(wikiBaseInterface.getClaimsByProperty("M123", "P180"))
             .thenReturn(Observable.error(error))
 
-        val result = wikiBaseClient.getClaimIdsByProperty("M123", "P180").test()
+        val result = wikiBaseClient.getClaimItemIdsByProperty("M123", "P180").test()
 
         result.assertError(error)
     }
@@ -154,6 +159,55 @@ class WikiBaseClientUnitTest {
 
         // The "unknown value" claim has no item, so it is left out
         assertEquals(listOf("Q146"), result)
+    }
+
+    @Test
+    fun getClaimsForEdit_readsTheClaimsAndTheirRevision() {
+        val statements = JsonParser.parseString(DEPICTS_CLAIMS).asJsonObject.getAsJsonObject("claims")
+        statements.add("P999", JsonParser.parseString("""[{"mainsnak":{"datavalue":{"value":"other data"}}}]"""))
+        val entityJson = """{"entities":{"M123":{"lastrevid":42,"statements":$statements}}}"""
+        val response = GsonUtil.defaultGson.fromJson(entityJson, EntityForEditResponse::class.java)
+        whenever(wikiBaseInterface.getEntityForEdit("M123")).thenReturn(Observable.just(response))
+
+        val result = wikiBaseClient.getClaimsForEdit("M123", "P180").blockingFirst()
+
+        assertEquals(42L, result.revisionId)
+        assertEquals(listOf("M123-a", "M123-b"), result.claims.map { it.id })
+        assertEquals(listOf("Q146", null), result.claims.map { it.itemId })
+    }
+
+    @Test
+    fun getClaimsForEdit_fileWithoutStructuredDataHasNoClaimsOrRevision() {
+        whenever(wikiBaseInterface.getEntityForEdit("M123"))
+            .thenReturn(Observable.error(mwException(NO_SUCH_ENTITY)))
+
+        val result = wikiBaseClient.getClaimsForEdit("M123", "P180").blockingFirst()
+
+        assertTrue(result.claims.isEmpty())
+        assertNull(result.revisionId)
+    }
+
+    @Test
+    fun getClaimsForEdit_missingMediaInfoHasNoClaimsOrRevision() {
+        val response =
+            GsonUtil.defaultGson.fromJson(
+                """{"entities":{"M123":{"id":"M123","missing":""}},"success":1}""",
+                EntityForEditResponse::class.java,
+            )
+        whenever(wikiBaseInterface.getEntityForEdit("M123")).thenReturn(Observable.just(response))
+
+        val result = wikiBaseClient.getClaimsForEdit("M123", "P180").blockingFirst()
+
+        assertTrue(result.claims.isEmpty())
+        assertNull(result.revisionId)
+    }
+
+    @Test
+    fun getClaimsForEdit_otherErrorsArePassedOn() {
+        val error = mwException(PARAM_INVALID)
+        whenever(wikiBaseInterface.getEntityForEdit("M123")).thenReturn(Observable.error(error))
+
+        wikiBaseClient.getClaimsForEdit("M123", "P180").test().assertError(error)
     }
 
     @Test

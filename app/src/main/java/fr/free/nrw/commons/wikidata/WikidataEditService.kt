@@ -11,10 +11,12 @@ import fr.free.nrw.commons.kvstore.pictureHasCorrectLocation
 import fr.free.nrw.commons.upload.WikidataItem
 import fr.free.nrw.commons.upload.WikidataPlace
 import fr.free.nrw.commons.utils.ViewUtil.showLongToast
+import fr.free.nrw.commons.wikidata.WikidataConstants.PENDING_WIKIDATA_PLACE_ID
 import fr.free.nrw.commons.wikidata.WikidataProperties.IMAGE
 import fr.free.nrw.commons.wikidata.WikidataProperties.MEDIA_LEGENDS
 import fr.free.nrw.commons.wikidata.model.DataValue.MonoLingualText
 import fr.free.nrw.commons.wikidata.model.DataValue.ValueString
+import fr.free.nrw.commons.wikidata.model.NewWikidataItemRequest
 import fr.free.nrw.commons.wikidata.model.SnakPartial
 import fr.free.nrw.commons.wikidata.model.StatementPartial
 import fr.free.nrw.commons.wikidata.model.WikiBaseMonolingualTextValue
@@ -41,6 +43,7 @@ internal data class ImageClaimResult(
  * Apis to make the necessary calls, log the edits and fire listeners on successful edits
  */
 @Singleton
+@Suppress("TooManyFunctions") // Keeps createItem with existing P18, caption, and depiction edits.
 class WikidataEditService
     @Inject
     constructor(
@@ -51,10 +54,12 @@ class WikidataEditService
         private val wikidataClient: WikidataClient,
         private val depictsEditor: DepictsEditor,
     ) {
+        /** Saves changes between the previous and updated selection of depictions. */
         fun updateDepictsProperty(
             fileEntityId: String?,
             depictedItems: List<String>,
-        ): Observable<Boolean> = depictsEditor.updateDepictsProperty(fileEntityId, depictedItems)
+            previousDepictedItems: List<String>,
+        ): Observable<Boolean> = depictsEditor.updateDepictsProperty(fileEntityId, depictedItems, previousDepictedItems)
 
         @SuppressLint("StringFormatInvalid")
         private fun showSuccessToast(wikiItemName: String) {
@@ -247,12 +252,26 @@ class WikidataEditService
                 .fromIterable(contribution.media.captions.entries)
                 .concatMap { addCaption(fileEntityId, it.key, it.value) }
 
+        /**
+         * Creates a new Wikidata item and returns its assigned QID.
+         */
+        fun createItem(request: NewWikidataItemRequest): String =
+            wikidataClient
+                .createItem(
+                    request = request,
+                    tags = COMMONS_APP_TAG,
+                    summary = CREATE_ITEM_SUMMARY,
+                ).blockingSingle()
+
         private fun depictionEdits(
             contribution: Contribution,
             fileEntityId: Long,
             retrying: Boolean,
         ): Observable<Boolean> {
-            val depictedItems = contribution.depictedItems.map { it.id }
+            val depictedItems =
+                contribution.depictedItems
+                    .map { it.id }
+                    .filter { it != PENDING_WIKIDATA_PLACE_ID }
             return if (retrying) {
                 depictsEditor.addMissingDepicts(fileEntityId.toString(), depictedItems)
             } else {
@@ -262,6 +281,7 @@ class WikidataEditService
 
         companion object {
             const val COMMONS_APP_TAG: String = "wikimedia-commons-app"
+            const val CREATE_ITEM_SUMMARY: String = "Created item from Wikimedia Commons Android app"
         }
     }
 

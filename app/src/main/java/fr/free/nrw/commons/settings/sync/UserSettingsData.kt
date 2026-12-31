@@ -35,12 +35,28 @@ data class UserSettingsData(
     val preferences: Map<String, PreferenceValueDto> = emptyMap(),
     @SerializedName("bookmarks")
     val bookmarks: BookmarksData = BookmarksData(),
+    @SerializedName("pictureChecksums")
+    val pictureChecksums: PictureChecksumsData = PictureChecksumsData(),
 ) {
     companion object {
         const val CURRENT_SCHEMA_VERSION = 1
         const val USER_SETTINGS_PAGE_SUFFIX = "/commons-android-app.json"
     }
 }
+
+/**
+ * SHA1 checksums of the pictures the user has already handled, so the custom picker still
+ * knows them after a reinstall.
+ *
+ * An uploaded entry is the checksum of the picture on the device, followed by a colon and
+ * the checksum of the file on Commons if the upload changed it.
+ */
+data class PictureChecksumsData(
+    @SerializedName("notForUpload")
+    val notForUpload: List<String> = emptyList(),
+    @SerializedName("uploaded")
+    val uploaded: List<String> = emptyList(),
+)
 
 /**
  * Encapsulates all bookmarked entities for user namespace sync.

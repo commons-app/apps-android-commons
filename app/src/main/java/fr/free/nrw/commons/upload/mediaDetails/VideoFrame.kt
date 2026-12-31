@@ -1,7 +1,9 @@
 package fr.free.nrw.commons.upload.mediaDetails
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
+import android.net.Uri
 import android.os.Build
 import kotlin.math.roundToInt
 
@@ -17,11 +19,23 @@ private const val ANY_FRAME = -1L
 internal fun readVideoFrame(
     path: String,
     maxSizePx: Int,
+): Bitmap? = readVideoFrame(maxSizePx) { it.setDataSource(path) }
+
+/** Reads a frame from a video that was shared, such as a phone video that is being converted. */
+internal fun readVideoFrame(
+    context: Context,
+    uri: Uri,
+    maxSizePx: Int,
+): Bitmap? = readVideoFrame(maxSizePx) { it.setDataSource(context, uri) }
+
+private fun readVideoFrame(
+    maxSizePx: Int,
+    open: (MediaMetadataRetriever) -> Unit,
 ): Bitmap? {
     val retriever = MediaMetadataRetriever()
     val frame =
         runCatching {
-            retriever.setDataSource(path)
+            open(retriever)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
                 retriever.getScaledFrameAtTime(
                     ANY_FRAME,

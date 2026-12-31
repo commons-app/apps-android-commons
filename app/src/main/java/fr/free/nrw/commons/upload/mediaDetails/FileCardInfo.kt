@@ -9,9 +9,7 @@ import android.text.format.DateUtils
 import android.text.format.Formatter
 import android.view.Gravity
 import android.view.View
-import android.view.ViewGroup
 import android.widget.FrameLayout
-import android.widget.LinearLayout
 import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.LifecycleCoroutineScope
 import fr.free.nrw.commons.R
@@ -39,11 +37,13 @@ internal data class FileCardInfo(
  *
  * @param path the app copy of the file
  * @param contentUri where the file was picked or shared from
+ * @param name the name to show, when it isn't the name of the shared file
  */
 internal fun readFileCardInfo(
     context: Context,
     path: String,
     contentUri: Uri?,
+    name: String? = null,
 ): FileCardInfo {
     val retriever = MediaMetadataRetriever()
     val durationMs =
@@ -53,10 +53,10 @@ internal fun readFileCardInfo(
         }.getOrNull()?.toLongOrNull()
     runCatching { retriever.release() }
     val file = File(path)
-    return FileCardInfo(displayName(context, contentUri) ?: file.name, durationMs, file.length())
+    return FileCardInfo(name ?: displayName(context, contentUri) ?: file.name, durationMs, file.length())
 }
 
-private fun displayName(
+internal fun displayName(
     context: Context,
     contentUri: Uri?,
 ): String? {
@@ -93,12 +93,15 @@ internal fun formatFileCardDetails(
  * stays blank for audio and video. A frame from the video, or the waveform of a sound, replaces
  * the icon when Android can read one. [onPlay] is called when the user taps Play, with true
  * for a sound. Play is greyed out until [canPlayFile] finds that the phone can play the file.
+ * [name] replaces the name of the shared file, for example for a video converted to WebM.
  */
+@Suppress("LongParameterList")
 internal fun FragmentUploadMediaDetailFragmentBinding.showFileCard(
     path: String,
     contentUri: Uri?,
     mimeType: String,
     scope: LifecycleCoroutineScope,
+    name: String? = null,
     onPlay: (isAudio: Boolean) -> Unit,
 ) {
     backgroundImage.visibility = View.GONE
@@ -107,7 +110,7 @@ internal fun FragmentUploadMediaDetailFragmentBinding.showFileCard(
     scope.launch {
         val (info, isAudio) =
             withContext(Dispatchers.IO) {
-                readFileCardInfo(context, path, contentUri) to isAudioFile(mimeType, path)
+                readFileCardInfo(context, path, contentUri, name) to isAudioFile(mimeType, path)
             }
         ivFileType.setImageResource(if (isAudio) R.drawable.ic_audio_file else R.drawable.ic_video_file)
         ivFileType.visibility = View.VISIBLE
@@ -198,10 +201,7 @@ private suspend fun FragmentUploadMediaDetailFragmentBinding.showWaveform(path: 
  * so the icon stays next to the file name.
  */
 internal fun FragmentUploadMediaDetailFragmentBinding.fillFilePreviewSpace(fill: Boolean) {
-    flFilePreview.updateLayoutParams<LinearLayout.LayoutParams> {
-        height = if (fill) 0 else ViewGroup.LayoutParams.WRAP_CONTENT
-        weight = if (fill) 1f else 0f
-    }
+    llFileCard.fillPreview = fill
     btnPlayFile.updateLayoutParams<FrameLayout.LayoutParams> {
         gravity = if (fill) Gravity.CENTER else Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
     }

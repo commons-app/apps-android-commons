@@ -12,16 +12,17 @@ import fr.free.nrw.commons.nearby.Place
 import fr.free.nrw.commons.repository.UploadRepository
 import fr.free.nrw.commons.upload.UploadItem
 import fr.free.nrw.commons.upload.structure.depictions.DepictedItem
+import fr.free.nrw.commons.wikidata.WikidataConstants.PENDING_WIKIDATA_PLACE_ID
 import fr.free.nrw.commons.wikidata.WikidataDisambiguationItems
+import io.reactivex.Completable
 import io.reactivex.Flowable
 import io.reactivex.Scheduler
-import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.disposables.CompositeDisposable
 import io.reactivex.processors.PublishProcessor
-import io.reactivex.schedulers.Schedulers
 import kotlinx.coroutines.runBlocking
 import timber.log.Timber
 import java.lang.reflect.Proxy
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Named
 import javax.inject.Singleton
@@ -46,6 +47,7 @@ class DepictsPresenter
         ) {
         companion object {
             private val DUMMY = proxy<DepictsContract.View>()
+            private const val PLACE_TIMEOUT_SECONDS = 5L
         }
 
         private var view = DUMMY
@@ -100,6 +102,8 @@ class DepictsPresenter
             view = DUMMY
             media = null
             compositeDisposable.clear()
+            session.isPlaceLoading = false
+            session.onPlaceLoaded = null
         }
 
         override fun getUploads(): List<UploadItem> = repository.getUploads()
@@ -139,6 +143,21 @@ class DepictsPresenter
                     depictsDao.savingDepictsInRoomDataBase(repository.getSelectedDepictions())
                 }
                 view.goToNextScreen()
+            } else if (session.isPlaceLoading) {
+                view.showProgressDialog()
+                session.onPlaceLoaded = {
+                    view.dismissProgressDialog()
+                    verifyDepictions()
+                }
+                compositeDisposable.add(
+                    Completable
+                        .timer(PLACE_TIMEOUT_SECONDS, TimeUnit.SECONDS, mainThreadScheduler)
+                        .subscribe {
+                            session.isPlaceLoading = false
+                            session.onPlaceLoaded?.invoke()
+                            session.onPlaceLoaded = null
+                        },
+                )
             } else {
                 view.noDepictionSelected()
             }
@@ -153,7 +172,6 @@ class DepictsPresenter
             if (repository.getSelectedDepictions().isNotEmpty() ||
                 repository.getSelectedExistingDepictions().size != view.getExistingDepictions()?.size
             ) {
-                view.showProgressDialog()
                 val selectedDepictions: MutableList<String> =
                     (
                         repository.getSelectedDepictions().map { it.id } +
@@ -161,6 +179,7 @@ class DepictsPresenter
                     ).distinct().toMutableList()
 
                 if (selectedDepictions.isNotEmpty()) {
+                    view.showProgressDialog()
                     if (::depictsDao.isInitialized) {
                         // save all the selected Depicted item in room Database
                         depictsDao.savingDepictsInRoomDataBase(repository.getSelectedDepictions())
@@ -169,19 +188,21 @@ class DepictsPresenter
                     compositeDisposable.add(
                         depictsHelper
                             .makeDepictionEdit(view.getFragmentContext(), media, selectedDepictions)
-                            .subscribeOn(Schedulers.io())
-                            .observeOn(AndroidSchedulers.mainThread())
-                            .subscribe({
-                                media.depictionIds = selectedDepictions
-                                repository.cleanup()
+                            .subscribeOn(ioScheduler)
+                            .observeOn(mainThreadScheduler)
+                            .subscribe({ saved ->
                                 view.dismissProgressDialog()
-                                view.updateDepicts()
-                                view.goBackToPreviousScreen()
+                                if (saved) {
+                                    media.depictionIds = selectedDepictions
+                                    repository.cleanup()
+                                    view.updateDepicts()
+                                    view.goBackToPreviousScreen()
+                                }
                             }, { error ->
+                                view.dismissProgressDialog()
                                 if (error is InvalidLoginTokenException) {
                                     view.navigateToLoginScreen()
                                 } else {
-                                    view.dismissProgressDialog()
                                     Timber.e("Failed to update depictions")
                                 }
                             }),
@@ -243,6 +264,16 @@ class DepictsSession
          * The media whose depictions are being edited, or null while uploading
          */
         var media: Media? = null
+
+        /**
+         * Whether the place is still being loaded from Wikidata
+         */
+        var isPlaceLoading: Boolean = false
+
+        /**
+         * What to do once the place is loaded, set when Next is pressed before that
+         */
+        var onPlaceLoaded: (() -> Unit)? = null
     }
 
 /**
@@ -264,12 +295,18 @@ class DepictsSelectionHandler(
      * Selects the place depictions retrieved by the repository
      */
     override fun selectPlaceDepictions() {
+        session.isPlaceLoading = true
         session.compositeDisposable.add(
             repository
                 .getPlaceDepictions()
                 .subscribeOn(ioScheduler)
                 .observeOn(mainThreadScheduler)
-                .subscribe(::selectNewDepictions),
+                .subscribe { places ->
+                    session.isPlaceLoading = false
+                    selectNewDepictions(places)
+                    session.onPlaceLoaded?.invoke()
+                    session.onPlaceLoaded = null
+                },
         )
     }
 
@@ -284,12 +321,13 @@ class DepictsSelectionHandler(
         }
 
         // Add the new selections to the list of depicted items so that the selections appear
-        // immediately (i.e. without any search term queries)
-        session.depictedItems.value
-            ?.toMutableList()
-            ?.let { toSelect + it }
-            ?.distinctBy(DepictedItem::id)
-            ?.let { session.depictedItems.value = it }
+        // immediately (i.e. without any search term queries). For a pending new Wikidata place,
+        // emit even when no search list has been loaded yet.
+        val currentItems = session.depictedItems.value
+        val hasPendingPlaceholder = toSelect.any { it.id == PENDING_WIKIDATA_PLACE_ID }
+        if (currentItems != null || hasPendingPlaceholder) {
+            session.depictedItems.value = (toSelect + currentItems.orEmpty()).distinctBy(DepictedItem::id)
+        }
     }
 
     /**

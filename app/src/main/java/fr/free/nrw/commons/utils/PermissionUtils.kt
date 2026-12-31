@@ -8,12 +8,9 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import com.karumi.dexter.Dexter
-import com.karumi.dexter.MultiplePermissionsReport
-import com.karumi.dexter.PermissionToken
-import com.karumi.dexter.listener.PermissionRequest
-import com.karumi.dexter.listener.multi.MultiplePermissionsListener
+import androidx.fragment.app.FragmentActivity
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.upload.UploadActivity
 import kotlinx.coroutines.CoroutineScope
@@ -62,7 +59,7 @@ object PermissionUtils {
      * @param activity The Activity which requires a permission which has been blocked
      */
     @JvmStatic
-    private fun askUserToManuallyEnablePermissionFromSettings(activity: Activity) {
+    internal fun askUserToManuallyEnablePermissionFromSettings(activity: Activity) {
         val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
             data = Uri.fromParts("package", activity.packageName, null)
         }
@@ -94,7 +91,7 @@ object PermissionUtils {
      * @param isForPermanentlyDenied True if showing dialog for permanently denied
      *        permissions (shows "Settings" button instead of "OK")
      */
-    private fun showRationaleDialog(
+    internal fun showRationaleDialog(
         activity: Activity,
         rationaleTitle: Int,
         rationaleMessage: Int,
@@ -248,6 +245,20 @@ object PermissionUtils {
         )
     }
 
+    /** Requests [permissions] via AndroidX and invokes [onResult] with the grant map. */
+    internal fun requestPermissions(
+        activity: Activity,
+        permissions: Collection<String>,
+        onResult: (Map<String, Boolean>) -> Unit,
+    ) {
+        val fragmentActivity = activity as? FragmentActivity
+        if (fragmentActivity == null) {
+            onResult(emptyMap())
+            return
+        }
+        PermissionRequestFragment.launch(fragmentActivity, permissions.toTypedArray(), onResult)
+    }
+
     /**
      * Performs the permission request using shared settings.
      */
@@ -256,72 +267,80 @@ object PermissionUtils {
         onPermissionGranted: Runnable,
         request: PermissionCheckParameters,
     ) {
-        val scope = CoroutineScope(Dispatchers.Main)
-
-        Dexter.withActivity(activity)
-            .withPermissions(request.permissions)
-            .withListener(object : MultiplePermissionsListener {
-                override fun onPermissionsChecked(report: MultiplePermissionsReport) {
-                    when {
-                        report.areAllPermissionsGranted() || hasPartialAccess(activity) ->
-                            scope.launch { onPermissionGranted.run() }
-                        report.isAnyPermissionPermanentlyDenied -> {
-                            showRationaleDialog(
-                                activity = activity,
-                                rationaleTitle = request.rationaleTitle,
-                                rationaleMessage = request.rationaleMessage,
-                                onPositive = Runnable {
-                                    askUserToManuallyEnablePermissionFromSettings(activity)
-                                    if (activity is UploadActivity) {
-                                        activity.isShowPermissionsDialog = true
-                                    }
-                                },
-                            )
+        val shouldShowRationale =
+            request.permissions.any {
+                ActivityCompat.shouldShowRequestPermissionRationale(activity, it)
+            }
+        if (shouldShowRationale && request.rationaleTitle != -1 && request.rationaleMessage != -1) {
+            showRationaleDialog(
+                activity = activity,
+                rationaleTitle = request.rationaleTitle,
+                rationaleMessage = request.rationaleMessage,
+                onPositive =
+                    Runnable {
+                        if (activity is UploadActivity) {
+                            activity.isShowPermissionsDialog = true
                         }
-                        else -> scope.launch { request.onPermissionDenied?.run() }
-                    }
-                }
-
-                override fun onPermissionRationaleShouldBeShown(
-                    permissions: List<PermissionRequest>, token: PermissionToken
-                ) {
-                    if (request.rationaleTitle == -1 && request.rationaleMessage == -1) {
-                        token.continuePermissionRequest()
-                        return
-                    }
-                    showRationaleDialog(
-                        activity = activity,
-                        rationaleTitle = request.rationaleTitle,
-                        rationaleMessage = request.rationaleMessage,
-                        onPositive = Runnable {
-                            if (activity is UploadActivity) {
-                                activity.isShowPermissionsDialog = true
-                            }
-                            token.continuePermissionRequest()
-                        },
-                        onNegative = Runnable {
-                            Toast.makeText(
-                                activity.applicationContext,
-                                R.string.permissions_are_required_for_functionality,
-                                Toast.LENGTH_LONG,
-                            ).show()
-                            token.cancelPermissionRequest()
-                            if (activity is UploadActivity) {
-                                activity.finish()
-                            }
-                        },
-                    )
-                }
-            }).onSameThread().check()
+                        launchPermissionRequest(activity, onPermissionGranted, request)
+                    },
+                onNegative =
+                    Runnable {
+                        Toast.makeText(
+                            activity.applicationContext,
+                            R.string.permissions_are_required_for_functionality,
+                            Toast.LENGTH_LONG,
+                        ).show()
+                        if (activity is UploadActivity) {
+                            activity.finish()
+                        }
+                    },
+            )
+        } else {
+            launchPermissionRequest(activity, onPermissionGranted, request)
+        }
     }
 
     /**
      * Stores options shared by the permission request entry points.
      */
-    private data class PermissionCheckParameters(
+    internal data class PermissionCheckParameters(
         val onPermissionDenied: Runnable?,
         val rationaleTitle: Int,
         val rationaleMessage: Int,
         val permissions: Collection<String>,
     )
+}
+
+private fun launchPermissionRequest(
+    activity: Activity,
+    onPermissionGranted: Runnable,
+    request: PermissionUtils.PermissionCheckParameters,
+) {
+    val scope = CoroutineScope(Dispatchers.Main)
+    PermissionUtils.requestPermissions(activity, request.permissions) { results ->
+        val allGranted = results.isNotEmpty() && results.values.all { it }
+        val anyPermanentlyDenied =
+            results.entries.any { (permission, granted) ->
+                !granted && !ActivityCompat.shouldShowRequestPermissionRationale(activity, permission)
+            }
+        when {
+            allGranted || PermissionUtils.hasPartialAccess(activity) ->
+                scope.launch { onPermissionGranted.run() }
+            anyPermanentlyDenied -> {
+                PermissionUtils.showRationaleDialog(
+                    activity = activity,
+                    rationaleTitle = request.rationaleTitle,
+                    rationaleMessage = request.rationaleMessage,
+                    onPositive =
+                        Runnable {
+                            PermissionUtils.askUserToManuallyEnablePermissionFromSettings(activity)
+                            if (activity is UploadActivity) {
+                                activity.isShowPermissionsDialog = true
+                            }
+                        },
+                )
+            }
+            else -> scope.launch { request.onPermissionDenied?.run() }
+        }
+    }
 }
