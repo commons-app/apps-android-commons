@@ -1,3 +1,7 @@
+// Suppressed TooManyFunctions because this file hosts both the file-usages composables
+// and the cohesive top-level lifecycle and media-binding helpers for MediaDetailFragment.
+@file:Suppress("TooManyFunctions")
+
 package fr.free.nrw.commons.media
 
 import android.content.res.Configuration
@@ -209,6 +213,7 @@ class MediaDetailFragment :
     // also I fell why make separate variables when one can serve the purpose
     internal var media: Media? = null
     internal var restoredMedia: Media? = null
+    internal var pendingLayoutBind: Boolean = false
 
     internal val mediaDetailPlayer by lazy {
         MediaDetailPlayer(requireContext(), playbackHttpClient, ::handleMediaUnavailable)
@@ -428,6 +433,7 @@ class MediaDetailFragment :
     }
 
     override fun onDestroyView() {
+        pendingLayoutBind = false
         fragmentHandler.removeCallbacksAndMessages(null)
 
         setMediaFullscreen(false)
@@ -722,14 +728,26 @@ internal fun MediaDetailFragment.initDeletionReasons() {
 }
 
 /**
- * Binds media from the provider once the parent list finishes reloading after process death.
+ * Reconciles this page with the provider once the parent list finishes reloading after process death.
  */
-internal fun MediaDetailFragment.refreshMediaFromProviderIfMissing() {
-    if (currentBinding == null || media != null) return
+internal fun MediaDetailFragment.refreshMediaFromProviderIfNeeded() {
+    if (currentBinding == null || (media != null && restoredMedia == null)) return
     val loadedMedia = detailProvider?.getMediaAtPosition(index) ?: return
-    media = loadedMedia
+
+    val previousMedia = media
+    val isSameFilename =
+        previousMedia?.filename != null && previousMedia.filename == loadedMedia.filename
+    val isSameItem = previousMedia === loadedMedia || isSameFilename
+
     restoredMedia = null
-    bindLoadedMedia(loadedMedia)
+    if (!isSameItem) {
+        if (previousMedia != null) {
+            resetStateForMediaRebind()
+        }
+        media = loadedMedia
+        bindLoadedMedia(loadedMedia)
+        activity?.invalidateOptionsMenu()
+    }
 }
 
 /**
@@ -754,8 +772,10 @@ internal fun MediaDetailFragment.bindLoadedMedia(loadedMedia: Media) {
         keepPictureSpace(scrollView.width)
         displayMediaDetails()
         loadedMedia.filename?.let(::fetchFileUsages)
-    } else {
+    } else if (!pendingLayoutBind) {
+        pendingLayoutBind = true
         scrollView.doOnNextLayout { view ->
+            pendingLayoutBind = false
             if (currentBinding == null || media == null) return@doOnNextLayout
             oldWidthOfImageView = view.width
             keepPictureSpace(view.width)
@@ -785,4 +805,31 @@ private fun MediaDetailFragment.scheduleInitialAspectRatioUpdate() {
             }, 1)
         }
     }
+}
+
+/** Clears stale per-item state before rebinding a different [Media] at the same pager index. */
+private fun MediaDetailFragment.resetStateForMediaRebind() {
+    viewDisposables.clear()
+    forgetLoadedDetails()
+    viewModel.resetFileUsages()
+    imageInfoCache = null
+    restoredPictureSize = null
+    restoredPictureFilename = null
+    mediaRequestInProgress = false
+    if (mediaDetailPlayer.player != null) {
+        setMediaFullscreen(false)
+        cleanupMediaPlayer()
+    }
+    showMediaPoster(playButton = false)
+    fileWasDeletedFromCommons = false
+    isDeleted = false
+    isNominatedForDeletion = false
+    binding.deletedFileBanner.visibility = View.GONE
+    binding.nominatedDeletionBanner.visibility = View.GONE
+    binding.progressBarDeletion.visibility = View.GONE
+    binding.captionLayout.visibility = View.VISIBLE
+    binding.mediaDetailCategoryContainer.removeAllViews()
+    binding.mediaDetailDepictionContainer.removeAllViews()
+    binding.depictsLayout.visibility = View.GONE
+    binding.mediaDetailDisc.text = ""
 }

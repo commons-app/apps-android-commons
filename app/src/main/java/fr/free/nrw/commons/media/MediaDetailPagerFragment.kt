@@ -493,7 +493,16 @@ ${media.pageTitle.canonicalUri}""",
             // The star, link and other buttons were set up for the page that was shown before
             activity?.invalidateOptionsMenu()
         }
-        currentAdapter.currentMediaDetailFragment?.refreshMediaFromProviderIfMissing()
+        val fragmentsToRefresh =
+            buildSet {
+                currentAdapter.currentMediaDetailFragment?.let(::add)
+                if (isAdded) {
+                    childFragmentManager.fragments
+                        .filterIsInstance<MediaDetailFragment>()
+                        .forEach(::add)
+                }
+            }
+        fragmentsToRefresh.forEach { it.refreshMediaFromProviderIfNeeded() }
     }
 
     fun onPrimaryMediaChanging(
