@@ -18,11 +18,9 @@ internal fun pendingStatusText(
     return when (contribution.state) {
         Contribution.STATE_METADATA_PENDING -> context.getString(R.string.upload_metadata_pending)
         Contribution.STATE_PAUSED ->
-            if (contribution.chunkInfo != null && percent > 0) {
-                context.getString(R.string.upload_list_paused_at, percent)
-            } else {
-                context.getString(R.string.paused)
-            }
+            savedPartPercent(contribution)
+                ?.let { context.getString(R.string.upload_list_paused_at, it) }
+                ?: context.getString(R.string.paused)
         Contribution.STATE_IN_PROGRESS ->
             if (contribution.transferred > 0) {
                 context.getString(
@@ -36,6 +34,15 @@ internal fun pendingStatusText(
             }
         else -> context.getString(R.string.contribution_state_queued)
     }
+}
+
+/**
+ * How far an upload got, in percent, when it goes on from the part already sent, or null when it
+ * starts again from the beginning.
+ */
+internal fun savedPartPercent(contribution: Contribution): Int? {
+    val percent = uploadedPercent(contribution.transferred, contribution.dataLength)
+    return percent.takeIf { contribution.chunkInfo != null && percent > 0 }
 }
 
 /**

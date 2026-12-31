@@ -131,15 +131,19 @@ class PendingUploadsAdapter(
         fun bindStatus(contribution: Contribution) {
             errorTextView.text = pendingStatusText(itemView.context, contribution)
             errorTextView.visibility = View.VISIBLE
-            val percent = uploadedPercent(contribution.transferred, contribution.dataLength)
-            when {
-                contribution.state == Contribution.STATE_IN_PROGRESS -> {
-                    val sending = contribution.transferred in 1 until contribution.dataLength
-                    showProgress(percent.takeIf { sending }, uploadingTint)
-                }
-                // A paused upload keeps its bar, in grey, so it is clear how far it got
-                isPausedPart(contribution, percent) -> showProgress(percent, pausedTint)
-                else -> itemProgress.visibility = View.GONE
+            if (contribution.state == Contribution.STATE_IN_PROGRESS) {
+                val percent = uploadedPercent(contribution.transferred, contribution.dataLength)
+                val sending = contribution.transferred in 1 until contribution.dataLength
+                showProgress(percent.takeIf { sending }, uploadingTint)
+                return
+            }
+            // A paused upload, and one queued again after Resume, keeps its bar in grey, so it is
+            // clear how far it got and the bar does not disappear while it waits to go on
+            val saved = savedPartPercent(contribution)
+            if (saved != null) {
+                showProgress(saved, pausedTint)
+            } else {
+                itemProgress.visibility = View.GONE
             }
         }
 
@@ -155,11 +159,6 @@ class PendingUploadsAdapter(
                 itemProgress.progress = percent
             }
         }
-
-        private fun isPausedPart(
-            contribution: Contribution,
-            percent: Int,
-        ) = contribution.state == Contribution.STATE_PAUSED && contribution.chunkInfo != null && percent > 0
     }
 
     /**

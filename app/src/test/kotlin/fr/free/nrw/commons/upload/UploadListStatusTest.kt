@@ -92,6 +92,21 @@ class UploadListStatusTest {
     }
 
     @Test
+    fun queuedUploadThatKeptItsPartKeepsItsPercent() {
+        // After Resume the upload waits as queued before it goes on from 60%
+        val queued = upload(Contribution.STATE_QUEUED, transferred = 24_000_000, chunkInfo = CHUNKS)
+
+        assertEquals(60, savedPartPercent(queued))
+    }
+
+    @Test
+    fun uploadWithoutItsPartHasNoSavedPercent() {
+        val queued = upload(Contribution.STATE_QUEUED, transferred = 24_000_000)
+
+        assertEquals(null, savedPartPercent(queued))
+    }
+
+    @Test
     fun percentStaysBetween0And100() {
         assertEquals(0, uploadedPercent(10, 0))
         assertEquals(100, uploadedPercent(50, 40))
