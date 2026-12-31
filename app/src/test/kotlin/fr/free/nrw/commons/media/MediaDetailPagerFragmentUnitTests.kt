@@ -443,4 +443,52 @@ class MediaDetailPagerFragmentUnitTests {
         Assert.assertEquals(3, pager.currentItem)
         Assert.assertEquals(View.GONE, fragment.binding!!.itemProgressBar.visibility)
     }
+
+    @Test
+    fun testOptionsItemSelectedDoesNotCrashWhenMediaIsNull() {
+        val queryController: SearchQueryController =
+            Whitebox.getInternalState(activity, "searchQueryController")
+        Whitebox.setInternalState(queryController, "searchMediaFragment", mock<SearchMediaFragment>())
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        Assert.assertNotNull(fragment.activity)
+
+        val provider = mock<MediaDetailProvider>()
+        doReturn(null).whenever(provider).getMediaAtPosition(any())
+        fragment.mediaDetailProvider = provider
+        fragment.bookmark = null
+        fragment.adapter = mock()
+
+        (fileActions + listOf(R.id.menu_set_as_avatar, R.id.menu_view_user_page)).forEach { id ->
+            val item = mock<MenuItem>()
+            whenever(item.itemId).thenReturn(id)
+            fragment.onOptionsItemSelected(item)
+        }
+    }
+
+    @Test
+    fun testOptionsMenuFallsBackToRestoredFragmentMediaWhenProviderReturnsNull() {
+        val provider = mock<MediaDetailProvider>()
+        doReturn(null).whenever(provider).getMediaAtPosition(any())
+        doReturn(null).whenever(provider).getContributionStateAt(any())
+        fragment.mediaDetailProvider = provider
+
+        whenever(media.mediaType).thenReturn(MediaType.IMAGE)
+        whenever(media.filename).thenReturn("File:Restored.jpg")
+        whenever(sessionManager!!.isUserLoggedIn).thenReturn(true)
+        Whitebox.setInternalState(fragment, "sessionManager", sessionManager)
+        Whitebox.setInternalState(fragment, "bookmarkDao", mock<BookmarkPicturesDao>())
+
+        val restoredDetailFragment = mock<MediaDetailFragment>()
+        doReturn(0).whenever(restoredDetailFragment).index
+        doReturn(media).whenever(restoredDetailFragment).media
+        val detailAdapter = mock<MediaDetailAdapter>()
+        doReturn(restoredDetailFragment).whenever(detailAdapter).currentMediaDetailFragment
+        fragment.adapter = detailAdapter
+
+        val hostActivity = Robolectric.buildActivity(SearchActivity::class.java).create().get()
+        val realMenu = PopupMenu(hostActivity, View(hostActivity)).menu
+        fragment.onCreateOptionsMenu(realMenu, hostActivity.menuInflater)
+
+        fileActions.forEach { Assert.assertTrue(realMenu.findItem(it).isVisible) }
+    }
 }

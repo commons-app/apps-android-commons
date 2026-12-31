@@ -108,6 +108,9 @@
   <string name="contribution_state_failed">Failed</string>
   <string name="contribution_state_in_progress">%1$d%% complete</string>
   <string name="contribution_state_starting">Uploading</string>
+  <string name="upload_list_uploading">Uploading · %1$d%% · %2$s of %3$s</string>
+  <string name="upload_list_paused_at">Paused · %1$d%% · continues from here</string>
+  <string name="upload_list_stopped_at">Stopped at %1$d%% · Retry continues from there</string>
   <string name="menu_from_gallery">From Gallery</string>
   <string name="menu_from_camera">Take photo</string>
   <string name="menu_nearby">Nearby</string>
@@ -351,10 +354,6 @@
 
   <string name="about_translate_cancel">Cancel</string>
   <string name="retry">Retry</string>
-  <string name="showcase_view_whole_nearby_activity">These are the places near you that need pictures to illustrate their Wikipedia articles.\n\nClicking on \'SEARCH THIS AREA\' locks the map and launches a nearby search around that location.</string>
-  <string name="showcase_view_needs_photo">This place needs a photo.</string>
-  <string name="showcase_view_has_photo">This place already has a photo.</string>
-  <string name="showcase_view_no_longer_exists">This place no longer exists.</string>
 
   <string name="no_images_found">No images found!</string>
 
@@ -777,6 +776,7 @@ Upload your first media by tapping on the add button.</string>
   <string name="retry_could_not_connect">Could not connect to Commons. Check your internet connection and tap Retry again.</string>
   <string name="upload_failed_server_error">Commons could not handle the request right now. Please try again later. (HTTP %1$d)</string>
   <string name="upload_failed_no_connection">Could not connect to Commons. Check your internet connection and try again.</string>
+  <string name="upload_waiting_for_internet">Waiting for internet…</string>
   <string name="upload_waiting_for_connection">Waiting for an internet connection. The upload will continue by itself.</string>
   <string name="cancel_upload">Cancel Upload</string>
   <string name="limited_connection_explanation">You have enabled limited connection mode. All uploads are paused and will resume once you disable this mode.</string>
@@ -1071,6 +1071,10 @@ Upload your first media by tapping on the add button.</string>
   <string name="save_as_kml_file">Save as KML file</string>
   <string name="autodetect_initial_percent" translatable="false">0%</string>
   <string name="add_more_images">Add more images</string>
+  <string name="switch_to_system_picker">Switch to system photo picker</string>
+  <string name="use_custom_picker">Use custom picker</string>
+  <string name="use_custom_picker_summary">Use the custom photo selector instead of the Android system photo picker</string>
+  <string name="system_picker_selected_message">You can choose your preferred picker in Settings.</string>
   <string name="new_wikidata_item_wizard_title">Create Wikidata place</string>
   <string name="new_wikidata_item_intro_title">Create a new Wikidata place?</string>
   <string name="new_wikidata_item_intro_body">Only add places that do not already exist on Wikidata and are clearly notable or publicly verifiable.</string>

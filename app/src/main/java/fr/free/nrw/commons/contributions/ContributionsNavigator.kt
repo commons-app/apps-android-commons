@@ -79,14 +79,14 @@ class ContributionsNavigator :
     }
 
     /** Returns the media at the requested contributions list position. */
-    override fun getMediaAtPosition(i: Int): Media? = fragment.contributionsListFragment!!.getMediaAtPosition(i)
+    override fun getMediaAtPosition(i: Int): Media? = fragment.contributionsListFragment?.getMediaAtPosition(i)
 
     /** Returns the number of media items in the contributions list. */
-    override fun getTotalMediaCount(): Int = fragment.contributionsListFragment!!.totalMediaCount
+    override fun getTotalMediaCount(): Int = fragment.contributionsListFragment?.totalMediaCount ?: 0
 
     /** Returns the upload state at the requested list position. */
     override fun getContributionStateAt(position: Int): Int =
-        fragment.contributionsListFragment!!.getContributionStateAt(position)
+        fragment.contributionsListFragment?.getContributionStateAt(position) ?: 0
 
     /** Returns to the contributions list from media details. */
     override fun backButtonClicked(): Boolean {

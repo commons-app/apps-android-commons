@@ -590,63 +590,34 @@ class UploadMediaDetailAdapter : RecyclerView.Adapter<UploadMediaDetailAdapter.V
      * the last item in RecyclerView
      */
     private fun updateAddButtonVisibility() {
+        val descriptionsRecyclerView = descriptionsRecyclerView() ?: return
         val lastItemPosition = itemCount - 1
-        // Hide Add Button for all items
-        for (i in 0 until itemCount) {
-            if (fragment != null) {
-                if (fragment!!.view != null) {
-                    val holder =
-                        (
-                            fragment!!.requireView().findViewById<View>(
-                                R.id.rv_descriptions,
-                            ) as RecyclerView
-                        ).findViewHolderForAdapterPosition(i) as ViewHolder?
-                    if (holder != null) {
-                        holder.addButton!!.visibility = View.GONE
-                    }
-                }
-            } else {
-                if (activity != null) {
-                    val holder =
-                        (
-                            activity!!.findViewById<View>(
-                                R.id.rv_descriptions_captions,
-                            ) as RecyclerView
-                        ).findViewHolderForAdapterPosition(i) as ViewHolder?
-                    if (holder != null) {
-                        holder.addButton!!.visibility = View.GONE
-                    }
-                }
-            }
-        }
-
-        // Show Add Button for the last item
-        if (fragment != null) {
-            if (fragment!!.view != null) {
-                val lastItemHolder =
-                    (
-                        fragment!!.requireView().findViewById<View>(
-                            R.id.rv_descriptions,
-                        ) as RecyclerView
-                    ).findViewHolderForAdapterPosition(lastItemPosition) as ViewHolder?
-                if (lastItemHolder != null) {
-                    lastItemHolder.addButton!!.visibility = View.VISIBLE
-                }
-            }
-        } else {
-            if (activity != null) {
-                val lastItemHolder =
-                    (
-                        activity!!.findViewById<View>(
-                            R.id.rv_descriptions_captions,
-                        ) as RecyclerView
-                    ).findViewHolderForAdapterPosition(lastItemPosition) as ViewHolder?
-                if (lastItemHolder != null) {
-                    lastItemHolder.addButton!!.visibility = View.VISIBLE
-                }
-            }
+        // All rows hide their Add button, the last row shows it
+        for (position in 0 until itemCount) {
+            val holder =
+                descriptionsRecyclerView.findViewHolderForAdapterPosition(position) as ViewHolder?
+            holder?.addButton?.visibility =
+                if (position == lastItemPosition) View.VISIBLE else View.GONE
         }
     }
+
+    /**
+     * The descriptions list lives in the fragment layout during the upload wizard and in the
+     * activity layout for the captions screen; returns null when neither host view is available.
+     */
+    private fun descriptionsRecyclerView(): RecyclerView? =
+        when {
+            fragment != null ->
+                fragment
+                    ?.view
+                    ?.findViewById<View>(R.id.rv_descriptions) as? RecyclerView
+
+            activity != null ->
+                activity
+                    ?.findViewById<View>(R.id.rv_descriptions_captions) as? RecyclerView
+
+            else -> null
+        }
 
     fun interface Callback {
         fun showAlert(
