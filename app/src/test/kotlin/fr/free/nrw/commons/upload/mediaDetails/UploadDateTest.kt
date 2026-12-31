@@ -3,6 +3,7 @@ package fr.free.nrw.commons.upload.mediaDetails
 import android.content.Context
 import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
+import androidx.core.view.isVisible
 import androidx.fragment.app.FragmentActivity
 import androidx.fragment.app.FragmentManager
 import androidx.test.core.app.ApplicationProvider
@@ -10,11 +11,14 @@ import com.nhaarman.mockitokotlin2.mock
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.TestCommonsApplication
 import fr.free.nrw.commons.databinding.FragmentUploadMediaDetailFragmentBinding
+import fr.free.nrw.commons.filepicker.UploadableFile.DateTimeWithSource
 import fr.free.nrw.commons.upload.UploadItem
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -101,10 +105,41 @@ class UploadDateTest {
     }
 
     @Test
+    fun fieldIsHiddenUntilTheFileIsRead() {
+        assertFalse(binding.cvUploadDate.isVisible)
+    }
+
+    @Test
+    fun fieldIsHiddenWhenTheDateIsInsideTheFile() {
+        val found = timeIn(TimeZone.getDefault(), "2025-03-01 10:00")
+
+        for (source in listOf(DateTimeWithSource.EXIF_SOURCE, DateTimeWithSource.RECORDING_SOURCE)) {
+            binding.cvUploadDate.isVisible = true
+
+            binding.showUploadDate(uploadItem(found, source), mock<FragmentManager>())
+
+            assertFalse(source, binding.cvUploadDate.isVisible)
+        }
+    }
+
+    @Test
+    fun fieldIsShownWhenTheDateIsNotInsideTheFile() {
+        val found = timeIn(TimeZone.getDefault(), "2025-03-01 10:00")
+
+        for (source in listOf(DateTimeWithSource.CP_SOURCE, DateTimeWithSource.FILENAME_SOURCE)) {
+            binding.cvUploadDate.isVisible = false
+
+            binding.showUploadDate(uploadItem(found, source), mock<FragmentManager>())
+
+            assertTrue(source, binding.cvUploadDate.isVisible)
+        }
+    }
+
+    @Test
     fun foundDateIsShownWithANote() {
         val found = timeIn(TimeZone.getDefault(), "2025-03-01 10:00")
 
-        binding.showUploadDate(uploadItem(found), mock<FragmentManager>())
+        binding.showUploadDate(uploadItem(found, DateTimeWithSource.CP_SOURCE), mock<FragmentManager>())
 
         assertEquals("1 March 2025", binding.uploadDateEditText.text.toString())
         assertEquals(context.getString(R.string.upload_date_label), binding.uploadDateInputLayout.hint)
@@ -115,6 +150,7 @@ class UploadDateTest {
     fun emptyFieldAsksForTheDateWhenNoneWasFound() {
         binding.showUploadDate(uploadItem(-1L), mock<FragmentManager>())
 
+        assertTrue(binding.cvUploadDate.isVisible)
         assertEquals("", binding.uploadDateEditText.text.toString())
         assertEquals(context.getString(R.string.upload_date_hint), binding.uploadDateInputLayout.hint)
         assertNull(binding.uploadDateInputLayout.helperText)
@@ -123,7 +159,7 @@ class UploadDateTest {
     @Test
     fun pickedDateIsShownInsteadOfTheFoundOne() {
         val found = timeIn(TimeZone.getDefault(), "2025-03-01 10:00")
-        val item = uploadItem(found)
+        val item = uploadItem(found, DateTimeWithSource.CP_SOURCE)
         item.pickedDate = timeIn(utc, "2024-07-14 00:00")
 
         binding.showUploadDate(item, mock<FragmentManager>())
@@ -132,8 +168,10 @@ class UploadDateTest {
         assertNull(binding.uploadDateInputLayout.helperText)
     }
 
-    private fun uploadItem(createdTimestamp: Long) =
-        UploadItem(null, "video/webm", null, null, createdTimestamp, "", null, "")
+    private fun uploadItem(
+        createdTimestamp: Long,
+        source: String = "",
+    ) = UploadItem(null, "video/webm", null, null, createdTimestamp, source, null, "")
 
     private fun timeIn(
         timeZone: TimeZone,

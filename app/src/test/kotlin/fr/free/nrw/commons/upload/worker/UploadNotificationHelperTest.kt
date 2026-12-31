@@ -330,7 +330,7 @@ class UploadNotificationHelperTest {
     fun testShowPausedNotification() {
         val contribution = createMockContribution()
         val captor = argumentCaptor<Notification>()
-        notificationHelper.showPausedNotification(contribution)
+        notificationHelper.showPausedNotification(contribution, R.string.upload_paused_notification_subtitle)
 
         verify(notificationManager).notify(
             eq("test-tag"),

@@ -126,7 +126,7 @@
   <string name="share_caption_hint">Caption</string>
   <string name="upload_date_label">Date</string>
   <string name="upload_date_hint">When was this recorded? (optional)</string>
-  <string name="upload_date_found">Date found in the file. Change it if it is wrong.</string>
+  <string name="upload_date_found">This date is a guess. Change it if it is wrong.</string>
   <string name="upload_date_picker_title">When was this recorded?</string>
   <string name="login_failed_network">Unable to log in - network failure</string>
   <string name="login_failed_throttled">Too many unsuccessful attempts. Please try again in a few minutes.</string>
@@ -778,6 +778,7 @@ Upload your first media by tapping on the add button.</string>
   <string name="upload_failed_server_error">Commons could not handle the request right now. Please try again later. (HTTP %1$d)</string>
   <string name="upload_failed_no_connection">Could not connect to Commons. Check your internet connection and try again.</string>
   <string name="upload_waiting_for_internet">Waiting for internet…</string>
+  <string name="upload_waiting_for_connection">Waiting for an internet connection. The upload will continue by itself.</string>
   <string name="cancel_upload">Cancel Upload</string>
   <string name="limited_connection_explanation">You have enabled limited connection mode. All uploads are paused and will resume once you disable this mode.</string>
   <string name="limited_connection_is_on">Limited connection mode is on.</string>
@@ -1095,10 +1096,19 @@ Upload your first media by tapping on the add button.</string>
   <string name="wikidata_item_error_permission_denied">Your account does not have permission to create this Wikidata item. Your photo is uploaded and you can retry later.</string>
   <string name="wikidata_item_error_blocked">Your account is currently blocked from creating this Wikidata item. Your photo is uploaded and you can retry later.</string>
   <string name="wikidata_item_error_rate_limited">Wikidata rate limit reached. Your photo is uploaded and item creation will retry later.</string>
+  <string name="upload_trim_video">Trim video</string>
+  <string name="upload_trim_apply">Trim</string>
+  <string name="upload_trim_reset">Use whole video</string>
+  <string name="upload_trim_selection">%1$s to %2$s (%3$s)</string>
+  <string name="upload_trim_too_short">This video is too short to trim.</string>
+  <string name="upload_trim_not_ready">Wait until the trimmed video is ready.</string>
   <string name="add_contribution_from_video">Record video</string>
   <string name="video_camera_permission_rationale">Camera and microphone permissions are needed to record a video.</string>
   <string name="video_recording_failed">Could not record video</string>
   <string name="switch_camera">Switch camera</string>
   <string name="start_recording">Start recording</string>
   <string name="stop_recording">Stop recording</string>
+  <string name="nearby_report_tap_map_hint">Tap on the map to pinpoint the new location</string>
+  <string name="nearby_report_no_location_selected">No new location selected yet</string>
+  <string name="nearby_report_new_coordinates">New location: %1$s</string>
 </resources>

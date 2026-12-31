@@ -67,6 +67,14 @@ class ContributionsMenuController(
                 )
             }
         }
+        val refreshMenuItem = menu.findItem(R.id.menu_refresh)
+        refreshMenuItem?.actionView?.setOnClickListener {
+            fragment.contributionsListFragment?.refreshList()
+        }
+        refreshMenuItem?.setOnMenuItemClickListener {
+            fragment.contributionsListFragment?.refreshList()
+            true
+        }
     }
 
     /** Opens upload progress from each upload badge. */

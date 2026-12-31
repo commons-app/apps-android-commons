@@ -4,6 +4,7 @@ import fr.free.nrw.commons.BuildConfig
 import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.category.ContinuationClient
 import fr.free.nrw.commons.wikidata.mwapi.MwQueryResponse
+import io.reactivex.Maybe
 import io.reactivex.Single
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -14,6 +15,8 @@ const val CATEGORY_CONTINUATION_PREFIX = "category_"
 const val LIMIT = 30
 const val RADIUS = 10000
 
+// Suppressed TooManyFunctions because each function is a Commons media collection API call or its paging state.
+@Suppress("TooManyFunctions")
 @Singleton
 class MediaCollectionClient
     @Inject
@@ -46,6 +49,23 @@ class MediaCollectionClient
             continuationRequest("user_", userName) {
                 mediaInterface.getMediaListForUser(userName, COLLECTION_PAGE_SIZE, it)
             }
+
+        /**
+         * Returns the MediaWiki page ID of the user's most recent upload without fetching
+         * imageinfo, thumbnails, or Wikibase entities, and without touching pagination state.
+         * Completes empty when the user has no uploads on Commons.
+         */
+        fun getLatestMediaPageIdForUser(userName: String): Maybe<String> =
+            mediaInterface
+                .getLatestMediaForUser(userName)
+                .flatMapMaybe { response ->
+                    val pageId = response.query()?.firstPage()?.pageId()
+                    if (pageId != null && pageId > 0) {
+                        Maybe.just(pageId.toString())
+                    } else {
+                        Maybe.empty()
+                    }
+                }
 
         /**
          * This method takes a keyword as input and returns a list of Media objects filtered using image generator
