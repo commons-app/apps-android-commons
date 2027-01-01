@@ -157,6 +157,7 @@ class LocationPickerActivity : BaseActivity() {
      * Constants
      */
     companion object {
+        private const val SELECTED_LOCATION_ZOOM = 14.0
         private const val CAMERA_POS = "cameraPosition"
         private const val ACTIVITY = "activity"
     }
@@ -352,7 +353,7 @@ class LocationPickerActivity : BaseActivity() {
                         CameraPosition(
                             mapView?.mapCenter?.latitude!!,
                             mapView?.mapCenter?.longitude!!,
-                            14.0,
+                            SELECTED_LOCATION_ZOOM,
                         ),
                     )
                 }

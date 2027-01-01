@@ -174,7 +174,7 @@ open class CommonsApplicationModule(
     @Provides
     @Singleton
     @Named("thumbnail-cache")
-    open fun provideLruCache(): LruCache<String, String> = LruCache(1024)
+    open fun provideLruCache(): LruCache<String, String> = LruCache(THUMBNAIL_CACHE_ENTRIES)
 
     @Provides
     @Singleton
@@ -252,6 +252,10 @@ open class CommonsApplicationModule(
     fun provideTimeProvider(): TimeProvider = TimeProvider(System::currentTimeMillis)
 
     companion object {
+        private const val THUMBNAIL_CACHE_ENTRIES = 1_024
+        private const val VERSION_BEFORE_LOCATION_BOOKMARKS = 19
+        private const val LOCATION_BOOKMARKS_VERSION = 20
+
         const val IO_THREAD: String = "io_thread"
         const val MAIN_THREAD: String = "main_thread"
 
@@ -268,7 +272,7 @@ open class CommonsApplicationModule(
             }
 
         private val MIGRATION_19_TO_20 =
-            object : Migration(19, 20) {
+            object : Migration(VERSION_BEFORE_LOCATION_BOOKMARKS, LOCATION_BOOKMARKS_VERSION) {
                 override fun migrate(db: SupportSQLiteDatabase) {
                     db.execSQL(
                         """
@@ -355,8 +359,11 @@ private val ROOM_TABLES_ADDED_IN_22 =
         """.trimIndent(),
     )
 
+private const val VERSION_BEFORE_LEGACY_IMPORT = 21
+private const val LEGACY_IMPORT_VERSION = 22
+
 val MIGRATION_21_22 =
-    object : Migration(21, 22) {
+    object : Migration(VERSION_BEFORE_LEGACY_IMPORT, LEGACY_IMPORT_VERSION) {
         override fun migrate(db: SupportSQLiteDatabase) {
             ROOM_TABLES_ADDED_IN_22.forEach { db.execSQL(it) }
             // copying data from old "commons.db"  to new "commons_room.db".

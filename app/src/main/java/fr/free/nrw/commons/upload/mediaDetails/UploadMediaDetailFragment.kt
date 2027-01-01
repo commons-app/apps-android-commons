@@ -43,6 +43,8 @@ import javax.inject.Named
 
 /** First two bytes (SOI marker) of a well-formed JPEG file. */
 private const val JPEG_SOI_MARKER = 0xFFD8
+private const val PHOTO_VIEW_MAX_SCALE = 10.0f
+private const val DISABLED_VIEW_ALPHA = 0.5f
 
 // File, EXIF and dialog helpers can fail with IO or platform-specific runtime errors at this UI boundary.
 
@@ -259,13 +261,13 @@ class UploadMediaDetailFragment private constructor(
         presenter.receiveImage(uploadableFile, place, inAppPictureLocation)
 
         if (binding.backgroundImage is PhotoView) {
-            (binding.backgroundImage as PhotoView).setMaximumScale(10.0f)
+            (binding.backgroundImage as PhotoView).setMaximumScale(PHOTO_VIEW_MAX_SCALE)
             Timber.d("PhotoView max scale set to 10.0f for deeper zoom.")
         }
 
         with(binding) {
             btnPrevious.isEnabled = indexOfFragment != 0
-            btnPrevious.alpha = if (indexOfFragment == 0) 0.5f else 1.0f
+            btnPrevious.alpha = if (indexOfFragment == 0) DISABLED_VIEW_ALPHA else 1.0f
 
             mediaView.locationController.setupLocationStatus()
 
@@ -280,7 +282,7 @@ class UploadMediaDetailFragment private constructor(
             llContainerActions.visibility = if (isImage) View.VISIBLE else View.GONE
             // Audio and video need the room above the card for their preview and progress
             mediaDetailCardView.limitHeight = !isImage
-            llEditImage.alpha = if (isJpeg) 1.0f else 0.5f
+            llEditImage.alpha = if (isJpeg) 1.0f else DISABLED_VIEW_ALPHA
             // update the click listener to handle the both cases
             llEditImage.setOnClickListener {
                 if (isJpeg) {

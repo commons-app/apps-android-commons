@@ -161,9 +161,6 @@
   <string name="about_translate_title">ಭಾಷೆಗಳು</string>
   <string name="about_translate_cancel">ರದ್ದುಮಾಡಿ</string>
   <string name="retry">ಪುನಃ ಪ್ರಯತ್ನಿಸಿ</string>
-  <string name="showcase_view_needs_photo">ಈ ಸ್ಥಳಕ್ಕೆ ಒಂದು ಛಾಯಾಚಿತ್ರದ ಅಗತ್ಯವಿದೆ.</string>
-  <string name="showcase_view_has_photo">ಈ ಸ್ಥಳವು ಈಗಾಗಲೇ ಒಂದು ಛಾಯಾಚಿತ್ರವನ್ನು ಹೊಂದಿದೆ.</string>
-  <string name="showcase_view_no_longer_exists">ಈ ಸ್ಥಳವು ಈಗ ಅಸ್ತಿತ್ವದಲ್ಲಿಲ್ಲ.</string>
   <string name="no_images_found">ಯಾವುದೇ ಚಿತ್ರಗಳು ಸಿಗಲಿಲ್ಲ!</string>
   <string name="block_notification_title">ನಿರ್ಬಂಧಿಸಲಾಗಿದೆ</string>
   <string name="app_widget_heading">ದಿನದ ಚಿತ್ರ</string>
