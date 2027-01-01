@@ -164,7 +164,17 @@ class ReviewControllerTest {
             ShadowToast.getTextOfLatestToast().toString(),
             context.getString(
                 R.string.send_thank_success_message,
-                media.displayTitle,
+                media.user,
+            ),
+        )
+
+        method.invoke(controller, context, false)
+
+        assertEquals(
+            ShadowToast.getTextOfLatestToast().toString(),
+            context.getString(
+                R.string.send_thank_failure_message,
+                media.user,
             ),
         )
     }

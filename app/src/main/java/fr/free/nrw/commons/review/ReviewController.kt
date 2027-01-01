@@ -215,10 +215,10 @@ class ReviewController
             val (title, message) =
                 if (result) {
                     context.getString(R.string.send_thank_success_title) to
-                        context.getString(R.string.send_thank_success_message, media?.displayTitle)
+                        context.getString(R.string.send_thank_success_message, media?.user)
                 } else {
                     context.getString(R.string.send_thank_failure_title) to
-                        context.getString(R.string.send_thank_failure_message, media?.displayTitle)
+                        context.getString(R.string.send_thank_failure_message, media?.user)
                 }
 
             ViewUtil.showShortToast(context, message)
