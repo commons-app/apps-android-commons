@@ -14,6 +14,7 @@ import fr.free.nrw.commons.upload.ImageCoordinates
 import fr.free.nrw.commons.upload.UploadActivity
 import fr.free.nrw.commons.upload.UploadItem
 import fr.free.nrw.commons.utils.ImageUtils.IMAGE_DUPLICATE
+import fr.free.nrw.commons.utils.ImageUtils.IMAGE_KEEP
 import fr.free.nrw.commons.utils.ImageUtils.IMAGE_OK
 import fr.free.nrw.commons.utils.ImageUtils.IMAGE_WAIT
 import io.reactivex.Single
@@ -206,5 +207,42 @@ class UploadMediaQualityHelperTest {
         val updatedJson = basicKvStore.getString(UploadMediaQualityHelper.UPLOAD_QUALITIES_KEY, null)
         assertTrue(updatedJson?.contains("\"UploadItem0\":2") == true)
         assertFalse(updatedJson?.contains("UploadItem1") == true)
+    }
+
+    @Test
+    fun testGetImageQualityDismissesProgressWhenAlreadyOk() {
+        whenever(repository.getUploads()).thenReturn(listOf(uploadItem))
+        whenever(repository.getImageQuality(uploadItem, null)).thenReturn(Single.just(IMAGE_OK))
+        whenever(uploadItem.imageQuality).thenReturn(IMAGE_OK)
+
+        val result = helper.getImageQuality(0, null, activity)
+        testScheduler.triggerActions()
+
+        assertTrue(result)
+        verify(view).showProgress(true)
+        verify(view).showProgress(false)
+    }
+
+    @Test
+    fun testGetImageQualityDismissesProgressWhenAlreadyKeep() {
+        whenever(repository.getUploads()).thenReturn(listOf(uploadItem))
+        whenever(repository.getImageQuality(uploadItem, null)).thenReturn(Single.just(IMAGE_OK))
+        whenever(uploadItem.imageQuality).thenReturn(IMAGE_KEEP)
+
+        val result = helper.getImageQuality(0, null, activity)
+        testScheduler.triggerActions()
+
+        assertTrue(result)
+        verify(view).showProgress(true)
+        verify(view).showProgress(false)
+    }
+
+    @Test
+    fun testCheckImageQualityDismissesProgressWhenStoredQualityMissing() {
+        whenever(uploadItem.imageQuality).thenReturn(IMAGE_WAIT)
+
+        helper.checkImageQuality(uploadItem, 0)
+
+        verify(view).showProgress(false)
     }
 }

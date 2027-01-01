@@ -37,6 +37,10 @@ internal class UploadInputController {
         // so we do not need to obtain storage permissions
         val action = activity.intent.action
         if (Intent.ACTION_SEND == action || Intent.ACTION_SEND_MULTIPLE == action) {
+            if (view.isFragmentsSaved && view.uploadableFiles.isNotEmpty()) {
+                view.steps.receiveSharedItems()
+                return
+            }
             requestMediaLocationThen {
                 // Get the external items first
                 view.input.receiveExternalSharedItems()
