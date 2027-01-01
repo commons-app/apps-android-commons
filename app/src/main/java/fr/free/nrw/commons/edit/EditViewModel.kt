@@ -18,6 +18,10 @@ import kotlin.math.ceil
  * Largest width or height of the bitmap decoded for the preview.
  */
 private const val MAX_PREVIEW_BITMAP_SIZE = 2000
+private const val ROTATION_90_DEGREES = 90
+private const val ROTATION_180_DEGREES = 180
+private const val ROTATION_270_DEGREES = 270
+private const val FULL_ROTATION_DEGREES = 360
 
 /**
  * ViewModel for image editing operations using Jpegtran.
@@ -96,9 +100,9 @@ class EditViewModel : ViewModel() {
                 sourceExif?.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
             startOrientation =
                 when (orientation) {
-                    ExifInterface.ORIENTATION_ROTATE_90 -> 90
-                    ExifInterface.ORIENTATION_ROTATE_180 -> 180
-                    ExifInterface.ORIENTATION_ROTATE_270 -> 270
+                    ExifInterface.ORIENTATION_ROTATE_90 -> ROTATION_90_DEGREES
+                    ExifInterface.ORIENTATION_ROTATE_180 -> ROTATION_180_DEGREES
+                    ExifInterface.ORIENTATION_ROTATE_270 -> ROTATION_270_DEGREES
                     else -> 0
                 }
         }
@@ -145,7 +149,7 @@ class EditViewModel : ViewModel() {
         Timber.tag("Trying to rotate image").d("Starting")
         val imagePath = "cropped_${System.currentTimeMillis()}.jpg"
         val output = File(savePath, imagePath)
-        val normalizedDegree = ((degree % 360) + 360) % 360
+        val normalizedDegree = ((degree % FULL_ROTATION_DEGREES) + FULL_ROTATION_DEGREES) % FULL_ROTATION_DEGREES
         if (normalizedDegree == 0) {
             imageFile.copyTo(output, overwrite = true)
             this.imagePath = output.absolutePath
@@ -153,9 +157,9 @@ class EditViewModel : ViewModel() {
         }
         val rotationDegree =
             when (normalizedDegree) {
-                90 -> RotationDegree.ROTATE_90
-                180 -> RotationDegree.ROTATE_180
-                270 -> RotationDegree.ROTATE_270
+                ROTATION_90_DEGREES -> RotationDegree.ROTATE_90
+                ROTATION_180_DEGREES -> RotationDegree.ROTATE_180
+                ROTATION_270_DEGREES -> RotationDegree.ROTATE_270
                 else -> throw IllegalArgumentException("Unsupported degree: $degree")
             }
         jpegtran!!.rotate(rotationDegree)
@@ -224,7 +228,9 @@ class EditViewModel : ViewModel() {
     fun applyPendingRotation(savePath: File) {
         val filePath = imagePath.toUri().path
         val file = File(filePath.toString())
-        val relativeRotation = ((imageRotation - startOrientation) % 360 + 360) % 360
+        val relativeRotation =
+            ((imageRotation - startOrientation) % FULL_ROTATION_DEGREES + FULL_ROTATION_DEGREES) %
+                FULL_ROTATION_DEGREES
         if (relativeRotation == 0) return
         rotateImage(file, relativeRotation, savePath)
         // Reset rotation baseline since the file is now oriented correctly.
