@@ -113,6 +113,19 @@ class CsrfTokenClientTest : MockWebServerTest() {
 
     @Test
     @Throws(Throwable::class)
+    fun testGetTokenBlockingReportsNoInternetWhenLoginRetryFailsDifferently() {
+        val tokenCall = mock(Call::class.java)
+        `when`(tokenCall.execute()).thenThrow(UnknownHostException("no internet"))
+        @Suppress("UNCHECKED_CAST")
+        `when`(tokenInterface.getCsrfTokenCall()).thenReturn(tokenCall as Call<MwQueryResponse?>)
+        // On the main thread, Android refuses the login retry with an unrelated error
+        doThrow(IllegalStateException("main thread")).`when`(loginClient).loginBlocking("", "")
+
+        assertThrows(IOException::class.java) { subject.getTokenBlocking() }
+    }
+
+    @Test
+    @Throws(Throwable::class)
     fun testGetTokenBlockingRetriesWhenFirstResponseHasNoToken() {
         enqueue404()
         enqueueFromFile("csrf_token.json")

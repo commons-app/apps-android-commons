@@ -65,7 +65,10 @@ class CsrfTokenClient(
             } catch (e: Exception) {
                 // External login and token calls can fail in many ways, so transient failures are retried.
                 Timber.w(e)
-                lastFailure = e
+                // On the main thread the login retry always fails, which must not hide that there is no internet
+                if (e is InvalidLoginTokenException || lastFailure?.isConnectionProblem() != true) {
+                    lastFailure = e
+                }
             }
         }
 
