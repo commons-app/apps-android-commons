@@ -82,13 +82,24 @@ class MwQueryResult :
                 // Note: Looks like result pages and redirects can also be matched on the "index"
                 // property.  Confirm in the API docs and consider updating.
                 if (page.title() == redirect.to()) {
-                    page.redirectFrom(redirect.from())
-                    if (redirect.toFragment() != null) {
-                        page.appendTitleFragment(redirect.toFragment())
-                    }
+                    applyRedirect(page, redirect)
                 }
             }
         }
+    }
+
+    /**
+     * Records that [page] was reached through [redirect]. A redirect to a section, like
+     * "Target#Section", returns the page as "Target" with the section in `tofragment`, so the
+     * section is added back to the title.
+     */
+    private fun applyRedirect(
+        page: MwQueryPage,
+        redirect: Redirect,
+    ) {
+        page.redirectFrom(redirect.from())
+        val fragment = redirect.toFragment() ?: return
+        page.appendTitleFragment(fragment)
     }
 
     private fun resolveConvertedTitles() {

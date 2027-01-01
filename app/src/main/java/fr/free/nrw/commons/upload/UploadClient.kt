@@ -89,47 +89,70 @@ class UploadClient
             val index = AtomicInteger()
             val failures = AtomicBoolean()
             val error = AtomicReference<Throwable?>()
-            compositeDisposable.add(
-                Observable.fromIterable(fileChunks).forEach { chunkFile: File ->
-                    if (canProcess(contributionDao, contribution, failures)) {
-                        if (contributionDao.getContribution(contribution.pageId) == null) {
-                            compositeDisposable.clear()
-                            return@forEach
-                        } else {
-                            processChunk(
-                                filename,
-                                contribution,
-                                notificationUpdater,
-                                chunkFile,
-                                failures,
-                                chunkInfo,
-                                index,
-                                error,
-                                mediaType!!,
-                                file!!,
-                                fileChunks.size,
-                            )
-                        }
+            // A pause stops a round of chunks. If the pause has already ended when the round
+            // stops, another round goes on from the next chunk.
+            var result: Observable<StashUploadResult>?
+            do {
+                index.set(0)
+                val stoppedEarly =
+                    sendChunks(contribution, failures, fileChunks) { chunkFile ->
+                        processChunk(
+                            filename,
+                            contribution,
+                            notificationUpdater,
+                            chunkFile,
+                            failures,
+                            chunkInfo,
+                            index,
+                            error,
+                            mediaType!!,
+                            file!!,
+                            fileChunks.size,
+                        )
                     }
-                },
-            )
+                result = stashResult(contribution, failures, error, chunkInfo, stoppedEarly)
+            } while (result == null)
             // The chunks were sent one after the other above, so they are not needed any more.
             // A retry splits the file again.
             fileChunks.forEach { fileUtilsWrapper.deleteUploadFile(it) }
 
-            return stashResult(contribution, failures, error, chunkInfo)
+            return result
         }
 
         /**
-         * Result of the stash upload once the chunks were sent or the upload stopped:
-         * cancelled, paused, failed or done.
+         * Sends the chunks in order, and stops at the first one that cannot be sent because the
+         * upload was paused, cancelled or failed. Returns true when it stopped before the end.
+         */
+        private fun sendChunks(
+            contribution: Contribution,
+            failures: AtomicBoolean,
+            fileChunks: List<File>,
+            send: (File) -> Unit,
+        ): Boolean {
+            for (chunkFile in fileChunks) {
+                // Going on after a skipped chunk would send the next ones at the wrong place in
+                // the file, so the round stops here
+                if (contributionDao.getContribution(contribution.pageId) == null ||
+                    !canProcess(contributionDao, contribution, failures)
+                ) {
+                    return true
+                }
+                send(chunkFile)
+            }
+            return false
+        }
+
+        /**
+         * Result of a round of chunks: cancelled, paused, failed or done, or null when a pause
+         * stopped the round and has already ended, so the remaining chunks still have to be sent.
          */
         private fun stashResult(
             contribution: Contribution,
             failures: AtomicBoolean,
             error: AtomicReference<Throwable?>,
             chunkInfo: AtomicReference<ChunkInfo?>,
-        ): Observable<StashUploadResult> =
+            stoppedEarly: Boolean,
+        ): Observable<StashUploadResult>? =
             when {
                 contributionDao.getContribution(contribution.pageId) == null -> {
                     Observable.just(StashUploadResult(StashUploadState.CANCELLED, null, "Upload cancelled"))
@@ -150,7 +173,9 @@ class UploadClient
                         ),
                     )
                 }
-                chunkInfo.get() != null -> {
+                // Until its last chunk arrives, the stash only holds the first chunk, so the upload
+                // is only done when the last chunk was sent
+                chunkInfo.get()?.let { it.indexOfNextChunkToUpload == it.totalChunks } == true -> {
                     Timber.d("Upload stash success %s", contribution.pageId)
                     Observable.just(
                         StashUploadResult(
@@ -160,6 +185,7 @@ class UploadClient
                         ),
                     )
                 }
+                stoppedEarly -> null
                 else -> {
                     Timber.d("Upload stash failed %s", contribution.pageId)
                     Observable.just(StashUploadResult(StashUploadState.FAILED, null, null))
