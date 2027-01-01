@@ -8,6 +8,7 @@ import android.location.LocationManager
 import android.os.Build.VERSION
 import android.os.Build.VERSION_CODES
 import android.os.Bundle
+import android.os.Parcelable
 import android.view.View
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResultLauncher
@@ -28,6 +29,7 @@ import fr.free.nrw.commons.mwapi.UserClient
 import fr.free.nrw.commons.nearby.Place
 import fr.free.nrw.commons.theme.BaseActivity
 import fr.free.nrw.commons.upload.ThumbnailsAdapter.OnThumbnailDeletedListener
+import fr.free.nrw.commons.upload.mediaDetails.UploadMediaDetailFragment
 import fr.free.nrw.commons.utils.DialogUtil.showAlertDialog
 import fr.free.nrw.commons.utils.PermissionUtils.hasPermission
 import fr.free.nrw.commons.utils.ViewUtil.showShortToast
@@ -35,6 +37,7 @@ import fr.free.nrw.commons.utils.applyEdgeToEdgeAllInsets
 import fr.free.nrw.commons.wikidata.WikidataConstants.PENDING_WIKIDATA_ITEM
 import fr.free.nrw.commons.wikidata.WikidataConstants.PLACE_OBJECT
 import io.reactivex.android.schedulers.AndroidSchedulers
+import io.reactivex.disposables.CompositeDisposable
 import io.reactivex.schedulers.Schedulers
 import javax.inject.Inject
 import javax.inject.Named
@@ -185,13 +188,7 @@ class UploadActivity private constructor(
          created by the system and populate the fragments ArrayList
          */
         if (savedInstanceState != null) {
-            uploadView.isFragmentsSaved = true
-            uploadView.fragments =
-                mutableListOf<UploadBaseFragment>().apply {
-                    supportFragmentManager.fragments.forEach { fragment ->
-                        add(fragment as UploadBaseFragment)
-                    }
-                }
+            restoreSavedState(uploadView, savedInstanceState)
         }
 
         uploadView.initProgressDialog()
@@ -224,41 +221,28 @@ class UploadActivity private constructor(
         uploadView.input.checkStoragePermissions()
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putParcelableArrayList(STATE_UPLOADABLE_FILES, ArrayList(uploadView.uploadableFiles))
+        uploadView.place?.let { outState.putParcelable(STATE_PLACE, it) }
+        uploadView.pendingWikidataItem?.let { outState.putParcelable(STATE_PENDING_WIKIDATA_ITEM, it) }
+        uploadView.prevLocation?.let { outState.putParcelable(STATE_PREV_LOCATION, it) }
+        outState.putBoolean(STATE_IS_IN_APP_CAMERA_UPLOAD, uploadView.isInAppCameraUpload)
+    }
+
     override fun onResume() {
         super.onResume()
         presenter!!.onAttachView(this)
         if (!uploadView.dialogs.isLoggedIn()) {
             uploadView.dialogs.askUserToLogIn()
         }
-        checkBlockStatus()
+        checkBlockStatus(compositeDisposable)
     }
 
     override fun onStop() {
         // Resetting setImageCancelled to false
         uploadView.dialogs.setImageCancelled(false)
         super.onStop()
-    }
-
-    /**
-     * Makes API call to check if user is blocked from Commons. If the user is blocked, a snackbar
-     * is created to notify the user
-     */
-    private fun checkBlockStatus() {
-        compositeDisposable.add(
-            userClient!!
-                .isUserBlockedFromCommons()
-                .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread())
-                .filter { result: Boolean? -> result!! }
-                .subscribe { _: Boolean? ->
-                    showAlertDialog(
-                        this,
-                        getString(R.string.block_notification_title),
-                        getString(R.string.block_notification),
-                        getString(R.string.ok),
-                    ) { finish() }
-                },
-        )
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -346,6 +330,9 @@ class UploadActivity private constructor(
     override fun showProgress(shouldShow: Boolean) = uploadView.showProgress(shouldShow)
 
     override fun onDestroy() {
+        if (uploadView.progressDialog?.isShowing == true) {
+            uploadView.progressDialog?.dismiss()
+        }
         super.onDestroy()
         // Resetting all values in store by clearing them
         store!!.clearAll()
@@ -402,3 +389,75 @@ internal fun UploadActivity.launchAddMoreImagesPicker(addMoreImagesLauncher: Act
         allowMultipleUploads = true,
     )
 }
+
+private const val STATE_UPLOADABLE_FILES = "state_uploadable_files"
+private const val STATE_PLACE = "state_place"
+private const val STATE_PENDING_WIKIDATA_ITEM = "state_pending_wikidata_item"
+private const val STATE_PREV_LOCATION = "state_prev_location"
+private const val STATE_IS_IN_APP_CAMERA_UPLOAD = "state_is_in_app_camera_upload"
+
+/** Restores upload state and retained fragments after configuration changes. */
+internal fun UploadActivity.restoreSavedState(
+    uploadView: UploadActivityView,
+    savedInstanceState: Bundle,
+) {
+    val savedFragments = supportFragmentManager.fragments.filterIsInstance<UploadBaseFragment>()
+    if (savedFragments.isNotEmpty()) {
+        uploadView.isFragmentsSaved = true
+        uploadView.fragments = savedFragments.toMutableList()
+    }
+    val restoredFiles =
+        savedInstanceState
+            .readParcelableArrayList<UploadableFile>(STATE_UPLOADABLE_FILES)
+            ?.takeIf { it.isNotEmpty() }
+            ?: savedFragments
+                .filterIsInstance<UploadMediaDetailFragment>()
+                .mapNotNull { it.uploadableFile }
+    if (restoredFiles.isNotEmpty()) {
+        uploadView.uploadableFiles = restoredFiles.toMutableList()
+        uploadView.isMultipleFilesSelected = uploadView.uploadableFiles.size > 1
+    }
+    uploadView.place = savedInstanceState.readParcelable(STATE_PLACE)
+    uploadView.pendingWikidataItem = savedInstanceState.readParcelable(STATE_PENDING_WIKIDATA_ITEM)
+    uploadView.prevLocation = savedInstanceState.readParcelable(STATE_PREV_LOCATION)
+    uploadView.isInAppCameraUpload =
+        savedInstanceState.getBoolean(STATE_IS_IN_APP_CAMERA_UPLOAD, false)
+}
+
+/**
+ * Makes API call to check if user is blocked from Commons. If the user is blocked, a snackbar
+ * is created to notify the user
+ */
+private fun UploadActivity.checkBlockStatus(compositeDisposable: CompositeDisposable) {
+    compositeDisposable.add(
+        userClient!!
+            .isUserBlockedFromCommons()
+            .subscribeOn(Schedulers.io())
+            .observeOn(AndroidSchedulers.mainThread())
+            .filter { result: Boolean? -> result!! }
+            .subscribe { _: Boolean? ->
+                showAlertDialog(
+                    this,
+                    getString(R.string.block_notification_title),
+                    getString(R.string.block_notification),
+                    getString(R.string.ok),
+                ) { finish() }
+            },
+    )
+}
+
+private inline fun <reified T : Parcelable> Bundle.readParcelable(key: String): T? =
+    if (VERSION.SDK_INT >= VERSION_CODES.TIRAMISU) {
+        getParcelable(key, T::class.java)
+    } else {
+        @Suppress("DEPRECATION")
+        getParcelable(key)
+    }
+
+private inline fun <reified T : Parcelable> Bundle.readParcelableArrayList(key: String): ArrayList<T>? =
+    if (VERSION.SDK_INT >= VERSION_CODES.TIRAMISU) {
+        getParcelableArrayList(key, T::class.java)
+    } else {
+        @Suppress("DEPRECATION")
+        getParcelableArrayList(key)
+    }
