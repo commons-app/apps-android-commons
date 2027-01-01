@@ -224,6 +224,7 @@ class WikiSite : Parcelable {
     }
 
     companion object {
+        private const val MIN_PARTS_WITH_SUBDOMAIN = 3
         const val WIKIPEDIA_URL = "https://wikipedia.org/"
         const val DEFAULT_SCHEME: String = "https"
 
@@ -260,8 +261,7 @@ class WikiSite : Parcelable {
 
         private fun authorityToLanguageCode(authority: String): String {
             val parts = authority.split("\\.".toRegex()).dropLastWhile { it.isEmpty() }.toTypedArray()
-            val minLengthForSubdomain = 3
-            if (parts.size < minLengthForSubdomain || parts.size == minLengthForSubdomain && parts[0] == "m") {
+            if (parts.size < MIN_PARTS_WITH_SUBDOMAIN || parts.size == MIN_PARTS_WITH_SUBDOMAIN && parts[0] == "m") {
                 // ""
                 // wikipedia.org
                 // m.wikipedia.org
