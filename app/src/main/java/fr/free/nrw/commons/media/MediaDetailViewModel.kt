@@ -18,6 +18,8 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
 
+private const val FILE_USAGE_RESULT_LIMIT = 10
+
 /**
  * Show where file is being used on Commons and oher wikis.
  */
@@ -75,7 +77,7 @@ class MediaDetailViewModel(
                 val result =
                     runCatching {
                         okHttpJsonApiClient
-                            .getFileUsagesOnCommons(fileName, 10)
+                            .getFileUsagesOnCommons(fileName, FILE_USAGE_RESULT_LIMIT)
                             ?.query
                             ?.pages
                             ?.firstOrNull()
@@ -113,7 +115,7 @@ class MediaDetailViewModel(
                 val result =
                     runCatching {
                         okHttpJsonApiClient
-                            .getGlobalFileUsages(fileName, 10)
+                            .getGlobalFileUsages(fileName, FILE_USAGE_RESULT_LIMIT)
                             ?.query
                             ?.pages
                             ?.firstOrNull()

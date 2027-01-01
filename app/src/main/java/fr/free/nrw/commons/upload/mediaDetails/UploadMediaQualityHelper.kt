@@ -130,25 +130,28 @@ class UploadMediaQualityHelper(
         uploadItem: UploadItem,
         index: Int,
     ) {
-        if ((uploadItem.imageQuality != IMAGE_OK) && (uploadItem.imageQuality != IMAGE_KEEP)) {
-            val value =
-                basicKvStoreFactory
-                    ?.let { it(UploadActivity.STORE_NAME_FOR_CURRENT_UPLOAD_IMAGE_SIZE) }
-                    ?.getString(UPLOAD_QUALITIES_KEY, null)
+        val view = viewProvider()
+        if (uploadItem.imageQuality == IMAGE_OK || uploadItem.imageQuality == IMAGE_KEEP) {
+            view.showProgress(false)
+            return
+        }
+        val value =
+            basicKvStoreFactory
+                ?.let { it(UploadActivity.STORE_NAME_FOR_CURRENT_UPLOAD_IMAGE_SIZE) }
+                ?.getString(UPLOAD_QUALITIES_KEY, null)
 
-            try {
-                val imageQuality = value.asJsonObject()["UploadItem$index"] as Int
-                val view = viewProvider()
-                view.showProgress(false)
-                if (imageQuality == IMAGE_OK) {
-                    uploadItem.hasInvalidLocation = false
-                    uploadItem.imageQuality = imageQuality
-                } else {
-                    handleBadImage(imageQuality, uploadItem, index)
-                }
-            } catch (e: JSONException) {
-                Timber.e(e)
+        try {
+            val imageQuality = value.asJsonObject()["UploadItem$index"] as Int
+            view.showProgress(false)
+            if (imageQuality == IMAGE_OK) {
+                uploadItem.hasInvalidLocation = false
+                uploadItem.imageQuality = imageQuality
+            } else {
+                handleBadImage(imageQuality, uploadItem, index)
             }
+        } catch (e: JSONException) {
+            view.showProgress(false)
+            Timber.e(e)
         }
     }
 
