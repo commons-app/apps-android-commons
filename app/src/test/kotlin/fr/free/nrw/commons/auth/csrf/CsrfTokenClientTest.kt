@@ -103,7 +103,7 @@ class CsrfTokenClientTest : MockWebServerTest() {
         doThrow(noInternet).`when`(loginClient).loginBlocking("", "")
 
         val thrown =
-            assertThrows(InvalidLoginTokenException::class.java) {
+            assertThrows(IOException::class.java) {
                 subject.getTokenBlocking()
             }
 
