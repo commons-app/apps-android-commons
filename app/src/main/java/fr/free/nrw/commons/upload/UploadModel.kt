@@ -19,6 +19,7 @@ import io.reactivex.Observable
 import io.reactivex.disposables.CompositeDisposable
 import timber.log.Timber
 import java.io.FileInputStream
+import java.io.IOException
 import java.util.Date
 import javax.inject.Inject
 import javax.inject.Named
@@ -131,9 +132,13 @@ class UploadModel
             similarImageInterface: SimilarImageInterface?,
             inAppPictureLocation: LatLng?,
         ): Observable<UploadItem> =
-            Observable.just(
-                createAndAddUploadItem(uploadableFile, place, similarImageInterface, inAppPictureLocation),
-            )
+            try {
+                // The detail fragment checks the upload list immediately after receiveImage returns.
+                val item = createAndAddUploadItem(uploadableFile, place, similarImageInterface, inAppPictureLocation)
+                Observable.just(item)
+            } catch (e: IOException) {
+                Observable.error(e)
+            }
 
         private fun createAndAddUploadItem(
             uploadableFile: UploadableFile?,
@@ -296,21 +301,26 @@ class UploadModel
                     selectedDepictions.removeAll { it.id == depictedItem.id }
                 }
             } else {
-                if (depictedItem.isSelected) {
-                    if (media.depictionIds.contains(depictedItem.id)) {
-                        if (!selectedExistingDepictions.contains(depictedItem.id)) {
-                            selectedExistingDepictions.add(depictedItem.id)
-                        }
-                    } else if (selectedDepictions.none { it.id == depictedItem.id }) {
-                        selectedDepictions.add(depictedItem)
+                toggleMediaDepiction(depictedItem, media)
+            }
+        }
+
+        private fun toggleMediaDepiction(
+            depictedItem: DepictedItem,
+            media: Media,
+        ) {
+            if (depictedItem.isSelected) {
+                if (media.depictionIds.contains(depictedItem.id)) {
+                    if (!selectedExistingDepictions.contains(depictedItem.id)) {
+                        selectedExistingDepictions.add(depictedItem.id)
                     }
-                } else {
-                    if (media.depictionIds.contains(depictedItem.id)) {
-                        selectedExistingDepictions.removeAll { it == depictedItem.id }
-                    } else {
-                        selectedDepictions.removeAll { it.id == depictedItem.id }
-                    }
+                } else if (selectedDepictions.none { it.id == depictedItem.id }) {
+                    selectedDepictions.add(depictedItem)
                 }
+            } else if (media.depictionIds.contains(depictedItem.id)) {
+                selectedExistingDepictions.removeAll { it == depictedItem.id }
+            } else {
+                selectedDepictions.removeAll { it.id == depictedItem.id }
             }
         }
 

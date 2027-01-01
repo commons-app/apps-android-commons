@@ -3,6 +3,7 @@ package fr.free.nrw.commons.upload.mediaDetails
 import android.app.Activity
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.nhaarman.mockitokotlin2.never
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import fr.free.nrw.commons.R
@@ -12,6 +13,8 @@ import fr.free.nrw.commons.repository.UploadRepository
 import fr.free.nrw.commons.upload.ImageCoordinates
 import fr.free.nrw.commons.upload.UploadActivity
 import fr.free.nrw.commons.upload.UploadItem
+import fr.free.nrw.commons.utils.ImageUtils.IMAGE_DUPLICATE
+import fr.free.nrw.commons.utils.ImageUtils.IMAGE_KEEP
 import fr.free.nrw.commons.utils.ImageUtils.IMAGE_OK
 import fr.free.nrw.commons.utils.ImageUtils.IMAGE_WAIT
 import io.reactivex.Single
@@ -140,7 +143,32 @@ class UploadMediaQualityHelperTest {
 
         assertTrue(result)
         testScheduler.triggerActions()
+        verify(view).showProgress(false)
         verify(view).showMessage("unexpected error", R.color.color_error)
+    }
+
+    @Test
+    fun testLaterItemDoesNotOpenTheProgressDialog() {
+        whenever(repository.getUploads()).thenReturn(listOf(uploadItem, uploadItem))
+        whenever(repository.getImageQuality(uploadItem, null)).thenReturn(Single.just(IMAGE_OK))
+
+        helper.getImageQuality(1, null, activity)
+        testScheduler.triggerActions()
+
+        verify(view, never()).showProgress(true)
+    }
+
+    @Test
+    fun testLaterConvertedVideoShowsItsDuplicateWarning() {
+        whenever(repository.getUploads()).thenReturn(listOf(uploadItem, uploadItem))
+        whenever(repository.getImageQuality(uploadItem, null)).thenReturn(Single.just(IMAGE_DUPLICATE))
+        whenever(uploadItem.imageQuality).thenReturn(IMAGE_WAIT)
+        whenever(uploadItem.convertedFromVideo).thenReturn(true)
+
+        helper.getImageQuality(1, null, activity)
+        testScheduler.triggerActions()
+
+        verify(view).showBadImagePopup(IMAGE_DUPLICATE, 1, uploadItem)
     }
 
     @Test
@@ -179,5 +207,42 @@ class UploadMediaQualityHelperTest {
         val updatedJson = basicKvStore.getString(UploadMediaQualityHelper.UPLOAD_QUALITIES_KEY, null)
         assertTrue(updatedJson?.contains("\"UploadItem0\":2") == true)
         assertFalse(updatedJson?.contains("UploadItem1") == true)
+    }
+
+    @Test
+    fun testGetImageQualityDismissesProgressWhenAlreadyOk() {
+        whenever(repository.getUploads()).thenReturn(listOf(uploadItem))
+        whenever(repository.getImageQuality(uploadItem, null)).thenReturn(Single.just(IMAGE_OK))
+        whenever(uploadItem.imageQuality).thenReturn(IMAGE_OK)
+
+        val result = helper.getImageQuality(0, null, activity)
+        testScheduler.triggerActions()
+
+        assertTrue(result)
+        verify(view).showProgress(true)
+        verify(view).showProgress(false)
+    }
+
+    @Test
+    fun testGetImageQualityDismissesProgressWhenAlreadyKeep() {
+        whenever(repository.getUploads()).thenReturn(listOf(uploadItem))
+        whenever(repository.getImageQuality(uploadItem, null)).thenReturn(Single.just(IMAGE_OK))
+        whenever(uploadItem.imageQuality).thenReturn(IMAGE_KEEP)
+
+        val result = helper.getImageQuality(0, null, activity)
+        testScheduler.triggerActions()
+
+        assertTrue(result)
+        verify(view).showProgress(true)
+        verify(view).showProgress(false)
+    }
+
+    @Test
+    fun testCheckImageQualityDismissesProgressWhenStoredQualityMissing() {
+        whenever(uploadItem.imageQuality).thenReturn(IMAGE_WAIT)
+
+        helper.checkImageQuality(uploadItem, 0)
+
+        verify(view).showProgress(false)
     }
 }

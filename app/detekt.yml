@@ -13,6 +13,7 @@ style:
     ignoreAnnotated:
       - "Preview"
   MagicNumber:
+    ignoreEnums: true
     ignoreNumbers:
       - '-1'
       - '0'

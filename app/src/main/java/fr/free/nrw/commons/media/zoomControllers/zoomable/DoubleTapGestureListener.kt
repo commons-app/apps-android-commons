@@ -18,6 +18,7 @@ class DoubleTapGestureListener(
     companion object {
         private const val DURATION_MS = 300L
         private const val DOUBLE_TAP_SCROLL_THRESHOLD = 20
+        private const val DOUBLE_TAP_SCALE_INCREMENT = 0.001f
     }
 
     private val doubleTapViewPoint = PointF()
@@ -90,7 +91,7 @@ class DoubleTapGestureListener(
 
     private fun calcScale(currentViewPoint: PointF): Float {
         val dy = currentViewPoint.y - doubleTapViewPoint.y
-        val t = 1 + abs(dy) * 0.001f
+        val t = 1 + abs(dy) * DOUBLE_TAP_SCALE_INCREMENT
         return if (dy < 0) doubleTapScale / t else doubleTapScale * t
     }
 }

@@ -49,7 +49,8 @@ class UploadMediaQualityHelper(
     ): Boolean {
         val view = viewProvider()
         val uploadItems = repository.getUploads()
-        view.showProgress(true)
+        // Only the first item's result closes the dialog again, so only it may open it
+        if (uploadItemIndex == 0) view.showProgress(true)
         if (uploadItems.isEmpty()) {
             view.showProgress(false)
             // No internationalization required for this error message because it's an internal error.
@@ -68,8 +69,8 @@ class UploadMediaQualityHelper(
                 .subscribe({ imageResult: Int ->
                     storeImageQuality(imageResult, uploadItemIndex, activity, uploadItem)
                 }, { throwable: Throwable ->
+                    if (uploadItemIndex == 0) view.showProgress(false)
                     if (throwable is UnknownHostException) {
-                        view.showProgress(false)
                         view.showConnectionErrorPopup()
                     } else {
                         view.showMessage(throwable.localizedMessage, R.color.color_error)
@@ -109,7 +110,7 @@ class UploadMediaQualityHelper(
             Timber.e(e)
         }
 
-        if (uploadItemIndex == 0) {
+        if (uploadItemIndex == 0 || uploadItem.convertedFromVideo) {
             if (!UploadMediaPresenter.isBatteryDialogShowing && !UploadMediaPresenter.isCategoriesDialogShowing) {
                 // if battery-optimisation dialog is not being shown, call checkImageQuality
                 checkImageQuality(uploadItem, uploadItemIndex)
@@ -129,25 +130,28 @@ class UploadMediaQualityHelper(
         uploadItem: UploadItem,
         index: Int,
     ) {
-        if ((uploadItem.imageQuality != IMAGE_OK) && (uploadItem.imageQuality != IMAGE_KEEP)) {
-            val value =
-                basicKvStoreFactory
-                    ?.let { it(UploadActivity.STORE_NAME_FOR_CURRENT_UPLOAD_IMAGE_SIZE) }
-                    ?.getString(UPLOAD_QUALITIES_KEY, null)
+        val view = viewProvider()
+        if (uploadItem.imageQuality == IMAGE_OK || uploadItem.imageQuality == IMAGE_KEEP) {
+            view.showProgress(false)
+            return
+        }
+        val value =
+            basicKvStoreFactory
+                ?.let { it(UploadActivity.STORE_NAME_FOR_CURRENT_UPLOAD_IMAGE_SIZE) }
+                ?.getString(UPLOAD_QUALITIES_KEY, null)
 
-            try {
-                val imageQuality = value.asJsonObject()["UploadItem$index"] as Int
-                val view = viewProvider()
-                view.showProgress(false)
-                if (imageQuality == IMAGE_OK) {
-                    uploadItem.hasInvalidLocation = false
-                    uploadItem.imageQuality = imageQuality
-                } else {
-                    handleBadImage(imageQuality, uploadItem, index)
-                }
-            } catch (e: JSONException) {
-                Timber.e(e)
+        try {
+            val imageQuality = value.asJsonObject()["UploadItem$index"] as Int
+            view.showProgress(false)
+            if (imageQuality == IMAGE_OK) {
+                uploadItem.hasInvalidLocation = false
+                uploadItem.imageQuality = imageQuality
+            } else {
+                handleBadImage(imageQuality, uploadItem, index)
             }
+        } catch (e: JSONException) {
+            view.showProgress(false)
+            Timber.e(e)
         }
     }
 

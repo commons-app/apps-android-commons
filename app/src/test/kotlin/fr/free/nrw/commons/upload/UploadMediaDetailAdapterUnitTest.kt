@@ -4,17 +4,22 @@ import android.app.Dialog
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.os.Looper
 import android.view.View
 import android.widget.AdapterView
+import android.widget.FrameLayout
 import android.widget.GridLayout
 import android.widget.ListView
 import android.widget.TextView
 import androidx.activity.result.ActivityResultLauncher
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ApplicationProvider
 import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.times
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
+import fr.free.nrw.commons.R
 import fr.free.nrw.commons.TestCommonsApplication
 import fr.free.nrw.commons.recentlanguages.Language
 import fr.free.nrw.commons.recentlanguages.RecentLanguagesAdapter
@@ -31,6 +36,7 @@ import org.mockito.MockitoAnnotations
 import org.powermock.reflect.Whitebox
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
 import java.lang.reflect.Field
@@ -520,5 +526,73 @@ class UploadMediaDetailAdapterUnitTest {
         val field = UploadMediaDetailAdapter::class.java.getDeclaredField("selectedLanguages")
         field.isAccessible = true
         return field.get(adapter) as Map<Int, String>
+    }
+
+    @Test
+    fun updateAddButtonVisibilityShowsAddOnlyForTheLastAttachedRow() {
+        val details =
+            mutableListOf(
+                UploadMediaDetail(languageCode = "en", captionText = "First"),
+                UploadMediaDetail(languageCode = "fr", captionText = "Second"),
+            )
+        val activityAdapter =
+            UploadMediaDetailAdapter(
+                activity,
+                "",
+                details,
+                recentLanguagesDao,
+                mockResultLauncher,
+            )
+        val descriptionsList =
+            RecyclerView(activity).apply {
+                id = R.id.rv_descriptions_captions
+                layoutManager = LinearLayoutManager(activity)
+                adapter = activityAdapter
+            }
+        activity.setContentView(descriptionsList)
+        descriptionsList.measure(
+            View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(2000, View.MeasureSpec.EXACTLY),
+        )
+        descriptionsList.layout(0, 0, 1080, 2000)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        invokeUpdateAddButtonVisibility(activityAdapter)
+
+        val firstHolder =
+            descriptionsList.findViewHolderForAdapterPosition(0) as UploadMediaDetailAdapter.ViewHolder
+        val lastHolder =
+            descriptionsList.findViewHolderForAdapterPosition(1) as UploadMediaDetailAdapter.ViewHolder
+        Assert.assertEquals(View.GONE, firstHolder.addButton?.visibility)
+        Assert.assertEquals(View.VISIBLE, lastHolder.addButton?.visibility)
+    }
+
+    @Test
+    fun updateAddButtonVisibilityDoesNothingWhenFragmentHasNoView() {
+        whenever(fragment.view).thenReturn(null)
+
+        invokeUpdateAddButtonVisibility(adapter)
+    }
+
+    @Test
+    fun updateAddButtonVisibilityLooksUpTheFragmentDescriptionsList() {
+        val descriptionsList =
+            RecyclerView(activity).apply {
+                id = R.id.rv_descriptions
+            }
+        val fragmentRoot =
+            FrameLayout(activity).apply {
+                addView(descriptionsList)
+            }
+        whenever(fragment.view).thenReturn(fragmentRoot)
+
+        invokeUpdateAddButtonVisibility(adapter)
+    }
+
+    private fun invokeUpdateAddButtonVisibility(target: UploadMediaDetailAdapter) {
+        val method =
+            UploadMediaDetailAdapter::class.java.getDeclaredMethod("updateAddButtonVisibility")
+        method.isAccessible = true
+        method.invoke(target)
     }
 }

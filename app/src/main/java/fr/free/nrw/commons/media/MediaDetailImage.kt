@@ -72,24 +72,25 @@ internal fun MediaDetailFragment.updateAspectRatio(scrollWidth: Int) {
     val height =
         mediaDetailPlayer.selected?.height() ?: imageInfoCache?.height
             ?: restoredPictureSize?.height ?: 0
-    if (width > 0 && height > 0) {
-        var finalHeight: Int = (scrollWidth * height) / width
-        val params: ViewGroup.LayoutParams = binding.mediaDetailMediaContainer.layoutParams
-        val spacerParams: ViewGroup.LayoutParams =
-            binding.mediaDetailImageViewSpacer.layoutParams
-        params.width = scrollWidth
-        if (finalHeight > frameLayoutHeight - minimumHeightOfMetadata) {
-            // Adjust the height and width of image.
+    if (scrollWidth <= 0 || width <= 0 || height <= 0) return
 
-            val temp: Int = frameLayoutHeight - minimumHeightOfMetadata
-            params.width = (scrollWidth * temp) / finalHeight
-            finalHeight = temp
-        }
-        params.height = finalHeight
-        spacerParams.height = finalHeight
-        binding.mediaDetailMediaContainer.layoutParams = params
-        binding.mediaDetailImageViewSpacer.layoutParams = spacerParams
+    var finalHeight: Int = (scrollWidth * height) / width
+    if (finalHeight <= 0) return
+
+    val params: ViewGroup.LayoutParams = binding.mediaDetailMediaContainer.layoutParams
+    val spacerParams: ViewGroup.LayoutParams =
+        binding.mediaDetailImageViewSpacer.layoutParams
+    params.width = scrollWidth
+    val maxHeight = frameLayoutHeight - minimumHeightOfMetadata
+    if (maxHeight > 0 && finalHeight > maxHeight) {
+        // Adjust the height and width of image.
+        params.width = (scrollWidth * maxHeight) / finalHeight
+        finalHeight = maxHeight
     }
+    params.height = finalHeight
+    spacerParams.height = finalHeight
+    binding.mediaDetailMediaContainer.layoutParams = params
+    binding.mediaDetailImageViewSpacer.layoutParams = spacerParams
 }
 
 /**

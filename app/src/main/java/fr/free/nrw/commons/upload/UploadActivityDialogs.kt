@@ -42,13 +42,14 @@ internal class UploadActivityDialogs : UploadContract.Feedback {
      * Show/Hide the progress dialog
      */
     override fun showProgress(shouldShow: Boolean) {
+        val dialog = view.progressDialog ?: return
         if (shouldShow) {
-            if (!view.progressDialog!!.isShowing) {
-                view.progressDialog!!.show()
+            if (!activity.isFinishing && !activity.isDestroyed && !dialog.isShowing) {
+                dialog.show()
             }
         } else {
-            if (view.progressDialog != null && !activity.isFinishing) {
-                view.progressDialog!!.dismiss()
+            if (dialog.isShowing) {
+                dialog.dismiss()
             }
         }
     }

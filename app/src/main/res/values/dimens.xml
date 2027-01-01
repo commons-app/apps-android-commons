@@ -85,4 +85,5 @@
     <dimen name="nearby_fab_spacer4_height">396dp</dimen>
     <dimen name="nearby_fab_spread_spacing">0dp</dimen>
     <dimen name="nearby_fab_container_margin">16dp</dimen>
+    <dimen name="upload_trim_preview_height">200dp</dimen>
 </resources>

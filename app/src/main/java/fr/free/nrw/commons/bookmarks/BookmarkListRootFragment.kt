@@ -6,6 +6,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.AdapterView
 import android.widget.AdapterView.OnItemClickListener
+import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.bookmarks.category.BookmarkCategoriesFragment
@@ -27,7 +28,7 @@ class BookmarkListRootFragment :
     CategoryImagesCallback {
     internal var mediaDetails: MediaDetailPagerFragment? = null
     var listFragment: Fragment? = null
-    private var bookmarksPagerAdapter: BookmarksPagerAdapter? = null
+    internal var bookmarksPagerAdapter: BookmarksPagerAdapter? = null
 
     var binding: FragmentFeaturedRootBinding? = null
 
@@ -42,13 +43,20 @@ class BookmarkListRootFragment :
         val title = bundle.getString("categoryName")
         val order = bundle.getInt("order")
         val orderItem = bundle.getInt("orderItem")
+        // Saved by Android so the recreated pager adapter can find this restored screen.
+        arguments =
+            bundleOf(
+                "categoryName" to title,
+                "order" to order,
+                "orderItem" to orderItem,
+            )
 
         when (order) {
-            0 -> listFragment = BookmarkPicturesFragment()
-            1 -> listFragment = BookmarkLocationsFragment()
+            PICTURES_PAGE_ORDER -> listFragment = BookmarkPicturesFragment()
+            LOCATIONS_PAGE_ORDER -> listFragment = BookmarkLocationsFragment()
             CATEGORIES_PAGE_ORDER -> listFragment = BookmarkCategoriesFragment()
         }
-        if (orderItem == 2) {
+        if (orderItem == ITEMS_PAGE_ORDER_ITEM) {
             listFragment = BookmarkItemsFragment()
         }
 
@@ -73,7 +81,14 @@ class BookmarkListRootFragment :
         savedInstanceState: Bundle?,
     ) {
         super.onViewCreated(view, savedInstanceState)
-        if (savedInstanceState == null) {
+        if (savedInstanceState != null) {
+            // Android restored the child fragments, but not the fields pointing to them.
+            mediaDetails =
+                childFragmentManager.fragments
+                    .filterIsInstance<MediaDetailPagerFragment>()
+                    .firstOrNull()
+            listFragment = restoredListFragment()
+        } else {
             navigator.setFragment(listFragment!!, mediaDetails)
         }
     }
@@ -93,7 +108,10 @@ class BookmarkListRootFragment :
      * index of viewPager.
      * @return Media Object
      */
-    override fun getMediaAtPosition(i: Int): Media? = bookmarksPagerAdapter!!.mediaAdapter?.getItem(i) as Media?
+    override fun getMediaAtPosition(i: Int): Media? {
+        val adapter = bookmarksPagerAdapter?.mediaAdapter ?: return null
+        return if (i in 0 until adapter.count) adapter.getItem(i) as? Media else null
+    }
 
     /**
      * This method is called on from getCount of MediaDetailPagerFragment The viewpager will contain
@@ -101,7 +119,7 @@ class BookmarkListRootFragment :
      *
      * @return Total Media count in the adapter
      */
-    override fun getTotalMediaCount(): Int = bookmarksPagerAdapter!!.mediaAdapter?.count ?: 0
+    override fun getTotalMediaCount(): Int = bookmarksPagerAdapter?.mediaAdapter?.count ?: 0
 
     override fun getContributionStateAt(position: Int): Int? = null
 
@@ -148,5 +166,22 @@ class BookmarkListRootFragment :
     override fun onDestroy() {
         super.onDestroy()
         binding = null
+    }
+}
+
+private fun BookmarkListRootFragment.restoredListFragment(): Fragment? {
+    val order = arguments?.getInt("order", -1) ?: -1
+    val orderItem = arguments?.getInt("orderItem", 0) ?: 0
+    val fragments = childFragmentManager.fragments
+    return when {
+        orderItem == ITEMS_PAGE_ORDER_ITEM ->
+            fragments.filterIsInstance<BookmarkItemsFragment>().firstOrNull()
+        order == PICTURES_PAGE_ORDER ->
+            fragments.filterIsInstance<BookmarkPicturesFragment>().firstOrNull()
+        order == LOCATIONS_PAGE_ORDER ->
+            fragments.filterIsInstance<BookmarkLocationsFragment>().firstOrNull()
+        order == CATEGORIES_PAGE_ORDER ->
+            fragments.filterIsInstance<BookmarkCategoriesFragment>().firstOrNull()
+        else -> null
     }
 }

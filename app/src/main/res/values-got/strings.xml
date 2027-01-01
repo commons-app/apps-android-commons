@@ -160,9 +160,6 @@
   <string name="about_translate_proceed">𐌸𐌰𐌹𐍂𐌷𐍅𐌹𐍃</string>
   <string name="about_translate_cancel">𐍃𐍅𐌴𐌹𐌱𐌰𐌽</string>
   <string name="retry">𐌰𐍆𐍄𐍂𐌰 𐍃𐍉𐌺𐌾𐌰𐌽</string>
-  <string name="showcase_view_needs_photo">𐍃𐌰 𐍃𐍄𐌰𐌸𐍃 𐌸𐌰𐍂𐍆 𐌻𐌹𐌿𐌷𐌰𐌳𐌰𐌼𐌴𐌻𐌾𐌹𐍃.</string>
-  <string name="showcase_view_has_photo">𐍃𐌰 𐍃𐍄𐌰𐌸𐍃 𐌾𐌿𐌸𐌰𐌽 𐌷𐌰𐌱𐌰𐌹𐌸 𐌻𐌹𐌿𐌷𐌰𐌳𐌰𐌼𐌴𐌻𐌹.</string>
-  <string name="showcase_view_no_longer_exists">𐍃𐌰 𐍃𐍄𐌰𐌸𐍃 𐌸𐌰𐌽𐌰𐌼𐌰𐌹𐍃 𐌽𐌹𐍃𐍄.</string>
   <string name="no_images_found">𐌽𐌹 𐍆𐍂𐌹𐍃𐌰𐌷𐍄𐌴𐌹𐍃 𐌱𐌹𐌲𐌹𐍄𐌰𐌽𐍉𐍃!</string>
   <string name="error_loading_images">𐌰𐌹𐍂𐌶𐌴𐌹 𐍅𐌰𐍂𐌸 𐌰𐍄𐌱𐌰𐌹𐍂𐌰𐌽 𐍆𐍂𐌹𐍃𐌰𐌷𐍄𐌹𐌽𐍃</string>
   <string name="app_widget_heading">𐍆𐍂𐌹𐍃𐌰𐌷𐍄𐍃 𐌳𐌰𐌲𐌹𐍃</string>

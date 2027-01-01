@@ -9,6 +9,8 @@ import androidx.fragment.app.FragmentStatePagerAdapter
 import fr.free.nrw.commons.media.MediaDetailFragment.Companion.forMedia
 import timber.log.Timber
 
+private const val OPTIONS_MENU_INVALIDATION_DELAY_MS = 5L
+
 // FragmentStatePagerAdapter allows user to swipe across collection of images (no. of images undetermined)
 class MediaDetailAdapter(
     val mediaDetailPagerFragment: MediaDetailPagerFragment,
@@ -33,7 +35,7 @@ class MediaDetailAdapter(
                         mediaDetailPagerFragment.requireActivity().invalidateOptionsMenu()
                     }
                 },
-                5,
+                OPTIONS_MENU_INVALIDATION_DELAY_MS,
             )
         }
         return if (mediaDetailPagerFragment.isFromFeaturedRootFragment) {

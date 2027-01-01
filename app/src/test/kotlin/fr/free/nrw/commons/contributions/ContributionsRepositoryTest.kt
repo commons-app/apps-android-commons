@@ -42,4 +42,27 @@ class ContributionsRepositoryTest {
                 it.size == 1 && it.get(0) == 1L
             }
     }
+
+    @Test
+    fun testHasContributionDelegatesToLocalDataSource() {
+        whenever(localDataSource.hasContribution("123", Contribution.STATE_COMPLETED))
+            .thenReturn(Single.just(true))
+
+        contributionsRepository
+            .hasContribution("123", Contribution.STATE_COMPLETED)
+            .test()
+            .assertValue(true)
+    }
+
+    @Test
+    fun testHasContributionsWithStatesDelegatesToLocalDataSource() {
+        val states = listOf(Contribution.STATE_COMPLETED, Contribution.STATE_DELETED)
+        whenever(localDataSource.hasContributionsWithStates(states))
+            .thenReturn(Single.just(true))
+
+        contributionsRepository
+            .hasContributionsWithStates(states)
+            .test()
+            .assertValue(true)
+    }
 }

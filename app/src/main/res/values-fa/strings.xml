@@ -355,10 +355,6 @@
   <string name="about_translate_proceed">ادامه</string>
   <string name="about_translate_cancel">لغو</string>
   <string name="retry">تلاش دوباره</string>
-  <string name="showcase_view_whole_nearby_activity">این‌ها مکان‌های نزدیک شما هستند که برای تصویرسازی مقاله‌های ویکی‌پدیایشان به عکس نیاز دارند.\n\nبا زدن «جستجوی این محدوده»، نقشه قفل می‌شود و جستجوی مکان‌های نزدیک در اطراف آن موقعیت آغاز می‌شود.</string>
-  <string name="showcase_view_needs_photo">به تصویری از این مکان نیاز است.</string>
-  <string name="showcase_view_has_photo">هم‌اکنون تصویری از این مکان وجود دارد.</string>
-  <string name="showcase_view_no_longer_exists">این مکان دیگر وجود ندارد.</string>
   <string name="no_images_found">تصویری یافت نشد!</string>
   <string name="error_loading_images">خطایی هنگام بارگذاری پرونده‌ها رخ داد.</string>
   <string name="image_uploaded_by">بارگذاری‌شده توسط: %1$s</string>

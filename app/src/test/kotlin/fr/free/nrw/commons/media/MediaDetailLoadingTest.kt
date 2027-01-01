@@ -4,11 +4,14 @@ import android.os.Bundle
 import android.util.Size
 import android.view.LayoutInflater
 import android.view.View
+import androidx.core.os.BundleCompat
 import androidx.test.core.app.ApplicationProvider
 import com.facebook.drawee.backends.pipeline.Fresco
 import com.facebook.imagepipeline.image.ImageInfo
 import com.facebook.soloader.SoLoader
+import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.mock
+import com.nhaarman.mockitokotlin2.never
 import com.nhaarman.mockitokotlin2.times
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
@@ -26,7 +29,9 @@ import io.reactivex.plugins.RxJavaPlugins
 import io.reactivex.schedulers.Schedulers
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -146,6 +151,132 @@ class MediaDetailLoadingTest {
 
         assertEquals(heightBefore, fragment.binding.mediaDetailImageViewSpacer.layoutParams.height)
         assertNull(fragment.restoredPictureSize)
+    }
+
+    @Test
+    fun updateAspectRatioSkipsZeroScrollWidthAndUnmeasuredFrameLayout() {
+        fragment.restoredPictureSize = Size(400, 300)
+        fragment.frameLayoutHeight = 0
+        val heightBefore = fragment.binding.mediaDetailImageViewSpacer.layoutParams.height
+
+        fragment.updateAspectRatio(scrollWidth = 0)
+
+        assertEquals(heightBefore, fragment.binding.mediaDetailImageViewSpacer.layoutParams.height)
+
+        fragment.updateAspectRatio(scrollWidth = 800)
+
+        assertEquals(600, fragment.binding.mediaDetailImageViewSpacer.layoutParams.height)
+        assertEquals(600, fragment.binding.mediaDetailMediaContainer.layoutParams.height)
+    }
+
+    @Test
+    fun onSaveInstanceStateSavesMediaAndOnResumeFallsBackToRestoredMedia() {
+        val originalMedia =
+            Media(
+                filename = "File:Restored.jpg",
+                thumbUrl = "https://example.org/thumb.jpg",
+            )
+        fragment.media = originalMedia
+        val savedState = Bundle()
+
+        fragment.onSaveInstanceState(savedState)
+
+        val parceled = BundleCompat.getParcelable(savedState, "media", Media::class.java)
+        assertEquals("File:Restored.jpg", parceled?.filename)
+
+        val emptyProvider = mock<MediaDetailProvider>()
+        whenever(emptyProvider.getMediaAtPosition(0)).thenReturn(null)
+        fragment.media = null
+        fragment.restoredMedia = parceled
+        fragment.detailProvider = emptyProvider
+        fragment.applicationKvStore = mock()
+
+        fragment.onResume()
+
+        assertEquals("File:Restored.jpg", fragment.media?.filename)
+    }
+
+    @Test
+    fun refreshMediaFromProviderIfNeededBindsMediaOnceProviderLoads() {
+        val loadedMedia = Media(filename = "File:LoadedLater.jpg")
+        val provider = mock<MediaDetailProvider>()
+        whenever(provider.getMediaAtPosition(0)).thenReturn(loadedMedia)
+        fragment.media = null
+        fragment.restoredMedia = null
+        fragment.detailProvider = provider
+        fragment.applicationKvStore = mock()
+
+        fragment.refreshMediaFromProviderIfNeeded()
+
+        assertEquals("File:LoadedLater.jpg", fragment.media?.filename)
+    }
+
+    @Test
+    fun refreshMediaFromProviderIfNeededRebindsWhenProviderReturnsDifferentItem() {
+        val oldMedia = Media(filename = "File:Example.jpg")
+        val newMedia =
+            Media(
+                filename = "File:Replaced.jpg",
+                categories = emptyList(),
+                captions = mapOf("en" to "New caption"),
+                descriptions = mapOf(Locale.getDefault().language to ""),
+                mediaType = MediaType.IMAGE,
+            )
+        val provider = mock<MediaDetailProvider>()
+        whenever(provider.getMediaAtPosition(0)).thenReturn(newMedia)
+        whenever(mediaDataExtractor.refresh(newMedia)).thenReturn(Single.just(newMedia))
+        whenever(mediaDataExtractor.getCurrentWikiText("File:Replaced.jpg"))
+            .thenReturn(Single.just("[[Category:Replaced]]"))
+        whenever(mediaDataExtractor.checkDeletionRequestExists(newMedia))
+            .thenReturn(Single.just(false))
+        whenever(mediaDataExtractor.fetchDiscussion(newMedia))
+            .thenReturn(Single.just("New discussion"))
+        whenever(mediaDataExtractor.fetchDepictionIdsAndLabels(newMedia))
+            .thenReturn(Single.just(emptyList()))
+
+        fragment.media = oldMedia
+        fragment.restoredMedia = oldMedia
+        fragment.restoredPictureSize = Size(400, 300)
+        fragment.fileWasDeletedFromCommons = true
+        fragment.binding.captionLayout.visibility = View.GONE
+        fragment.detailProvider = provider
+        fragment.applicationKvStore = mock()
+        layOutPage()
+
+        fragment.refreshMediaFromProviderIfNeeded()
+
+        assertEquals("File:Replaced.jpg", fragment.media?.filename)
+        assertNull(fragment.restoredMedia)
+        assertFalse(fragment.fileWasDeletedFromCommons)
+        assertNull(fragment.restoredPictureSize)
+        assertEquals(View.VISIBLE, fragment.binding.captionLayout.visibility)
+        assertEquals(
+            newMedia.displayTitle,
+            fragment.binding.mediaDetailTitle.text
+                .toString(),
+        )
+        verify(mediaDataExtractor).refresh(newMedia)
+        assertEquals(emptyList<Throwable>(), rxErrors)
+    }
+
+    @Test
+    fun refreshMediaFromProviderIfNeededConfirmsWithoutRebindingWhenFilenameMatches() {
+        val restoredItem = Media(filename = "File:Example.jpg")
+        val providerItem = Media(filename = "File:Example.jpg")
+        val provider = mock<MediaDetailProvider>()
+        whenever(provider.getMediaAtPosition(0)).thenReturn(providerItem)
+
+        fragment.media = restoredItem
+        fragment.restoredMedia = restoredItem
+        fragment.detailProvider = provider
+        fragment.applicationKvStore = mock()
+        layOutPage()
+
+        fragment.refreshMediaFromProviderIfNeeded()
+
+        assertNull(fragment.restoredMedia)
+        assertSame(restoredItem, fragment.media)
+        verify(mediaDataExtractor, never()).refresh(any())
     }
 
     private fun layOutPage() {

@@ -8,6 +8,9 @@ import com.facebook.common.logging.FLog
 import fr.free.nrw.commons.media.zoomControllers.gestures.TransformGestureDetector
 import fr.free.nrw.commons.media.zoomControllers.zoomable.TransformLimiter.LimitFlag
 
+internal const val TRANSFORM_MATRIX_VALUE_COUNT = 9
+private const val DEGREES_PER_HALF_TURN = 180
+
 /** Zoomable controller that calculates transformation based on touch events. */
 open class DefaultZoomableController(
     private val mGestureDetector: TransformGestureDetector,
@@ -51,7 +54,7 @@ open class DefaultZoomableController(
     private val mPreviousTransform = Matrix()
     private val mActiveTransform = Matrix()
     private val mActiveTransformInverse = Matrix()
-    private val mTempValues = FloatArray(9)
+    private val mTempValues = FloatArray(TRANSFORM_MATRIX_VALUE_COUNT)
     private val mTransformLimiter = TransformLimiter(mMinScaleFactor, mMaxScaleFactor)
     private var mWasTransformCorrected = false
 
@@ -387,7 +390,7 @@ open class DefaultZoomableController(
         var transformCorrected = false
         outTransform.set(mPreviousTransform)
         if (mIsRotationEnabled) {
-            val angle = gesture.getRotation() * (180 / Math.PI).toFloat()
+            val angle = gesture.getRotation() * (DEGREES_PER_HALF_TURN / Math.PI).toFloat()
             outTransform.postRotate(angle, gesture.getPivotX(), gesture.getPivotY())
         }
         if (mIsScaleEnabled) {

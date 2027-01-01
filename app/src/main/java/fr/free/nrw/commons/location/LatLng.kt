@@ -29,10 +29,12 @@ data class LatLng(
     init {
         val adjustedLongitude =
             when {
-                longitude in -180.0..180.0 -> longitude
-                else -> ((longitude - 180.0) % 360.0 + 360.0) % 360.0 - 180.0
+                longitude in -MAX_LONGITUDE..MAX_LONGITUDE -> longitude
+                else ->
+                    ((longitude - MAX_LONGITUDE) % FULL_CIRCLE_DEGREES + FULL_CIRCLE_DEGREES) %
+                        FULL_CIRCLE_DEGREES - MAX_LONGITUDE
             }
-        latitude = max(-90.0, min(90.0, latitude))
+        latitude = max(-MAX_LATITUDE, min(MAX_LATITUDE, latitude))
         longitude = adjustedLongitude
     }
 
@@ -40,6 +42,21 @@ data class LatLng(
      * Accepts a non-null [Location] and converts it to a [LatLng].
      */
     companion object {
+        /** Latitudes are clamped to the range -90° (South Pole) to 90° (North Pole). */
+        private const val MAX_LATITUDE = 90.0
+
+        /** Longitudes are normalized to the range -180° to 180°. */
+        private const val MAX_LONGITUDE = 180.0
+
+        /** Degrees in a full circle, used to wrap longitudes outside [-180°, 180°]. */
+        private const val FULL_CIRCLE_DEGREES = 360.0
+
+        /** Longitudes from 0° up to this value are shown as East, everything else as West. */
+        private const val EASTERN_LONGITUDE_LIMIT = 179.999
+
+        /** Multiplier used to round coordinates to 4 decimal places for display. */
+        private const val COORDINATE_ROUNDING_FACTOR = 10000
+
         fun latLongOrNull(
             latitude: String?,
             longitude: String?,
@@ -138,7 +155,7 @@ data class LatLng(
     override fun describeContents(): Int = 0
 
     private fun formatCoordinate(coordinate: Double): String {
-        val roundedNumber = round(coordinate * 10000) / 10000
+        val roundedNumber = round(coordinate * COORDINATE_ROUNDING_FACTOR) / COORDINATE_ROUNDING_FACTOR
         return abs(roundedNumber).toString()
     }
 
@@ -154,5 +171,5 @@ data class LatLng(
      *
      * @return "E" or "W".
      */
-    private fun getEastWest(): String = if (longitude in 0.0..179.999) "E" else "W"
+    private fun getEastWest(): String = if (longitude in 0.0..EASTERN_LONGITUDE_LIMIT) "E" else "W"
 }

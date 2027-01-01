@@ -36,6 +36,7 @@ import fr.free.nrw.commons.upload.FileUtilsWrapper
 import fr.free.nrw.commons.upload.StashUploadResult
 import fr.free.nrw.commons.upload.StashUploadState
 import fr.free.nrw.commons.upload.UploadClient
+import fr.free.nrw.commons.upload.WikidataPlace
 import fr.free.nrw.commons.wikidata.WikidataConstants.PENDING_WIKIDATA_PLACE_ID
 import fr.free.nrw.commons.wikidata.WikidataEditService
 import fr.free.nrw.commons.wikidata.mwapi.MwException
@@ -98,6 +99,12 @@ class UploadWorker(
 
     private val statesToProcess = ArrayList<Int>()
 
+    /** Set when an upload could not reach Commons, so the queue is not sent again while offline */
+    private var waitingForConnection = false
+
+    /** False when Android did not let this worker start the foreground service */
+    private var inForeground = false
+
     init {
         ApplicationlessInjection
             .getInstance(appContext)
@@ -120,11 +127,15 @@ class UploadWorker(
         /** The last whole percentage shown, so that the same one is not shown and saved again */
         private var lastPercent = -1L
 
+        /** Told each time data is sent, so the upload is not shown as waiting for the internet */
+        internal var stallWatcher: UploadStallWatcher? = null
+
         @SuppressLint("MissingPermission")
         fun onProgress(
             transferred: Long,
             total: Long,
         ) {
+            stallWatcher?.dataMoved()
             // This is called each time OkHttp writes a block (every 8 KB), thousands of times for a
             // video, but only 0-100% can be shown. The end is always shown, even when it rounds to
             // the percentage before it.
@@ -187,6 +198,7 @@ class UploadWorker(
             Timber.e(e, "UploadWorker encountered an error.")
             return Result.failure()
         } finally {
+            if (!inForeground) removeUploadProgressNotification(appContext)
             WorkRequestHelper.markUploadWorkerAsStopped()
         }
     }
@@ -194,6 +206,7 @@ class UploadWorker(
     private suspend fun startForegroundService() {
         try {
             setForeground(createForegroundInfo())
+            inForeground = true
         } catch (e: IllegalStateException) {
             // Android 12+ does not let a background app start a foreground service,
             // for example when the worker is retried after the app was killed.
@@ -214,19 +227,8 @@ class UploadWorker(
         // Stop taking new uploads once this worker is stopped. A blocking upload
         // keeps running after the coroutine is cancelled, so without this check
         // a stopped worker could keep looping next to the one replacing it.
-        while (!isStopped &&
-            contributionDao
-                .getContribution(statesToProcess)
-                .blockingGet()
-                .size > 0 &&
-            contributionDao
-                .getContribution(
-                    arrayListOf(
-                        Contribution.STATE_IN_PROGRESS,
-                    ),
-                ).blockingGet()
-                .size == 0
-        ) {
+        // Stops too when an upload could not reach Commons, the next ones could not either
+        while (!isStopped && !waitingForConnection && hasUploadToStart()) {
             /*
             queuedContributions receives the results from a one-shot query.
             This means that once the list has been fetched from the database,
@@ -264,7 +266,9 @@ class UploadWorker(
             var contribution = sortedQueuedContributionsList.firstOrNull() ?: break
 
             if (contributionDao.getContribution(contribution.pageId) != null) {
-                contribution.transferred = 0
+                // An upload that goes on from its sent chunks keeps how far it got, so the list
+                // does not show it starting again from 0 until its next chunk is sent
+                if (contribution.chunkInfo == null) contribution.transferred = 0
                 contribution.state = Contribution.STATE_IN_PROGRESS
                 contributionDao.saveSynchronous(contribution)
                 setProgressAsync(Data.Builder().putInt("progress", totalUploadsStarted).build())
@@ -283,6 +287,19 @@ class UploadWorker(
             processingUploadsNotificationId,
         )
     }
+
+    /**
+     * True when an upload is queued and none is in progress
+     */
+    private fun hasUploadToStart(): Boolean =
+        contributionDao
+            .getContribution(statesToProcess)
+            .blockingGet()
+            .isNotEmpty() &&
+            contributionDao
+                .getContribution(listOf(Contribution.STATE_IN_PROGRESS))
+                .blockingGet()
+                .isEmpty()
 
     /**
      * Create new notification for foreground service
@@ -352,7 +369,10 @@ class UploadWorker(
                     publishFromStash(contribution, filename, stashUploadResult.fileKey)
                 }
                 StashUploadState.PAUSED -> {
-                    notificationHelper.showPausedNotification(contribution)
+                    notificationHelper.showPausedNotification(
+                        contribution,
+                        R.string.upload_paused_notification_subtitle,
+                    )
                     contribution.state = Contribution.STATE_PAUSED
                     contributionDao.saveSynchronous(contribution)
                 }
@@ -366,8 +386,12 @@ class UploadWorker(
         } catch (exception: Exception) {
             Timber.e(exception)
             Timber.e("Stash upload failed for contribution: $filename")
+            if (exception.isConnectionProblem()) {
+                waitForConnection(contribution)
+                return
+            }
             notificationHelper.showFailedNotification(contribution)
-            contribution.errorInfo = exception.message
+            contribution.errorInfo = exception.failureReason()
             contribution.setRetryWait(exception.retryAfterMillis())
             contribution.state = Contribution.STATE_FAILED
             clearChunks(contribution)
@@ -377,24 +401,20 @@ class UploadWorker(
     /**
      * Uploads the file to stash, turning an error into a failed result
      */
-    private fun uploadToStash(
+    private suspend fun uploadToStash(
         filename: String,
         contribution: Contribution,
         notificationProgressUpdater: NotificationUpdateProgressListener,
-    ): StashUploadResult =
-        uploadClient
-            .uploadFileToStash(
-                filename,
-                contribution,
-                notificationProgressUpdater,
-            ).onErrorReturn {
-                return@onErrorReturn StashUploadResult(
-                    StashUploadState.FAILED,
-                    fileKey = null,
-                    errorMessage = it.message,
-                    retryAfterMillis = it.retryAfterMillis(),
-                )
-            }.blockingSingle()
+    ): StashUploadResult {
+        val stallWatcher = notificationHelper.waitingForInternetWatcher(appContext)
+        notificationProgressUpdater.stallWatcher = stallWatcher
+        return stallWatcher.watchWhile {
+            uploadClient
+                .uploadFileToStash(filename, contribution, notificationProgressUpdater)
+                .onErrorReturn { it.failedStashResult() }
+                .blockingSingle()
+        }
+    }
 
     /**
      * Saves captions, depicts and P18 again for a file that an earlier try already put on Commons
@@ -522,6 +542,10 @@ class UploadWorker(
         resumedFromChunks: Boolean,
     ) {
         Timber.e("""upload file to stash failed with status: ${stashUploadResult.state}""")
+        if (stashUploadResult.errorMessage == NO_CONNECTION) {
+            waitForConnection(contribution)
+            return
+        }
 
         // The chunks already on the server stay usable after a server problem or a dropped
         // connection, so Retry goes on from the next one. A stash error makes them useless.
@@ -635,6 +659,19 @@ class UploadWorker(
         retryNotBefore = nextAutomaticRetry(errorCode, retryAfterMillis, retries, System.currentTimeMillis())
     }
 
+    /**
+     * Puts an upload that failed only because the phone could not reach Commons back in the queue,
+     * with the chunks it already sent, and stops taking uploads. doWork then asks WorkManager to
+     * run the worker again, which waits until the phone is online.
+     */
+    private fun waitForConnection(contribution: Contribution) {
+        Timber.w("Could not reach Commons, %s waits in the queue", contribution.media.filename)
+        contribution.state = Contribution.STATE_QUEUED
+        contributionDao.saveSynchronous(contribution)
+        notificationHelper.showPausedNotification(contribution, R.string.upload_waiting_for_connection)
+        waitingForConnection = true
+    }
+
     private fun clearChunks(contribution: Contribution) {
         contribution.chunkInfo = null
         contributionDao.saveSynchronous(contribution)
@@ -649,70 +686,63 @@ class UploadWorker(
         uniqueFileName: String,
     ) {
         val wikiDataPlace = contribution.wikidataPlace
-        if (wikiDataPlace != null) {
-            if (!contribution.hasInvalidLocation()) {
-                var revisionID: Long? = null
-                var p18WasSkipped = !wikiDataPlace.imageValue.isNullOrBlank()
-                try {
-                    if (!p18WasSkipped) {
-                        // Only set P18 if the place does not already have a picture
-                        // Use uniqueFileName (the space-separated title that was
-                        // actually uploaded, after findUniqueFileName's collision
-                        // check) rather than uploadResult.filename, which MediaWiki
-                        // returns in its underscored canonical form and triggers
-                        // Wikidata's "Commons link should be well-formed" warning.
-                        // contribution.media.filename must NOT be used here: it is
-                        // the pre-upload title, which can differ from the real
-                        // uploaded title when findUniqueFileName had to rename the
-                        // file to avoid a collision with an existing Commons page.
-                        val imageClaim =
-                            wikidataEditService.createClaim(
-                                wikiDataPlace,
-                                uniqueFileName,
-                                contribution.media.captions,
-                                contribution.mimeType,
-                            )
-                        revisionID = imageClaim.revisionId
-                        p18WasSkipped = imageClaim.skipped
-                        if (null != revisionID) {
-                            withContext(Dispatchers.IO) {
-                                // The place is only cached if Nearby could load its details
-                                val place = placesRepository.fetchPlace(wikiDataPlace.id)
-                                if (place != null) {
-                                    place.name = wikiDataPlace.name
-                                    place.pic = HOME_URL + "File:$filename"
-                                    placesRepository
-                                        .save(place)
-                                        .subscribeOn(Schedulers.io())
-                                        .blockingAwait()
-                                    Timber.d("Updated WikiItem place ${place.name} with image ${place.pic}")
-                                }
-                            }
-                        }
-                    }
-                    // Always show success notification, whether P18 was set or skipped
-                    notificationHelper.showSuccessNotification(contribution)
-                } catch (exception: Exception) {
-                    Timber.e(exception)
-                }
+        if (wikiDataPlace == null) return saveCompletedContribution(contribution, filename)
 
-                withContext(Dispatchers.Main) {
-                    wikidataEditService.handleImageClaimResult(
-                        contribution.wikidataPlace!!,
-                        revisionID,
-                        p18WasSkipped = p18WasSkipped,
-                    )
-                }
-            } else {
-                withContext(Dispatchers.Main) {
-                    wikidataEditService.handleImageClaimResult(
-                        contribution.wikidataPlace!!,
-                        null,
-                    )
-                }
-            }
+        if (contribution.hasInvalidLocation()) {
+            reportImageClaimResult(contribution, null)
+            return saveCompletedContribution(contribution, filename)
         }
+
+        var revisionID: Long? = null
+        var p18WasSkipped = !wikiDataPlace.imageValue.isNullOrBlank()
+        try {
+            if (!p18WasSkipped) {
+                // Only set P18 if the place does not already have a picture.
+                // uniqueFileName is the space-separated title actually uploaded (after
+                // findUniqueFileName's collision check); uploadResult.filename is the
+                // underscored canonical form and triggers Wikidata's well-formed warning.
+                // contribution.media.filename is the pre-upload title and may differ after
+                // a collision rename, so it must not be used here.
+                val imageClaim =
+                    wikidataEditService.createClaim(
+                        wikiDataPlace,
+                        uniqueFileName,
+                        contribution.media.captions,
+                        contribution.mimeType,
+                    )
+                revisionID = imageClaim.revisionId
+                p18WasSkipped = imageClaim.skipped
+                if (revisionID != null) cachePlaceImage(filename, wikiDataPlace)
+            }
+            // Always show success notification, whether P18 was set or skipped
+            notificationHelper.showSuccessNotification(contribution)
+        } catch (exception: Exception) {
+            Timber.e(exception)
+        }
+
+        reportImageClaimResult(contribution, revisionID, p18WasSkipped)
         saveCompletedContribution(contribution, filename)
+    }
+
+    private suspend fun cachePlaceImage(
+        filename: String,
+        wikiDataPlace: WikidataPlace,
+    ) = withContext(Dispatchers.IO) {
+        // The place is only cached if Nearby could load its details
+        placesRepository.fetchPlace(wikiDataPlace.id)?.let { place ->
+            place.name = wikiDataPlace.name
+            place.pic = HOME_URL + "File:$filename"
+            placesRepository.save(place).subscribeOn(Schedulers.io()).blockingAwait()
+            Timber.d("Updated WikiItem place ${place.name} with image ${place.pic}")
+        }
+    }
+
+    private suspend fun reportImageClaimResult(
+        contribution: Contribution,
+        revisionId: Long?,
+        p18WasSkipped: Boolean = false,
+    ) = withContext(Dispatchers.Main) {
+        wikidataEditService.handleImageClaimResult(contribution.wikidataPlace!!, revisionId, p18WasSkipped)
     }
 
     private fun saveCompletedContribution(

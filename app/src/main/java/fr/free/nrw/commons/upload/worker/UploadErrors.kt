@@ -4,6 +4,8 @@ import android.content.Context
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.UnsuccessfulResponseException
 import fr.free.nrw.commons.retryAfterMillis
+import fr.free.nrw.commons.upload.StashUploadResult
+import fr.free.nrw.commons.upload.StashUploadState
 import fr.free.nrw.commons.wikidata.mwapi.MwException
 import retrofit2.HttpException
 import java.io.IOException
@@ -19,7 +21,11 @@ import java.util.concurrent.TimeUnit
  */
 internal fun Throwable.uploadErrorCode(): String? {
     val cause = cause
-    return if (this !is IOException && cause is IOException) cause.message else message
+    return when {
+        isConnectionProblem() -> NO_CONNECTION
+        this !is IOException && cause is IOException -> cause.message
+        else -> message
+    }
 }
 
 /**
@@ -163,6 +169,7 @@ internal fun uploadErrorMessage(
         PERMISSION_DENIED -> context.getString(R.string.wikidata_item_error_permission_denied)
         BLOCKED -> context.getString(R.string.wikidata_item_error_blocked)
         RATE_LIMITED -> context.getString(R.string.wikidata_item_error_rate_limited)
+        NO_CONNECTION -> context.getString(R.string.upload_failed_no_connection)
         else -> {
             val code = httpStatusCode(errorInfo)
             if (code != null && isTemporaryServerError(code)) {
@@ -172,3 +179,14 @@ internal fun uploadErrorMessage(
             }
         }
     }
+
+/**
+ * The failed stash result for an upload error, keeping its message and when to try again.
+ */
+internal fun Throwable.failedStashResult(): StashUploadResult =
+    StashUploadResult(
+        StashUploadState.FAILED,
+        fileKey = null,
+        errorMessage = message,
+        retryAfterMillis = retryAfterMillis(),
+    )

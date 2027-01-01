@@ -18,6 +18,8 @@ import fr.free.nrw.commons.di.CommonsDaggerSupportFragment
 import fr.free.nrw.commons.explore.SearchActivity
 import javax.inject.Inject
 
+private const val RECENT_SEARCH_LIMIT = 10
+
 /**
  * Displays the recent searches screen.
  */
@@ -37,7 +39,7 @@ class RecentSearchesFragment : CommonsDaggerSupportFragment() {
     ): View {
         binding = FragmentSearchHistoryBinding.inflate(inflater, container, false)
 
-        recentSearches = recentSearchesDao!!.recentSearches(10)
+        recentSearches = recentSearchesDao!!.recentSearches(RECENT_SEARCH_LIMIT)
 
         if (recentSearches.isEmpty()) {
             binding!!.recentSearchesDeleteButton.visibility = View.GONE
@@ -90,7 +92,7 @@ class RecentSearchesFragment : CommonsDaggerSupportFragment() {
                     getString(R.string.search_history_deleted),
                     Toast.LENGTH_SHORT,
                 ).show()
-            recentSearches = recentSearchesDao!!.recentSearches(10)
+            recentSearches = recentSearchesDao!!.recentSearches(RECENT_SEARCH_LIMIT)
             adapter = ArrayAdapter(context, R.layout.item_recent_searches, recentSearches)
             binding!!.recentSearchesList.adapter = adapter
             adapter.notifyDataSetChanged()
@@ -122,7 +124,7 @@ class RecentSearchesFragment : CommonsDaggerSupportFragment() {
         position: Int,
     ) {
         recentSearchesDao!!.delete(recentSearchesDao!!.find(recentSearches[position])!!)
-        recentSearches = recentSearchesDao!!.recentSearches(10)
+        recentSearches = recentSearchesDao!!.recentSearches(RECENT_SEARCH_LIMIT)
         adapter =
             ArrayAdapter(
                 context,
@@ -149,7 +151,7 @@ class RecentSearchesFragment : CommonsDaggerSupportFragment() {
      * This method is called when search query is null to update Recent Searches
      */
     fun updateRecentSearches() {
-        recentSearches = recentSearchesDao!!.recentSearches(10)
+        recentSearches = recentSearchesDao!!.recentSearches(RECENT_SEARCH_LIMIT)
         adapter.notifyDataSetChanged()
 
         if (recentSearches.isNotEmpty()) {

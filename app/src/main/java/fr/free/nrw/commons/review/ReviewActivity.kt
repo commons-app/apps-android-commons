@@ -25,6 +25,8 @@ import io.reactivex.schedulers.Schedulers
 import timber.log.Timber
 import javax.inject.Inject
 
+private const val REVIEW_QUESTION_COUNT = 4
+
 class ReviewActivity : BaseActivity() {
     private lateinit var binding: ActivityReviewBinding
 
@@ -280,7 +282,7 @@ class ReviewActivity : BaseActivity() {
     fun swipeToNext() {
         val nextPos = binding.viewPagerReview.currentItem + 1
 
-        if (nextPos <= 3) {
+        if (nextPos < REVIEW_QUESTION_COUNT) {
             binding.viewPagerReview.currentItem = nextPos
         } else {
             runRandomizer()

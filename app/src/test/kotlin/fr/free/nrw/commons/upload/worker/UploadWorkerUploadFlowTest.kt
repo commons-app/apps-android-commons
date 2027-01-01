@@ -1,12 +1,17 @@
 package fr.free.nrw.commons.upload.worker
 
 import android.app.Application
+import android.app.ForegroundServiceStartNotAllowedException
+import android.app.NotificationManager
 import android.content.Context
 import android.net.Uri
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import androidx.work.ForegroundUpdater
 import androidx.work.ListenableWorker
+import androidx.work.impl.utils.futures.SettableFuture
 import androidx.work.testing.TestListenableWorkerBuilder
 import com.google.gson.Gson
 import com.nhaarman.mockitokotlin2.any
@@ -20,6 +25,7 @@ import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import fr.free.nrw.commons.CommonsApplication
 import fr.free.nrw.commons.Media
+import fr.free.nrw.commons.R
 import fr.free.nrw.commons.auth.csrf.CsrfTokenClient
 import fr.free.nrw.commons.category.CategoryRedirectResolver
 import fr.free.nrw.commons.contributions.ChunkInfo
@@ -29,17 +35,27 @@ import fr.free.nrw.commons.db.AppDatabase
 import fr.free.nrw.commons.di.ApplicationlessInjection
 import fr.free.nrw.commons.di.CommonsApplicationComponent
 import fr.free.nrw.commons.media.MediaClient
+import fr.free.nrw.commons.nearby.Place
+import fr.free.nrw.commons.nearby.PlacesRepository
 import fr.free.nrw.commons.upload.StashUploadResult
 import fr.free.nrw.commons.upload.StashUploadState
 import fr.free.nrw.commons.upload.UploadClient
 import fr.free.nrw.commons.upload.UploadResult
+import fr.free.nrw.commons.upload.WikidataPlace
+import fr.free.nrw.commons.wikidata.ImageClaimResult
 import fr.free.nrw.commons.wikidata.WikidataEditService
 import io.mockk.every
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
+import io.reactivex.Completable
 import io.reactivex.Observable
 import io.reactivex.Single
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -49,12 +65,15 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.powermock.reflect.Whitebox
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.net.UnknownHostException
 import java.util.Date
 
 /**
  * What the worker does with a queued upload for each result of the stash upload and the publish.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [21], application = Application::class)
 class UploadWorkerUploadFlowTest {
@@ -65,10 +84,12 @@ class UploadWorkerUploadFlowTest {
     private val wikidataEditService = mock<WikidataEditService>()
     private val mediaClient = mock<MediaClient>()
     private val notifications = mock<UploadNotificationHelper>()
+    private val placesRepository = mock<PlacesRepository>()
     private val application = mock<CommonsApplication>()
 
     @Before
     fun setUp() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
         context = ApplicationProvider.getApplicationContext()
         database =
             Room
@@ -102,7 +123,7 @@ class UploadWorkerUploadFlowTest {
             worker.uploadedStatusDao = mock()
             worker.mediaClient = mediaClient
             worker.fileUtilsWrapper = mock()
-            worker.placesRepository = mock()
+            worker.placesRepository = placesRepository
             worker.categoryRedirectResolver = redirects
             null
         }.whenever(component).inject(any<UploadWorker>())
@@ -113,6 +134,7 @@ class UploadWorkerUploadFlowTest {
 
     @After
     fun tearDown() {
+        Dispatchers.resetMain()
         unmockkObject(CommonsApplication)
         Whitebox.setInternalState(ApplicationlessInjection::class.java, "_instance", null as ApplicationlessInjection?)
         WorkRequestHelper.markUploadWorkerAsStopped()
@@ -203,7 +225,7 @@ class UploadWorkerUploadFlowTest {
         assertEquals(ListenableWorker.Result.success(), runWorker())
 
         assertEquals(Contribution.STATE_PAUSED, dao.getContribution(PAGE_ID).state)
-        verify(notifications).showPausedNotification(any())
+        verify(notifications).showPausedNotification(any(), eq(R.string.upload_paused_notification_subtitle))
     }
 
     @Test
@@ -232,6 +254,26 @@ class UploadWorkerUploadFlowTest {
         assertEquals(CHUNKS.indexOfNextChunkToUpload, saved.chunkInfo?.indexOfNextChunkToUpload)
         verify(notifications).showErrorNotification(any())
         verify(application, never()).clearApplicationData(any(), any())
+    }
+
+    @Test
+    fun uploadThatGoesOnFromItsChunksKeepsHowFarItGot() {
+        stashReturns(StashUploadResult(StashUploadState.PAUSED, null, null))
+        dao.saveSynchronous(queued(chunkInfo = CHUNKS, transferred = SENT))
+
+        runWorker()
+
+        assertEquals(SENT, dao.getContribution(PAGE_ID).transferred)
+    }
+
+    @Test
+    fun uploadThatStartsFromTheBeginningStartsAt0() {
+        stashReturns(StashUploadResult(StashUploadState.PAUSED, null, null))
+        dao.saveSynchronous(queued(transferred = SENT))
+
+        runWorker()
+
+        assertEquals(0L, dao.getContribution(PAGE_ID).transferred)
     }
 
     @Test
@@ -307,6 +349,77 @@ class UploadWorkerUploadFlowTest {
     }
 
     @Test
+    @Config(sdk = [33])
+    fun progressNotificationIsRemovedWhenTheUploadRanWithoutTheForegroundService() {
+        stashReturns(StashUploadResult(StashUploadState.SUCCESS, "key", null))
+        whenever(uploadClient.uploadFileFromStash(any(), any(), any())).thenReturn(
+            Observable.just(UploadResult("Success", "key", 0, FILENAME)),
+        )
+        dao.saveSynchronous(queued())
+        // The progress of the upload, posted by the notification helper while it uploads
+        val notificationManager = NotificationManagerCompat.from(context)
+        notificationManager.notify(
+            UploadNotificationHelper.FOREGROUND_NOTIFICATION_ID,
+            NotificationCompat.Builder(context, "test").setSmallIcon(android.R.drawable.stat_sys_upload).build(),
+        )
+
+        // Android does not let a closed app start a foreground service, like when an upload
+        // continues by itself once the internet is back
+        val notAllowed =
+            ForegroundUpdater { _, _, _ ->
+                SettableFuture.create<Void>().apply {
+                    setException(ForegroundServiceStartNotAllowedException("app is in the background"))
+                }
+            }
+        val result =
+            runBlocking {
+                TestListenableWorkerBuilder<UploadWorker>(context)
+                    .setForegroundUpdater(notAllowed)
+                    .build()
+                    .doWork()
+            }
+
+        assertEquals(ListenableWorker.Result.success(), result)
+        // No foreground service will take it away, so the worker has to
+        assertNull(shadowOf(context.getSystemService(NotificationManager::class.java)).getNotification(1))
+    }
+
+    @Test
+    fun noConnectionKeepsTheUploadQueuedUntilTheInternetIsBack() {
+        stashReturns(StashUploadResult(StashUploadState.FAILED, null, NO_CONNECTION))
+        dao.saveSynchronous(queued(chunkInfo = CHUNKS))
+
+        // WorkManager runs the worker again once the phone is online
+        assertEquals(ListenableWorker.Result.retry(), runWorker())
+
+        // Not sent again and again while there is no internet
+        verify(uploadClient, times(1)).uploadFileToStash(any(), any(), any())
+        val saved = dao.getContribution(PAGE_ID)
+        assertEquals(Contribution.STATE_QUEUED, saved.state)
+        // Kept, so that it goes on from the next chunk
+        assertEquals(CHUNKS.indexOfNextChunkToUpload, saved.chunkInfo?.indexOfNextChunkToUpload)
+        verify(notifications).showPausedNotification(any(), eq(R.string.upload_waiting_for_connection))
+        verify(notifications, never()).showErrorNotification(any())
+    }
+
+    @Test
+    fun stashUploadThatThrowsBecauseOfNoConnectionStaysQueued() {
+        whenever(uploadClient.uploadFileToStash(any(), any(), any())).thenThrow(
+            RuntimeException(UnknownHostException("Unable to resolve host \"commons.wikimedia.org\"")),
+        )
+        dao.saveSynchronous(queued(chunkInfo = CHUNKS))
+
+        assertEquals(ListenableWorker.Result.retry(), runWorker())
+
+        verify(uploadClient, times(1)).uploadFileToStash(any(), any(), any())
+        val saved = dao.getContribution(PAGE_ID)
+        assertEquals(Contribution.STATE_QUEUED, saved.state)
+        assertEquals(CHUNKS.indexOfNextChunkToUpload, saved.chunkInfo?.indexOfNextChunkToUpload)
+        verify(notifications).showPausedNotification(any(), eq(R.string.upload_waiting_for_connection))
+        verify(notifications, never()).showFailedNotification(any())
+    }
+
+    @Test
     fun uploadAlreadyOnCommonsOnlySavesItsMetadata() {
         dao.saveSynchronous(queued(uploadedFilename = "Flow_test.jpg"))
 
@@ -316,6 +429,63 @@ class UploadWorkerUploadFlowTest {
         verify(wikidataEditService).addDepictionsAndCaptions(any(), any(), anyOrNull())
         assertEquals(Contribution.STATE_COMPLETED, dao.getContribution(DONE_PAGE_ID).state)
         assertTrue(dao.getContribution(listOf(Contribution.STATE_QUEUED)).blockingGet().isEmpty())
+    }
+
+    @Test
+    fun invalidLocationSkipsTheWikidataClaimAndReportsTheResult() {
+        successfulPublish()
+        dao.saveSynchronous(
+            queued().copy(
+                wikidataPlace = WikidataPlace("Q100", "Test Place", null, ""),
+                hasInvalidLocation = 1,
+            ),
+        )
+
+        runWorker()
+
+        verify(wikidataEditService, never()).createClaim(anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull())
+        verify(wikidataEditService).handleImageClaimResult(any(), anyOrNull(), eq(false))
+    }
+
+    @Test
+    fun placeThatAlreadyHasAnImageSkipsTheClaimAndReportsSkipped() {
+        successfulPublish()
+        dao.saveSynchronous(
+            queued().copy(
+                wikidataPlace = WikidataPlace("Q101", "Pictured Place", "existing.jpg", ""),
+            ),
+        )
+
+        runWorker()
+
+        verify(wikidataEditService, never()).createClaim(anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull())
+        verify(wikidataEditService).handleImageClaimResult(any(), anyOrNull(), eq(true))
+    }
+
+    @Test
+    fun successfulClaimCachesThePlaceImageAndReportsTheRevision() {
+        successfulPublish()
+        whenever(wikidataEditService.createClaim(anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull()))
+            .thenReturn(ImageClaimResult(revisionId = 42L, skipped = false))
+        val nearbyPlace = mock<Place>()
+        whenever(placesRepository.fetchPlace("Q102")).thenReturn(nearbyPlace)
+        whenever(placesRepository.save(any())).thenReturn(Completable.complete())
+        dao.saveSynchronous(
+            queued().copy(
+                wikidataPlace = WikidataPlace("Q102", "Cache Place", null, ""),
+            ),
+        )
+
+        runWorker()
+
+        verify(placesRepository).save(any())
+        verify(wikidataEditService).handleImageClaimResult(any(), eq(42L), eq(false))
+    }
+
+    private fun successfulPublish() {
+        stashReturns(StashUploadResult(StashUploadState.SUCCESS, "key", null))
+        whenever(uploadClient.uploadFileFromStash(any(), any(), any()))
+            .thenReturn(Observable.just(UploadResult("Success", "key", 0, FILENAME)))
     }
 
     private fun stashReturns(result: StashUploadResult) {
@@ -328,6 +498,7 @@ class UploadWorkerUploadFlowTest {
     private fun queued(
         uploadedFilename: String? = null,
         chunkInfo: ChunkInfo? = null,
+        transferred: Long = 0,
     ) = Contribution(
         media = Media(pageId = PAGE_ID, filename = FILENAME),
         pageId = PAGE_ID,
@@ -335,10 +506,12 @@ class UploadWorkerUploadFlowTest {
         localUri = Uri.parse("file:///flow-test.jpg"),
         dateUploadStarted = Date(0),
         chunkInfo = chunkInfo,
+        transferred = transferred,
     ).apply { this.uploadedFilename = uploadedFilename }
 
     private companion object {
         const val PAGE_ID = "flow-test"
+        const val SENT = 24_000_000L
         const val DONE_PAGE_ID = "flow-test-done"
         const val FILENAME = "Flow test.jpg"
         val CHUNKS = ChunkInfo(UploadResult("Continue", "key", 10, FILENAME), 2, 4)

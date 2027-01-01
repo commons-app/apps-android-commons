@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 object RecentLanguagesTable {
+    private const val VERSION_BEFORE_TABLE_CREATION = 19
     const val TABLE_NAME = "recent_languages"
     const val COLUMN_NAME = "language_name"
     const val COLUMN_CODE = "language_code"
@@ -59,12 +60,12 @@ object RecentLanguagesTable {
         if (from == to) {
             return
         }
-        if (from < 19) {
+        if (from < VERSION_BEFORE_TABLE_CREATION) {
             // doesn't exist yet
             onUpdate(db, from + 1, to)
             return
         }
-        if (from == 19) {
+        if (from == VERSION_BEFORE_TABLE_CREATION) {
             // table added in version 20
             onCreate(db)
             onUpdate(db, from + 1, to)

@@ -33,6 +33,7 @@ import fr.free.nrw.commons.location.LocationServiceManager
 import fr.free.nrw.commons.logging.CommonsLogSender
 import fr.free.nrw.commons.recentlanguages.RecentLanguagesDao
 import fr.free.nrw.commons.settings.sync.SettingsSyncUIHandler
+import fr.free.nrw.commons.settings.sync.SyncOperation
 import fr.free.nrw.commons.settings.sync.SyncUIContext
 import fr.free.nrw.commons.utils.PermissionUtils
 import fr.free.nrw.commons.utils.ViewUtil
@@ -70,6 +71,16 @@ class SettingsFragment : PreferenceFragmentCompat() {
     lateinit var settingsSyncUIHandler: SettingsSyncUIHandler
 
     private val compositeDisposable = CompositeDisposable()
+
+    private val syncUIContext
+        get() =
+            SyncUIContext(
+                context = requireContext(),
+                activity = requireActivity(),
+                layoutInflater = layoutInflater,
+                compositeDisposable = compositeDisposable,
+                isFragmentAdded = { isAdded },
+            )
 
     internal val languageController = SettingsLanguageController(this)
 
@@ -132,14 +143,12 @@ class SettingsFragment : PreferenceFragmentCompat() {
         settingsSyncUIHandler.setupSyncPreferences(
             backupPref = findPreference("backupSettings"),
             restorePref = findPreference("restoreSettings"),
-            uiContext =
-                SyncUIContext(
-                    context = requireContext(),
-                    activity = requireActivity(),
-                    layoutInflater = layoutInflater,
-                    compositeDisposable = compositeDisposable,
-                    isFragmentAdded = { isAdded },
-                ),
+            uiContext = syncUIContext,
+            confirm = { operation, userName ->
+                SyncConfirmationDialogFragment
+                    .newInstance(operation, userName)
+                    .show(childFragmentManager, SyncConfirmationDialogFragment.TAG)
+            },
         )
 
         // Disable some settings when not logged in.
@@ -148,6 +157,13 @@ class SettingsFragment : PreferenceFragmentCompat() {
                 findPreference<Preference>(key)?.isEnabled = false
             }
         }
+    }
+
+    /**
+     * Backs up or restores the settings, called once the user has confirmed it.
+     */
+    internal fun startSync(operation: SyncOperation) {
+        settingsSyncUIHandler.startSync(operation, syncUIContext)
     }
 
     private fun setupPreferenceListeners() {

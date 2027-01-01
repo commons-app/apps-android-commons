@@ -346,10 +346,6 @@
   <string name="about_translate_proceed">अगाडि बढ्नुहोस्</string>
   <string name="about_translate_cancel">रद्द गर्नुहोस्</string>
   <string name="retry">पुनः प्रयास गर्नुहोस्</string>
-  <string name="showcase_view_whole_nearby_activity">यी तपाईँको नजिकका स्थानहरू हुन् जसलाई आफ्नो विकिपिडिया लेखहरू चित्रण गर्न तस्वीरको आवश्यकता पर्दछ। \'THIS AREA खोज्नुहोस्\' मा क्लिक गर्नाले नक्सामा ताल्चा लगाउँछ र त्यस स्थान वरिपरि नजिकैको खोजी सुरु गर्दछ।</string>
-  <string name="showcase_view_needs_photo">यो ठाउँको फोटो चाहिन्छ।</string>
-  <string name="showcase_view_has_photo">यो ठाउँको फोटो पहिले नै छ।</string>
-  <string name="showcase_view_no_longer_exists">यो ठाउँ अब अवस्थित छैन।</string>
   <string name="no_images_found">कुनैपनि तस्वीर फेला परेन</string>
   <string name="error_loading_images">छवि लोड गर्दा त्रुटि देखापर्यो ।</string>
   <string name="image_uploaded_by">अपलोडकर्ता: %1$s</string>

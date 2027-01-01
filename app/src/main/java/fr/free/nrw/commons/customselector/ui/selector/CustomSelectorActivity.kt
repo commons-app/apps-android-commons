@@ -40,6 +40,7 @@ import androidx.lifecycle.ViewModelProvider
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.customselector.database.NotForUploadStatusDao
 import fr.free.nrw.commons.customselector.helper.CustomSelectorConstants
+import fr.free.nrw.commons.customselector.helper.CustomSelectorConstants.EXTRA_SYSTEM_PICKER_RESULT
 import fr.free.nrw.commons.customselector.helper.CustomSelectorConstants.MAX_IMAGE_COUNT
 import fr.free.nrw.commons.customselector.helper.NotForUploadMarker
 import fr.free.nrw.commons.customselector.listeners.FolderClickListener
@@ -48,6 +49,9 @@ import fr.free.nrw.commons.customselector.model.Image
 import fr.free.nrw.commons.databinding.ActivityCustomSelectorBinding
 import fr.free.nrw.commons.databinding.CustomSelectorBottomLayoutBinding
 import fr.free.nrw.commons.databinding.CustomSelectorToolbarBinding
+import fr.free.nrw.commons.filepicker.FilePickerIntents
+import fr.free.nrw.commons.filepicker.PickedFilesResolver
+import fr.free.nrw.commons.kvstore.openDocumentPhotoPickerPref
 import fr.free.nrw.commons.media.ZoomableActivity
 import fr.free.nrw.commons.theme.BaseActivity
 import fr.free.nrw.commons.upload.FileUtilsWrapper
@@ -94,6 +98,15 @@ class CustomSelectorActivity :
             folderDeletionLauncher = startForFolderDeletionResult,
             onUploadLimitErrorClick = {
                 CustomSelectorDialogs.showUploadLimitWarning(this, uploadLimit, uploadLimitExceededBy)
+            },
+            onSwitchToSystemPickerClick = {
+                val intent =
+                    FilePickerIntents.createGalleryIntent(
+                        this,
+                        PickedFilesResolver.restoreType(this),
+                        defaultKvStore.openDocumentPhotoPickerPref,
+                    )
+                startForSystemPickerResult.launch(intent)
             },
         )
     }
@@ -170,6 +183,15 @@ class CustomSelectorActivity :
     private val startForResult =
         registerForActivityResult(StartActivityForResult()) { result ->
             viewModel.onFullScreenDataReceived(result)
+        }
+
+    private val startForSystemPickerResult =
+        registerForActivityResult(StartActivityForResult()) { result ->
+            val resultData = result.data ?: Intent()
+            resultData.putExtra(EXTRA_SYSTEM_PICKER_RESULT, true)
+
+            setResult(result.resultCode, resultData)
+            finish()
         }
 
     /**

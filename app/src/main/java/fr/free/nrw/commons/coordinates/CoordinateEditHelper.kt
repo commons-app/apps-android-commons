@@ -18,6 +18,8 @@ import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Named
 
+private const val SECOND_SECTION_OPENING_MARKER = 3
+
 data class CoordinatesInfo(
     val latitude: String,
     val longitude: String,
@@ -113,14 +115,15 @@ class CoordinateEditHelper
             wikiText: String,
             editedLocation: String,
         ): String {
-            if (wikiText.contains("filedesc") && wikiText.contains("Location")) {
-                val fromLocationToEnd = wikiText.substring(wikiText.indexOf("{{Location"))
-                val firstHalf = wikiText.substring(0, wikiText.indexOf("{{Location"))
+            val locationStart = LOCATION_TEMPLATE.find(wikiText)?.range?.first
+            if (wikiText.contains("filedesc") && locationStart != null) {
+                val fromLocationToEnd = wikiText.substring(locationStart)
+                val firstHalf = wikiText.substring(0, locationStart)
                 val lastHalf = fromLocationToEnd.substring(fromLocationToEnd.indexOf("}}") + 2)
 
-                val startOfSecondSection = StringUtils.ordinalIndexOf(wikiText, "==", 3)
+                val startOfSecondSection = StringUtils.ordinalIndexOf(wikiText, "==", SECOND_SECTION_OPENING_MARKER)
                 val buffer = StringBuilder()
-                if (wikiText[wikiText.indexOf("{{Location") - 1] == '\n') {
+                if (wikiText[locationStart - 1] == '\n') {
                     buffer.append(editedLocation.substring(1))
                 } else {
                     buffer.append(editedLocation)
@@ -131,8 +134,8 @@ class CoordinateEditHelper
 
                 return firstHalf + buffer + lastHalf
             }
-            if (wikiText.contains("filedesc") && !wikiText.contains("Location")) {
-                val startOfSecondSection = StringUtils.ordinalIndexOf(wikiText, "==", 3)
+            if (wikiText.contains("filedesc")) {
+                val startOfSecondSection = StringUtils.ordinalIndexOf(wikiText, "==", SECOND_SECTION_OPENING_MARKER)
 
                 if (startOfSecondSection != -1) {
                     val firstHalf = wikiText.substring(0, startOfSecondSection)
@@ -193,3 +196,7 @@ class CoordinateEditHelper
             return result
         }
     }
+
+// {{Location|...}}, also with a lowercase first letter and the older {{Location dec|...}},
+// but not {{Object location|...}} or the word "Location" elsewhere in the text.
+private val LOCATION_TEMPLATE = Regex("""\{\{\s*[Ll]ocation(?:[ _]dec)?\s*\|""")

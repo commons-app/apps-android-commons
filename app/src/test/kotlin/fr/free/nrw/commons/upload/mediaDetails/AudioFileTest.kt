@@ -5,6 +5,7 @@ import fr.free.nrw.commons.R
 import fr.free.nrw.commons.TestCommonsApplication
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -26,12 +27,31 @@ class AudioFileTest {
     fun audioTypesAreAudio() {
         assertTrue(isAudioFile("audio/ogg", null))
         assertTrue(isAudioFile("application/ogg", null))
+        assertTrue(isAudioFile("application/x-flac", null))
     }
 
     @Test
     fun picturesAreNotAudio() {
         assertFalse(isAudioFile("image/jpeg", null))
         assertFalse(isAudioFile(null, null))
+    }
+
+    @Test
+    fun knownAudioFileAnswersFromTheTypeWithoutOpeningTheFile() {
+        assertEquals(true, knownAudioFile("audio/ogg", "/files/missing.ogg"))
+        assertEquals(false, knownAudioFile("image/jpeg", "/files/missing.jpg"))
+        assertEquals(false, knownAudioFile("video/mp4", "/files/missing.mp4"))
+        assertEquals(false, knownAudioFile("video/webm", null))
+    }
+
+    @Test
+    fun knownAudioFileDoesNotKnowAWebmUntilItIsOpened() {
+        val path = File(folder.root, "not-opened-yet.webm").path
+        ShadowMediaMetadataRetriever.addMetadata(path, MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO, "yes")
+
+        assertNull(knownAudioFile("video/webm", path))
+        assertTrue(isAudioFile("video/webm", path))
+        assertEquals(true, knownAudioFile("video/webm", path))
     }
 
     @Test

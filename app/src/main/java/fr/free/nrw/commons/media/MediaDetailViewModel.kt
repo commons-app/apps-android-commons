@@ -9,12 +9,16 @@ import fr.free.nrw.commons.R
 import fr.free.nrw.commons.fileusages.FileUsagesUiModel
 import fr.free.nrw.commons.fileusages.toUiModel
 import fr.free.nrw.commons.mwapi.OkHttpJsonApiClient
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
+
+private const val FILE_USAGE_RESULT_LIMIT = 10
 
 /**
  * Show where file is being used on Commons and oher wikis.
@@ -30,6 +34,9 @@ class MediaDetailViewModel(
     private val _globalContainerState =
         MutableStateFlow<FileUsagesContainerState>(FileUsagesContainerState.Initial)
     val globalContainerState = _globalContainerState.asStateFlow()
+
+    private var commonsUsagesJob: Job? = null
+    private var globalUsagesJob: Job? = null
 
     /**
      * The details last loaded for the file shown. This ViewModel survives a recreate
@@ -48,68 +55,93 @@ class MediaDetailViewModel(
         var depictions: List<IdAndLabels>? = null
     }
 
+    /**
+     * Cancels in-flight file usage queries and resets both usage containers to
+     * [FileUsagesContainerState.Initial].
+     */
+    fun resetFileUsages() {
+        commonsUsagesJob?.cancel()
+        commonsUsagesJob = null
+        globalUsagesJob?.cancel()
+        globalUsagesJob = null
+        _commonsContainerState.value = FileUsagesContainerState.Initial
+        _globalContainerState.value = FileUsagesContainerState.Initial
+    }
+
     fun loadFileUsagesCommons(fileName: String) {
-        viewModelScope.launch {
-            _commonsContainerState.update { FileUsagesContainerState.Loading }
+        commonsUsagesJob?.cancel()
+        commonsUsagesJob =
+            viewModelScope.launch {
+                _commonsContainerState.update { FileUsagesContainerState.Loading }
 
-            val result =
-                runCatching {
-                    okHttpJsonApiClient
-                        .getFileUsagesOnCommons(fileName, 10)
-                        ?.query
-                        ?.pages
-                        ?.firstOrNull()
-                        ?.fileUsage
-                        ?.map { it.toUiModel() }
+                val result =
+                    runCatching {
+                        okHttpJsonApiClient
+                            .getFileUsagesOnCommons(fileName, FILE_USAGE_RESULT_LIMIT)
+                            ?.query
+                            ?.pages
+                            ?.firstOrNull()
+                            ?.fileUsage
+                            ?.map { it.toUiModel() }
+                    }
+
+                if (result.isFailure) {
+                    val throwable = result.exceptionOrNull()
+                    if (throwable is CancellationException) {
+                        throw throwable
+                    }
+                    Timber.e(throwable, javaClass.simpleName)
+                    _commonsContainerState.update {
+                        FileUsagesContainerState.Error(
+                            errorMessage =
+                                applicationContext.getString(
+                                    R.string.error_while_loading,
+                                ),
+                        )
+                    }
+                    return@launch
                 }
 
-            if (result.isFailure) {
-                Timber.e(result.exceptionOrNull(), javaClass.simpleName)
-                _commonsContainerState.update {
-                    FileUsagesContainerState.Error(
-                        errorMessage =
-                            applicationContext.getString(
-                                R.string.error_while_loading,
-                            ),
-                    )
-                }
-                return@launch
+                _commonsContainerState.update { FileUsagesContainerState.Success(data = result.getOrNull()) }
             }
-
-            _commonsContainerState.update { FileUsagesContainerState.Success(data = result.getOrNull()) }
-        }
     }
 
     fun loadGlobalFileUsages(fileName: String) {
-        viewModelScope.launch {
-            _globalContainerState.update { FileUsagesContainerState.Loading }
+        globalUsagesJob?.cancel()
+        globalUsagesJob =
+            viewModelScope.launch {
+                _globalContainerState.update { FileUsagesContainerState.Loading }
 
-            val result =
-                runCatching {
-                    okHttpJsonApiClient
-                        .getGlobalFileUsages(fileName, 10)
-                        ?.query
-                        ?.pages
-                        ?.firstOrNull()
-                        ?.fileUsage
-                        ?.map { it.toUiModel() }
+                val result =
+                    runCatching {
+                        okHttpJsonApiClient
+                            .getGlobalFileUsages(fileName, FILE_USAGE_RESULT_LIMIT)
+                            ?.query
+                            ?.pages
+                            ?.firstOrNull()
+                            ?.fileUsage
+                            ?.map { it.toUiModel() }
+                    }
+
+                if (result.isFailure) {
+                    val throwable = result.exceptionOrNull()
+                    if (throwable is CancellationException) {
+                        throw throwable
+                    }
+                    Timber.e(throwable, javaClass.simpleName)
+                    _globalContainerState.update {
+                        FileUsagesContainerState.Error(
+                            errorMessage =
+                                applicationContext.getString(
+                                    R.string.error_while_loading,
+                                ),
+                        )
+                    }
+                    return@launch
                 }
 
-            if (result.isFailure) {
-                Timber.e(result.exceptionOrNull(), javaClass.simpleName)
-                _globalContainerState.update {
-                    FileUsagesContainerState.Error(
-                        errorMessage =
-                            applicationContext.getString(
-                                R.string.error_while_loading,
-                            ),
-                    )
-                }
-                return@launch
+                _globalContainerState.update { FileUsagesContainerState.Success(data = result.getOrNull()) }
             }
-
-            _globalContainerState.update { FileUsagesContainerState.Success(data = result.getOrNull()) }
-        }
     }
 
     sealed class FileUsagesContainerState {

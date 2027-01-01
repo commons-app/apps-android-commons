@@ -26,7 +26,7 @@ private const val APP1_MIN_LENGTH = 8
 private const val EXIF_HEADER_LENGTH = 6
 private const val EXIF_SIGNATURE_LENGTH = 4
 
-private data class ExifLocation(val tiffBase: Long, val ifd0Offset: Int, val order: ByteOrder)
+private data class ExifLocation(val tiffBase: Long, val ifd0Offset: Int, val order: ByteOrder, val end: Long)
 
 /**
  * General-purpose EXIF metadata writer that operates on JPEG files via [RandomAccessFile],
@@ -95,6 +95,7 @@ object RandomAccessFileExifWriter {
     /** Special IFD pointer tags. */
     private const val TAG_ID_EXIF_IFD_POINTER = 0x8769
     private const val TAG_ID_GPS_IFD_POINTER = 0x8825
+    private val subDirectories = setOf(TAG_ID_EXIF_IFD_POINTER, TAG_ID_GPS_IFD_POINTER)
 
     /** EXIF / TIFF binary format specifications. */
     private const val IFD_ENTRY_SIZE_BYTES = 12 // Each TIFF IFD directory entry is 12 bytes
@@ -160,13 +161,15 @@ object RandomAccessFileExifWriter {
     }
 
     /**
-     * Strips all GPS location metadata from a JPEG file.
+     * Strips all GPS location metadata from a JPEG or PNG file.
      */
     fun removeLocation(file: File) {
         if (!file.exists() || file.length() < MIN_FILE_SIZE) return
 
-        val updates = TAG_REGISTRY
-            .filter { it.value.ifd == IfdGroup.GPS }
+        val gpsTags = TAG_REGISTRY.filterValues { it.ifd == IfdGroup.GPS }
+        if (redactPng(file, gpsTags.keys)) return
+
+        val updates = gpsTags
             .map { it.value.id }
             .plus(TAG_ID_GPS_IFD_POINTER)
             .associateWith { null as String? }
@@ -180,6 +183,7 @@ object RandomAccessFileExifWriter {
      */
     fun redactTags(file: File, redactTags: Set<String>) {
         if (!file.exists() || file.length() < MIN_FILE_SIZE || redactTags.isEmpty()) return
+        if (redactPng(file, redactTags)) return
 
         val updates = mutableMapOf<Int, String?>()
         for (name in redactTags) {
@@ -188,9 +192,9 @@ object RandomAccessFileExifWriter {
             updates[spec.id] = targetValue
             if (spec.ifd == IfdGroup.GPS) updates[TAG_ID_GPS_IFD_POINTER] = null
         }
-        if (updates.isEmpty()) return
-
-        writeTagsInternal(file, updates)
+        if (updates.isNotEmpty()) {
+            writeTagsInternal(file, updates)
+        }
     }
 
     /**
@@ -223,11 +227,11 @@ object RandomAccessFileExifWriter {
 
                 val exif = App1SegmentProcessor.findExif(raf) ?: return
                 scanAndUpdateIfd(
-                    raf, exif.tiffBase, exif.tiffBase + exif.ifd0Offset,
-                    exif.order, updates,
+                    raf, exif, exif.tiffBase + exif.ifd0Offset, updates,
                 )
             }
         } catch (e: IOException) {
+            if (updates.containsKey(TAG_ID_GPS_IFD_POINTER)) throw e
             Timber.e(e, "Failed to update EXIF tags via RandomAccessFile")
         }
     }
@@ -239,26 +243,26 @@ object RandomAccessFileExifWriter {
      */
     private fun scanAndUpdateIfd(
         raf: RandomAccessFile,
-        tiffBase: Long,
+        exif: ExifLocation,
         ifdPos: Long,
-        order: ByteOrder,
         updates: Map<Int, String?>,
-        isMainIfd: Boolean = true,
+        group: IfdGroup = IfdGroup.IFD0,
     ) {
-        if (ifdPos >= raf.length() - 2) return
+        if (ifdPos < exif.tiffBase || ifdPos >= exif.end - 2) return
         raf.seek(ifdPos)
-        val count = readU16(raf, order)
+        val count = readU16(raf, exif.order)
 
+        if (raf.filePointer + count * IFD_ENTRY_SIZE_BYTES > exif.end) throw IOException("Invalid EXIF directory")
         repeat(count) {
-            processIfdEntry(raf, tiffBase, order, updates)
+            processIfdEntry(raf, exif, updates, group)
         }
 
         // Only main IFDs (e.g. IFD0 -> IFD1 thumbnail IFD) have a next-IFD offset pointer.
-        if (isMainIfd && raf.filePointer <= raf.length() - LONG_SIZE_BYTES) {
-            val nextIfdOff = readU32(raf, order)
+        if (group == IfdGroup.IFD0 && raf.filePointer <= exif.end - LONG_SIZE_BYTES) {
+            val nextIfdOff = readU32(raf, exif.order)
             if (nextIfdOff > 0) {
                 scanAndUpdateIfd(
-                    raf, tiffBase, tiffBase + nextIfdOff, order, updates, isMainIfd = true,
+                    raf, exif, exif.tiffBase + nextIfdOff, updates,
                 )
             }
         }
@@ -268,10 +272,11 @@ object RandomAccessFileExifWriter {
      */
     private fun processIfdEntry(
         raf: RandomAccessFile,
-        tiffBase: Long,
-        order: ByteOrder,
+        exif: ExifLocation,
         updates: Map<Int, String?>,
+        group: IfdGroup,
     ) {
+        val order = exif.order
         val entryPos = raf.filePointer
         val tagId = readU16(raf, order)
         val type = readU16(raf, order)
@@ -281,13 +286,19 @@ object RandomAccessFileExifWriter {
         val afterEntry = raf.filePointer
 
         // Recurse sub-IFDs.
-        if ((tagId == TAG_ID_EXIF_IFD_POINTER || tagId == TAG_ID_GPS_IFD_POINTER) && valOrOff > 0) {
+        if (group == IfdGroup.IFD0 && valOrOff > 0 && tagId in subDirectories) {
             scanAndUpdateIfd(
-                raf, tiffBase, tiffBase + valOrOff, order, updates, isMainIfd = false,
+                raf, exif, exif.tiffBase + valOrOff, updates,
+                if (tagId == TAG_ID_GPS_IFD_POINTER) IfdGroup.GPS else IfdGroup.EXIF,
             )
             raf.seek(afterEntry)
         }
 
+        // Removing the GPS pointer hides the entire directory, including unlisted GPS fields.
+        if (group == IfdGroup.GPS && updates.containsKey(TAG_ID_GPS_IFD_POINTER)) {
+            eraseGpsValue(raf, exif, valOrOff, cnt.toLong() * typeUnitSize(type))
+            raf.seek(afterEntry)
+        }
         // Remove or overwrite matching tags.
         if (!updates.containsKey(tagId)) return
 
@@ -297,7 +308,7 @@ object RandomAccessFileExifWriter {
             updateTag(
                 raf,
                 TagUpdateParams(
-                    tiffBase = tiffBase,
+                    tiffBase = exif.tiffBase,
                     type = type,
                     cnt = cnt,
                     valFieldPos = valFieldPos,
@@ -396,6 +407,36 @@ private object App1SegmentProcessor {
             ByteOrder.LITTLE_ENDIAN else ByteOrder.BIG_ENDIAN
 
         readU16(raf, order) // skip magic 42
-        return ExifLocation(tiffBase, readU32(raf, order), order)
+        return ExifLocation(tiffBase, readU32(raf, order), order, next)
     }
+}
+
+/** PNG requires rewriting the eXIf chunk and its checksum. */
+private fun redactPng(file: File, tags: Set<String>): Boolean {
+    val signature = file.inputStream().use { java.io.DataInputStream(it).readInt() }
+    if (signature != 0x89504E47.toInt()) return false
+
+    val exif = ExifInterface(file)
+    val present = tags.filter { exif.getAttribute(it) != null }
+    if (present.isNotEmpty()) {
+        present.forEach { exif.setAttribute(it, null) }
+        exif.saveAttributes()
+        val saved = ExifInterface(file)
+        if (present.any { saved.getAttribute(it) != null }) {
+            throw IOException("PNG EXIF redaction failed")
+        }
+    }
+    return true
+}
+
+
+/** GPS rationals live outside the directory entry. Never follow an offset into image data. */
+private fun eraseGpsValue(raf: RandomAccessFile, exif: ExifLocation, offset: Int, size: Long) {
+    if (size in 0..LONG_SIZE_BYTES.toLong()) return
+    val start = exif.tiffBase + offset
+    if (size < 0 || offset < 0 || start + size > minOf(exif.end, raf.length())) {
+        throw IOException("GPS value outside EXIF segment")
+    }
+    raf.seek(start)
+    raf.write(ByteArray(size.toInt()))
 }
