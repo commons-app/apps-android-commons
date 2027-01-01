@@ -21,6 +21,9 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 import kotlin.math.min
 
+private const val ROTATION_90_DEGREES = 90
+private const val ROTATION_270_DEGREES = 270
+
 // Native JPEG editing and preview refresh can fail in ways that are specific to the native library.
 
 /**
@@ -331,7 +334,8 @@ class EditActivity : BaseActivity() {
             val bmpHeight = finalBitmap.height.toFloat()
 
             val matrix = Matrix()
-            val isRotated90 = (startOrientation == 90 || startOrientation == 270)
+            val isRotated90 =
+                (startOrientation == ROTATION_90_DEGREES || startOrientation == ROTATION_270_DEGREES)
 
             val scale =
                 if (isRotated90) {
