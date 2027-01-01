@@ -50,6 +50,11 @@ internal class UploadStepSetup {
 
     /** Filters unsupported files and prepares the upload steps. */
     fun receiveSharedItems() {
+        val hasRestoredFiles = view.isFragmentsSaved && view.uploadableFiles.isNotEmpty()
+        if (hasRestoredFiles) {
+            proceedWithSetup()
+            return
+        }
         val action = activity.intent.action
         if (ContributionController.ACTION_INTERNAL_UPLOADS == action) {
             view.input.receiveInternalSharedItems()
@@ -225,6 +230,8 @@ internal class UploadStepSetup {
             val fragment =
                 view.fragments!!.getOrNull(index) as? UploadMediaDetailFragment
                     ?: return
+            fragment.uploadableFile?.let { view.uploadableFiles[index] = it }
+                ?: run { fragment.uploadableFile = uploadableFile }
             fragment.place = view.place ?: fragment.place
             fragment.pendingWikidataItem = view.pendingWikidataItem ?: fragment.pendingWikidataItem
             fragment.fragmentCallback = uploadMediaDetailFragmentCallback
