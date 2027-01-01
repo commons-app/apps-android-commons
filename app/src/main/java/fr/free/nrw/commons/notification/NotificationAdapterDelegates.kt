@@ -7,6 +7,9 @@ import fr.free.nrw.commons.databinding.ItemNotificationBinding
 import fr.free.nrw.commons.notification.models.Notification
 import fr.free.nrw.commons.utils.StringUtil
 
+private const val MAX_NOTIFICATION_TEXT_LENGTH = 280
+private const val NOTIFICATION_TEXT_TRUNCATION_LENGTH = 279
+
 fun notificationDelegate(onNotificationClicked: (Notification) -> Unit) =
     adapterDelegateViewBinding<Notification, Notification, ItemNotificationBinding>({ layoutInflater, parent ->
         ItemNotificationBinding.inflate(layoutInflater, parent, false)
@@ -30,4 +33,10 @@ private val Notification.processedNotificationText: CharSequence
             .trim()
             .replace("(^\\s*)|(\\s*$)".toRegex(), "")
             .let { StringUtil.fromHtml(it).toString() }
-            .let { if (it.length > 280) "${it.substring(0, 279)}..." else it } + " "
+            .let {
+                if (it.length > MAX_NOTIFICATION_TEXT_LENGTH) {
+                    "${it.substring(0, NOTIFICATION_TEXT_TRUNCATION_LENGTH)}..."
+                } else {
+                    it
+                }
+            } + " "
