@@ -66,7 +66,7 @@ class SignupActivity : BaseActivity() {
      * This code tries to prevent applying the theme when sdk is between api 21 to 25
      */
     override fun applyOverrideConfiguration(overrideConfiguration: Configuration) {
-        if (Build.VERSION.SDK_INT <= 25 &&
+        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.N_MR1 &&
             (resources.configuration.uiMode == applicationContext.resources.configuration.uiMode)
         ) {
             return

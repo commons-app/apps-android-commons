@@ -28,8 +28,6 @@ class ReasonBuilder
         private val okHttpJsonApiClient: OkHttpJsonApiClient,
         private val viewUtilWrapper: ViewUtilWrapper,
     ) {
-        private val defaultFileUsagePageSize = 10
-
         /**
          * To process the reason and append the media's upload date and uploaded_by_me string
          * @param media
@@ -70,7 +68,7 @@ class ReasonBuilder
                 val globalFileUsage =
                     okHttpJsonApiClient.getGlobalFileUsages(
                         fileName = media.filename,
-                        pageSize = defaultFileUsagePageSize,
+                        pageSize = DEFAULT_FILE_USAGE_PAGE_SIZE,
                     )
                 val globalUsages = globalFileUsage?.query?.pages?.sumOf { it.fileUsage.size } ?: 0
 
@@ -147,6 +145,7 @@ class ReasonBuilder
             }
 
         private companion object {
+            private const val DEFAULT_FILE_USAGE_PAGE_SIZE = 10
             val SENTENCE_ENDINGS = setOf('.', '!', '?')
         }
     }
