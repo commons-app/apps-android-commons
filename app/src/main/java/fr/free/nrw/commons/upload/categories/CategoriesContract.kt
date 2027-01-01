@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.LiveData
 import fr.free.nrw.commons.BasePresenter
 import fr.free.nrw.commons.Media
+import fr.free.nrw.commons.actions.PageWikiText
 import fr.free.nrw.commons.category.CategoryItem
 
 /**
@@ -100,7 +101,7 @@ interface CategoriesContract {
          */
         fun updateCategories(
             media: Media,
-            wikiText: String,
+            page: PageWikiText,
         )
 
         fun getCategories(): LiveData<List<CategoryItem>>

@@ -9,7 +9,9 @@ import android.widget.TextView
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentTransaction
 import fr.free.nrw.commons.R
+import fr.free.nrw.commons.actions.PageWikiText
 import fr.free.nrw.commons.category.CategoryDetailsActivity
+import fr.free.nrw.commons.upload.categories.CATEGORY_BASE_REVISION
 import fr.free.nrw.commons.upload.categories.UploadCategoriesFragment
 import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.schedulers.Schedulers
@@ -71,12 +73,12 @@ private val MediaDetailFragment.wikiText: Unit
     get() {
         viewDisposables.add(
             mediaDataExtractor
-                .getCurrentWikiText(
+                .getCurrentPage(
                     Objects.requireNonNull(media?.filename!!),
                 ).subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(
-                    { s: String? -> gotoCategoryEditor(s!!) },
+                    { page -> gotoCategoryEditor(page) },
                     { t: Throwable? -> Timber.e(t) },
                 ),
         )
@@ -85,15 +87,16 @@ private val MediaDetailFragment.wikiText: Unit
 /**
  * Opens the category editor
  *
- * @param s WikiText
+ * @param page WikiText and its revision
  */
-internal fun MediaDetailFragment.gotoCategoryEditor(s: String) {
+internal fun MediaDetailFragment.gotoCategoryEditor(page: PageWikiText) {
     binding.categoryEditButton.visibility = View.VISIBLE
     binding.progressBarEditCategory.visibility = View.GONE
     val categoriesFragment: Fragment = UploadCategoriesFragment()
     val bundle = Bundle()
     bundle.putParcelable("Existing_Categories", media)
-    bundle.putString("WikiText", s)
+    bundle.putString("WikiText", page.text)
+    bundle.putLong(CATEGORY_BASE_REVISION, page.revisionId)
     categoriesFragment.arguments = bundle
     val transaction: FragmentTransaction = childFragmentManager.beginTransaction()
     transaction.replace(R.id.mediaDetailFrameLayout, categoriesFragment)

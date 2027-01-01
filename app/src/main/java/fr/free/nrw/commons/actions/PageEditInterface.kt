@@ -29,6 +29,8 @@ interface PageEditInterface {
      * @param title    Title of the page to edit. Cannot be used together with pageid.
      * @param summary  Edit summary. Also section title when section=new and sectiontitle is not set
      * @param text     Holds the page content
+     * @param baseRevision Revision the text is based on, so that MediaWiki merges the edits made since
+     * then, or refuses this one. Without it, those edits are overwritten.
      * @param token    A "csrf" token
      */
     @FormUrlEncoded
@@ -38,6 +40,7 @@ interface PageEditInterface {
         @Field("title") title: String,
         @Field("summary") summary: String,
         @Field("text") text: String,
+        @Field("baserevid") baseRevision: Long?,
         @Field("captchaword") captchaWord: String?,
         // NOTE: This csrf shold always be sent as the last field of form data
         @Field("token") token: String,
@@ -169,7 +172,7 @@ interface PageEditInterface {
      * @param title The title (name) of the file to fetch wiki text for.
      * @return A Single emitting the wiki query response.
      */
-    @GET(MW_API_PREFIX + "action=query&prop=revisions&rvprop=content|timestamp&rvlimit=1&converttitles=")
+    @GET(MW_API_PREFIX + "action=query&prop=revisions&rvprop=ids|content|timestamp&rvlimit=1&converttitles=")
     fun getWikiText(
         @Query("titles") title: String,
     ): Single<MwQueryResponse?>

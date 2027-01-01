@@ -36,10 +36,29 @@ class PageEditClient(
         pageTitle: String,
         text: String,
         summary: String,
+    ): Observable<Boolean> = replaceText(pageTitle, text, summary, null)
+
+    /**
+     * Replace the content of a wiki page, keeping the edits made since [baseRevision]. If they touch
+     * the same lines, the edit fails with an error for which [isEditConflict] is true.
+     * @param baseRevision Revision that the text was made from
+     */
+    fun editFromRevision(
+        pageTitle: String,
+        text: String,
+        summary: String,
+        baseRevision: Long,
+    ): Observable<Boolean> = replaceText(pageTitle, text, summary, baseRevision)
+
+    private fun replaceText(
+        pageTitle: String,
+        text: String,
+        summary: String,
+        baseRevision: Long?,
     ): Observable<Boolean> =
         executeEdit("Failed to edit the page", false) { token ->
             postSolvingCaptcha { captchaWord ->
-                pageEditInterface.postEdit(pageTitle, summary, text, captchaWord, token)
+                pageEditInterface.postEdit(pageTitle, summary, text, baseRevision, captchaWord, token)
             }.map { editResponse ->
                 editResponse.getEditResult()!!.editSucceeded()
             }
@@ -188,16 +207,11 @@ class PageEditClient(
      * @param title : Name of the file
      * @return Single<String> emitting wiki text or empty string if not found
      */
-    fun getCurrentWikiText(title: String): Single<String> =
-        pageEditInterface.getWikiText(title).map {
-            it
-                .query()
-                ?.pages()
-                ?.getOrNull(0)
-                ?.revisions()
-                ?.getOrNull(0)
-                ?.content() ?: ""
-        }
+    fun getCurrentWikiText(title: String): Single<String> = getCurrentPage(title).map { it.text }
+
+    /** Gets the wikitext of a page together with its revision, see [editFromRevision]. */
+    fun getCurrentPage(title: String): Single<PageWikiText> =
+        pageEditInterface.getWikiText(title).map { it.toPageWikiText() }
 
     /**
      * Sends the edit, and if the wiki asks for an hCaptcha first (new accounts since

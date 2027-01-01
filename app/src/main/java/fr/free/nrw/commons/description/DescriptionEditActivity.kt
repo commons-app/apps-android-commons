@@ -15,6 +15,7 @@ import fr.free.nrw.commons.R
 import fr.free.nrw.commons.auth.SessionManager
 import fr.free.nrw.commons.auth.csrf.InvalidLoginTokenException
 import fr.free.nrw.commons.databinding.ActivityDescriptionEditBinding
+import fr.free.nrw.commons.description.EditDescriptionConstants.BASE_REVISION
 import fr.free.nrw.commons.description.EditDescriptionConstants.LIST_OF_DESCRIPTION_AND_CAPTION
 import fr.free.nrw.commons.description.EditDescriptionConstants.WIKITEXT
 import fr.free.nrw.commons.recentlanguages.RecentLanguagesDao
@@ -51,6 +52,11 @@ class DescriptionEditActivity :
      * Current wikitext
      */
     var wikiText: String? = null
+
+    /**
+     * Revision that [wikiText] comes from
+     */
+    private var baseRevision = 0L
 
     /**
      * Media object
@@ -99,12 +105,14 @@ class DescriptionEditActivity :
         if (savedInstanceState != null) {
             descriptionAndCaptions = savedInstanceState.getParcelableArrayList(LIST_OF_DESCRIPTION_AND_CAPTION)
             wikiText = savedInstanceState.getString(WIKITEXT)
+            baseRevision = savedInstanceState.getLong(BASE_REVISION)
             savedLanguageValue = savedInstanceState.getString(Prefs.DESCRIPTION_LANGUAGE)!!
             media = savedInstanceState.getParcelable("media")
         } else {
             descriptionAndCaptions =
                 bundle!!.getParcelableArrayList(LIST_OF_DESCRIPTION_AND_CAPTION)!!
             wikiText = bundle.getString(WIKITEXT)
+            baseRevision = bundle.getLong(BASE_REVISION)
             savedLanguageValue = bundle.getString(Prefs.DESCRIPTION_LANGUAGE)!!
             media = bundle.getParcelable("media")
         }
@@ -207,6 +215,7 @@ class DescriptionEditActivity :
                         applicationContext,
                         media,
                         updatedWikiText,
+                        baseRevision,
                     ).doOnSuccess { Timber.d("Descriptions are added.") }
                     .doOnError { error -> Timber.e(error, "Description edit failed") }
                     // A failed edit must not stop the captions after it
@@ -267,6 +276,7 @@ class DescriptionEditActivity :
             uploadMediaDetailAdapter.items as ArrayList<out Parcelable?>,
         )
         outState.putString(WIKITEXT, wikiText)
+        outState.putLong(BASE_REVISION, baseRevision)
         outState.putString(Prefs.DESCRIPTION_LANGUAGE, savedLanguageValue)
         // save Media
         outState.putParcelable("media", media)
