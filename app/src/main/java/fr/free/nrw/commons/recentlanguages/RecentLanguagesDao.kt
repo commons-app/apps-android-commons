@@ -108,24 +108,19 @@ class RecentLanguagesDao
             }
             val db = clientProvider.get()
             try {
-                db
+                return db
                     .query(
                         BASE_URI,
                         ALL_FIELDS,
                         "${COLUMN_CODE}=?",
                         arrayOf(languageCode),
                         null,
-                    )?.use { cursor ->
-                        if (cursor.moveToFirst()) {
-                            return true
-                        }
-                    }
+                    )?.use { cursor -> cursor.moveToFirst() } ?: false
             } catch (e: RemoteException) {
                 throw IllegalStateException(e)
             } finally {
                 db.release()
             }
-            return false
         }
 
         /**

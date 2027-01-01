@@ -13,6 +13,21 @@ import android.view.View
 
 private typealias CropHandle = CropRectEditor.Handle
 
+private const val HANDLE_RADIUS_DP = 12f
+private const val CORNER_HANDLE_RADIUS_DP = 16f
+private const val MIN_CROP_SIZE_DP = 80f
+private const val TOUCH_SLOP_DP = 48f
+private const val CORNER_TOUCH_SLOP_DP = 56f
+private const val CENTER_INDICATOR_SIZE_DP = 16f
+private const val HANDLE_BORDER_STROKE_WIDTH_DP = 1.5f
+private const val CENTER_INDICATOR_STROKE_WIDTH_DP = 1.5f
+private const val OVERLAY_ALPHA = 128
+private const val GRID_ALPHA = 180
+private const val MAX_COLOR_CHANNEL = 255
+private const val DEFAULT_CROP_PADDING_DP = 50f
+private const val RULE_OF_THIRDS_DIVISIONS = 3
+private const val GESTURE_EXCLUSION_HANDLE_SIZE_DP = 48
+
 /**
  * Custom View that draws a resizable crop rectangle with handles.
  * Supports dragging corners/edges to resize and dragging center to move.
@@ -28,14 +43,14 @@ class CropOverlayView
         private val density = context.resources.displayMetrics.density
 
         // Density-aware sizing
-        private val handleRadius = 12f * density // 12dp for edge handles
-        private val cornerHandleRadius = 16f * density // 16dp for corner handles (more prominent)
-        private val minCropSize = 80f * density // 80dp minimum crop size
-        private val touchSlop = 48f * density // 48dp touch area for edges
-        private val cornerTouchSlop = 56f * density // 56dp larger touch area for corners
+        private val handleRadius = HANDLE_RADIUS_DP * density // 12dp for edge handles
+        private val cornerHandleRadius = CORNER_HANDLE_RADIUS_DP * density // 16dp for corner handles (more prominent)
+        private val minCropSize = MIN_CROP_SIZE_DP * density // 80dp minimum crop size
+        private val touchSlop = TOUCH_SLOP_DP * density // 48dp touch area for edges
+        private val cornerTouchSlop = CORNER_TOUCH_SLOP_DP * density // 56dp larger touch area for corners
         private val borderWidth = 2f * density // 2dp border
         private val gridStrokeWidth = 1f * density // 1dp grid lines
-        private val centerIndicatorSize = 16f * density // 16dp center crosshair
+        private val centerIndicatorSize = CENTER_INDICATOR_SIZE_DP * density // 16dp center crosshair
 
         private val cropRect = RectF()
 
@@ -65,19 +80,20 @@ class CropOverlayView
             Paint().apply {
                 color = Color.parseColor("#424242") // Dark gray border for contrast
                 style = Paint.Style.STROKE
-                strokeWidth = 1.5f * density
+                strokeWidth = HANDLE_BORDER_STROKE_WIDTH_DP * density
                 isAntiAlias = true
             }
 
         private val overlayPaint =
             Paint().apply {
-                color = Color.argb(128, 0, 0, 0)
+                color = Color.argb(OVERLAY_ALPHA, 0, 0, 0)
                 style = Paint.Style.FILL
             }
 
         private val gridPaint =
             Paint().apply {
-                color = Color.argb(180, 255, 255, 255) // Higher opacity for visibility
+                // Higher opacity for visibility
+                color = Color.argb(GRID_ALPHA, MAX_COLOR_CHANNEL, MAX_COLOR_CHANNEL, MAX_COLOR_CHANNEL)
                 style = Paint.Style.STROKE
                 strokeWidth = gridStrokeWidth
                 isAntiAlias = true
@@ -85,9 +101,9 @@ class CropOverlayView
 
         private val centerIndicatorPaint =
             Paint().apply {
-                color = Color.argb(100, 255, 255, 255)
+                color = Color.argb(100, MAX_COLOR_CHANNEL, MAX_COLOR_CHANNEL, MAX_COLOR_CHANNEL)
                 style = Paint.Style.STROKE
-                strokeWidth = 1.5f * density
+                strokeWidth = CENTER_INDICATOR_STROKE_WIDTH_DP * density
                 isAntiAlias = true
             }
 
@@ -140,7 +156,7 @@ class CropOverlayView
             if (!imageBounds.isEmpty) {
                 cropRect.set(imageBounds)
             } else {
-                val padding = 50f * density
+                val padding = DEFAULT_CROP_PADDING_DP * density
                 cropRect.set(
                     padding,
                     padding,
@@ -169,8 +185,8 @@ class CropOverlayView
             canvas.drawRect(cropRect, borderPaint)
 
             // Draw rule of thirds grid
-            val thirdWidth = cropRect.width() / 3
-            val thirdHeight = cropRect.height() / 3
+            val thirdWidth = cropRect.width() / RULE_OF_THIRDS_DIVISIONS
+            val thirdHeight = cropRect.height() / RULE_OF_THIRDS_DIVISIONS
             for (i in 1..2) {
                 canvas.drawLine(
                     cropRect.left + thirdWidth * i,
@@ -304,7 +320,7 @@ class CropOverlayView
         private fun updateGestureExclusion() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 val exclusionRects = mutableListOf<Rect>()
-                val handleExclusion = (48 * density).toInt() // 48dp per handle rect
+                val handleExclusion = (GESTURE_EXCLUSION_HANDLE_SIZE_DP * density).toInt() // 48dp per handle rect
                 val handleSize = cornerTouchSlop.toInt()
 
                 // Left edge: add small rects around each handle (top-left, left-mid, bottom-left)

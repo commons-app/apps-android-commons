@@ -21,6 +21,18 @@ import kotlin.math.min
 
 private typealias BlurHandle = BlurRegionEditor.Handle
 
+private const val DELETE_MARKER_RADIUS_DP = 6f
+private const val DELETE_MARKER_TOUCH_RADIUS_DP = 10f
+private const val DELETE_MARKER_DRAG_CANCEL_DP = 8f
+private const val CORNER_HANDLE_RADIUS_DP = 4f
+private const val CORNER_TOUCH_SLOP_DP = 24f
+private const val EDGE_TOUCH_SLOP_DP = 20f
+private const val BORDER_STROKE_WIDTH = 1.5f
+private const val MIN_REGION_SIZE_DP = 10f
+private const val MIN_DRAWN_REGION_SIZE_PX = 15
+private const val FILL_ALPHA = 80
+private const val MAX_COLOR_CHANNEL = 255
+
 /** Looks of the delete marker drawn at the top right corner of a region. */
 private class DeleteMarker(
     val radius: Float,
@@ -87,10 +99,10 @@ class BlurOverlayView
         private var lastMidX = 0f
         private var lastMidY = 0f
         private var baseMatrix = Matrix()
-        private val deleteMarkerRadiusDp = 6f
+        private val deleteMarkerRadiusDp = DELETE_MARKER_RADIUS_DP
         private val deleteMarkerXSizeDp = 2f
         private val deleteMarkerStrokeWidthDp = 1f
-        private val deleteMarkerTouchRadiusDp = 10f
+        private val deleteMarkerTouchRadiusDp = DELETE_MARKER_TOUCH_RADIUS_DP
         private var density = 0f
         private lateinit var deleteCirclePaint: Paint
         private lateinit var deleteXPaint: Paint
@@ -102,12 +114,12 @@ class BlurOverlayView
         private var imageView: ImageView? = null
         private var resizeRegionIndex = -1
         private var resizeHandle: BlurHandle? = null
-        private val cornerHandleRadiusDp = 4f
+        private val cornerHandleRadiusDp = CORNER_HANDLE_RADIUS_DP
         private val edgeHandleRadiusDp = 2f
-        private val cornerTouchSlopDp = 24f
-        private val edgeTouchSlopDp = 20f
-        private val borderStrokeWidth = 1.5f
-        private val minRegionSizeDp = 10f
+        private val cornerTouchSlopDp = CORNER_TOUCH_SLOP_DP
+        private val edgeTouchSlopDp = EDGE_TOUCH_SLOP_DP
+        private val borderStrokeWidth = BORDER_STROKE_WIDTH
+        private val minRegionSizeDp = MIN_REGION_SIZE_DP
         private lateinit var handlePaint: Paint
         private lateinit var activeHandlePaint: Paint
         private lateinit var handleBorderPaint: Paint
@@ -136,7 +148,12 @@ class BlurOverlayView
             density = context.resources.displayMetrics.density
 
             borderPaint = newPaint(Color.CYAN, Paint.Style.STROKE, strokeWidth = borderStrokeWidth)
-            fillPaint = newPaint(Color.argb(80, 0, 255, 255), Paint.Style.FILL, antiAlias = false)
+            fillPaint =
+                newPaint(
+                    Color.argb(FILL_ALPHA, 0, MAX_COLOR_CHANNEL, MAX_COLOR_CHANNEL),
+                    Paint.Style.FILL,
+                    antiAlias = false,
+                )
             deleteCirclePaint = newPaint(Color.RED, Paint.Style.FILL)
             deleteXPaint =
                 newPaint(
@@ -344,7 +361,8 @@ class BlurOverlayView
                     if (deleteBoxIndex != -1) {
                         val dxDrag = event.x - startScreenX
                         val dyDrag = event.y - startScreenY
-                        if (dxDrag * dxDrag + dyDrag * dyDrag > (8f * density) * (8f * density)) {
+                        val dragCancelDistance = DELETE_MARKER_DRAG_CANCEL_DP * density
+                        if (dxDrag * dxDrag + dyDrag * dyDrag > dragCancelDistance * dragCancelDistance) {
                             deleteBoxIndex = -1
                         } else {
                             return true
@@ -400,7 +418,9 @@ class BlurOverlayView
 
                     // End drawing.
                     currentActiveBox?.let { activeBox ->
-                        if (activeBox.width() > 15 && activeBox.height() > 15) {
+                        if (activeBox.width() > MIN_DRAWN_REGION_SIZE_PX &&
+                            activeBox.height() > MIN_DRAWN_REGION_SIZE_PX
+                        ) {
                             regionEditor.snapRectToMCU(activeBox)
                             regions.add(activeBox)
                         }
