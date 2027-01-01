@@ -107,5 +107,9 @@ class BookmarksPagerAdapter internal constructor(
      * @return adapter
      */
     val mediaAdapter: ListAdapter?
-        get() = (((pages[0].page as BookmarkListRootFragment).listFragment) as BookmarkPicturesFragment).getAdapter()
+        get() {
+            val rootFragment = pages.firstOrNull()?.page as? BookmarkListRootFragment
+            val picturesFragment = rootFragment?.listFragment as? BookmarkPicturesFragment
+            return picturesFragment?.getAdapter()
+        }
 }
