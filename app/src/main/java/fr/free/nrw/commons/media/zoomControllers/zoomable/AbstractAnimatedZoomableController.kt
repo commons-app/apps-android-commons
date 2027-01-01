@@ -14,9 +14,9 @@ abstract class AbstractAnimatedZoomableController(
     transformGestureDetector: TransformGestureDetector,
 ) : DefaultZoomableController(transformGestureDetector) {
     private var isAnimating: Boolean = false
-    private val startValues = FloatArray(9)
-    private val stopValues = FloatArray(9)
-    private val currentValues = FloatArray(9)
+    private val startValues = FloatArray(TRANSFORM_MATRIX_VALUE_COUNT)
+    private val stopValues = FloatArray(TRANSFORM_MATRIX_VALUE_COUNT)
+    private val currentValues = FloatArray(TRANSFORM_MATRIX_VALUE_COUNT)
     private val newTransform = Matrix()
     private val workingTransform = Matrix()
 
@@ -136,7 +136,7 @@ abstract class AbstractAnimatedZoomableController(
         outMatrix: Matrix,
         fraction: Float,
     ) {
-        for (i in 0..8) {
+        for (i in 0 until TRANSFORM_MATRIX_VALUE_COUNT) {
             currentValues[i] = (1 - fraction) * startValues[i] + fraction * stopValues[i]
         }
         outMatrix.setValues(currentValues)

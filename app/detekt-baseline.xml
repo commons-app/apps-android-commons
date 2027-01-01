@@ -21,8 +21,6 @@
     <ID>LongParameterList:UploadClient.kt$UploadClient$( filename: String, contribution: Contribution, notificationUpdater: NotificationUpdateProgressListener, chunkFile: File, failures: AtomicBoolean, chunkInfo: AtomicReference&lt;ChunkInfo?&gt;, index: AtomicInteger, error: AtomicReference&lt;Throwable?&gt;, mediaType: MediaType, file: File, totalChunks: Int, )</ID>
     <ID>LongParameterList:UploadClient.kt$UploadClient$( private val uploadInterface: UploadInterface, @Named(NetworkingModule.NAMED_COMMONS_CSRF) private val csrfTokenClient: CsrfTokenClient, private val pageContentsCreator: PageContentsCreator, private val fileUtilsWrapper: FileUtilsWrapper, private val gson: Gson, private val timeProvider: TimeProvider, private val contributionDao: ContributionDao, )</ID>
     <ID>LongParameterList:UploadItem.kt$UploadItem$( var mediaUri: Uri?, val mimeType: String?, var gpsCoords: ImageCoordinates?, var place: Place?, val createdTimestamp: Long?, val createdTimestampSource: String?, /** * Uri of uploadItem * Uri points to image location or name, eg content://media/external/images/camera/10495 (Android 10) */ var contentUri: Uri?, // according to EXIF data val fileCreatedDateString: String?, val hasUnsupportedFormat: Boolean = false, )</ID>
-    <ID>MagicNumber:AbstractAnimatedZoomableController.kt$AbstractAnimatedZoomableController$8</ID>
-    <ID>MagicNumber:AbstractAnimatedZoomableController.kt$AbstractAnimatedZoomableController$9</ID>
     <ID>MagicNumber:BlurOverlayView.kt$BlurOverlayView$1.5f</ID>
     <ID>MagicNumber:BlurOverlayView.kt$BlurOverlayView$10f</ID>
     <ID>MagicNumber:BlurOverlayView.kt$BlurOverlayView$15</ID>
@@ -50,11 +48,8 @@
     <ID>MagicNumber:CropOverlayView.kt$CropOverlayView$50f</ID>
     <ID>MagicNumber:CropOverlayView.kt$CropOverlayView$56f</ID>
     <ID>MagicNumber:CropOverlayView.kt$CropOverlayView$80f</ID>
-    <ID>MagicNumber:DefaultZoomableController.kt$DefaultZoomableController$180</ID>
-    <ID>MagicNumber:DefaultZoomableController.kt$DefaultZoomableController$9</ID>
     <ID>MagicNumber:DepictsDao.kt$DepictsDao$10</ID>
     <ID>MagicNumber:DepictsFragment.kt$DepictsFragment$500</ID>
-    <ID>MagicNumber:DoubleTapGestureListener.kt$DoubleTapGestureListener$0.001f</ID>
     <ID>MagicNumber:EditActivity.kt$EditActivity$180</ID>
     <ID>MagicNumber:EditActivity.kt$EditActivity$270</ID>
     <ID>MagicNumber:EditActivity.kt$EditActivity$300</ID>
@@ -71,16 +66,10 @@
     <ID>MagicNumber:FileProcessor.kt$FileProcessor$120</ID>
     <ID>MagicNumber:FileUtils.kt$FileUtils$16</ID>
     <ID>MagicNumber:FileUtils.kt$FileUtils$8192</ID>
-    <ID>MagicNumber:HeightLimitedRecyclerView.kt$HeightLimitedRecyclerView$0.3</ID>
     <ID>MagicNumber:ImageCoordinates.kt$ImageCoordinates$16.0</ID>
     <ID>MagicNumber:ImageCoordinates.kt$ImageCoordinates$3600</ID>
     <ID>MagicNumber:ImageCoordinates.kt$ImageCoordinates$60</ID>
     <ID>MagicNumber:LicenseAdapter.kt$LicenseAdapter$180f</ID>
-    <ID>MagicNumber:MediaDetailAdapter.kt$MediaDetailAdapter$5</ID>
-    <ID>MagicNumber:MediaDetailViewModel.kt$MediaDetailViewModel$10</ID>
-    <ID>MagicNumber:NotificationAdapterDelegates.kt$279</ID>
-    <ID>MagicNumber:NotificationAdapterDelegates.kt$280</ID>
-    <ID>MagicNumber:PasteSensitiveTextInputEditText.kt$PasteSensitiveTextInputEditText$23</ID>
     <ID>MagicNumber:PendingUploadsPresenter.kt$PendingUploadsPresenter$10</ID>
     <ID>MagicNumber:PendingUploadsPresenter.kt$PendingUploadsPresenter$50</ID>
     <ID>MagicNumber:QuizChecker.kt$QuizChecker$5</ID>
@@ -92,9 +81,6 @@
     <ID>MagicNumber:QuizResultActivity.kt$QuizResultActivity$5</ID>
     <ID>MagicNumber:ReadFBMD.kt$ReadFBMD$0x80</ID>
     <ID>MagicNumber:ReadFBMD.kt$ReadFBMD$4096</ID>
-    <ID>MagicNumber:ReviewActivity.kt$ReviewActivity$3</ID>
-    <ID>MagicNumber:ReviewImageFragment.kt$ReviewImageFragment$0.5f</ID>
-    <ID>MagicNumber:ReviewImageFragment.kt$ReviewImageFragment$9</ID>
     <ID>MagicNumber:ThumbnailsAdapter.kt$ThumbnailsAdapter.ViewHolder$0.7f</ID>
     <ID>MagicNumber:ThumbnailsAdapter.kt$ThumbnailsAdapter.ViewHolder$10f</ID>
     <ID>MagicNumber:ThumbnailsAdapter.kt$ThumbnailsAdapter.ViewHolder$8</ID>
