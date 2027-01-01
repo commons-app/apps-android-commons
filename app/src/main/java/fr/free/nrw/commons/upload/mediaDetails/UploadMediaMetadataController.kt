@@ -33,9 +33,10 @@ internal class UploadMediaMetadataController(
     private var nearbyPlace: Place? = null
     private var uploadItem: UploadItem? = null
 
-    // True between restoring the texts from saved state and the presenter
-    // delivering the (possibly brand-new) upload item for this picture.
-    private var restoredDetailsPending = false
+    // Set by the fragment when it restores the texts from saved state; true
+    // until the presenter delivers the (possibly brand-new) upload item for
+    // this picture. See updateMediaDetails.
+    internal var restoredDetailsPending = false
 
     /**
      * Attaches the scale change listener to the image view
@@ -97,16 +98,6 @@ internal class UploadMediaMetadataController(
             }
             showNearbyFound = false
         }
-    }
-
-    /**
-     * Marks the adapter texts as restored from saved state and tries to store
-     * them in the upload item right away. After process death there is no
-     * upload item yet, so [updateMediaDetails] stores them once it arrives.
-     */
-    fun onRestoredMediaDetails() {
-        restoredDetailsPending = true
-        onMediaDetailsChanged()
     }
 
     /** Displays saved captions and descriptions. */

@@ -198,7 +198,8 @@ class UploadMediaDetailFragment private constructor(
             Timber.d("Restoring state: savedItems size = %s", savedItems?.size ?: "null")
             if (savedItems != null && savedItems.isNotEmpty()) {
                 uploadMediaDetailAdapter.items = savedItems
-                mediaView.metadata.onRestoredMediaDetails()
+                mediaView.metadata.restoredDetailsPending = true
+                mediaView.metadata.onMediaDetailsChanged()
             } else {
                 // initialize with a default UploadMediaDetail if saved state is empty or null
                 uploadMediaDetailAdapter.items = mutableListOf(UploadMediaDetail())
