@@ -166,7 +166,6 @@ class DescriptionEditActivity :
         dialogs.showLoggingProgressBar()
         val uploadMediaDetails = uploadMediaDetailAdapter.items
         updateDescription(uploadMediaDetails)
-        finish()
     }
 
     /**
@@ -177,7 +176,6 @@ class DescriptionEditActivity :
         val details = uploadMediaDetails.filterNotNull()
         val updatedWikiText = replaceDescriptionParameter(wikiText!!, details)
         editDescription(media!!, updatedWikiText, ArrayList(details))
-        finish()
     }
 
     /**
@@ -259,6 +257,31 @@ class DescriptionEditActivity :
         sendOneAfterTheOther(edits)
     }
 
+    private fun sendOneAfterTheOther(edits: List<Single<Boolean>>) {
+        // Do not tie this subscription to the activity's lifecycle disposable:
+        // the edits must keep running until Commons has stored them.
+        Single
+            .concat(edits)
+            .subscribeOn(Schedulers.io())
+            .observeOn(AndroidSchedulers.mainThread())
+            .subscribe(
+                { Timber.d("Description or caption edit finished") },
+                { error ->
+                    Timber.e(error, "Description or caption edit failed")
+                    finishAfterEdits()
+                },
+                ::finishAfterEdits,
+            )
+    }
+
+    /** Dismisses the progress dialog and closes the screen only after all edits finished. */
+    private fun finishAfterEdits() {
+        dialogs.dismissLoggingProgressBar()
+        if (!isFinishing && !isDestroyed) {
+            finish()
+        }
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
 
@@ -271,17 +294,4 @@ class DescriptionEditActivity :
         // save Media
         outState.putParcelable("media", media)
     }
-}
-
-private fun sendOneAfterTheOther(edits: List<Single<Boolean>>) {
-    // The screen closes immediately. Keeping this subscription on the activity
-    // disposable cancels the edits in onDestroy, before Commons has stored them.
-    Single
-        .concat(edits)
-        .subscribeOn(Schedulers.io())
-        .observeOn(AndroidSchedulers.mainThread())
-        .subscribe(
-            { },
-            { error -> Timber.e(error, "Description or caption edit failed") },
-        )
 }

@@ -126,30 +126,108 @@ class DescriptionEditActivityUnitTest {
 
     @Test
     @Throws(Exception::class)
-    fun testUpdateDescription() {
+    fun updateDescriptionWaitsForPendingEditsBeforeFinishing() {
         Shadows.shadowOf(Looper.getMainLooper()).idle()
-        val method: Method =
-            DescriptionEditActivity::class.java.getDeclaredMethod(
-                "updateDescription",
-                List::class.java,
-            )
-        method.isAccessible = true
-        method.invoke(activity, mutableListOf(UploadMediaDetail("en", "desc")))
-        assertEquals(activity.isFinishing, true)
+        val description = SingleSubject.create<Boolean>()
+        val helper = mockk<DescriptionEditHelper>()
+        every { helper.addDescription(any(), any(), any()) } returns description
+        every { helper.addCaption(any(), any(), any(), any()) } returns Single.just(true)
+        Whitebox.setInternalState(activity, "descriptionEditHelper", helper)
+        val previousIoHandler = RxJavaPlugins.getIoSchedulerHandler()
+        RxJavaPlugins.setIoSchedulerHandler { Schedulers.trampoline() }
+        try {
+            val method: Method =
+                DescriptionEditActivity::class.java.getDeclaredMethod(
+                    "updateDescription",
+                    List::class.java,
+                )
+            method.isAccessible = true
+            method.invoke(activity, mutableListOf(UploadMediaDetail("en", "desc")))
+
+            Assert.assertTrue(description.hasObservers())
+            Assert.assertFalse(activity.isFinishing)
+
+            description.onSuccess(true)
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+            Assert.assertTrue(activity.isFinishing)
+        } finally {
+            RxJavaPlugins.setIoSchedulerHandler(previousIoHandler)
+        }
     }
 
     @Test
     @Throws(Exception::class)
-    fun testOnSubmitButtonClicked() {
+    fun submitKeepsProgressDialogOpenUntilAllEditsFinish() {
         Shadows.shadowOf(Looper.getMainLooper()).idle()
-        val method: Method =
-            DescriptionEditActivity::class.java.getDeclaredMethod(
-                "onSubmitButtonClicked",
-                View::class.java,
-            )
-        method.isAccessible = true
-        method.invoke(activity, null)
-        assertEquals(activity.isFinishing, true)
+        val description = SingleSubject.create<Boolean>()
+        val caption = SingleSubject.create<Boolean>()
+        val helper = mockk<DescriptionEditHelper>()
+        every { helper.addDescription(any(), any(), any()) } returns description
+        every { helper.addCaption(any(), any(), any(), any()) } returns caption
+        Whitebox.setInternalState(activity, "descriptionEditHelper", helper)
+        val previousIoHandler = RxJavaPlugins.getIoSchedulerHandler()
+        RxJavaPlugins.setIoSchedulerHandler { Schedulers.trampoline() }
+        try {
+            val method: Method =
+                DescriptionEditActivity::class.java.getDeclaredMethod(
+                    "onSubmitButtonClicked",
+                    View::class.java,
+                )
+            method.isAccessible = true
+            method.invoke(activity, null)
+
+            val dialog = ShadowProgressDialog.getLatestDialog() as ProgressDialog
+            Assert.assertTrue(dialog.isShowing)
+            Assert.assertTrue(description.hasObservers())
+            Assert.assertFalse(activity.isFinishing)
+
+            description.onSuccess(true)
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+            Assert.assertTrue(caption.hasObservers())
+            Assert.assertTrue(dialog.isShowing)
+            Assert.assertFalse(activity.isFinishing)
+
+            caption.onSuccess(true)
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+            Assert.assertFalse(dialog.isShowing)
+            Assert.assertTrue(activity.isFinishing)
+        } finally {
+            RxJavaPlugins.setIoSchedulerHandler(previousIoHandler)
+        }
+    }
+
+    @Test
+    @Throws(Exception::class)
+    fun submitDismissesProgressAndFinishesAfterEditFailure() {
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        val description = SingleSubject.create<Boolean>()
+        val helper = mockk<DescriptionEditHelper>()
+        every { helper.addDescription(any(), any(), any()) } returns description
+        every { helper.addCaption(any(), any(), any(), any()) } returns Single.just(true)
+        Whitebox.setInternalState(activity, "descriptionEditHelper", helper)
+        val previousIoHandler = RxJavaPlugins.getIoSchedulerHandler()
+        RxJavaPlugins.setIoSchedulerHandler { Schedulers.trampoline() }
+        try {
+            val method: Method =
+                DescriptionEditActivity::class.java.getDeclaredMethod(
+                    "onSubmitButtonClicked",
+                    View::class.java,
+                )
+            method.isAccessible = true
+            method.invoke(activity, null)
+
+            val dialog = ShadowProgressDialog.getLatestDialog() as ProgressDialog
+            Assert.assertTrue(dialog.isShowing)
+
+            description.onError(IOException("offline"))
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+            Assert.assertFalse(dialog.isShowing)
+            Assert.assertTrue(activity.isFinishing)
+        } finally {
+            RxJavaPlugins.setIoSchedulerHandler(previousIoHandler)
+        }
     }
 
     @Test

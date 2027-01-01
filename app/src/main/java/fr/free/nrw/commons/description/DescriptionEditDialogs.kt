@@ -38,4 +38,10 @@ internal class DescriptionEditDialogs(
         progressDialog!!.setCancelable(false)
         progressDialog!!.show()
     }
+
+    /** Hides the progress shown while descriptions and captions are being updated. */
+    fun dismissLoggingProgressBar() {
+        progressDialog?.dismiss()
+        progressDialog = null
+    }
 }
