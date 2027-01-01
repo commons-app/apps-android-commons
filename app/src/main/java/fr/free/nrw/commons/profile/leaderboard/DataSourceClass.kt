@@ -9,6 +9,7 @@ import fr.free.nrw.commons.profile.leaderboard.LeaderboardConstants.LoadingStatu
 import io.reactivex.disposables.CompositeDisposable
 import io.reactivex.disposables.Disposable
 import timber.log.Timber
+import java.net.HttpURLConnection
 
 /**
  * This class will call the leaderboard API to get new list when the pagination is performed
@@ -41,7 +42,7 @@ class DataSourceClass(
                     compositeDisposable.add(disposable!!)
                     progressLiveStatus.postValue(LOADING)
                 }.subscribe({ response: LeaderboardResponse? ->
-                    if (response != null && response.status == 200) {
+                    if (response != null && response.status == HttpURLConnection.HTTP_OK) {
                         progressLiveStatus.postValue(LOADED)
                         callback.onResult(response.leaderboardList!!, null, response.limit)
                     }
@@ -73,7 +74,7 @@ class DataSourceClass(
                     compositeDisposable.add(disposable!!)
                     progressLiveStatus.postValue(LOADING)
                 }.subscribe({ response: LeaderboardResponse? ->
-                    if (response != null && response.status == 200) {
+                    if (response != null && response.status == HttpURLConnection.HTTP_OK) {
                         progressLiveStatus.postValue(LOADED)
                         callback.onResult(response.leaderboardList!!, params.key + limit)
                     }

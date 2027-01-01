@@ -185,7 +185,7 @@ class CommonsApplication : MultiDexApplication() {
                 Log.VERBOSE,
                 logFileName,
                 logDirectory,
-                1000,
+                LOG_FILE_SIZE_KB,
                 fileLoggingThreadPool,
             )
 
@@ -211,7 +211,7 @@ class CommonsApplication : MultiDexApplication() {
     ) {
         try {
             val file = File("$logDirectory/zip/$logFileName.zip")
-            if (file.exists() && file.totalSpace > 1000000) { // In Kbs
+            if (file.exists() && file.totalSpace > LOG_CLEANUP_VOLUME_THRESHOLD_BYTES) {
                 file.delete()
             }
         } catch (e: SecurityException) {
@@ -447,6 +447,9 @@ class CommonsApplication : MultiDexApplication() {
     }
 
     companion object {
+        private const val LOG_FILE_SIZE_KB = 1_000
+        private const val LOG_CLEANUP_VOLUME_THRESHOLD_BYTES = 1_000_000L
+
         const val LOGIN_MESSAGE_INTENT_KEY: String = "loginMessage"
         const val LOGIN_USERNAME_INTENT_KEY: String = "loginUsername"
 

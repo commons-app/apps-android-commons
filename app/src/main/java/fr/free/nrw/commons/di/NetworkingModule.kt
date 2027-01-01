@@ -71,12 +71,12 @@ class NetworkingModule {
     ): OkHttpClient =
         OkHttpClient
             .Builder()
-            .connectTimeout(120, TimeUnit.SECONDS)
-            .writeTimeout(120, TimeUnit.SECONDS)
+            .connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .writeTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .addInterceptor(httpLoggingInterceptor)
             .addInterceptor(ForceCacheInterceptor())
             .addInterceptor(CommonHeaderRequestInterceptor())
-            .readTimeout(120, TimeUnit.SECONDS)
+            .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .cache(Cache(File(context.cacheDir, "okHttpCache"), OK_HTTP_CACHE_SIZE))
             .build()
 
@@ -351,6 +351,7 @@ class NetworkingModule {
     fun provideLanguageWikipediaSite(): WikiSite = WikiSite.forDefaultLocaleLanguageCode()
 
     companion object {
+        private const val TIMEOUT_SECONDS = 120L
         private const val WIKIDATA_SPARQL_QUERY_URL = "https://query.wikidata.org/sparql"
         private const val TOOLS_FORGE_URL =
             "https://tools.wmflabs.org/commons-android-app/tool-commons-android-app"
