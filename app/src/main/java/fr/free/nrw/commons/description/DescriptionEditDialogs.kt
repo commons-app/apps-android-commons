@@ -1,15 +1,21 @@
 package fr.free.nrw.commons.description
 
-import android.app.Activity
 import android.app.ProgressDialog
+import androidx.activity.ComponentActivity
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.utils.DialogUtil.showAlertDialog
 
 /** Owns the informational and progress dialogs for editing descriptions. */
 internal class DescriptionEditDialogs(
-    private val activity: Activity,
-) {
+    private val activity: ComponentActivity,
+) : DefaultLifecycleObserver {
     private var progressDialog: ProgressDialog? = null
+
+    init {
+        activity.lifecycle.addObserver(this)
+    }
 
     /**
      * show dialog with info
@@ -31,6 +37,7 @@ internal class DescriptionEditDialogs(
 
     /** Shows progress while descriptions and captions are being updated. */
     fun showLoggingProgressBar() {
+        if (progressDialog?.isShowing == true) return
         progressDialog = ProgressDialog(activity)
         progressDialog!!.isIndeterminate = true
         progressDialog!!.setTitle(activity.getString(R.string.updating_caption_title))
@@ -43,5 +50,9 @@ internal class DescriptionEditDialogs(
     fun dismissLoggingProgressBar() {
         progressDialog?.dismiss()
         progressDialog = null
+    }
+
+    override fun onDestroy(owner: LifecycleOwner) {
+        dismissLoggingProgressBar()
     }
 }
