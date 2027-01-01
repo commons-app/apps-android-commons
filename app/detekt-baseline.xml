@@ -21,46 +21,13 @@
     <ID>LongParameterList:UploadClient.kt$UploadClient$( filename: String, contribution: Contribution, notificationUpdater: NotificationUpdateProgressListener, chunkFile: File, failures: AtomicBoolean, chunkInfo: AtomicReference&lt;ChunkInfo?&gt;, index: AtomicInteger, error: AtomicReference&lt;Throwable?&gt;, mediaType: MediaType, file: File, totalChunks: Int, )</ID>
     <ID>LongParameterList:UploadClient.kt$UploadClient$( private val uploadInterface: UploadInterface, @Named(NetworkingModule.NAMED_COMMONS_CSRF) private val csrfTokenClient: CsrfTokenClient, private val pageContentsCreator: PageContentsCreator, private val fileUtilsWrapper: FileUtilsWrapper, private val gson: Gson, private val timeProvider: TimeProvider, private val contributionDao: ContributionDao, )</ID>
     <ID>LongParameterList:UploadItem.kt$UploadItem$( var mediaUri: Uri?, val mimeType: String?, var gpsCoords: ImageCoordinates?, var place: Place?, val createdTimestamp: Long?, val createdTimestampSource: String?, /** * Uri of uploadItem * Uri points to image location or name, eg content://media/external/images/camera/10495 (Android 10) */ var contentUri: Uri?, // according to EXIF data val fileCreatedDateString: String?, val hasUnsupportedFormat: Boolean = false, )</ID>
-    <ID>MagicNumber:BlurOverlayView.kt$BlurOverlayView$1.5f</ID>
-    <ID>MagicNumber:BlurOverlayView.kt$BlurOverlayView$10f</ID>
-    <ID>MagicNumber:BlurOverlayView.kt$BlurOverlayView$15</ID>
-    <ID>MagicNumber:BlurOverlayView.kt$BlurOverlayView$20f</ID>
-    <ID>MagicNumber:BlurOverlayView.kt$BlurOverlayView$24f</ID>
-    <ID>MagicNumber:BlurOverlayView.kt$BlurOverlayView$255</ID>
-    <ID>MagicNumber:BlurOverlayView.kt$BlurOverlayView$4f</ID>
-    <ID>MagicNumber:BlurOverlayView.kt$BlurOverlayView$6f</ID>
-    <ID>MagicNumber:BlurOverlayView.kt$BlurOverlayView$80</ID>
-    <ID>MagicNumber:BlurOverlayView.kt$BlurOverlayView$8f</ID>
     <ID>MagicNumber:ContributionController.kt$ContributionController$10</ID>
     <ID>MagicNumber:ContributionController.kt$ContributionController$50</ID>
     <ID>MagicNumber:ContributionsListFragment.kt$ContributionsListFragment$3</ID>
     <ID>MagicNumber:ContributionsListPresenter.kt$ContributionsListPresenter$10</ID>
     <ID>MagicNumber:ContributionsListPresenter.kt$ContributionsListPresenter$50</ID>
-    <ID>MagicNumber:CropOverlayView.kt$CropOverlayView$1.5f</ID>
-    <ID>MagicNumber:CropOverlayView.kt$CropOverlayView$128</ID>
-    <ID>MagicNumber:CropOverlayView.kt$CropOverlayView$12f</ID>
-    <ID>MagicNumber:CropOverlayView.kt$CropOverlayView$16f</ID>
-    <ID>MagicNumber:CropOverlayView.kt$CropOverlayView$180</ID>
-    <ID>MagicNumber:CropOverlayView.kt$CropOverlayView$255</ID>
-    <ID>MagicNumber:CropOverlayView.kt$CropOverlayView$3</ID>
-    <ID>MagicNumber:CropOverlayView.kt$CropOverlayView$48</ID>
-    <ID>MagicNumber:CropOverlayView.kt$CropOverlayView$48f</ID>
-    <ID>MagicNumber:CropOverlayView.kt$CropOverlayView$50f</ID>
-    <ID>MagicNumber:CropOverlayView.kt$CropOverlayView$56f</ID>
-    <ID>MagicNumber:CropOverlayView.kt$CropOverlayView$80f</ID>
     <ID>MagicNumber:DepictsDao.kt$DepictsDao$10</ID>
     <ID>MagicNumber:DepictsFragment.kt$DepictsFragment$500</ID>
-    <ID>MagicNumber:EditActivity.kt$EditActivity$180</ID>
-    <ID>MagicNumber:EditActivity.kt$EditActivity$270</ID>
-    <ID>MagicNumber:EditActivity.kt$EditActivity$300</ID>
-    <ID>MagicNumber:EditActivity.kt$EditActivity$360</ID>
-    <ID>MagicNumber:EditActivity.kt$EditActivity$500L</ID>
-    <ID>MagicNumber:EditActivity.kt$EditActivity$90</ID>
-    <ID>MagicNumber:EditActivity.kt$EditActivity.&lt;no name provided&gt;$360</ID>
-    <ID>MagicNumber:EditViewModel.kt$EditViewModel$180</ID>
-    <ID>MagicNumber:EditViewModel.kt$EditViewModel$270</ID>
-    <ID>MagicNumber:EditViewModel.kt$EditViewModel$360</ID>
-    <ID>MagicNumber:EditViewModel.kt$EditViewModel$90</ID>
     <ID>MagicNumber:FileProcessor.kt$FileProcessor$1000.0</ID>
     <ID>MagicNumber:FileProcessor.kt$FileProcessor$1000L</ID>
     <ID>MagicNumber:FileProcessor.kt$FileProcessor$120</ID>
