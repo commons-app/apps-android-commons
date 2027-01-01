@@ -109,7 +109,10 @@ internal class UploadMediaMetadataController(
             restoredDetailsPending = false
             onMediaDetailsChanged()
             onPrimaryCaptionTextChange(
-                !uploadMediaDetailAdapter.items.firstOrNull()?.captionText.isNullOrEmpty(),
+                !uploadMediaDetailAdapter.items
+                    .firstOrNull()
+                    ?.captionText
+                    .isNullOrEmpty(),
             )
             showNearbyFound = false
             return
