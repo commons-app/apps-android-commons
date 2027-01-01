@@ -8,6 +8,7 @@ import android.util.DisplayMetrics
 import androidx.annotation.Nullable
 import androidx.recyclerview.widget.RecyclerView
 
+private const val MAX_RECYCLER_VIEW_HEIGHT_RATIO = 0.3
 
 /**
  * Created by Ilgaz Er on 8/7/2018.
@@ -35,7 +36,7 @@ class HeightLimitedRecyclerView : RecyclerView {
 
     override fun onMeasure(widthSpec: Int, heightSpec: Int) {
         val limitedHeightSpec = MeasureSpec.makeMeasureSpec(
-            (height * 0.3).toInt(),
+            (height * MAX_RECYCLER_VIEW_HEIGHT_RATIO).toInt(),
             MeasureSpec.AT_MOST
         )
         super.onMeasure(widthSpec, limitedHeightSpec)

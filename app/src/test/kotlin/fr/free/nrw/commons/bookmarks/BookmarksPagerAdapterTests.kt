@@ -1,7 +1,9 @@
 package fr.free.nrw.commons.bookmarks
 
 import android.content.Context
+import androidx.core.os.bundleOf
 import androidx.fragment.app.FragmentManager
+import com.nhaarman.mockitokotlin2.whenever
 import fr.free.nrw.commons.TestCommonsApplication
 import org.junit.Assert
 import org.junit.Before
@@ -29,6 +31,7 @@ class BookmarksPagerAdapterTests {
     @Before
     fun setUp() {
         MockitoAnnotations.openMocks(this)
+        whenever(fragmentManager.fragments).thenReturn(emptyList())
         bookmarksPagerAdapter = BookmarksPagerAdapter(fragmentManager, context, false)
     }
 
@@ -52,4 +55,30 @@ class BookmarksPagerAdapterTests {
     fun testGetPageTitle() {
         bookmarksPagerAdapter.getPageTitle(0)
     }
+
+    @Test
+    fun testRestoredRootFragmentsAreReused() {
+        val restoredPictures = restoredRoot(PICTURES_PAGE_ORDER)
+        val restoredLocations = restoredRoot(LOCATIONS_PAGE_ORDER)
+        val restoredItems = restoredRoot(LOCATIONS_PAGE_ORDER, ITEMS_PAGE_ORDER_ITEM)
+        val restoredCategories = restoredRoot(CATEGORIES_PAGE_ORDER)
+        whenever(fragmentManager.fragments).thenReturn(
+            listOf(restoredPictures, restoredLocations, restoredItems, restoredCategories),
+        )
+
+        val adapter = BookmarksPagerAdapter(fragmentManager, context, false)
+
+        Assert.assertSame(restoredPictures, adapter.getItem(0))
+        Assert.assertSame(restoredLocations, adapter.getItem(1))
+        Assert.assertSame(restoredItems, adapter.getItem(2))
+        Assert.assertSame(restoredCategories, adapter.getItem(3))
+    }
+
+    private fun restoredRoot(
+        order: Int,
+        orderItem: Int = 0,
+    ): BookmarkListRootFragment =
+        BookmarkListRootFragment().apply {
+            arguments = bundleOf("order" to order, "orderItem" to orderItem)
+        }
 }

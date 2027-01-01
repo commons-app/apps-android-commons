@@ -96,15 +96,15 @@ class BookmarkFragment : CommonsDaggerSupportFragment() {
     }
 
     fun onBackPressed() {
-        val position = binding!!.tabLayout.selectedTabPosition
-        val rootFragment = adapter!!.getItem(position) as BookmarkListRootFragment
-        if (rootFragment.navigator.backPressed()) {
+        val position = binding?.tabLayout?.selectedTabPosition ?: return
+        val rootFragment = adapter?.getItem(position) as? BookmarkListRootFragment
+        if (rootFragment?.isAdded == true && rootFragment.navigator.backPressed()) {
             // The event is handled internally by the adapter , no further action required.
             return
         }
 
         // Event is not handled by the adapter ( performed back action ) change action bar.
-        (requireActivity() as BaseActivity).supportActionBar!!.setDisplayHomeAsUpEnabled(false)
+        (activity as? BaseActivity)?.supportActionBar?.setDisplayHomeAsUpEnabled(false)
     }
 
     override fun onDestroy() {
