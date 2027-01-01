@@ -33,6 +33,10 @@ internal class UploadMediaMetadataController(
     private var nearbyPlace: Place? = null
     private var uploadItem: UploadItem? = null
 
+    // True between restoring the texts from saved state and the presenter
+    // delivering the (possibly brand-new) upload item for this picture.
+    private var restoredDetailsPending = false
+
     /**
      * Attaches the scale change listener to the image view
      */
@@ -95,8 +99,31 @@ internal class UploadMediaMetadataController(
         }
     }
 
+    /**
+     * Marks the adapter texts as restored from saved state and tries to store
+     * them in the upload item right away. After process death there is no
+     * upload item yet, so [updateMediaDetails] stores them once it arrives.
+     */
+    fun onRestoredMediaDetails() {
+        restoredDetailsPending = true
+        onMediaDetailsChanged()
+    }
+
     /** Displays saved captions and descriptions. */
     fun updateMediaDetails(uploadMediaDetails: List<UploadMediaDetail>) {
+        if (shouldKeepRestoredDetails(restoredDetailsPending, uploadMediaDetailAdapter.items)) {
+            // The presenter recreated the upload item without the texts the
+            // user had typed before the app was closed. Keep the restored
+            // texts and store them in the new upload item instead.
+            restoredDetailsPending = false
+            onMediaDetailsChanged()
+            onPrimaryCaptionTextChange(
+                !uploadMediaDetailAdapter.items.firstOrNull()?.captionText.isNullOrEmpty(),
+            )
+            showNearbyFound = false
+            return
+        }
+        restoredDetailsPending = false
         uploadMediaDetailAdapter.items = uploadMediaDetails
         // Restore navigation before RecyclerView rebinds a recreated page's caption fields.
         onPrimaryCaptionTextChange(!uploadMediaDetails.firstOrNull()?.captionText.isNullOrEmpty())
@@ -199,3 +226,17 @@ internal class UploadMediaMetadataController(
         private const val DISABLED_ALPHA = 0.5f
     }
 }
+
+/**
+ * True if texts restored from saved state must win over the details the
+ * presenter delivers next, because that delivery comes from an upload item
+ * recreated after process death and does not know the typed texts yet.
+ */
+internal fun shouldKeepRestoredDetails(
+    restoredDetailsPending: Boolean,
+    currentDetails: List<UploadMediaDetail>,
+): Boolean =
+    restoredDetailsPending &&
+        currentDetails.any {
+            it.captionText.isNotBlank() || !it.descriptionText.isNullOrBlank()
+        }

@@ -29,14 +29,22 @@ import fr.free.nrw.commons.upload.UploadMediaDetail
 import fr.free.nrw.commons.upload.UploadMediaDetailAdapter
 import fr.free.nrw.commons.upload.mediaDetails.UploadMediaPresenter.Companion.presenterCallback
 import fr.free.nrw.commons.utils.ActivityUtils.startActivityWithFlags
+import fr.free.nrw.commons.utils.ViewUtil.showLongToast
 import fr.free.nrw.commons.utils.handleKeyboardInsets
 import okhttp3.OkHttpClient
 import timber.log.Timber
 import java.io.File
+import java.io.IOException
+import java.io.RandomAccessFile
 import java.util.ArrayList
 import java.util.Objects
 import javax.inject.Inject
 import javax.inject.Named
+
+/** First two bytes (SOI marker) of a well-formed JPEG file. */
+private const val JPEG_SOI_MARKER = 0xFFD8
+private const val PHOTO_VIEW_MAX_SCALE = 10.0f
+private const val DISABLED_VIEW_ALPHA = 0.5f
 
 // File, EXIF and dialog helpers can fail with IO or platform-specific runtime errors at this UI boundary.
 
@@ -101,6 +109,7 @@ class UploadMediaDetailFragment private constructor(
 
     private var basicKvStore: BasicKvStore? = null
     internal var uploadableFile: UploadableFile? = null
+    internal var hasChangedTrim = false
     internal var place: Place? = null
     internal var pendingWikidataItem: PendingWikidataItem? = null
     private lateinit var uploadMediaDetailAdapter: UploadMediaDetailAdapter
@@ -115,6 +124,7 @@ class UploadMediaDetailFragment private constructor(
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         lifecycle.addObserver(filePlayer)
+        mediaView.listenForTrim()
 
         if (savedInstanceState != null && uploadableFile == null) {
             uploadableFile = savedInstanceState.getParcelable(UPLOADABLE_FILE)
@@ -188,7 +198,7 @@ class UploadMediaDetailFragment private constructor(
             Timber.d("Restoring state: savedItems size = %s", savedItems?.size ?: "null")
             if (savedItems != null && savedItems.isNotEmpty()) {
                 uploadMediaDetailAdapter.items = savedItems
-                mediaView.metadata.onMediaDetailsChanged()
+                mediaView.metadata.onRestoredMediaDetails()
             } else {
                 // initialize with a default UploadMediaDetail if saved state is empty or null
                 uploadMediaDetailAdapter.items = mutableListOf(UploadMediaDetail())
@@ -251,22 +261,28 @@ class UploadMediaDetailFragment private constructor(
         presenter.receiveImage(uploadableFile, place, inAppPictureLocation)
 
         if (binding.backgroundImage is PhotoView) {
-            (binding.backgroundImage as PhotoView).setMaximumScale(10.0f)
+            (binding.backgroundImage as PhotoView).setMaximumScale(PHOTO_VIEW_MAX_SCALE)
             Timber.d("PhotoView max scale set to 10.0f for deeper zoom.")
         }
 
         with(binding) {
             btnPrevious.isEnabled = indexOfFragment != 0
-            btnPrevious.alpha = if (indexOfFragment == 0) 0.5f else 1.0f
+            btnPrevious.alpha = if (indexOfFragment == 0) DISABLED_VIEW_ALPHA else 1.0f
 
             mediaView.locationController.setupLocationStatus()
 
-            // Jpegtran only supports lossless JPEG rotation, so we disable editing for other formats
+            // Jpegtran only supports lossless JPEG rotation, so we disable editing for other
+            // formats. The cached file's extension isn't trustworthy: PickedFiles defaults it to
+            // ".jpg" whenever the source content URI's MIME type can't be resolved, even though
+            // the bytes may be some other format (see #6622). Check the actual file content (its
+            // SOI marker) instead of trusting the extension.
             val filePath = uploadableFile?.getFilePath()?.toString() ?: ""
-            val isJpeg = listOf(".jpeg", ".jpg").any { filePath.endsWith(it, ignoreCase = true) }
+            val isJpeg = isJpegFile(filePath)
             // "Edit Image" and "Add Location" are only for pictures, not for audio or video
             llContainerActions.visibility = if (isImage) View.VISIBLE else View.GONE
-            llEditImage.alpha = if (isJpeg) 1.0f else 0.5f
+            // Audio and video need the room above the card for their preview and progress
+            mediaDetailCardView.limitHeight = !isImage
+            llEditImage.alpha = if (isJpeg) 1.0f else DISABLED_VIEW_ALPHA
             // update the click listener to handle the both cases
             llEditImage.setOnClickListener {
                 if (isJpeg) {
@@ -421,6 +437,12 @@ internal fun UploadMediaDetailFragment.refreshStepHeader() {
 
 /** Runs the same validation checks as pressing Next before leaving this media step. */
 internal fun UploadMediaDetailFragment.validateForNavigation() {
+    // A trimmed video has no WebM until its new conversion is complete
+    if (isTrimPending) {
+        fragmentCallback?.clearPendingThumbnailNavigation()
+        showLongToast(requireContext(), R.string.upload_trim_not_ready)
+        return
+    }
     presenter.displayLocDialog(
         indexOfFragment,
         inAppPictureLocation,
@@ -432,3 +454,14 @@ internal fun UploadMediaDetailFragment.validateForNavigation() {
 private fun Bundle.isStateOf(file: UploadableFile?): Boolean =
     getParcelable<UploadableFile>(UploadMediaDetailFragment.UPLOADABLE_FILE)?.getFilePath() ==
         file?.getFilePath()
+
+/** True if [filePath] starts with a JPEG SOI marker, regardless of its file extension. */
+private fun isJpegFile(filePath: String): Boolean =
+    try {
+        RandomAccessFile(filePath, "r").use { raf ->
+            raf.length() >= 2 && raf.readUnsignedShort() == JPEG_SOI_MARKER
+        }
+    } catch (e: IOException) {
+        Timber.e(e, "Failed to read file content to check for JPEG SOI marker")
+        false
+    }
