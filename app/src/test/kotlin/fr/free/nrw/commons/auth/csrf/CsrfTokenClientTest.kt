@@ -152,6 +152,20 @@ class CsrfTokenClientTest : MockWebServerTest() {
         verify(loginClient).loginBlocking("", "")
     }
 
+    @Test
+    @Throws(Throwable::class)
+    fun testGetTokenBlockingReportsInvalidLoginWhenServerAnswersOnRetry() {
+        `when`(sessionManager.isUserLoggedIn).thenReturn(true)
+        server().enqueue("""{"batchcomplete":true,"query":{"tokens":{"csrftoken":"+\\"}}}""")
+        val anonymousToken = service(CsrfTokenInterface::class.java).getCsrfTokenCall()
+        val noInternet = mock(Call::class.java)
+        `when`(noInternet.execute()).thenThrow(UnknownHostException("no internet"))
+        @Suppress("UNCHECKED_CAST")
+        `when`(tokenInterface.getCsrfTokenCall()).thenReturn(noInternet as Call<MwQueryResponse?>, anonymousToken)
+
+        assertThrows(InvalidLoginTokenException::class.java) { subject.getTokenBlocking() }
+    }
+
     private fun performRequest() {
         subject.request(service(CsrfTokenInterface::class.java), cb)
         server().takeRequest()

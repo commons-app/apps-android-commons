@@ -62,6 +62,10 @@ class CsrfTokenClient(
             } catch (e: InterruptedException) {
                 Thread.currentThread().interrupt()
                 Timber.w(e)
+            } catch (e: InvalidLoginTokenException) {
+                // Commons answered, so this is a real login problem
+                Timber.w(e)
+                lastFailure = e
             } catch (e: Exception) {
                 // External login and token calls can fail in many ways, so transient failures are retried.
                 Timber.w(e)
