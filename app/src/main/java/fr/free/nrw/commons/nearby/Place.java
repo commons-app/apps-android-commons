@@ -172,9 +172,9 @@ public class Place implements Parcelable {
                 .build(),
             item.getPic().getValue(),
             // Checking if the place exists or not
-            (item.getDestroyed().getValue() == "") && (item.getEndTime().getValue() == "")
-                && (item.getDateOfOfficialClosure().getValue() == "")
-                && (item.getPointInTime().getValue()==""),
+            item.getDestroyed().getValue().isEmpty() && item.getEndTime().getValue().isEmpty()
+                && item.getDateOfOfficialClosure().getValue().isEmpty()
+                && item.getPointInTime().getValue().isEmpty(),
             entityId);
     }
 
