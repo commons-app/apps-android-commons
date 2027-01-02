@@ -17,6 +17,7 @@ import fr.free.nrw.commons.di.MIGRATION_25_26
 import fr.free.nrw.commons.di.MIGRATION_26_27
 import fr.free.nrw.commons.di.MIGRATION_27_28
 import fr.free.nrw.commons.di.MIGRATION_28_29
+import fr.free.nrw.commons.di.MIGRATION_29_30
 import fr.free.nrw.commons.di.copyLegacyBookmarkLocations
 import org.junit.Assert
 import org.junit.Rule
@@ -39,6 +40,7 @@ private val ALL_MIGRATIONS =
         MIGRATION_26_27,
         MIGRATION_27_28,
         MIGRATION_28_29,
+        MIGRATION_29_30,
     )
 
 /**
@@ -248,6 +250,7 @@ class MigrationTest {
                 MIGRATION_26_27,
                 MIGRATION_27_28,
                 MIGRATION_28_29,
+                MIGRATION_29_30,
             )
 
         try {
@@ -294,6 +297,7 @@ class MigrationTest {
                 MIGRATION_26_27,
                 MIGRATION_27_28,
                 MIGRATION_28_29,
+                MIGRATION_29_30,
             )
         migratedDb.use { db ->
             db.query("SELECT locationOfCreation, uploadedFilename FROM contribution WHERE pageId = '1'").use {
@@ -334,6 +338,7 @@ class MigrationTest {
                 MIGRATION_26_27,
                 MIGRATION_27_28,
                 MIGRATION_28_29,
+                MIGRATION_29_30,
             ).use { db ->
                 db
                     .query("SELECT locationOfCreation, uploadedFilename, retryNotBefore FROM contribution")
@@ -376,6 +381,7 @@ class MigrationTest {
                 true,
                 MIGRATION_27_28,
                 MIGRATION_28_29,
+                MIGRATION_29_30,
             ).use { db ->
                 db
                     .query("SELECT pendingWikidataItem, uploadedFilename, retryNotBefore FROM contribution")
@@ -430,6 +436,47 @@ class MigrationTest {
                         Assert.assertEquals("legacy:Legacy place:51.5:-0.1", cursor.getString(0))
                         Assert.assertEquals("Legacy place", cursor.getString(1))
                     }
+            }
+        } finally {
+            context.deleteDatabase(ROOM_DB)
+        }
+    }
+
+    @Test
+    fun testMissingBookmarksCategoriesTableIsCreatedByMigration() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+
+        // An install upgraded from before the table was added to the schema never got it.
+        helper.createDatabase(ROOM_DB, 29).use { it.execSQL("DROP TABLE bookmarks_categories") }
+
+        try {
+            helper.runMigrationsAndValidate(ROOM_DB, 30, true, MIGRATION_29_30).use { db ->
+                db.execSQL("INSERT INTO bookmarks_categories (categoryName) VALUES ('Nature')")
+                db.query("SELECT categoryName FROM bookmarks_categories").use {
+                    Assert.assertTrue("table exists after migration", it.moveToFirst())
+                    Assert.assertEquals("Nature", it.getString(0))
+                }
+            }
+        } finally {
+            context.deleteDatabase(ROOM_DB)
+        }
+    }
+
+    @Test
+    fun testExistingBookmarkedCategoriesSurviveMigration() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+
+        helper.createDatabase(ROOM_DB, 29).use {
+            it.execSQL("INSERT INTO bookmarks_categories (categoryName) VALUES ('Nature')")
+        }
+
+        try {
+            helper.runMigrationsAndValidate(ROOM_DB, 30, true, MIGRATION_29_30).use { db ->
+                db.query("SELECT categoryName FROM bookmarks_categories").use {
+                    Assert.assertEquals(1, it.count)
+                    Assert.assertTrue(it.moveToFirst())
+                    Assert.assertEquals("Nature", it.getString(0))
+                }
             }
         } finally {
             context.deleteDatabase(ROOM_DB)
