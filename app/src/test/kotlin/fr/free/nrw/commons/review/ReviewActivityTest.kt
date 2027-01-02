@@ -204,6 +204,33 @@ class ReviewActivityTest {
         Assert.assertEquals(View.GONE, spinner.visibility)
     }
 
+    /**
+     * The spinner goes away when the details of the file cannot be loaded
+     */
+    @Test
+    fun testSpinnerStopsWhenFileDetailsFail() {
+        val media = Media(filename = "File:Test.jpg", user = "Uploader")
+        doReturn(Observable.error<MwQueryPage.Revision>(Exception("HTTP 503")))
+            .`when`(reviewHelper)
+            ?.getFirstRevisionOfFile("File:Test.jpg")
+        doReturn(Observable.just(media.categoriesHiddenStatus))
+            .`when`(reviewHelper)
+            ?.getCategoriesFromLeastUsed(media)
+        val spinner = activity.findViewById<View>(R.id.pb_review_image)
+
+        val updateImage = ReviewActivity::class.java.getDeclaredMethod("updateImage", Media::class.java)
+        updateImage.isAccessible = true
+        try {
+            RxJavaPlugins.setIoSchedulerHandler { Schedulers.trampoline() }
+            updateImage.invoke(activity, media)
+            shadowOf(getMainLooper()).idle()
+        } finally {
+            RxJavaPlugins.reset()
+        }
+
+        Assert.assertEquals(View.GONE, spinner.visibility)
+    }
+
     @Test
     @Throws(Exception::class)
     fun testFindNonHiddenCategories() {

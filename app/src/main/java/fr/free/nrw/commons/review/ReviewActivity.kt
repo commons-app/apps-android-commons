@@ -258,7 +258,7 @@ class ReviewActivity : BaseActivity() {
                     reviewHelper.getCategoriesFromLeastUsed(media).subscribeOn(Schedulers.io()),
                     { revision, categories -> revision to categories },
                 ).observeOn(AndroidSchedulers.mainThread())
-                .subscribe { (revision, categories) ->
+                .subscribe({ (revision, categories) ->
                     media.categoriesHiddenStatus = categories
                     reviewController.firstRevision = revision
                     reviewPagerAdapter.updateFileInformation()
@@ -274,7 +274,7 @@ class ReviewActivity : BaseActivity() {
                     supportFragmentManager.fragments
                         .filterIsInstance<ReviewImageFragment>()
                         .forEach { it.enableButtons() }
-                },
+                }, showReviewLoadError),
         )
         binding.viewPagerReview.currentItem = 0
     }
