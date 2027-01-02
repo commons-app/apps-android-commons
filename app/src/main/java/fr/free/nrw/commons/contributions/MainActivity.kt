@@ -29,6 +29,7 @@ import fr.free.nrw.commons.nearby.fragments.NearbyParentFragment
 import fr.free.nrw.commons.notification.NotificationActivity.Companion.startYourself
 import fr.free.nrw.commons.notification.NotificationController
 import fr.free.nrw.commons.quiz.QuizChecker
+import fr.free.nrw.commons.settings.Prefs
 import fr.free.nrw.commons.settings.SettingsFragment
 import fr.free.nrw.commons.startWelcome
 import fr.free.nrw.commons.theme.BaseActivity
@@ -102,15 +103,15 @@ class MainActivity : BaseActivity() {
 
     public override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        val language = defaultKvStore.getString(Prefs.APP_UI_LANGUAGE, "").orEmpty()
+        SettingsFragment().setLocale(this, language)
+
         binding = MainBinding.inflate(layoutInflater)
         applyEdgeToEdgeAllInsets(binding!!.root)
         setContentView(binding!!.root)
         setSupportActionBar(binding!!.toolbarBinding.toolbar)
         tabLayout = binding!!.fragmentMainNavTabLayout
-
-        val preferences = getSharedPreferences("Settings", MODE_PRIVATE)
-        val language = preferences.getString("language", "")!!
-        SettingsFragment().setLocale(this, language)
 
         tabHandler = MainTabHandler(this, tabLayout!!)
         navigationHelper = MainNavigationHelper(this, tabHandler)

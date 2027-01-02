@@ -349,17 +349,18 @@ class SettingsLanguageController(
         }
 
         /**
-         * Changing the default app language with selected one and save it to SharedPreferences
+         * Applies the language picked by the user and saves it to SharedPreferences.
+         * Does nothing if no language was picked, so the app follows the device language.
          */
         fun setLocale(
             activity: Activity,
             userSelectedValue: String,
         ) {
-            var selectedLanguage = userSelectedValue
-            if (selectedLanguage == "") {
-                selectedLanguage = Locale.getDefault().language
+            if (userSelectedValue.isEmpty()) {
+                return
             }
-            val locale = createLocale(selectedLanguage)
+
+            val locale = createLocale(userSelectedValue)
             Locale.setDefault(locale)
             val configuration = Configuration()
             configuration.locale = locale
@@ -369,7 +370,7 @@ class SettingsLanguageController(
             )
 
             val editor = activity.getSharedPreferences("Settings", Context.MODE_PRIVATE).edit()
-            editor.putString("language", selectedLanguage)
+            editor.putString("language", userSelectedValue)
             editor.apply()
         }
     }
