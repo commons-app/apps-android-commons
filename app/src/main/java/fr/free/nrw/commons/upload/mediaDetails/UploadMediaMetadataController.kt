@@ -33,6 +33,11 @@ internal class UploadMediaMetadataController(
     private var nearbyPlace: Place? = null
     private var uploadItem: UploadItem? = null
 
+    // Set by the fragment when it restores the texts from saved state; true
+    // until the presenter delivers the (possibly brand-new) upload item for
+    // this picture. See updateMediaDetails.
+    internal var restoredDetailsPending = false
+
     /**
      * Attaches the scale change listener to the image view
      */
@@ -97,6 +102,22 @@ internal class UploadMediaMetadataController(
 
     /** Displays saved captions and descriptions. */
     fun updateMediaDetails(uploadMediaDetails: List<UploadMediaDetail>) {
+        if (shouldKeepRestoredDetails(restoredDetailsPending, uploadMediaDetailAdapter.items)) {
+            // The presenter recreated the upload item without the texts the
+            // user had typed before the app was closed. Keep the restored
+            // texts and store them in the new upload item instead.
+            restoredDetailsPending = false
+            onMediaDetailsChanged()
+            onPrimaryCaptionTextChange(
+                !uploadMediaDetailAdapter.items
+                    .firstOrNull()
+                    ?.captionText
+                    .isNullOrEmpty(),
+            )
+            showNearbyFound = false
+            return
+        }
+        restoredDetailsPending = false
         uploadMediaDetailAdapter.items = uploadMediaDetails
         // Restore navigation before RecyclerView rebinds a recreated page's caption fields.
         onPrimaryCaptionTextChange(!uploadMediaDetails.firstOrNull()?.captionText.isNullOrEmpty())
@@ -199,3 +220,17 @@ internal class UploadMediaMetadataController(
         private const val DISABLED_ALPHA = 0.5f
     }
 }
+
+/**
+ * True if texts restored from saved state must win over the details the
+ * presenter delivers next, because that delivery comes from an upload item
+ * recreated after process death and does not know the typed texts yet.
+ */
+internal fun shouldKeepRestoredDetails(
+    restoredDetailsPending: Boolean,
+    currentDetails: List<UploadMediaDetail>,
+): Boolean =
+    restoredDetailsPending &&
+        currentDetails.any {
+            it.captionText.isNotBlank() || !it.descriptionText.isNullOrBlank()
+        }
