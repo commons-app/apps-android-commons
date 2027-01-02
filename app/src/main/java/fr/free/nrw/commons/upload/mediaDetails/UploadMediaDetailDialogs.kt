@@ -2,6 +2,7 @@ package fr.free.nrw.commons.upload.mediaDetails
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.Intent
 import android.view.View
 import android.widget.CheckBox
 import android.widget.CompoundButton
@@ -9,6 +10,7 @@ import android.widget.ImageView
 import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
 import fr.free.nrw.commons.R
+import fr.free.nrw.commons.contributions.MainActivity
 import fr.free.nrw.commons.kvstore.BasicKvStore
 import fr.free.nrw.commons.kvstore.isAnyImageCancelled
 import fr.free.nrw.commons.kvstore.showDuplicatePicturePopup
@@ -18,6 +20,7 @@ import fr.free.nrw.commons.upload.SimilarImageDialogFragment
 import fr.free.nrw.commons.upload.UploadActivity
 import fr.free.nrw.commons.upload.UploadItem
 import fr.free.nrw.commons.upload.mediaDetails.UploadMediaPresenter.Companion.presenterCallback
+import fr.free.nrw.commons.utils.ActivityUtils.startActivityWithFlags
 import fr.free.nrw.commons.utils.DialogOptions
 import fr.free.nrw.commons.utils.DialogUtil.showAlertDialog
 import fr.free.nrw.commons.utils.ImageUtils
@@ -35,6 +38,17 @@ internal class UploadMediaDetailDialogs : UploadMediaDetailsContract.Dialogs {
     private val uploadMediaDetailAdapter get() = view.adapterProvider()
     private val basicKvStore get() = view.storeProvider()
     private val keyForShowingAlertDialog = "isNoNetworkAlertDialogShowing"
+
+    /** Redirects back to the main screen when image preprocessing fails. */
+    override fun onImageProcessingFailed() {
+        val activity = fragment.activity ?: return
+        startActivityWithFlags(
+            activity,
+            MainActivity::class.java,
+            Intent.FLAG_ACTIVITY_CLEAR_TOP,
+            Intent.FLAG_ACTIVITY_SINGLE_TOP,
+        )
+    }
 
     /** Displays the similar image confirmation dialog. */
     override fun showSimilarImageFragment(

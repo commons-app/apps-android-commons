@@ -13,6 +13,7 @@ import fr.free.nrw.commons.upload.UploadActivity.Companion.setUploadIsOfAPlace
 import fr.free.nrw.commons.upload.UploadItem
 import fr.free.nrw.commons.upload.UploadMediaDetail
 import fr.free.nrw.commons.upload.mediaDetails.UploadMediaDetailFragment.UploadMediaDetailFragmentCallback
+import fr.free.nrw.commons.utils.ExifRedactionException
 import fr.free.nrw.commons.utils.ImageUtils.EMPTY_CAPTION
 import fr.free.nrw.commons.utils.ImageUtils.FILE_NAME_BANNED_EXTENSION
 import fr.free.nrw.commons.utils.ImageUtils.FILE_NAME_BLACKLISTED
@@ -60,6 +61,7 @@ class UploadMediaPresenter
 
         override fun onDetachView() {
             view = DUMMY
+            qualityHelper.isReceivingImage = false
             compositeDisposable.clear()
         }
 
@@ -103,6 +105,7 @@ class UploadMediaPresenter
             place: Place?,
             inAppPictureLocation: LatLng?,
         ) {
+            qualityHelper.isReceivingImage = true
             view.showProgress(true)
             compositeDisposable.add(
                 repository
@@ -129,6 +132,7 @@ class UploadMediaPresenter
                     }.subscribeOn(ioScheduler)
                     .observeOn(mainThreadScheduler)
                     .subscribe({ uploadItem: UploadItem ->
+                        qualityHelper.isReceivingImage = false
                         view.onImageProcessed(uploadItem)
                         view.updateMediaDetails(uploadItem.uploadMediaDetails)
                         view.showProgress(false)
@@ -143,9 +147,17 @@ class UploadMediaPresenter
                             checkNearbyPlaces(uploadItem)
                         }
                     }, { throwable: Throwable? ->
+                        qualityHelper.isReceivingImage = false
                         Timber.e(throwable, "Error occurred in processing images")
                         view.showProgress(false)
-                        view.showMessage(R.string.error_processing_image, R.color.color_error)
+                        val messageRes =
+                            if (throwable is ExifRedactionException) {
+                                R.string.error_damaged_exif_not_uploaded
+                            } else {
+                                R.string.error_processing_image
+                            }
+                        view.showMessage(messageRes, R.color.color_error)
+                        view.onImageProcessingFailed()
                     }),
             )
         }

@@ -12,6 +12,7 @@ import fr.free.nrw.commons.locationpicker.LocationPicker.getCameraPosition
 import fr.free.nrw.commons.upload.UploadItem
 import fr.free.nrw.commons.utils.DialogOptions
 import fr.free.nrw.commons.utils.DialogUtil.showAlertDialog
+import fr.free.nrw.commons.utils.ExifRedactionException
 import fr.free.nrw.commons.utils.RandomAccessFileExifWriter
 import timber.log.Timber
 import java.io.File
@@ -170,10 +171,16 @@ internal class UploadMediaLocationController : UploadMediaDetailsContract.Locati
             },
             onError = { e ->
                 Timber.d(e)
+                val message =
+                    if (e is ExifRedactionException) {
+                        fragment.getString(R.string.error_damaged_exif_location_not_removed)
+                    } else {
+                        "Location could not be removed due to internal error"
+                    }
                 Toast
                     .makeText(
                         fragment.context,
-                        "Location could not be removed due to internal error",
+                        message,
                         Toast.LENGTH_LONG,
                     ).show()
             },

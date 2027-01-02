@@ -553,6 +553,8 @@ Upload your first media by tapping on the add button.</string>
   <string name="nearby_campaign_dismiss_message">You won\'t see the campaigns anymore. However, you can re-enable this notification in Settings if you wish.</string>
   <string name="this_function_needs_network_connection">This function requires network connection. Please check your connection settings.</string>
   <string name="error_processing_image">Error occurred while processing the image. Please try again!</string>
+  <string name="error_damaged_exif_not_uploaded">Photo metadata is damaged, so private info cannot be removed. Photo was not uploaded.</string>
+  <string name="error_damaged_exif_location_not_removed">Photo metadata is damaged, so location could not be removed.</string>
   <string name="getting_edit_token">Getting token for editing</string>
   <string name="check_category_adding_template">Adding template for category check</string>
   <string name="check_category_notification_title">Requesting category check for %1$s</string>

@@ -40,6 +40,9 @@ interface UploadMediaDetailsContract {
             index: Int,
             uploadItem: UploadItem,
         )
+
+        /** Redirects away from the upload step when image preprocessing fails. */
+        fun onImageProcessingFailed() {}
     }
 
     /** Location selection and missing-location prompts for an upload image. */

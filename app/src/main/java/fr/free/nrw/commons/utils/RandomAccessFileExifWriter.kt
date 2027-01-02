@@ -18,6 +18,14 @@ import java.io.RandomAccessFile
 import java.nio.ByteOrder
 import kotlin.collections.iterator
 
+/**
+ * Thrown when EXIF metadata is damaged or cannot be safely redacted from a file.
+ */
+class ExifRedactionException(
+    message: String,
+    cause: Throwable? = null,
+) : IOException(message, cause)
+
 private const val JPEG_MARKER_SOI = 0xFFD8
 private const val JPEG_MARKER_APP1 = 0xFFE1
 private const val JPEG_MARKER_SOS = 0xFFDA
@@ -252,7 +260,9 @@ object RandomAccessFileExifWriter {
         raf.seek(ifdPos)
         val count = readU16(raf, exif.order)
 
-        if (raf.filePointer + count * IFD_ENTRY_SIZE_BYTES > exif.end) throw IOException("Invalid EXIF directory")
+        if (raf.filePointer + count * IFD_ENTRY_SIZE_BYTES > exif.end) {
+            throw ExifRedactionException("Invalid EXIF directory")
+        }
         repeat(count) {
             processIfdEntry(raf, exif, updates, group)
         }
@@ -413,15 +423,19 @@ private fun redactPng(file: File, tags: Set<String>): Boolean {
     val signature = file.inputStream().use { java.io.DataInputStream(it).readInt() }
     if (signature != 0x89504E47.toInt()) return false
 
-    val exif = ExifInterface(file)
-    val present = tags.filter { exif.getAttribute(it) != null }
-    if (present.isNotEmpty()) {
-        present.forEach { exif.setAttribute(it, null) }
-        exif.saveAttributes()
-        val saved = ExifInterface(file)
-        if (present.any { saved.getAttribute(it) != null }) {
-            throw IOException("PNG EXIF redaction failed")
+    try {
+        val exif = ExifInterface(file)
+        val present = tags.filter { exif.getAttribute(it) != null }
+        if (present.isNotEmpty()) {
+            present.forEach { exif.setAttribute(it, null) }
+            exif.saveAttributes()
+            val saved = ExifInterface(file)
+            if (present.any { saved.getAttribute(it) != null }) {
+                throw ExifRedactionException("PNG EXIF redaction failed")
+            }
         }
+    } catch (e: IOException) {
+        throw (e as? ExifRedactionException) ?: ExifRedactionException("PNG EXIF redaction failed", e)
     }
     return true
 }
@@ -432,7 +446,7 @@ private fun eraseExternalValue(raf: RandomAccessFile, exif: ExifLocation, offset
     if (size in 0..LONG_SIZE_BYTES.toLong()) return
     val start = exif.tiffBase + offset
     if (size < 0 || offset < 0 || start + size > minOf(exif.end, raf.length())) {
-        throw IOException("Value outside EXIF segment")
+        throw ExifRedactionException("Value outside EXIF segment")
     }
     raf.seek(start)
     raf.write(ByteArray(size.toInt()))

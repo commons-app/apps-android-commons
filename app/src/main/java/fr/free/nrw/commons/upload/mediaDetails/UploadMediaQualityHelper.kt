@@ -30,6 +30,9 @@ class UploadMediaQualityHelper(
 ) {
     private var basicKvStoreFactory: ((String) -> BasicKvStore)? = null
 
+    /** True while [UploadMediaPresenter.receiveImage] is still delivering its result or error. */
+    internal var isReceivingImage: Boolean = false
+
     fun setupBasicKvStoreFactory(factory: (String) -> BasicKvStore) {
         basicKvStoreFactory = factory
     }
@@ -49,9 +52,12 @@ class UploadMediaQualityHelper(
     ): Boolean {
         val view = viewProvider()
         val uploadItems = repository.getUploads()
+        if (isReceivingImage && uploadItemIndex >= uploadItems.size) {
+            return true
+        }
         // Only the first item's result closes the dialog again, so only it may open it
         if (uploadItemIndex == 0) view.showProgress(true)
-        if (uploadItems.isEmpty()) {
+        return if (uploadItems.isEmpty()) {
             view.showProgress(false)
             // No internationalization required for this error message because it's an internal error.
             view.showMessage(
@@ -59,26 +65,27 @@ class UploadMediaQualityHelper(
                     "Sorry, please upload again.",
                 R.color.color_error,
             )
-            return false
+            false
+        } else {
+            val uploadItem = uploadItems[uploadItemIndex]
+            compositeDisposable.add(
+                repository
+                    .getImageQuality(uploadItem, inAppPictureLocation)
+                    .observeOn(mainThreadScheduler)
+                    .subscribe({ imageResult: Int ->
+                        storeImageQuality(imageResult, uploadItemIndex, activity, uploadItem)
+                    }, { throwable: Throwable ->
+                        if (uploadItemIndex == 0) view.showProgress(false)
+                        if (throwable is UnknownHostException) {
+                            view.showConnectionErrorPopup()
+                        } else {
+                            view.showMessage(throwable.localizedMessage, R.color.color_error)
+                        }
+                        Timber.e(throwable, "Error occurred while handling image")
+                    }),
+            )
+            true
         }
-        val uploadItem = uploadItems[uploadItemIndex]
-        compositeDisposable.add(
-            repository
-                .getImageQuality(uploadItem, inAppPictureLocation)
-                .observeOn(mainThreadScheduler)
-                .subscribe({ imageResult: Int ->
-                    storeImageQuality(imageResult, uploadItemIndex, activity, uploadItem)
-                }, { throwable: Throwable ->
-                    if (uploadItemIndex == 0) view.showProgress(false)
-                    if (throwable is UnknownHostException) {
-                        view.showConnectionErrorPopup()
-                    } else {
-                        view.showMessage(throwable.localizedMessage, R.color.color_error)
-                    }
-                    Timber.e(throwable, "Error occurred while handling image")
-                }),
-        )
-        return true
     }
 
     /**

@@ -531,6 +531,8 @@
   <string name="nearby_campaign_dismiss_message">A notice that appears after disabling campaigns.</string>
   <string name="this_function_needs_network_connection">A notice shown when retrying an upload fails.</string>
   <string name="error_processing_image">A notice shown in the upload process.</string>
+  <string name="error_damaged_exif_not_uploaded">Error notice (toast) shown when a photo\'s EXIF metadata is damaged and private tags cannot be removed, so the upload is cancelled.</string>
+  <string name="error_damaged_exif_location_not_removed">Error notice (toast) shown when the user tries to remove location from a photo whose EXIF metadata is damaged.</string>
   <string name="getting_edit_token">A notice during uploading.</string>
   <string name="check_category_adding_template">A notice during uploading.</string>
   <string name="check_category_notification_title">Shown in the review screen.\n\n%1$s is the image display title.</string>

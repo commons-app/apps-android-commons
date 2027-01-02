@@ -5,9 +5,12 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Test
 import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 
 /**
  * Unit tests for [RandomAccessFileExifWriter].
@@ -153,6 +156,42 @@ class RandomAccessFileExifWriterTest {
             assertEquals("6", dstExif.getAttribute(ExifInterface.TAG_ORIENTATION))
         } finally {
             dstFile.delete()
+        }
+    }
+
+    @Test
+    fun `redactTags throws ExifRedactionException when external value offset is outside EXIF segment`() {
+        val damagedFile = File.createTempFile("exif_damaged_", ".jpg")
+        try {
+            // Minimal JPEG with APP1 EXIF header and 1 IFD0 entry (TAG_SOFTWARE = 0x0131)
+            // whose 10-byte value offset points past the end of the EXIF segment.
+            val tiffPayload = ByteBuffer.allocate(8 + 2 + 12 + 4).order(ByteOrder.BIG_ENDIAN).apply {
+                putShort(0x4D4D.toShort()) // "MM" big-endian TIFF
+                putShort(42)
+                putInt(8) // IFD0 offset
+                putShort(1) // 1 entry
+                putShort(0x0131.toShort()) // TAG_SOFTWARE
+                putShort(2) // ASCII
+                putInt(10) // count = 10 (> 4 bytes, external offset)
+                putInt(0x7FFF) // offset outside EXIF segment
+                putInt(0) // next IFD
+            }.array()
+            val app1Length = 2 + 6 + tiffPayload.size
+            val jpeg = ByteBuffer.allocate(2 + 2 + app1Length + 2).order(ByteOrder.BIG_ENDIAN).apply {
+                putShort(0xFFD8.toShort()) // SOI
+                putShort(0xFFE1.toShort()) // APP1
+                putShort(app1Length.toShort())
+                put("Exif\u0000\u0000".toByteArray(Charsets.US_ASCII))
+                put(tiffPayload)
+                putShort(0xFFD9.toShort()) // EOI
+            }.array()
+            damagedFile.writeBytes(jpeg)
+
+            assertThrows(ExifRedactionException::class.java) {
+                RandomAccessFileExifWriter.redactTags(damagedFile, setOf(ExifInterface.TAG_SOFTWARE))
+            }
+        } finally {
+            damagedFile.delete()
         }
     }
 }
