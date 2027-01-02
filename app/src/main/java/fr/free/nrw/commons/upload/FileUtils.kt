@@ -39,11 +39,7 @@ object FileUtils {
             while ((stream.read(buffer).also { read = it }) > 0) {
                 digest.update(buffer, 0, read)
             }
-            val md5sum = digest.digest()
-            val bigInt = BigInteger(1, md5sum)
-            var output = bigInt.toString(16)
-            // Fill to 40 chars
-            output = String.format(Locale.ROOT, "%40s", output).replace(' ', '0')
+            val output = formatSha1(digest.digest())
             Timber.i("File SHA1: %s", output)
 
             output
@@ -58,6 +54,8 @@ object FileUtils {
             }
         }
     }
+
+    internal fun formatSha1(bytes: ByteArray): String = String.format(Locale.ROOT, "%040x", BigInteger(1, bytes))
 
     /**
      * Get Geolocation of filePath from input filePath path

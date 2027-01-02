@@ -183,7 +183,10 @@ class UploadModel
                     uploadableFile?.contentUri,
                     fileCreatedDateString,
                     uploadableFile?.hasUnsupportedFormat ?: false,
-                ).apply { convertedFromVideo = sourceVideo != null }
+                ).apply {
+                    convertedFromVideo = sourceVideo != null
+                    sourceSha1 = uploadableFile?.sourceSha1
+                }
 
             // If an uploadItem of the same uploadableFile has been created before, we return that.
             // This is to avoid multiple instances of uploadItem of same file passed around.
@@ -223,13 +226,13 @@ class UploadModel
             return Observable.fromIterable(items.withIndex()).map { (index, item) ->
                 // A converted video is uploaded as its WebM, not as the video that was shared
                 val imageSHA1 =
-                    getSHA1(
-                        if (item.convertedFromVideo) {
-                            FileInputStream(item.mediaUri!!.path!!)
-                        } else {
-                            context.contentResolver.openInputStream(item.originalContentUri ?: item.contentUri!!)!!
-                        },
-                    )
+                    if (item.convertedFromVideo) {
+                        getSHA1(FileInputStream(item.mediaUri!!.path!!))
+                    } else {
+                        item.sourceSha1 ?: getSHA1(
+                            context.contentResolver.openInputStream(item.originalContentUri ?: item.contentUri!!)!!,
+                        )
+                    }
                 val contribution =
                     Contribution(
                         item,
