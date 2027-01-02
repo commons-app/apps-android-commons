@@ -139,6 +139,7 @@ internal fun MediaDetailFragment.sendThanks(
                     )
                 } else {
                     Timber.e(throwable)
+                    displayThanksToast(context, false)
                 }
             },
         )
