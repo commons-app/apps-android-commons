@@ -74,6 +74,16 @@ class BookmarksPagerAdapterTests {
         Assert.assertSame(restoredCategories, adapter.getItem(3))
     }
 
+    @Test
+    fun testMediaAdapterReturnsNullWhenListFragmentIsMissing() {
+        val restoredPictures = restoredRoot(PICTURES_PAGE_ORDER)
+        whenever(fragmentManager.fragments).thenReturn(listOf(restoredPictures))
+
+        val adapter = BookmarksPagerAdapter(fragmentManager, context, true)
+
+        Assert.assertNull(adapter.mediaAdapter)
+    }
+
     private fun restoredRoot(
         order: Int,
         orderItem: Int = 0,

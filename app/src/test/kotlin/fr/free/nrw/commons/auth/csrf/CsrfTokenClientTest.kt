@@ -103,12 +103,25 @@ class CsrfTokenClientTest : MockWebServerTest() {
         doThrow(noInternet).`when`(loginClient).loginBlocking("", "")
 
         val thrown =
-            assertThrows(InvalidLoginTokenException::class.java) {
+            assertThrows(IOException::class.java) {
                 subject.getTokenBlocking()
             }
 
         // So the upload can tell the user there is no internet instead of a login problem
         assertTrue(generateSequence<Throwable>(thrown) { it.cause }.any { it is UnknownHostException })
+    }
+
+    @Test
+    @Throws(Throwable::class)
+    fun testGetTokenBlockingReportsNoInternetWhenLoginRetryFailsDifferently() {
+        val tokenCall = mock(Call::class.java)
+        `when`(tokenCall.execute()).thenThrow(UnknownHostException("no internet"))
+        @Suppress("UNCHECKED_CAST")
+        `when`(tokenInterface.getCsrfTokenCall()).thenReturn(tokenCall as Call<MwQueryResponse?>)
+        // On the main thread, Android refuses the login retry with an unrelated error
+        doThrow(IllegalStateException("main thread")).`when`(loginClient).loginBlocking("", "")
+
+        assertThrows(IOException::class.java) { subject.getTokenBlocking() }
     }
 
     @Test
@@ -137,6 +150,20 @@ class CsrfTokenClientTest : MockWebServerTest() {
 
         assertEquals("b6f7bd58c013ab30735cb19ecc0aa08258122cba+\\", token)
         verify(loginClient).loginBlocking("", "")
+    }
+
+    @Test
+    @Throws(Throwable::class)
+    fun testGetTokenBlockingReportsInvalidLoginWhenServerAnswersOnRetry() {
+        `when`(sessionManager.isUserLoggedIn).thenReturn(true)
+        server().enqueue("""{"batchcomplete":true,"query":{"tokens":{"csrftoken":"+\\"}}}""")
+        val anonymousToken = service(CsrfTokenInterface::class.java).getCsrfTokenCall()
+        val noInternet = mock(Call::class.java)
+        `when`(noInternet.execute()).thenThrow(UnknownHostException("no internet"))
+        @Suppress("UNCHECKED_CAST")
+        `when`(tokenInterface.getCsrfTokenCall()).thenReturn(noInternet as Call<MwQueryResponse?>, anonymousToken)
+
+        assertThrows(InvalidLoginTokenException::class.java) { subject.getTokenBlocking() }
     }
 
     private fun performRequest() {

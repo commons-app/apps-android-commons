@@ -85,6 +85,9 @@ class MediaDetailPagerFragment :
     // its pictures yet, so the pager can't go to the page that was open. It is kept here until then.
     private var pageToRestore: Int? = null
 
+    internal val pendingPageToRestore: Int?
+        get() = pageToRestore
+
     // Pauses the file that was swiped away, a moment after the swipe ends.
     // It is a field (not a lambda passed to post {}) so onDestroyView() can cancel it with
     // removeCallbacks(). Without that, it could run after binding is set to null and crash.
@@ -176,6 +179,7 @@ class MediaDetailPagerFragment :
         if (savedInstanceState != null) {
             editable = savedInstanceState.getBoolean("editable", false)
             isFeaturedImage = savedInstanceState.getBoolean("isFeaturedImage", false)
+            pageToRestore = savedInstanceState.getInt("current-page")
         }
         setHasOptionsMenu(true)
         if (parentFragment is MediaDetailProvider) {

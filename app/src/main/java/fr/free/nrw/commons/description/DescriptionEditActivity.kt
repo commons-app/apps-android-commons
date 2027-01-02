@@ -7,6 +7,7 @@ import android.view.View
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import fr.free.nrw.commons.CommonsApplication
@@ -26,8 +27,6 @@ import fr.free.nrw.commons.upload.UploadMediaDetail
 import fr.free.nrw.commons.upload.UploadMediaDetailAdapter
 import fr.free.nrw.commons.utils.applyEdgeToEdgeTopPaddingInsets
 import io.reactivex.Single
-import io.reactivex.android.schedulers.AndroidSchedulers
-import io.reactivex.schedulers.Schedulers
 import timber.log.Timber
 import javax.inject.Inject
 
@@ -73,6 +72,9 @@ class DescriptionEditActivity :
      */
     private val dialogs = DescriptionEditDialogs(this)
 
+    /** Keeps the running edits alive when the activity is recreated. */
+    internal lateinit var viewModel: DescriptionEditViewModel
+
     @Inject
     lateinit var recentLanguagesDao: RecentLanguagesDao
 
@@ -99,6 +101,20 @@ class DescriptionEditActivity :
             .isAppearanceLightStatusBars = false
         binding.toolbar.applyEdgeToEdgeTopPaddingInsets()
         setContentView(binding.root)
+
+        viewModel = ViewModelProvider(this)[DescriptionEditViewModel::class.java]
+        viewModel.state.observe(this) { state ->
+            when (state) {
+                DescriptionEditState.Saving -> dialogs.showLoggingProgressBar()
+                DescriptionEditState.Finished -> {
+                    dialogs.dismissLoggingProgressBar()
+                    if (!isFinishing && !isDestroyed) {
+                        finish()
+                    }
+                }
+                DescriptionEditState.Idle -> Unit
+            }
+        }
 
         val bundle = intent.extras
 
@@ -171,10 +187,9 @@ class DescriptionEditActivity :
     // View.OnClickListener method reference, see onCreate
     @Suppress("UnusedParameter")
     private fun onSubmitButtonClicked(view: View) {
-        dialogs.showLoggingProgressBar()
+        if (viewModel.isSaving) return
         val uploadMediaDetails = uploadMediaDetailAdapter.items
         updateDescription(uploadMediaDetails)
-        finish()
     }
 
     /**
@@ -185,7 +200,6 @@ class DescriptionEditActivity :
         val details = uploadMediaDetails.filterNotNull()
         val updatedWikiText = replaceDescriptionParameter(wikiText!!, details)
         editDescription(media!!, updatedWikiText, ArrayList(details))
-        finish()
     }
 
     /**
@@ -265,7 +279,7 @@ class DescriptionEditActivity :
                 }
             }
         }
-        sendOneAfterTheOther(edits)
+        viewModel.sendOneAfterTheOther(edits)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -281,17 +295,4 @@ class DescriptionEditActivity :
         // save Media
         outState.putParcelable("media", media)
     }
-}
-
-private fun sendOneAfterTheOther(edits: List<Single<Boolean>>) {
-    // The screen closes immediately. Keeping this subscription on the activity
-    // disposable cancels the edits in onDestroy, before Commons has stored them.
-    Single
-        .concat(edits)
-        .subscribeOn(Schedulers.io())
-        .observeOn(AndroidSchedulers.mainThread())
-        .subscribe(
-            { },
-            { error -> Timber.e(error, "Description or caption edit failed") },
-        )
 }

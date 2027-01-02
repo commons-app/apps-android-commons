@@ -11,6 +11,7 @@ import androidx.fragment.app.FragmentTransaction
 import androidx.test.core.app.ApplicationProvider
 import com.google.android.material.tabs.TabLayout
 import com.nhaarman.mockitokotlin2.any
+import com.nhaarman.mockitokotlin2.never
 import com.nhaarman.mockitokotlin2.times
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
@@ -41,10 +42,12 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
+import org.robolectric.annotation.SQLiteMode
 import java.lang.reflect.Field
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [21], application = TestCommonsApplication::class)
+@SQLiteMode(SQLiteMode.Mode.NATIVE)
 @LooperMode(LooperMode.Mode.PAUSED)
 class BookmarkListRootFragmentUnitTest {
     private lateinit var fragment: BookmarkListRootFragment
@@ -372,5 +375,62 @@ class BookmarkListRootFragmentUnitTest {
                     R.id.fragment_main_nav_tab_layout,
                 ).selectedItemId,
         )
+    }
+
+    @Test
+    fun testOnViewCreatedRestoresOpenMediaDetailsUiState() {
+        val picturesFragment = BookmarkPicturesFragment()
+        fragment.arguments = Bundle().apply { putInt("order", PICTURES_PAGE_ORDER) }
+        whenever(childFragmentManager.fragments).thenReturn(listOf(picturesFragment, mediaDetails))
+        whenever(mediaDetails.isHidden).thenReturn(false)
+
+        fragment.onViewCreated(view, Bundle())
+
+        Assert.assertSame(mediaDetails, fragment.mediaDetails)
+        Assert.assertSame(picturesFragment, fragment.listFragment)
+        verify(tabLayout).setVisibility(View.GONE)
+        verify(viewPager).canScroll = false
+        Assert.assertEquals(
+            View.GONE,
+            activity.findViewById<View>(R.id.fragment_main_nav_tab_layout).visibility,
+        )
+        verify(mediaDetails).notifyDataSetChanged()
+    }
+
+    @Test
+    fun testOnPicturesLoadFinishedClosesMediaDetailsWhenPendingPageOutOfRange() {
+        val listAdapter = mock(ListAdapter::class.java)
+        whenever(bookmarksPagerAdapter.mediaAdapter).thenReturn(listAdapter)
+        whenever(listAdapter.count).thenReturn(0)
+        whenever(mediaDetails.pendingPageToRestore).thenReturn(0)
+        whenever(childFragmentManager.isStateSaved).thenReturn(false)
+
+        fragment.onPicturesLoadFinished()
+
+        verify(mediaDetails).notifyDataSetChanged()
+        verify(childFragmentTransaction).remove(mediaDetails)
+        verify(childFragmentTransaction).show(listFragment)
+        verify(childFragmentTransaction).commit()
+        verify(tabLayout).setVisibility(View.VISIBLE)
+        verify(viewPager).canScroll = true
+        Assert.assertNull(fragment.mediaDetails)
+        Assert.assertEquals(
+            View.VISIBLE,
+            activity.findViewById<View>(R.id.fragment_main_nav_tab_layout).visibility,
+        )
+    }
+
+    @Test
+    fun testOnPicturesLoadFinishedKeepsMediaDetailsWhenPendingPageRestored() {
+        val listAdapter = mock(ListAdapter::class.java)
+        whenever(bookmarksPagerAdapter.mediaAdapter).thenReturn(listAdapter)
+        whenever(listAdapter.count).thenReturn(2)
+        whenever(mediaDetails.pendingPageToRestore).thenReturn(null)
+
+        fragment.onPicturesLoadFinished()
+
+        verify(mediaDetails).notifyDataSetChanged()
+        verify(childFragmentTransaction, never()).remove(any())
+        Assert.assertSame(mediaDetails, fragment.mediaDetails)
     }
 }
