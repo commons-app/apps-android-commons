@@ -1042,6 +1042,7 @@ class NearbyParentFragment :
 
     override fun onDestroyView() {
         super.onDestroyView()
+        placeSheet = null
         exportDisposable.clear()
         if (progressDialog?.isShowing == true) {
             progressDialog?.dismiss()
