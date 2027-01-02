@@ -11,6 +11,7 @@ import dagger.android.support.DaggerFragment
 import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.bookmarks.BookmarkListRootFragment
+import fr.free.nrw.commons.bookmarks.onPicturesLoadFinished
 import fr.free.nrw.commons.category.GridViewAdapter
 import fr.free.nrw.commons.databinding.FragmentBookmarksPicturesBinding
 import fr.free.nrw.commons.utils.NetworkUtils.isInternetConnectionEstablished
@@ -68,7 +69,7 @@ class BookmarkPicturesFragment : DaggerFragment() {
             binding!!.bookmarkedPicturesList.visibility = View.GONE
             gridAdapter?.let {
                 it.clear()
-                (parentFragment as BookmarkListRootFragment).viewPagerNotifyDataSetChanged()
+                (parentFragment as? BookmarkListRootFragment)?.viewPagerNotifyDataSetChanged()
             }
             initList()
         }
@@ -82,6 +83,7 @@ class BookmarkPicturesFragment : DaggerFragment() {
     private fun initList() {
         if (!isInternetConnectionEstablished(context)) {
             statusView!!.showNoInternet(gridAdapter?.isEmpty != false)
+            (parentFragment as? BookmarkListRootFragment)?.onPicturesLoadFinished()
             return
         }
 
@@ -95,7 +97,10 @@ class BookmarkPicturesFragment : DaggerFragment() {
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(
                     ::handleSuccess,
-                    { statusView?.showError(it, gridAdapter?.isEmpty != false) },
+                    {
+                        statusView?.showError(it, gridAdapter?.isEmpty != false)
+                        (parentFragment as? BookmarkListRootFragment)?.onPicturesLoadFinished()
+                    },
                 ),
         )
     }
@@ -108,29 +113,26 @@ class BookmarkPicturesFragment : DaggerFragment() {
     private fun handleSuccess(collection: List<Media>?) {
         if (collection == null) {
             statusView!!.showErrorView(gridAdapter?.isEmpty != false)
+            (parentFragment as? BookmarkListRootFragment)?.onPicturesLoadFinished()
             return
         }
         if (collection.isEmpty()) {
             statusView!!.showEmptyBookmarks(gridAdapter?.isEmpty != false)
+            (parentFragment as? BookmarkListRootFragment)?.onPicturesLoadFinished()
             return
         }
 
         if (gridAdapter == null) {
             setAdapter(collection)
+        } else if (gridAdapter!!.containsAll(collection)) {
+            binding!!.bookmarkedPicturesList.adapter = gridAdapter
         } else {
-            if (gridAdapter!!.containsAll(collection)) {
-                binding!!.loadingImagesProgressBar.visibility = View.GONE
-                binding!!.statusMessage.visibility = View.GONE
-                binding!!.bookmarkedPicturesList.visibility = View.VISIBLE
-                binding!!.bookmarkedPicturesList.adapter = gridAdapter
-                return
-            }
             gridAdapter!!.addItems(collection)
-            (parentFragment as BookmarkListRootFragment).viewPagerNotifyDataSetChanged()
         }
         binding!!.loadingImagesProgressBar.visibility = View.GONE
         binding!!.statusMessage.visibility = View.GONE
         binding!!.bookmarkedPicturesList.visibility = View.VISIBLE
+        (parentFragment as? BookmarkListRootFragment)?.onPicturesLoadFinished()
     }
 
     /**

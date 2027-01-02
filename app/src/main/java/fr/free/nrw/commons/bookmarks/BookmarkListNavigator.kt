@@ -7,6 +7,7 @@ import fr.free.nrw.commons.category.GridViewAdapter
 import fr.free.nrw.commons.contributions.MainActivity
 import fr.free.nrw.commons.media.clearRemoved
 import fr.free.nrw.commons.navtab.NavTab
+import fr.free.nrw.commons.theme.BaseActivity
 
 /**
  * Handles showing and removing the child fragments of the bookmark list screen,
@@ -114,5 +115,45 @@ class BookmarkListNavigator(
         val activity = root.requireActivity() as MainActivity
         activity.setSelectedItemId(NavTab.CONTRIBUTIONS.code())
         activity.showTabs()
+    }
+
+    /**
+     * Closes a restored media detail screen and shows the list again when the pictures
+     * cannot be restored.
+     */
+    fun closeMediaDetails() {
+        val details = root.mediaDetails ?: return
+        val hostView = root.view
+        if (details.view == null && hostView != null) {
+            hostView.post { performCloseMediaDetails() }
+        } else {
+            performCloseMediaDetails()
+        }
+    }
+
+    private fun performCloseMediaDetails() {
+        val details = root.mediaDetails
+        val listFragment = root.listFragment
+        if (details == null || listFragment == null) {
+            return
+        }
+        val manager = root.childFragmentManager
+        if (!root.isAdded || manager.isStateSaved) {
+            return
+        }
+
+        root.mediaDetails = null
+        (root.parentFragment as? BookmarkFragment)?.let { bookmarkFragment ->
+            bookmarkFragment.setupTabLayout()
+            bookmarkFragment.setScroll(true)
+        }
+        (root.activity as? BaseActivity)?.supportActionBar?.setDisplayHomeAsUpEnabled(false)
+        (root.activity as? MainActivity)?.showTabs()
+
+        manager
+            .beginTransaction()
+            .remove(details)
+            .show(listFragment)
+            .commit()
     }
 }
