@@ -10,11 +10,13 @@ import androidx.annotation.RequiresApi
 import androidx.core.content.FileProvider
 import androidx.exifinterface.media.ExifInterface
 import fr.free.nrw.commons.filepicker.Constants.Companion.DEFAULT_FOLDER_NAME
+import fr.free.nrw.commons.upload.FileUtils
 import fr.free.nrw.commons.utils.RandomAccessFileExifWriter
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
+import java.security.MessageDigest
 import java.util.UUID
 
 /**
@@ -47,16 +49,19 @@ object PickedFiles : Constants {
     internal fun writeToFile(
         inputStream: InputStream,
         file: File,
-    ) {
+    ): String {
+        val digest = MessageDigest.getInstance("SHA-1")
         inputStream.use { input ->
             FileOutputStream(file).use { output ->
                 val buffer = ByteArray(COPY_BUFFER_SIZE_BYTES)
                 var length: Int
                 while (input.read(buffer).also { length = it } > 0) {
                     output.write(buffer, 0, length)
+                    digest.update(buffer, 0, length)
                 }
             }
         }
+        return FileUtils.formatSha1(digest.digest())
     }
 
     /**
@@ -95,26 +100,27 @@ object PickedFiles : Constants {
         val isHeic = ext.equals("heic", true) || ext.equals("heif", true)
         val photoFile = File(directory, "${UUID.randomUUID()}.${if (isHeic) "jpg" else ext}")
 
-        if (isHeic) {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
-                throw IOException("HEIC not supported on this Android version")
-            }
-            val srcExif = context.contentResolver.openInputStream(photoUri)?.use { ExifInterface(it) }
-            HeicApi28.transcodeToJpeg(context.contentResolver, photoUri, photoFile)
-            srcExif?.let { copyExif(it, photoFile) }
-            return UploadableFile(photoUri, photoFile).apply {
-                hasUnsupportedFormat = true
-            }
+        if (isHeic && Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+            throw IOException("HEIC not supported on this Android version")
         }
 
-        if (photoFile.createNewFile()) {
-            context.contentResolver.openInputStream(photoUri)?.use { inputStream ->
-                writeToFile(inputStream, photoFile)
+        // Hash exactly the bytes we copy. The provider may replace or delete the URI before submission.
+        val source = if (isHeic) File.createTempFile("original", ".heic", context.cacheDir) else photoFile
+        try {
+            val stream =
+                context.contentResolver.openInputStream(photoUri) ?: throw IOException("Cannot open selected file")
+            val sourceSha1 = writeToFile(stream, source)
+            if (isHeic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                val exif = ExifInterface(source)
+                HeicApi28.transcodeToJpeg(source, photoFile)
+                copyExif(exif, photoFile)
             }
-        } else {
-            throw IOException("Could not create photoFile to write upon")
+            return UploadableFile(photoUri, photoFile, sourceSha1).apply {
+                hasUnsupportedFormat = isHeic
+            }
+        } finally {
+            if (isHeic) source.delete()
         }
-        return UploadableFile(photoUri, photoFile)
     }
 
     private fun copyExif(
@@ -127,11 +133,10 @@ object PickedFiles : Constants {
     @RequiresApi(Build.VERSION_CODES.P)
     private object HeicApi28 {
         fun transcodeToJpeg(
-            cr: ContentResolver,
-            uri: Uri,
+            source: File,
             outFile: File,
         ) {
-            val src = android.graphics.ImageDecoder.createSource(cr, uri)
+            val src = android.graphics.ImageDecoder.createSource(source)
             val bmp = android.graphics.ImageDecoder.decodeBitmap(src)
             FileOutputStream(outFile).use { bmp.compress(Bitmap.CompressFormat.JPEG, HEIC_JPEG_QUALITY, it) }
         }

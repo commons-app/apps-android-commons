@@ -20,6 +20,7 @@ import java.util.Locale
 class UploadableFile : Parcelable {
     val contentUri: Uri
     val file: File
+    val sourceSha1: String?
     var hasUnsupportedFormat: Boolean = false
 
     /**
@@ -31,12 +32,14 @@ class UploadableFile : Parcelable {
     /** The part of the video the user chose to keep, or null for all of it. */
     var trim: TrimRange? = null
 
-    constructor(contentUri: Uri, file: File) {
+    constructor(contentUri: Uri, file: File, sourceSha1: String? = null) {
+        this.sourceSha1 = sourceSha1
         this.contentUri = contentUri
         this.file = file
     }
 
     constructor(file: File) {
+        sourceSha1 = null
         this.file = file
         this.contentUri = Uri.fromFile(File(file.path))
     }
@@ -44,6 +47,7 @@ class UploadableFile : Parcelable {
     private constructor(parcel: Parcel) {
         contentUri = parcel.readParcelable(Uri::class.java.classLoader)!!
         file = parcel.readSerializable() as File
+        sourceSha1 = parcel.readString()
         hasUnsupportedFormat = parcel.readInt() == 1
         convertsFromVideo = parcel.readInt() == 1
         if (parcel.readInt() == 1) {
@@ -160,6 +164,7 @@ class UploadableFile : Parcelable {
     ) {
         parcel.writeParcelable(contentUri, flags)
         parcel.writeSerializable(file)
+        parcel.writeString(sourceSha1)
         parcel.writeInt(if (hasUnsupportedFormat) 1 else 0)
         parcel.writeInt(if (convertsFromVideo) 1 else 0)
         val range = trim
