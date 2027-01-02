@@ -33,8 +33,8 @@ import fr.free.nrw.commons.mwapi.OkHttpJsonApiClient
 import fr.free.nrw.commons.mwapi.UserInterface
 import fr.free.nrw.commons.mwapi.WikidataQueryClient
 import fr.free.nrw.commons.notification.NotificationInterface
-import fr.free.nrw.commons.redactSensitiveHeaders
 import fr.free.nrw.commons.review.ReviewInterface
+import fr.free.nrw.commons.timberLoggingInterceptor
 import fr.free.nrw.commons.upload.UploadInterface
 import fr.free.nrw.commons.upload.WikiBaseInterface
 import fr.free.nrw.commons.upload.depicts.DepictsInterface
@@ -50,16 +50,14 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import okhttp3.logging.HttpLoggingInterceptor.Level
-import timber.log.Timber
 import java.io.File
 import java.util.concurrent.TimeUnit
 import javax.inject.Named
 import javax.inject.Singleton
 
 // TooManyFunctions is suppressed because almost every member function is an independent Dagger
-// @Provides method that supplies one app-wide networking dependency (the only exception is a
-// small private logging helper shared by two providers). Splitting this module would only
-// add wiring without making the code clearer.
+// @Provides method that supplies one app-wide networking dependency. Splitting this module would
+// only add wiring without making the code clearer.
 @Module
 @Suppress("unused", "TooManyFunctions")
 class NetworkingModule {
@@ -96,19 +94,13 @@ class NetworkingModule {
     @Provides
     @Singleton
     fun provideHttpLoggingInterceptor(): HttpLoggingInterceptor =
-        timberHttpLoggingInterceptor(if (BuildConfig.DEBUG) Level.BODY else Level.BASIC)
+        timberLoggingInterceptor(if (BuildConfig.DEBUG) Level.BODY else Level.BASIC)
 
     @Provides
     @Singleton
     @Named("media_playback")
     fun provideMediaPlaybackHttpLoggingInterceptor(): HttpLoggingInterceptor =
-        timberHttpLoggingInterceptor(if (BuildConfig.DEBUG) Level.HEADERS else Level.BASIC)
-
-    private fun timberHttpLoggingInterceptor(logLevel: Level): HttpLoggingInterceptor =
-        HttpLoggingInterceptor { message: String? ->
-            Timber.tag("OkHttp").v(message)
-        }.apply { level = logLevel }
-            .redactSensitiveHeaders()
+        timberLoggingInterceptor(if (BuildConfig.DEBUG) Level.HEADERS else Level.BASIC)
 
     @Provides
     @Singleton

@@ -9,6 +9,7 @@ import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.R
+import fr.free.nrw.commons.actions.PageWikiText
 import fr.free.nrw.commons.auth.SessionManager
 import fr.free.nrw.commons.category.CategoryItem
 import fr.free.nrw.commons.databinding.UploadCategoriesFragmentBinding
@@ -18,6 +19,9 @@ import fr.free.nrw.commons.utils.DialogUtil.showAlertDialog
 import fr.free.nrw.commons.utils.handleKeyboardInsets
 import fr.free.nrw.commons.wikidata.WikidataConstants.SELECTED_NEARBY_PLACE_CATEGORY
 import javax.inject.Inject
+
+/** Revision that the WikiText argument comes from */
+internal const val CATEGORY_BASE_REVISION = "BaseRevision"
 
 class UploadCategoriesFragment(
     private val searchView: CategorySearchView = CategorySearchView(),
@@ -49,6 +53,11 @@ class UploadCategoriesFragment(
      * WikiText from the server
      */
     private var wikiText: String? = null
+
+    /**
+     * Revision that [wikiText] comes from
+     */
+    private var baseRevision = 0L
     internal var nearbyPlaceCategory: String? = null
 
     internal var binding: UploadCategoriesFragmentBinding? = null
@@ -85,6 +94,7 @@ class UploadCategoriesFragment(
         if (bundle != null) {
             media = bundle.getParcelable("Existing_Categories")
             wikiText = bundle.getString("WikiText")
+            baseRevision = bundle.getLong(CATEGORY_BASE_REVISION)
             nearbyPlaceCategory = bundle.getString(SELECTED_NEARBY_PLACE_CATEGORY)
         }
         init()
@@ -185,7 +195,7 @@ class UploadCategoriesFragment(
 
     fun onNextButtonClicked() {
         if (media != null) {
-            presenter?.updateCategories(media!!, wikiText!!)
+            presenter?.updateCategories(media!!, PageWikiText(wikiText!!, baseRevision))
         } else {
             presenter!!.verifyCategories()
         }

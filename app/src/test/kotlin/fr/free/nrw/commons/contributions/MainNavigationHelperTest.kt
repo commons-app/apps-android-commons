@@ -4,11 +4,13 @@ import android.os.Looper
 import android.view.View
 import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.mock
+import com.nhaarman.mockitokotlin2.never
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import fr.free.nrw.commons.OkHttpConnectionFactory
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.TestCommonsApplication
+import fr.free.nrw.commons.bookmarks.BookmarkFragment
 import fr.free.nrw.commons.createTestClient
 import fr.free.nrw.commons.kvstore.JsonKvStore
 import fr.free.nrw.commons.navtab.NavTab
@@ -144,5 +146,33 @@ class MainNavigationHelperTest {
     fun testSetupBackNavigationCallbackRegistration() {
         val callback = navigationHelper.setupBackNavigation()
         assertTrue(callback.isEnabled)
+    }
+
+    @Test
+    fun testBookmarkBackHandledByBookmarkFragmentKeepsTab() {
+        val bookmarkFragment: BookmarkFragment = mock()
+        whenever(bookmarkFragment.onBackPressed()).thenReturn(true)
+        navigationHelper.bookmarkFragment = bookmarkFragment
+        navigationHelper.activeFragment = MainActivity.ActiveFragment.BOOKMARK
+        val callback = navigationHelper.setupBackNavigation()
+
+        callback.handleOnBackPressed()
+
+        verify(bookmarkFragment).onBackPressed()
+        verify(tabLayout, never()).selectedItemId = NavTab.CONTRIBUTIONS.code()
+    }
+
+    @Test
+    fun testBookmarkBackNotHandledSwitchesToContributions() {
+        val bookmarkFragment: BookmarkFragment = mock()
+        whenever(bookmarkFragment.onBackPressed()).thenReturn(false)
+        navigationHelper.bookmarkFragment = bookmarkFragment
+        navigationHelper.activeFragment = MainActivity.ActiveFragment.BOOKMARK
+        val callback = navigationHelper.setupBackNavigation()
+
+        callback.handleOnBackPressed()
+
+        verify(bookmarkFragment).onBackPressed()
+        verify(tabLayout).selectedItemId = NavTab.CONTRIBUTIONS.code()
     }
 }

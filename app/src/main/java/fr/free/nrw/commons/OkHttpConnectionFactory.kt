@@ -54,11 +54,8 @@ object OkHttpConnectionFactory {
             ).connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .writeTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
-            .addInterceptor(
-                HttpLoggingInterceptor()
-                    .apply { level = HttpLoggingInterceptor.Level.BASIC }
-                    .redactSensitiveHeaders(),
-            ).addInterceptor(ForceCacheInterceptor())
+            .addInterceptor(timberLoggingInterceptor(HttpLoggingInterceptor.Level.BASIC))
+            .addInterceptor(ForceCacheInterceptor())
             .addInterceptor(UnsuccessfulResponseInterceptor())
             .addInterceptor(CommonHeaderRequestInterceptor())
             .build()

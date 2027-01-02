@@ -36,11 +36,13 @@ import fr.free.nrw.commons.MediaDataExtractor
 import fr.free.nrw.commons.MediaType
 import fr.free.nrw.commons.OkHttpConnectionFactory
 import fr.free.nrw.commons.TestCommonsApplication
+import fr.free.nrw.commons.actions.PageWikiText
 import fr.free.nrw.commons.createTestClient
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.databinding.FragmentMediaDetailBinding
 import fr.free.nrw.commons.delete.DeleteHelper
 import fr.free.nrw.commons.delete.ReasonBuilder
+import fr.free.nrw.commons.description.EditDescriptionConstants.BASE_REVISION
 import fr.free.nrw.commons.description.EditDescriptionConstants.LIST_OF_DESCRIPTION_AND_CAPTION
 import fr.free.nrw.commons.explore.SearchActivity
 import fr.free.nrw.commons.kvstore.JsonKvStore
@@ -513,17 +515,18 @@ class MediaDetailFragmentUnitTests {
     @Test
     @Throws(Exception::class)
     fun testExtractCaptionDescription() {
-        fragment.extractCaptionDescription("mock")
+        fragment.extractCaptionDescription(PageWikiText("mock", 42L))
     }
 
     @Test
     fun testExtractCaptionDescriptionWithCaptionThatHasNoDescription() {
         `when`(media.captions).thenReturn(mapOf("de" to "Ein Beispiel"))
         fragment.extractCaptionDescription(
-            "|description={{fr|1=Un exemple}}{{en|1=An example}}\n|source={{own}}",
+            PageWikiText("|description={{fr|1=Un exemple}}{{en|1=An example}}\n|source={{own}}", 42L),
         )
 
         val startedIntent = shadowOf(activity).nextStartedActivity
+        Assert.assertEquals(42L, startedIntent.getLongExtra(BASE_REVISION, 0))
         val details =
             startedIntent.getParcelableArrayListExtra<UploadMediaDetail>(
                 LIST_OF_DESCRIPTION_AND_CAPTION,
@@ -555,7 +558,8 @@ class MediaDetailFragmentUnitTests {
         try {
             val mediaDataExtractor = mock(MediaDataExtractor::class.java)
             `when`(media.filename).thenReturn("File:Example.jpg")
-            `when`(mediaDataExtractor.getCurrentWikiText("File:Example.jpg")).thenReturn(wikiText)
+            `when`(mediaDataExtractor.getCurrentPage("File:Example.jpg"))
+                .thenReturn(wikiText.map { PageWikiText(it, 42L) })
             fragment.mediaDataExtractor = mediaDataExtractor
 
             fragment.onDescriptionEditClicked()
@@ -695,7 +699,7 @@ class MediaDetailFragmentUnitTests {
     @Test
     @Throws(Exception::class)
     fun testGotoCategoryEditor() {
-        fragment.gotoCategoryEditor("[[Category:Test]]")
+        fragment.gotoCategoryEditor(PageWikiText("[[Category:Test]]", 42L))
     }
 
     @Test

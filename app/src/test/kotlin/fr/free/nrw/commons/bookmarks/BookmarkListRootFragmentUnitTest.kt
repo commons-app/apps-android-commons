@@ -313,7 +313,7 @@ class BookmarkListRootFragmentUnitTest {
     @Throws(Exception::class)
     fun `testBackPressed Case NonNull isVisible and backButton clicked`() {
         whenever(mediaDetails.isVisible).thenReturn(true)
-        Assert.assertEquals(fragment.navigator.backPressed(), false)
+        Assert.assertEquals(fragment.navigator.backPressed(), true)
         verify(childFragmentTransaction).remove(mediaDetails)
         Assert.assertEquals(View.VISIBLE, bookmarkFragment.binding?.tabLayout?.visibility)
         Assert.assertEquals(
@@ -338,7 +338,7 @@ class BookmarkListRootFragmentUnitTest {
         Whitebox.setInternalState(fragment, "listFragment", picturesFragment)
         whenever(mediaDetails.isVisible).thenReturn(true)
         whenever(mediaDetails.removedItems).thenReturn(arrayListOf(0))
-        Assert.assertEquals(fragment.navigator.backPressed(), false)
+        Assert.assertEquals(fragment.navigator.backPressed(), true)
         Assert.assertEquals(0, gridAdapter.count)
         verify(mediaDetails, times(2)).removedItems
     }

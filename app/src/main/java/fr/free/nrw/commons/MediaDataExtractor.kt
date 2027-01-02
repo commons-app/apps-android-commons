@@ -80,4 +80,7 @@ class MediaDataExtractor
          * Fetches wikitext from mediaClient
          */
         fun getCurrentWikiText(title: String) = mediaClient.getCurrentWikiText(title).map { it.orEmpty() }
+
+        /** Fetches the wikitext and its revision, to edit the page. */
+        fun getCurrentPage(title: String) = mediaClient.getCurrentPage(title)
     }

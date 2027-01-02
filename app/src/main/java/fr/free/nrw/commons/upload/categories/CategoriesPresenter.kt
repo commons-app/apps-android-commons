@@ -4,6 +4,8 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.R
+import fr.free.nrw.commons.actions.PageWikiText
+import fr.free.nrw.commons.actions.isEditConflict
 import fr.free.nrw.commons.auth.csrf.InvalidLoginTokenException
 import fr.free.nrw.commons.category.CategoryEditHelper
 import fr.free.nrw.commons.category.CategoryItem
@@ -263,11 +265,11 @@ class CategoriesPresenter
          * Gets the selected categories and send them for posting to the server
          *
          * @param media media
-         * @param wikiText current WikiText from server
+         * @param page WikiText from server, and its revision
          */
         override fun updateCategories(
             media: Media,
-            wikiText: String,
+            page: PageWikiText,
         ) {
             // check if view.existingCategories is null
             if (
@@ -295,7 +297,7 @@ class CategoriesPresenter
                                     view.getFragmentContext(),
                                     media,
                                     selectedCategories,
-                                    wikiText,
+                                    page,
                                 ).subscribeOn(Schedulers.io())
                                 .observeOn(AndroidSchedulers.mainThread())
                                 .subscribe({ saved ->
@@ -310,12 +312,10 @@ class CategoriesPresenter
                                     } else {
                                         view.showError(R.string.category_edit_helper_edit_message_else)
                                     }
-                                }, {
-                                    Timber.e(
-                                        "Failed to update categories",
-                                    )
+                                }, { error ->
+                                    Timber.e(error, "Failed to update categories")
                                     view.dismissProgressDialog()
-                                    view.showError(R.string.category_edit_helper_edit_message_else)
+                                    view.showError(saveErrorMessage(error))
                                 }),
                         )
                     } catch (e: InvalidLoginTokenException) {
@@ -333,6 +333,13 @@ class CategoriesPresenter
                 view.showNoCategorySelected()
             }
         }
+
+        private fun saveErrorMessage(error: Throwable): Int =
+            if (error.isEditConflict()) {
+                R.string.edit_conflict_message
+            } else {
+                R.string.category_edit_helper_edit_message_else
+            }
 
         /**
          * Livedata being used to observe category list inside

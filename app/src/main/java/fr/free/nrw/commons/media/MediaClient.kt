@@ -1,6 +1,8 @@
 package fr.free.nrw.commons.media
 
 import fr.free.nrw.commons.Media
+import fr.free.nrw.commons.actions.PageWikiText
+import fr.free.nrw.commons.actions.toPageWikiText
 import fr.free.nrw.commons.utils.CommonsDateUtil
 import fr.free.nrw.commons.wikidata.model.Entities
 import fr.free.nrw.commons.wikidata.model.gallery.MediaInfo
@@ -135,15 +137,9 @@ class MediaClient
          * @param title : Name of the file
          * @return Observable<MwQueryResult>
          */
-        fun getCurrentWikiText(title: String): Single<String?> =
-            mediaDetailInterface.getWikiText(title).map {
-                it
-                    .query()
-                    ?.pages()
-                    ?.get(0)
-                    ?.revisions()
-                    ?.get(0)
-                    ?.content()
-                    .orEmpty()
-            }
+        fun getCurrentWikiText(title: String): Single<String?> = getCurrentPage(title).map { it.text }
+
+        /** Gets the wikitext of a file page together with its revision. */
+        fun getCurrentPage(title: String): Single<PageWikiText> =
+            mediaDetailInterface.getWikiText(title).map { it.toPageWikiText() }
     }

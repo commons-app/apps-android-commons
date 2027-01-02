@@ -219,8 +219,9 @@ class MainNavigationHelper(
                             }
                         }
                         ActiveFragment.BOOKMARK -> {
-                            bookmarkFragment?.onBackPressed()
-                            tabHandler.setSelectedItemId(NavTab.CONTRIBUTIONS.code())
+                            if (bookmarkFragment?.onBackPressed() != true) {
+                                tabHandler.setSelectedItemId(NavTab.CONTRIBUTIONS.code())
+                            }
                         }
                         else -> dispatchSystemBack()
                     }

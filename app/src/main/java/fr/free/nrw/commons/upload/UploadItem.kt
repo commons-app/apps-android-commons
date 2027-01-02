@@ -25,6 +25,9 @@ class UploadItem(
     /** True for a phone video converted to WebM: [mediaUri] is the WebM, [contentUri] the video. */
     var convertedFromVideo: Boolean = false
 
+    /** Checksum of the original bytes before redaction or editing. */
+    var sourceSha1: String? = null
+
     /**
      * Uri of the image as it was picked, before any in-app edit replaced [contentUri]. Its checksum
      * is what the custom picker uses to recognise the original as already uploaded.
