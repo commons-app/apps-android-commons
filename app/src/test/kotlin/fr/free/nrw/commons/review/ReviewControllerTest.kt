@@ -6,15 +6,23 @@ import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import com.facebook.drawee.backends.pipeline.Fresco
 import com.facebook.soloader.SoLoader
+import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.OkHttpConnectionFactory
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.TestCommonsApplication
+import fr.free.nrw.commons.actions.ThanksClient
 import fr.free.nrw.commons.createTestClient
 import fr.free.nrw.commons.delete.DeleteHelper
+import fr.free.nrw.commons.di.ApplicationlessInjection
+import fr.free.nrw.commons.di.CommonsApplicationComponent
 import fr.free.nrw.commons.wikidata.mwapi.MwQueryPage
+import io.reactivex.Observable
+import io.reactivex.android.plugins.RxAndroidPlugins
+import io.reactivex.plugins.RxJavaPlugins
+import io.reactivex.schedulers.Schedulers
 import media
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -31,6 +39,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
 import org.robolectric.shadows.ShadowNotificationManager
 import org.robolectric.shadows.ShadowToast
+import java.io.IOException
 import java.lang.reflect.Method
 import java.util.Date
 
@@ -190,5 +199,37 @@ class ReviewControllerTest {
                 media.displayTitle,
             ),
         )
+    }
+
+    @Test
+    fun testSendThanksShowsFailureWhenRequestFails() {
+        shadowOf(Looper.getMainLooper()).idle()
+        // sendThanks injects its own ThanksClient, so swap in an injector that does nothing
+        val injection = mock<ApplicationlessInjection>()
+        val component = mock<CommonsApplicationComponent>()
+        whenever(injection.commonsApplicationComponent).thenReturn(component)
+        val original = ApplicationlessInjection.getInstance(context)
+        val client = mock<ThanksClient>()
+        whenever(firstRevision.revisionId()).thenReturn(1)
+        whenever(client.thank(1)).thenReturn(Observable.error(IOException()))
+        controller.thanksClient = client
+        Whitebox.setInternalState(controller, "firstRevision", firstRevision)
+        Whitebox.setInternalState(ApplicationlessInjection::class.java, "_instance", injection)
+        RxJavaPlugins.setIoSchedulerHandler { Schedulers.trampoline() }
+        RxAndroidPlugins.setMainThreadSchedulerHandler { Schedulers.trampoline() }
+
+        try {
+            controller.sendThanks(activity)
+            shadowOf(Looper.getMainLooper()).idle()
+
+            assertEquals(
+                context.getString(R.string.send_thank_failure_message, media.user),
+                ShadowToast.getTextOfLatestToast().toString(),
+            )
+        } finally {
+            Whitebox.setInternalState(ApplicationlessInjection::class.java, "_instance", original)
+            RxJavaPlugins.reset()
+            RxAndroidPlugins.reset()
+        }
     }
 }
