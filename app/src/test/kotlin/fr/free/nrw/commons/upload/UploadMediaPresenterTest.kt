@@ -14,6 +14,7 @@ import fr.free.nrw.commons.nearby.Place
 import fr.free.nrw.commons.repository.UploadRepository
 import fr.free.nrw.commons.upload.mediaDetails.UploadMediaDetailsContract
 import fr.free.nrw.commons.upload.mediaDetails.UploadMediaPresenter
+import fr.free.nrw.commons.utils.ExifRedactionException
 import fr.free.nrw.commons.utils.ImageUtils.EMPTY_CAPTION
 import fr.free.nrw.commons.utils.ImageUtils.FILE_NAME_BANNED_EXTENSION
 import fr.free.nrw.commons.utils.ImageUtils.FILE_NAME_BLACKLISTED
@@ -27,6 +28,7 @@ import io.reactivex.Single
 import io.reactivex.schedulers.TestScheduler
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -39,6 +41,7 @@ import org.mockito.Mockito.verify
 import org.mockito.MockitoAnnotations
 import org.powermock.core.classloader.annotations.PrepareForTest
 import org.robolectric.RobolectricTestRunner
+import java.io.IOException
 import java.util.Collections
 
 /**
@@ -416,5 +419,49 @@ class UploadMediaPresenterTest {
         verify(view).onImageProcessed(captor.capture())
 
         assertEquals("Exptected contry code", "de", captor.firstValue.countryCode)
+    }
+
+    @Test
+    fun receiveImageWithDamagedExifShowsDamagedExifMessageAndDefersEmptyCheck() {
+        whenever(repository.getUploads()).thenReturn(emptyList())
+        whenever(
+            repository.preProcessImage(
+                ArgumentMatchers.any(UploadableFile::class.java),
+                ArgumentMatchers.any(Place::class.java),
+                ArgumentMatchers.any(UploadMediaPresenter::class.java),
+                ArgumentMatchers.any(LatLng::class.java),
+            ),
+        ).thenReturn(Observable.error(ExifRedactionException("Value outside EXIF segment")))
+
+        uploadMediaPresenter.receiveImage(uploadableFile, place, location)
+
+        assertTrue(uploadMediaPresenter.getImageQuality(0, location, mockActivity))
+        verify(view, never()).showMessage(ArgumentMatchers.anyString(), ArgumentMatchers.anyInt())
+
+        testScheduler.triggerActions()
+
+        verify(view).showProgress(false)
+        verify(view).showMessage(R.string.error_damaged_exif_not_uploaded, R.color.color_error)
+        verify(view).onImageProcessingFailed()
+    }
+
+    @Test
+    fun receiveImageWithGenericErrorShowsProcessingErrorMessageAndFails() {
+        whenever(repository.getUploads()).thenReturn(emptyList())
+        whenever(
+            repository.preProcessImage(
+                ArgumentMatchers.any(UploadableFile::class.java),
+                ArgumentMatchers.any(Place::class.java),
+                ArgumentMatchers.any(UploadMediaPresenter::class.java),
+                ArgumentMatchers.any(LatLng::class.java),
+            ),
+        ).thenReturn(Observable.error(IOException("Disk read failed")))
+
+        uploadMediaPresenter.receiveImage(uploadableFile, place, location)
+        testScheduler.triggerActions()
+
+        verify(view).showProgress(false)
+        verify(view).showMessage(R.string.error_processing_image, R.color.color_error)
+        verify(view).onImageProcessingFailed()
     }
 }
