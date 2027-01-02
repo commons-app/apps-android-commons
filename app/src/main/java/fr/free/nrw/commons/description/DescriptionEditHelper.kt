@@ -8,8 +8,10 @@ import fr.free.nrw.commons.BuildConfig
 import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.actions.PageEditClient
+import fr.free.nrw.commons.actions.isEditConflict
 import fr.free.nrw.commons.media.PAGE_ID_PREFIX
 import fr.free.nrw.commons.notification.NotificationHelper
+import fr.free.nrw.commons.notification.NotificationHelper.Companion.NOTIFICATION_EDIT_CONFLICT
 import fr.free.nrw.commons.notification.NotificationHelper.Companion.NOTIFICATION_EDIT_DESCRIPTION
 import io.reactivex.Single
 import javax.inject.Inject
@@ -38,19 +40,27 @@ class DescriptionEditHelper @Inject constructor(
      * @param context context
      * @param media to be added
      * @param appendText to be added
+     * @param baseRevision revision that the text was made from
      * @return Single<Boolean>
      */
-    fun addDescription(context: Context, media: Media, appendText: String): Single<Boolean> {
+    fun addDescription(
+        context: Context,
+        media: Media,
+        appendText: String,
+        baseRevision: Long,
+    ): Single<Boolean> {
         Timber.d("thread is description adding %s", Thread.currentThread().name)
         val summary = "Updating Description"
 
-        return pageEditClient.edit(
+        return pageEditClient.editFromRevision(
             requireNotNull(media.filename),
             appendText,
-            summary
+            summary,
+            baseRevision,
         ).flatMapSingle { result ->
             Single.just(showDescriptionEditNotification(context, media, result))
         }.firstOrError()
+            .doOnError { error -> if (error.isEditConflict()) showEditConflictNotification(context, media) }
     }
 
     /**
@@ -114,6 +124,23 @@ class DescriptionEditHelper @Inject constructor(
             browserIntent
         )
         return result == 1
+    }
+
+    /**
+     * The editor closes even when the save fails, so a notification says that the description was not
+     * saved. It has its own id, because the captions are sent next and their notification would
+     * replace this one.
+     */
+    private fun showEditConflictNotification(context: Context, media: Media) {
+        val browserIntent =
+            Intent(Intent.ACTION_VIEW, Uri.parse("${BuildConfig.COMMONS_URL}/wiki/${media.filename}"))
+        notificationHelper.showNotification(
+            context,
+            context.getString(R.string.description_edit_helper_edit_message_else),
+            context.getString(R.string.edit_conflict_message),
+            NOTIFICATION_EDIT_CONFLICT,
+            browserIntent
+        )
     }
 
     /**

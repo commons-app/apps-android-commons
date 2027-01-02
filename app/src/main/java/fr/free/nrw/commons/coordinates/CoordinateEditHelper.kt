@@ -82,10 +82,10 @@ class CoordinateEditHelper
 
             val buffer = StringBuilder()
 
-            val wikiText =
+            val page =
                 media.filename?.let {
                     pageEditClient
-                        .getCurrentWikiText(it)
+                        .getCurrentPage(it)
                         .subscribeOn(Schedulers.io())
                         .blockingGet()
                 }
@@ -100,9 +100,9 @@ class CoordinateEditHelper
                 .append("}}")
 
             val editedLocation = buffer.toString()
-            val appendText = wikiText?.let { getFormattedWikiText(it, editedLocation) }
+            val appendText = getFormattedWikiText(page!!.text, editedLocation)
 
-            return pageEditClient.edit(media.filename!!, appendText!!, summary)
+            return pageEditClient.editFromRevision(media.filename!!, appendText, summary, page.revisionId)
         }
 
         /**

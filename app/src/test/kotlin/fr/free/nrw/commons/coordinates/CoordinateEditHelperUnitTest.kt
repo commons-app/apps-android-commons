@@ -6,6 +6,7 @@ import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.TestCommonsApplication
 import fr.free.nrw.commons.actions.PageEditClient
+import fr.free.nrw.commons.actions.PageWikiText
 import fr.free.nrw.commons.notification.NotificationHelper
 import fr.free.nrw.commons.utils.ViewUtilWrapper
 import io.reactivex.Observable
@@ -15,6 +16,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.runner.RunWith
+import org.mockito.ArgumentMatchers.anyLong
 import org.mockito.ArgumentMatchers.anyString
 import org.mockito.Mock
 import org.mockito.Mockito.times
@@ -51,12 +53,13 @@ class CoordinateEditHelperUnitTest {
         context = ApplicationProvider.getApplicationContext()
         helper = CoordinateEditHelper(notificationHelper, pageEditClient, viewUtilWrapper)
         `when`(media.filename).thenReturn("")
-        `when`(pageEditClient.getCurrentWikiText(anyString())).thenReturn(Single.just(""))
+        `when`(pageEditClient.getCurrentPage(anyString())).thenReturn(Single.just(PageWikiText("", 42L)))
         `when`(
-            pageEditClient.edit(
+            pageEditClient.editFromRevision(
                 anyString(),
                 anyString(),
                 anyString(),
+                anyLong(),
             ),
         ).thenReturn(Observable.just(true))
     }
@@ -75,11 +78,12 @@ class CoordinateEditHelperUnitTest {
             context,
             context.getString(R.string.coordinates_edit_helper_make_edit_toast),
         )
-        verify(pageEditClient, times(1)).getCurrentWikiText(anyString())
-        verify(pageEditClient, times(1)).edit(
+        verify(pageEditClient, times(1)).getCurrentPage(anyString())
+        verify(pageEditClient, times(1)).editFromRevision(
             "",
             "== {{int:filedesc}} ==\n{{Location|0.0|0.0|0.0F}}",
             "Adding Coordinates",
+            42L,
         )
     }
 

@@ -13,6 +13,7 @@ import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.TestCommonsApplication
 import fr.free.nrw.commons.databinding.ActivityDescriptionEditBinding
+import fr.free.nrw.commons.description.EditDescriptionConstants.BASE_REVISION
 import fr.free.nrw.commons.description.EditDescriptionConstants.LIST_OF_DESCRIPTION_AND_CAPTION
 import fr.free.nrw.commons.description.EditDescriptionConstants.WIKITEXT
 import fr.free.nrw.commons.settings.Prefs
@@ -93,6 +94,7 @@ class DescriptionEditActivityUnitTest {
         val bundle = Bundle()
         bundle.putParcelableArrayList(LIST_OF_DESCRIPTION_AND_CAPTION, uploadMediaDetails)
         bundle.putString(WIKITEXT, "desc")
+        bundle.putLong(BASE_REVISION, 42L)
         bundle.putString(Prefs.DESCRIPTION_LANGUAGE, "bn")
         bundle.putParcelable("media", media)
         intent.putExtras(bundle)
@@ -143,7 +145,7 @@ class DescriptionEditActivityUnitTest {
         Shadows.shadowOf(Looper.getMainLooper()).idle()
         val description = SingleSubject.create<Boolean>()
         val helper = mockk<DescriptionEditHelper>()
-        every { helper.addDescription(any(), any(), any()) } returns description
+        every { helper.addDescription(any(), any(), any(), any()) } returns description
         every { helper.addCaption(any(), any(), any(), any()) } returns Single.just(true)
         Whitebox.setInternalState(activity, "descriptionEditHelper", helper)
         val previousIoHandler = RxJavaPlugins.getIoSchedulerHandler()
@@ -176,7 +178,7 @@ class DescriptionEditActivityUnitTest {
         val description = SingleSubject.create<Boolean>()
         val caption = SingleSubject.create<Boolean>()
         val helper = mockk<DescriptionEditHelper>()
-        every { helper.addDescription(any(), any(), any()) } returns description
+        every { helper.addDescription(any(), any(), any(), any()) } returns description
         every { helper.addCaption(any(), any(), any(), any()) } returns caption
         Whitebox.setInternalState(activity, "descriptionEditHelper", helper)
         val previousIoHandler = RxJavaPlugins.getIoSchedulerHandler()
@@ -216,7 +218,7 @@ class DescriptionEditActivityUnitTest {
         Shadows.shadowOf(Looper.getMainLooper()).idle()
         val description = SingleSubject.create<Boolean>()
         val helper = mockk<DescriptionEditHelper>()
-        every { helper.addDescription(any(), any(), any()) } returns description
+        every { helper.addDescription(any(), any(), any(), any()) } returns description
         every { helper.addCaption(any(), any(), any(), any()) } returns Single.just(true)
         Whitebox.setInternalState(activity, "descriptionEditHelper", helper)
         val previousIoHandler = RxJavaPlugins.getIoSchedulerHandler()
@@ -249,7 +251,7 @@ class DescriptionEditActivityUnitTest {
         Shadows.shadowOf(Looper.getMainLooper()).idle()
         val description = SingleSubject.create<Boolean>()
         val helper = mockk<DescriptionEditHelper>()
-        every { helper.addDescription(any(), any(), any()) } returns description
+        every { helper.addDescription(any(), any(), any(), any()) } returns description
         every { helper.addCaption(any(), any(), any(), any()) } returns Single.just(true)
         Whitebox.setInternalState(activity, "descriptionEditHelper", helper)
         val previousIoHandler = RxJavaPlugins.getIoSchedulerHandler()
@@ -265,7 +267,7 @@ class DescriptionEditActivityUnitTest {
             method.invoke(activity, null)
 
             Assert.assertTrue(description.hasObservers())
-            verify(exactly = 1) { helper.addDescription(any(), any(), any()) }
+            verify(exactly = 1) { helper.addDescription(any(), any(), any(), 42L) }
             verify(exactly = 1) { helper.addCaption(any(), any(), any(), any()) }
         } finally {
             RxJavaPlugins.setIoSchedulerHandler(previousIoHandler)
@@ -279,7 +281,7 @@ class DescriptionEditActivityUnitTest {
         val description = SingleSubject.create<Boolean>()
         val caption = SingleSubject.create<Boolean>()
         val helper = mockk<DescriptionEditHelper>()
-        every { helper.addDescription(any(), any(), any()) } returns description
+        every { helper.addDescription(any(), any(), any(), any()) } returns description
         every { helper.addCaption(any(), any(), any(), any()) } returns caption
         Whitebox.setInternalState(activity, "descriptionEditHelper", helper)
         val previousIoHandler = RxJavaPlugins.getIoSchedulerHandler()
@@ -324,7 +326,7 @@ class DescriptionEditActivityUnitTest {
         val description = SingleSubject.create<Boolean>()
         val caption = SingleSubject.create<Boolean>()
         val helper = mockk<DescriptionEditHelper>()
-        every { helper.addDescription(any(), any(), any()) } returns description
+        every { helper.addDescription(any(), any(), any(), 42L) } returns description
         every { helper.addCaption(any(), any(), any(), any()) } returns caption
         Whitebox.setInternalState(activity, "descriptionEditHelper", helper)
         val previousIoHandler = RxJavaPlugins.getIoSchedulerHandler()
@@ -358,7 +360,7 @@ class DescriptionEditActivityUnitTest {
         val english = SingleSubject.create<Boolean>()
         val french = SingleSubject.create<Boolean>()
         val helper = mockk<DescriptionEditHelper>()
-        every { helper.addDescription(any(), any(), any()) } returns Single.just(true)
+        every { helper.addDescription(any(), any(), any(), 42L) } returns Single.just(true)
         every { helper.addCaption(any(), any(), "en", any()) } returns english
         every { helper.addCaption(any(), any(), "fr", any()) } returns french
         Whitebox.setInternalState(activity, "descriptionEditHelper", helper)
@@ -394,7 +396,7 @@ class DescriptionEditActivityUnitTest {
         val description = SingleSubject.create<Boolean>()
         val caption = SingleSubject.create<Boolean>()
         val helper = mockk<DescriptionEditHelper>()
-        every { helper.addDescription(any(), any(), any()) } returns description
+        every { helper.addDescription(any(), any(), any(), 42L) } returns description
         every { helper.addCaption(any(), any(), any(), any()) } returns caption
         Whitebox.setInternalState(activity, "descriptionEditHelper", helper)
         val previousIoHandler = RxJavaPlugins.getIoSchedulerHandler()

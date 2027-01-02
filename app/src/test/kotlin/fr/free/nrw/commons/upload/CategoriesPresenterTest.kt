@@ -15,12 +15,16 @@ import com.nhaarman.mockitokotlin2.verifyNoMoreInteractions
 import com.nhaarman.mockitokotlin2.whenever
 import depictedItem
 import fr.free.nrw.commons.R
+import fr.free.nrw.commons.actions.PageWikiText
 import fr.free.nrw.commons.category.CategoryEditHelper
 import fr.free.nrw.commons.category.CategoryItem
 import fr.free.nrw.commons.repository.UploadRepository
 import fr.free.nrw.commons.upload.categories.CategoriesContract
 import fr.free.nrw.commons.upload.categories.CategoriesPresenter
 import fr.free.nrw.commons.upload.categories.CategorySearchResults
+import fr.free.nrw.commons.wikidata.GsonUtil
+import fr.free.nrw.commons.wikidata.mwapi.MwException
+import fr.free.nrw.commons.wikidata.mwapi.MwServiceError
 import io.reactivex.Observable
 import io.reactivex.Single
 import io.reactivex.android.plugins.RxAndroidPlugins
@@ -352,14 +356,15 @@ class CategoriesPresenterTest {
     @Test
     fun testUpdateCategories() {
         categoriesPresenter.onAttachView(view)
-        categoriesPresenter.updateCategories(media(), "[[Category:Test]]")
+        categoriesPresenter.updateCategories(media(), PageWikiText("[[Category:Test]]", 42L))
     }
 
     @Test
     fun `updateCategories sends the saved categories to the details screen and closes`() {
         saveCategories(Single.just(true))
 
-        verify(categoryEditHelper).makeCategoryEdit(any(), any(), eq(listOf("New", "Old")), any())
+        val page = PageWikiText("[[Category:Old]]", 42L)
+        verify(categoryEditHelper).makeCategoryEdit(any(), any(), eq(listOf("New", "Old")), eq(page))
         verify(view).dismissProgressDialog()
         verify(repository).cleanup()
         verify(view).refreshCategories(listOf("New", "Old"))
@@ -412,6 +417,17 @@ class CategoriesPresenterTest {
     }
 
     @Test
+    fun `updateCategories keeps the editor open and explains an edit conflict`() {
+        val error = GsonUtil.defaultGson.fromJson("{\"code\":\"editconflict\"}", MwServiceError::class.java)
+
+        saveCategories(Single.error(MwException(error, null)))
+
+        verify(view).dismissProgressDialog()
+        verify(view).showError(R.string.edit_conflict_message)
+        verify(view, never()).goBackToPreviousScreen()
+    }
+
+    @Test
     fun `updateCategories closes the editor without a message when nothing changed`() {
         categoriesPresenter.categoryEditHelper = categoryEditHelper
         categoriesPresenter.onAttachView(view)
@@ -419,7 +435,7 @@ class CategoriesPresenterTest {
         whenever(repository.getSelectedCategories()).thenReturn(emptyList())
         whenever(repository.getSelectedExistingCategories()).thenReturn(listOf("Old"))
 
-        categoriesPresenter.updateCategories(media(), "[[Category:Old]]")
+        categoriesPresenter.updateCategories(media(), PageWikiText("[[Category:Old]]", 42L))
 
         verify(view).goBackToPreviousScreen()
         verify(repository).cleanup()
@@ -435,7 +451,7 @@ class CategoriesPresenterTest {
         whenever(repository.getSelectedCategories()).thenReturn(emptyList())
         whenever(repository.getSelectedExistingCategories()).thenReturn(emptyList())
 
-        categoriesPresenter.updateCategories(media(), "")
+        categoriesPresenter.updateCategories(media(), PageWikiText("", 42L))
 
         verify(view).showNoCategorySelected()
         verify(categoryEditHelper, never()).makeCategoryEdit(any(), any(), any(), any())
@@ -469,7 +485,7 @@ class CategoriesPresenterTest {
         whenever(repository.getSelectedExistingCategories()).thenReturn(listOf("Old"))
         whenever(categoryEditHelper.makeCategoryEdit(any(), any(), any(), any())).thenReturn(result)
 
-        categoriesPresenter.updateCategories(media(), "[[Category:Old]]")
+        categoriesPresenter.updateCategories(media(), PageWikiText("[[Category:Old]]", 42L))
     }
 
     @After

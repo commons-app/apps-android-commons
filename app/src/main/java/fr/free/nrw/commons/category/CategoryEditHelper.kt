@@ -7,6 +7,7 @@ import fr.free.nrw.commons.BuildConfig
 import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.actions.PageEditClient
+import fr.free.nrw.commons.actions.PageWikiText
 import fr.free.nrw.commons.notification.NotificationHelper
 import fr.free.nrw.commons.utils.ViewUtilWrapper
 import io.reactivex.Observable
@@ -41,13 +42,13 @@ class CategoryEditHelper
             context: Context,
             media: Media,
             categories: List<String>,
-            wikiText: String,
+            page: PageWikiText,
         ): Single<Boolean> {
             viewUtil.showShortToast(
                 context,
                 context.getString(R.string.category_edit_helper_make_edit_toast),
             )
-            return addCategory(media, categories, wikiText)
+            return addCategory(media, categories, page)
                 .flatMapSingle { result ->
                     Single.just(showCategoryEditNotification(context, media, result))
                 }.firstOrError()
@@ -63,7 +64,7 @@ class CategoryEditHelper
         private fun addCategory(
             media: Media,
             categories: List<String>?,
-            wikiText: String,
+            page: PageWikiText,
         ): Observable<Boolean> {
             Timber.d("thread is category adding %s", Thread.currentThread().name)
             val summary = "Adding categories"
@@ -72,7 +73,7 @@ class CategoryEditHelper
             // A picture uploaded without a category has an {{Uncategorized}} template instead of
             // category links. Drop that template, then keep the page up to its first category link,
             // or all of it when it has none, so the new list replaces only the categories.
-            val pageText = UNCATEGORIZED_TEMPLATE.replace(wikiText, "")
+            val pageText = UNCATEGORIZED_TEMPLATE.replace(page.text, "")
             val firstCategoryLink = CATEGORY_LINK_START.find(pageText)
             val wikiTextWithoutCategory: String =
                 (firstCategoryLink?.let { pageText.substring(0, it.range.first) } ?: pageText)
@@ -87,7 +88,12 @@ class CategoryEditHelper
             }
 
             val appendText = wikiTextWithoutCategory + buffer
-            return pageEditClient.edit(media.filename!!, "$appendText\n", summary)
+            return pageEditClient.editFromRevision(
+                media.filename!!,
+                "$appendText\n",
+                summary,
+                page.revisionId,
+            )
         }
 
         private fun showCategoryEditNotification(

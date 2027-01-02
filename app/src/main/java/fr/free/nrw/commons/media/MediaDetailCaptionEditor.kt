@@ -4,7 +4,9 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import fr.free.nrw.commons.R
+import fr.free.nrw.commons.actions.PageWikiText
 import fr.free.nrw.commons.description.DescriptionEditActivity
+import fr.free.nrw.commons.description.EditDescriptionConstants.BASE_REVISION
 import fr.free.nrw.commons.description.EditDescriptionConstants.LIST_OF_DESCRIPTION_AND_CAPTION
 import fr.free.nrw.commons.description.EditDescriptionConstants.WIKITEXT
 import fr.free.nrw.commons.settings.Prefs
@@ -30,11 +32,11 @@ internal val MediaDetailFragment.descriptionList: Unit
     get() {
         viewDisposables.add(
             mediaDataExtractor
-                .getCurrentWikiText(
+                .getCurrentPage(
                     Objects.requireNonNull(media?.filename!!),
                 ).subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
-                .doOnSuccess { wikiText -> extractCaptionDescription(wikiText) }
+                .doOnSuccess { page -> extractCaptionDescription(page) }
                 .subscribe({}, { t -> onDescriptionLoadFailed(t) }),
         )
     }
@@ -52,9 +54,10 @@ private fun MediaDetailFragment.onDescriptionLoadFailed(t: Throwable) {
  * Gets captions and descriptions and merge them according to language code and arranges it in a
  * single list.
  * Send the list to DescriptionEditActivity
- * @param s wikitext
+ * @param page wikitext and its revision
  */
-internal fun MediaDetailFragment.extractCaptionDescription(s: String) {
+internal fun MediaDetailFragment.extractCaptionDescription(page: PageWikiText) {
+    val s = page.text
     // A blank wikitext means the page content failed to load (the API mapping
     // falls back to an empty string). Opening the editor anyway would show the
     // captions with no description, and saving would post the empty text back
@@ -77,6 +80,7 @@ internal fun MediaDetailFragment.extractCaptionDescription(s: String) {
     val bundle = Bundle()
     bundle.putParcelableArrayList(LIST_OF_DESCRIPTION_AND_CAPTION, descriptionAndCaptions)
     bundle.putString(WIKITEXT, s)
+    bundle.putLong(BASE_REVISION, page.revisionId)
     bundle.putString(
         Prefs.DESCRIPTION_LANGUAGE,
         applicationKvStore.getString(Prefs.DESCRIPTION_LANGUAGE, ""),

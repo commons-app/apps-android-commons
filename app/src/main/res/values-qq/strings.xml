@@ -635,6 +635,7 @@
   <string name="caption_edit_helper_show_edit_message">Shown when adding a caption worked.</string>
   <string name="coordinates_edit_helper_edit_message_else">Shown after {{msg-wm|Commons-android-strings-coordinates_edit_helper_show_edit_title}} if publishing coordinates didn\'t work. (Lego.)</string>
   <string name="description_edit_helper_edit_message_else">Shown after {{msg-wm|Commons-android-strings-description edit helper show edit title}} when updating descriptions didn\'t work. (Lego.)</string>
+  <string name="edit_conflict_message">Error message, shown when the description or the categories of a file could not be saved, because the same part of the page was edited after the editor was opened.</string>
   <string name="caption_edit_helper_edit_message_else">Shown after {{msg-wm|Commons-android-strings-caption edit helper show edit title}} when updating captions didn\'t work. (Lego.)</string>
   <string name="coordinates_picking_unsuccessful">Seems to be unused.</string>
   <string name="descriptions_picking_unsuccessful">Seems to be unused.</string>
