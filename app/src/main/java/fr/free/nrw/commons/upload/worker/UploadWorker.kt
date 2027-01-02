@@ -469,12 +469,19 @@ class UploadWorker(
 
             // Upload the file from stash
             val uploadResult =
-                uploadClient
-                    .uploadFileFromStash(
-                        contribution,
-                        uniqueFileName,
-                        fileKey,
-                    ).blockingSingle()
+                try {
+                    uploadClient
+                        .uploadFileFromStash(
+                            contribution,
+                            uniqueFileName,
+                            fileKey,
+                        ).blockingSingle()
+                } catch (exception: Exception) {
+                    // Commons may have published it before the connection dropped
+                    LostPublishAnswerCheck(fileUtilsWrapper, mediaClient)
+                        .publishedAnyway(exception, contribution, fileKey, sessionManager.userName)
+                        ?: throw exception
+                }
 
             if (null != uploadResult && uploadResult.isSuccessful()) {
                 Timber.d(

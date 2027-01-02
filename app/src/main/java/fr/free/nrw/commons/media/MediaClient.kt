@@ -6,6 +6,7 @@ import fr.free.nrw.commons.actions.toPageWikiText
 import fr.free.nrw.commons.utils.CommonsDateUtil
 import fr.free.nrw.commons.wikidata.model.Entities
 import fr.free.nrw.commons.wikidata.model.gallery.MediaInfo
+import io.reactivex.Maybe
 import io.reactivex.Single
 import java.util.Date
 import javax.inject.Inject
@@ -47,6 +48,30 @@ class MediaClient
             mediaInterface
                 .checkFileExistsUsingSha(fileSha)
                 .map { it.query()!!.allImages().size > 0 }
+
+        /**
+         * Finds a file with this SHA-1 that this user uploaded, e.g. to see whether an upload
+         * whose answer was lost reached Commons anyway
+         *
+         * @param fileSha SHA-1 of the file, in hex
+         * @param userName the user who uploaded it
+         * @return its name as MediaWiki gives it, e.g. "Sunset_at_the_beach.jpg", or nothing
+         */
+        fun findFileUploadedBy(
+            fileSha: String,
+            userName: String,
+        ): Maybe<String> =
+            mediaInterface
+                .getFilesUsingSha(fileSha)
+                .flatMapMaybe { response ->
+                    val name =
+                        response
+                            .query()
+                            ?.allImages()
+                            ?.firstOrNull { it.user == userName }
+                            ?.name
+                    if (name == null) Maybe.empty() else Maybe.just(name)
+                }
 
         /**
          * Fetches Media object from the imageInfo API

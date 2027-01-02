@@ -39,6 +39,16 @@ interface MediaInterface {
     ): Single<MwQueryResponse>
 
     /**
+     * Lists the files that have this SHA-1, with who uploaded each one
+     *
+     * @param aisha1 the SHA-1 of the file, in hex
+     */
+    @GET("w/api.php?action=query&format=json&formatversion=2&list=allimages&aiprop=user")
+    fun getFilesUsingSha(
+        @Query("aisha1") aisha1: String,
+    ): Single<MwQueryResponse>
+
+    /**
      * This method retrieves a list of Media objects filtered using image generator query
      *
      * @param category     the category name. Must start with "Category:"

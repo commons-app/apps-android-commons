@@ -7,6 +7,7 @@ import fr.free.nrw.commons.explore.media.MediaConverter
 import fr.free.nrw.commons.media.model.PageMediaListResponse
 import fr.free.nrw.commons.wikidata.model.Entities
 import fr.free.nrw.commons.wikidata.model.gallery.ImageInfo
+import fr.free.nrw.commons.wikidata.mwapi.ImageDetails
 import fr.free.nrw.commons.wikidata.mwapi.MwQueryPage
 import fr.free.nrw.commons.wikidata.mwapi.MwQueryResponse
 import fr.free.nrw.commons.wikidata.mwapi.MwQueryResult
@@ -89,6 +90,25 @@ class MediaClientTest {
         whenever(mediaInterface.checkFileExistsUsingSha(""))
             .thenReturn(Single.just(mwQueryResponse))
         mediaClient.checkFileExistsUsingSha("").test().assertValue(true)
+    }
+
+    @Test
+    fun `findFileUploadedBy returns the file this user uploaded`() {
+        val someoneElses = imageBy("Someone", "Sunset.jpg")
+        val mine = imageBy("Me", "Sunset_(12345).jpg")
+        val response = mockQuery { whenever(allImages()).thenReturn(listOf(someoneElses, mine)) }
+        whenever(mediaInterface.getFilesUsingSha("abc")).thenReturn(Single.just(response))
+
+        mediaClient.findFileUploadedBy("abc", "Me").test().assertValue("Sunset_(12345).jpg")
+    }
+
+    @Test
+    fun `findFileUploadedBy returns nothing when only someone else uploaded it`() {
+        val someoneElses = imageBy("Someone", "Sunset.jpg")
+        val response = mockQuery { whenever(allImages()).thenReturn(listOf(someoneElses)) }
+        whenever(mediaInterface.getFilesUsingSha("abc")).thenReturn(Single.just(response))
+
+        mediaClient.findFileUploadedBy("abc", "Me").test().assertNoValues().assertComplete()
     }
 
     @Test
@@ -195,6 +215,15 @@ class MediaClientTest {
             whenever(firstPage()).thenReturn(mwQueryPage)
             whenever(mwQueryPage.imageInfo()).thenReturn(imageInfo)
             whenever(imageInfo.getThumbUrl()).thenReturn(previewUrl)
+        }
+
+    private fun imageBy(
+        user: String,
+        name: String,
+    ): ImageDetails =
+        mock<ImageDetails>().also {
+            whenever(it.user).thenReturn(user)
+            whenever(it.name).thenReturn(name)
         }
 
     private fun mockQuery(queryReceiver: MwQueryResult.() -> Unit): MwQueryResponse {
