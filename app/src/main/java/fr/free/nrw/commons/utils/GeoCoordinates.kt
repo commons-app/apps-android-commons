@@ -2,6 +2,7 @@ package fr.free.nrw.commons.utils
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.location.LatLng
 import fr.free.nrw.commons.utils.ViewUtil.showShortToast
@@ -19,7 +20,25 @@ fun handleGeoCoordinates(
     latLng: LatLng,
     zoomLevel: Double = 16.0,
 ) {
-    val mapIntent = Intent(Intent.ACTION_VIEW, latLng.getGmmIntentUri(zoomLevel))
+    launchMapIntent(context, latLng.getGmmIntentUri(zoomLevel))
+}
+
+/**
+ * Opens the given [streetAddress] in the user's installed map application, or shows a toast
+ * when no map application is available.
+ */
+fun handleStreetAddress(
+    context: Context,
+    streetAddress: String,
+) {
+    launchMapIntent(context, Uri.parse("geo:0,0?q=${Uri.encode(streetAddress)}"))
+}
+
+private fun launchMapIntent(
+    context: Context,
+    uri: Uri,
+) {
+    val mapIntent = Intent(Intent.ACTION_VIEW, uri)
     if (mapIntent.resolveActivity(context.packageManager) != null) {
         context.startActivity(mapIntent)
     } else {

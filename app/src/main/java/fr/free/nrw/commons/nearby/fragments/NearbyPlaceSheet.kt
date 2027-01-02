@@ -1,5 +1,8 @@
 package fr.free.nrw.commons.nearby.fragments
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.graphics.drawable.Drawable
@@ -20,6 +23,7 @@ import fr.free.nrw.commons.nearby.BottomSheetAdapter
 import fr.free.nrw.commons.nearby.BottomSheetAdapter.ItemClickListener
 import fr.free.nrw.commons.nearby.Place
 import fr.free.nrw.commons.nearby.model.BottomSheetItem
+import fr.free.nrw.commons.utils.handleStreetAddress
 
 /**
  * Self-contained controller for the nearby place details bottom sheet.
@@ -90,6 +94,7 @@ internal class NearbyPlaceSheet(
         sheetBinding.title.text = place.name
         sheetBinding.category.text = place.distance
         sheetBinding.description.text = formatPlaceDescription(place)
+        bindStreetAddress(sheetBinding, context, place)
     }
 
     /**
@@ -318,5 +323,31 @@ internal class NearbyPlaceSheet(
                 stripped.replaceFirst(".$".toRegex(), "")
             }
         }
+    }
+}
+
+private fun bindStreetAddress(
+    sheetBinding: BottomSheetDetailsBinding,
+    context: Context,
+    place: Place,
+) {
+    val address = place.streetAddress
+    if (address.isNullOrBlank()) {
+        sheetBinding.streetAddress.visibility = View.GONE
+        sheetBinding.streetAddress.text = ""
+        sheetBinding.streetAddress.setOnClickListener(null)
+        sheetBinding.streetAddress.setOnLongClickListener(null)
+        return
+    }
+    sheetBinding.streetAddress.text = address
+    sheetBinding.streetAddress.visibility = View.VISIBLE
+    sheetBinding.streetAddress.setOnClickListener {
+        handleStreetAddress(context, address)
+    }
+    sheetBinding.streetAddress.setOnLongClickListener {
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        clipboard?.setPrimaryClip(ClipData.newPlainText(address, address))
+        Toast.makeText(context, R.string.address_copied_to_clipboard, Toast.LENGTH_SHORT).show()
+        true
     }
 }

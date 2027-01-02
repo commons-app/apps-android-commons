@@ -216,6 +216,7 @@ open class CommonsApplicationModule(
             MIGRATION_27_28,
             MIGRATION_28_29,
             MIGRATION_29_30,
+            MIGRATION_30_31,
         ).fallbackToDestructiveMigration()
             .build()
 
@@ -534,6 +535,14 @@ val MIGRATION_28_29 =
             if ("pendingWikidataItem" !in contributionColumns(db)) {
                 db.execSQL("ALTER TABLE contribution ADD COLUMN pendingWikidataItem TEXT")
             }
+        }
+    }
+
+@Suppress("MagicNumber") // Version numbers of the migration
+val MIGRATION_30_31 =
+    object : Migration(30, 31) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `place` ADD COLUMN `streetAddress` TEXT")
         }
     }
 

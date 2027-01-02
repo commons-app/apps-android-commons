@@ -12,6 +12,7 @@ SELECT
   ?commonsCategory
   ?dateOfOfficialClosure
   ?pointInTime
+  ?streetAddress
 WHERE {
   VALUES ?item {${ENTITY}}
 
@@ -32,6 +33,9 @@ WHERE {
 
   # Get Commons category
   OPTIONAL {?item wdt:P373 ?commonsCategory}
+
+  # Get street address (P6375)
+  OPTIONAL {?item wdt:P6375 ?streetAddress}
 
   # Get Wikipedia article in the user's language, falling back to English
   OPTIONAL {
