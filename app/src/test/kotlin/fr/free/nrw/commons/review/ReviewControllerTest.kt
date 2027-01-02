@@ -1,11 +1,14 @@
 package fr.free.nrw.commons.review
 
 import android.app.Activity
+import android.app.Notification
+import android.app.NotificationManager
 import android.content.Context
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import com.facebook.drawee.backends.pipeline.Fresco
 import com.facebook.soloader.SoLoader
+import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
@@ -13,6 +16,7 @@ import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.OkHttpConnectionFactory
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.TestCommonsApplication
+import fr.free.nrw.commons.actions.PageEditClient
 import fr.free.nrw.commons.actions.ThanksClient
 import fr.free.nrw.commons.createTestClient
 import fr.free.nrw.commons.delete.DeleteHelper
@@ -226,6 +230,56 @@ class ReviewControllerTest {
                 context.getString(R.string.send_thank_failure_message, media.user),
                 ShadowToast.getTextOfLatestToast().toString(),
             )
+        } finally {
+            Whitebox.setInternalState(ApplicationlessInjection::class.java, "_instance", original)
+            RxJavaPlugins.reset()
+            RxAndroidPlugins.reset()
+        }
+    }
+
+    @Test
+    fun testFailedCategoryReportReplacesProgressNotification() {
+        assertOnlyResultNotification(
+            Observable.error(IOException()),
+            R.string.check_category_failure_title,
+        )
+        verify(reviewCallback).onFailure()
+    }
+
+    @Test
+    fun testSuccessfulCategoryReportReplacesProgressNotification() {
+        assertOnlyResultNotification(Observable.just(true), R.string.check_category_success_title)
+        verify(reviewCallback).onSuccess()
+    }
+
+    private fun assertOnlyResultNotification(
+        edit: Observable<Boolean>,
+        expectedTitle: Int,
+    ) {
+        shadowOf(Looper.getMainLooper()).idle()
+        // reportWrongCategory injects its own PageEditClient, so swap in an injector that does nothing
+        val injection = mock<ApplicationlessInjection>()
+        val component = mock<CommonsApplicationComponent>()
+        whenever(injection.commonsApplicationComponent).thenReturn(component)
+        val original = ApplicationlessInjection.getInstance(context)
+        val client = mock<PageEditClient>()
+        whenever(client.appendEdit(any(), any(), any())).thenReturn(edit)
+        controller.pageEditClient = client
+        Whitebox.setInternalState(ApplicationlessInjection::class.java, "_instance", injection)
+        RxJavaPlugins.setIoSchedulerHandler { Schedulers.trampoline() }
+        RxAndroidPlugins.setMainThreadSchedulerHandler { Schedulers.trampoline() }
+
+        try {
+            controller.reportWrongCategory(activity, reviewCallback)
+            shadowOf(Looper.getMainLooper()).idle()
+
+            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val notification = shadowOf(manager).allNotifications.single()
+            assertEquals(
+                context.getString(expectedTitle),
+                notification.extras.getString(Notification.EXTRA_TITLE),
+            )
+            assertEquals(0, notification.flags and Notification.FLAG_ONGOING_EVENT)
         } finally {
             Whitebox.setInternalState(ApplicationlessInjection::class.java, "_instance", original)
             RxJavaPlugins.reset()
