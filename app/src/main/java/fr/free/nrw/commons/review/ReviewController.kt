@@ -203,6 +203,7 @@ class ReviewController
                         CommonsApplication.instance.clearApplicationData(activity, logoutListener)
                     } else {
                         Timber.e(throwable)
+                        displayThanksToast(context, false)
                     }
                 })
         }
