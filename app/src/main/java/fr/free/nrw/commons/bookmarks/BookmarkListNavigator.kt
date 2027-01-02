@@ -80,7 +80,7 @@ class BookmarkListNavigator(
      * Handles the back button. If the media details are showing, goes back to the list and
      * removes the pictures that were un-bookmarked there. Otherwise goes to the contributions tab.
      *
-     * @return always false, as the event is never fully consumed here
+     * @return true if the media details were closed, false otherwise
      */
     fun backPressed(): Boolean {
         val details = root.mediaDetails
@@ -105,7 +105,7 @@ class BookmarkListNavigator(
             }
             details.clearRemoved()
         }
-        return false
+        return true
     }
 
     /**

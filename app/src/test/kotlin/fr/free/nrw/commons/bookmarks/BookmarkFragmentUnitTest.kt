@@ -2,6 +2,8 @@ package fr.free.nrw.commons.bookmarks
 
 import android.view.LayoutInflater
 import com.google.android.material.tabs.TabLayout
+import com.nhaarman.mockitokotlin2.mock
+import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import fr.free.nrw.commons.OkHttpConnectionFactory
 import fr.free.nrw.commons.TestCommonsApplication
@@ -51,7 +53,20 @@ class BookmarkFragmentUnitTest {
         whenever(adapter.getItem(0)).thenReturn(detachedRoot)
 
         Assert.assertFalse(detachedRoot.isAdded)
+        Assert.assertFalse(fragment.onBackPressed())
+    }
 
-        fragment.onBackPressed()
+    @Test
+    fun `onBackPressed returns true when bookmark list handles it`() {
+        val rootFragment: BookmarkListRootFragment = mock()
+        val navigator: BookmarkListNavigator = mock()
+        whenever(tabLayout.selectedTabPosition).thenReturn(0)
+        whenever(adapter.getItem(0)).thenReturn(rootFragment)
+        whenever(rootFragment.isAdded).thenReturn(true)
+        whenever(rootFragment.navigator).thenReturn(navigator)
+        whenever(navigator.backPressed()).thenReturn(true)
+
+        Assert.assertTrue(fragment.onBackPressed())
+        verify(navigator).backPressed()
     }
 }
