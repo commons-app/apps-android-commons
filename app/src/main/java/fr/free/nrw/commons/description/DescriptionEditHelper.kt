@@ -125,7 +125,7 @@ class DescriptionEditHelper @Inject constructor(
         return result == 1
     }
 
-    /** The editor is already closed, so a notification is the only way to say that nothing was saved. */
+    /** The editor closes even when the save fails, so a notification says that nothing was saved. */
     private fun showEditConflictNotification(context: Context, media: Media) {
         val browserIntent =
             Intent(Intent.ACTION_VIEW, Uri.parse("${BuildConfig.COMMONS_URL}/wiki/${media.filename}"))
