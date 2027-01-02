@@ -238,18 +238,18 @@ class ExploreFragment : CommonsDaggerSupportFragment() {
      */
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         // Handle item selection
-        when (item.itemId) {
+        return when (item.itemId) {
             R.id.action_search -> {
                 startActivityWithFlags(requireActivity(), SearchActivity::class.java)
-                return true
+                true
             }
 
             R.id.list_item_show_in_nearby -> {
                 mapRootFragment!!.loadNearbyMapFromExplore()
-                return true
+                true
             }
 
-            else -> return super.onOptionsItemSelected(item)
+            else -> super.onOptionsItemSelected(item)
         }
     }
 
