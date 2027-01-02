@@ -18,6 +18,8 @@ import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Named
 
+private const val SECOND_SECTION_OPENING_MARKER = 3
+
 data class CoordinatesInfo(
     val latitude: String,
     val longitude: String,
@@ -80,10 +82,10 @@ class CoordinateEditHelper
 
             val buffer = StringBuilder()
 
-            val wikiText =
+            val page =
                 media.filename?.let {
                     pageEditClient
-                        .getCurrentWikiText(it)
+                        .getCurrentPage(it)
                         .subscribeOn(Schedulers.io())
                         .blockingGet()
                 }
@@ -98,9 +100,9 @@ class CoordinateEditHelper
                 .append("}}")
 
             val editedLocation = buffer.toString()
-            val appendText = wikiText?.let { getFormattedWikiText(it, editedLocation) }
+            val appendText = getFormattedWikiText(page!!.text, editedLocation)
 
-            return pageEditClient.edit(media.filename!!, appendText!!, summary)
+            return pageEditClient.editFromRevision(media.filename!!, appendText, summary, page.revisionId)
         }
 
         /**
@@ -119,7 +121,7 @@ class CoordinateEditHelper
                 val firstHalf = wikiText.substring(0, locationStart)
                 val lastHalf = fromLocationToEnd.substring(fromLocationToEnd.indexOf("}}") + 2)
 
-                val startOfSecondSection = StringUtils.ordinalIndexOf(wikiText, "==", 3)
+                val startOfSecondSection = StringUtils.ordinalIndexOf(wikiText, "==", SECOND_SECTION_OPENING_MARKER)
                 val buffer = StringBuilder()
                 if (wikiText[locationStart - 1] == '\n') {
                     buffer.append(editedLocation.substring(1))
@@ -133,7 +135,7 @@ class CoordinateEditHelper
                 return firstHalf + buffer + lastHalf
             }
             if (wikiText.contains("filedesc")) {
-                val startOfSecondSection = StringUtils.ordinalIndexOf(wikiText, "==", 3)
+                val startOfSecondSection = StringUtils.ordinalIndexOf(wikiText, "==", SECOND_SECTION_OPENING_MARKER)
 
                 if (startOfSecondSection != -1) {
                     val firstHalf = wikiText.substring(0, startOfSecondSection)

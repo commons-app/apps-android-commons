@@ -27,6 +27,8 @@ class ReviewImageFragment : CommonsDaggerSupportFragment() {
         private const val SPAM = 0
         private const val COPYRIGHT = 1
         private const val THANKS = 3
+        private const val DISABLED_REVIEW_BUTTON_ALPHA = 0.5f
+        private const val CATEGORY_PREFIX = "Category:"
         private const val BULLET_GAP_DP = 8
         private const val LIST_INDENT_DP = 24
 
@@ -90,8 +92,8 @@ class ReviewImageFragment : CommonsDaggerSupportFragment() {
                     var value = key
                     // Each category returned has a format like "Category:<some-category-name>"
                     // so remove the prefix "Category:"
-                    if (key.startsWith("Category:")) {
-                        value = key.substring(9)
+                    if (key.startsWith(CATEGORY_PREFIX)) {
+                        value = key.removePrefix(CATEGORY_PREFIX)
                     }
                     value
                 }
@@ -288,9 +290,9 @@ class ReviewImageFragment : CommonsDaggerSupportFragment() {
     fun disableButtons() {
         binding?.apply {
             buttonYes.isEnabled = false
-            buttonYes.alpha = 0.5f
+            buttonYes.alpha = DISABLED_REVIEW_BUTTON_ALPHA
             buttonNo.isEnabled = false
-            buttonNo.alpha = 0.5f
+            buttonNo.alpha = DISABLED_REVIEW_BUTTON_ALPHA
         }
     }
 

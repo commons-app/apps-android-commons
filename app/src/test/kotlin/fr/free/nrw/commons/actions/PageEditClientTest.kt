@@ -5,6 +5,7 @@ import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.isNotNull
 import com.nhaarman.mockitokotlin2.isNull
+import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.never
 import com.nhaarman.mockitokotlin2.times
 import com.nhaarman.mockitokotlin2.verify
@@ -18,15 +19,19 @@ import fr.free.nrw.commons.wikidata.mwapi.MwPostResponse
 import fr.free.nrw.commons.wikidata.mwapi.MwQueryPage
 import fr.free.nrw.commons.wikidata.mwapi.MwQueryResponse
 import fr.free.nrw.commons.wikidata.mwapi.MwQueryResult
+import fr.free.nrw.commons.wikidata.mwapi.MwServiceError
 import io.reactivex.Observable
 import io.reactivex.Single
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.mockito.ArgumentMatchers
 import org.mockito.Mock
 import org.mockito.Mockito
 import org.mockito.MockitoAnnotations
+import java.io.IOException
 
 class PageEditClientTest {
     @Mock
@@ -89,12 +94,48 @@ class PageEditClientTest {
                     ArgumentMatchers.anyString(),
                     ArgumentMatchers.anyString(),
                     ArgumentMatchers.isNull(),
+                    ArgumentMatchers.isNull(),
                     ArgumentMatchers.anyString(),
                 ),
             ).thenReturn(Observable.just(edit))
         pageEditClient.edit("test", "test", "test")
-        verify(pageEditInterface).postEdit(eq("test"), eq("test"), eq("test"), isNull(), eq("test"))
+        verify(pageEditInterface).postEdit(eq("test"), eq("test"), eq("test"), isNull(), isNull(), eq("test"))
     }
+
+    @Test
+    fun editFromRevisionSendsTheRevisionAgainWithTheCaptcha() {
+        whenever(csrfTokenClient.getTokenBlocking()).thenReturn("test")
+        solvedCaptcha = "solved-token"
+        whenever(edit.getEditResult()).thenReturn(editResult)
+        whenever(editResult.hCaptchaSiteKey()).thenReturn("site-key")
+        val saved = mock<Edit>()
+        val savedResult = mock<Edit.Result>()
+        whenever(saved.getEditResult()).thenReturn(savedResult)
+        whenever(savedResult.editSucceeded()).thenReturn(true)
+        whenever(pageEditInterface.postEdit("title", "summary", "text", 42L, null, "test"))
+            .thenReturn(Observable.just(edit))
+        whenever(pageEditInterface.postEdit("title", "summary", "text", 42L, "solved-token", "test"))
+            .thenReturn(Observable.just(saved))
+
+        pageEditClient.editFromRevision("title", "text", "summary", 42L).test().assertValue(true)
+    }
+
+    @Test
+    fun editFromRevisionReportsAnEditConflict() {
+        whenever(csrfTokenClient.getTokenBlocking()).thenReturn("test")
+        val conflict = mwException("editconflict")
+        whenever(pageEditInterface.postEdit("title", "summary", "text", 42L, null, "test"))
+            .thenReturn(Observable.error(conflict))
+
+        pageEditClient.editFromRevision("title", "text", "summary", 42L).test().assertError(conflict)
+
+        assertTrue(conflict.isEditConflict())
+        assertFalse(mwException("badtoken").isEditConflict())
+        assertFalse(IOException().isEditConflict())
+    }
+
+    private fun mwException(code: String) =
+        MwException(GsonUtil.defaultGson.fromJson("{\"code\":\"$code\"}", MwServiceError::class.java), null)
 
     @Test
     fun createOnlyUsesGuardedEndpoint() {
@@ -215,6 +256,9 @@ class PageEditClientTest {
             .getCurrentWikiText("test")
             .test()
             .assertValue("sample content")
+
+        whenever(revision.revisionId()).thenReturn(42L)
+        pageEditClient.getCurrentPage("test").test().assertValue(PageWikiText("sample content", 42L))
     }
 
     /**
@@ -260,15 +304,15 @@ class PageEditClientTest {
     fun testEditSolvesCaptchaAndSendsItAgain() {
         solvedCaptcha = "solved-token"
         Mockito.`when`(csrfTokenClient.getTokenBlocking()).thenReturn("test")
-        whenever(pageEditInterface.postEdit("title", "summary", "text", null, "test"))
+        whenever(pageEditInterface.postEdit("title", "summary", "text", null, null, "test"))
             .thenReturn(Observable.just(editResponse(CAPTCHA_REFUSED)))
-        whenever(pageEditInterface.postEdit("title", "summary", "text", "solved-token", "test"))
+        whenever(pageEditInterface.postEdit("title", "summary", "text", null, "solved-token", "test"))
             .thenReturn(Observable.just(editResponse(SAVED)))
 
         pageEditClient.edit("title", "text", "summary").test().assertValue(true)
 
         assertEquals("test-site-key", askedSiteKey)
-        verify(pageEditInterface).postEdit("title", "summary", "text", "solved-token", "test")
+        verify(pageEditInterface).postEdit("title", "summary", "text", null, "solved-token", "test")
     }
 
     /**

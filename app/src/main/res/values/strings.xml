@@ -43,6 +43,10 @@
     <item quantity="one">%1$d file uploading</item>
     <item quantity="other">%1$d files uploading</item>
   </plurals>
+  <plurals name="uploads_left">
+    <item quantity="one">%1$d upload left</item>
+    <item quantity="other">%1$d uploads left</item>
+  </plurals>
   <plurals name="contributions_subtitle">
     <item quantity="one">(%1$d)</item>
     <item quantity="other">(%1$d)</item>
@@ -671,6 +675,7 @@ Upload your first media by tapping on the add button.</string>
   <string name="caption_edit_helper_show_edit_message">Caption is added.</string>
   <string name="coordinates_edit_helper_edit_message_else">Could not add coordinates.</string>
   <string name="description_edit_helper_edit_message_else">Could not add descriptions.</string>
+  <string name="edit_conflict_message">This page was changed by another edit in the meantime, so your change was not saved. Please open the editor again and redo it.</string>
   <string name="caption_edit_helper_edit_message_else">Could not add caption.</string>
   <string name="coordinates_picking_unsuccessful">Image\'s coordinates not updated</string>
   <string name="descriptions_picking_unsuccessful">Unable to get descriptions.</string>

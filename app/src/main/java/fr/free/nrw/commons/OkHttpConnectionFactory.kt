@@ -20,6 +20,7 @@ import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 object OkHttpConnectionFactory {
+    private const val TIMEOUT_SECONDS = 120L
     private const val CACHE_DIR_NAME = "okhttp-cache"
     private const val NET_CACHE_SIZE = (64 * 1024 * 1024).toLong()
 
@@ -50,14 +51,11 @@ object OkHttpConnectionFactory {
                 } else {
                     null
                 },
-            ).connectTimeout(120, TimeUnit.SECONDS)
-            .writeTimeout(120, TimeUnit.SECONDS)
-            .readTimeout(120, TimeUnit.SECONDS)
-            .addInterceptor(
-                HttpLoggingInterceptor()
-                    .apply { level = HttpLoggingInterceptor.Level.BASIC }
-                    .redactSensitiveHeaders(),
-            ).addInterceptor(ForceCacheInterceptor())
+            ).connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .writeTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .addInterceptor(timberLoggingInterceptor(HttpLoggingInterceptor.Level.BASIC))
+            .addInterceptor(ForceCacheInterceptor())
             .addInterceptor(UnsuccessfulResponseInterceptor())
             .addInterceptor(CommonHeaderRequestInterceptor())
             .build()

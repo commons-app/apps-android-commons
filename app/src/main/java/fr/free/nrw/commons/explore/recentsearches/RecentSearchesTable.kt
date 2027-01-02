@@ -7,6 +7,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * queries and logic necessary to the create, update, delete this table.
  */
 object RecentSearchesTable {
+    private const val TABLE_ADDED_IN_VERSION = 7
     const val TABLE_NAME: String = "recent_searches"
     const val COLUMN_ID: String = "_id"
     const val COLUMN_NAME: String = "name"
@@ -55,8 +56,7 @@ object RecentSearchesTable {
         from: Int,
         to: Int,
     ) {
-        // table added in version 7
-        if (from < 7 && to >= 7) {
+        if (from < TABLE_ADDED_IN_VERSION && to >= TABLE_ADDED_IN_VERSION) {
             onCreate(db)
         }
     }

@@ -3,6 +3,7 @@ package fr.free.nrw.commons
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Bundle
+import android.view.Gravity
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
@@ -19,6 +20,8 @@ import fr.free.nrw.commons.utils.applyEdgeToEdgeTopInsets
 import fr.free.nrw.commons.utils.handleWebUrl
 import fr.free.nrw.commons.utils.setUnderlinedText
 import java.util.Collections
+
+private const val LANGUAGE_SPINNER_LEFT_PADDING_PX = 50
 
 /**
  * Represents about screen of this app
@@ -140,8 +143,8 @@ class AboutActivity : BaseActivity() {
                 LinearLayout.LayoutParams.WRAP_CONTENT,
             )
         spinner.adapter = languageAdapter
-        spinner.gravity = 17
-        spinner.setPadding(50, 0, 0, 0)
+        spinner.gravity = Gravity.CENTER
+        spinner.setPadding(LANGUAGE_SPINNER_LEFT_PADDING_PX, 0, 0, 0)
 
         val positiveButtonRunnable =
             Runnable {

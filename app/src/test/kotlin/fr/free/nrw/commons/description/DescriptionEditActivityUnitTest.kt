@@ -1,6 +1,5 @@
 package fr.free.nrw.commons.description
 
-import android.app.Activity
 import android.app.AlertDialog
 import android.app.ProgressDialog
 import android.content.Context
@@ -14,6 +13,7 @@ import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.R
 import fr.free.nrw.commons.TestCommonsApplication
 import fr.free.nrw.commons.databinding.ActivityDescriptionEditBinding
+import fr.free.nrw.commons.description.EditDescriptionConstants.BASE_REVISION
 import fr.free.nrw.commons.description.EditDescriptionConstants.LIST_OF_DESCRIPTION_AND_CAPTION
 import fr.free.nrw.commons.description.EditDescriptionConstants.WIKITEXT
 import fr.free.nrw.commons.settings.Prefs
@@ -22,10 +22,12 @@ import fr.free.nrw.commons.upload.UploadMediaDetailAdapter
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
+import io.mockk.verify
 import io.reactivex.Single
 import io.reactivex.plugins.RxJavaPlugins
 import io.reactivex.schedulers.Schedulers
 import io.reactivex.subjects.SingleSubject
+import org.junit.After
 import org.junit.Assert
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -39,6 +41,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows
+import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
 import org.robolectric.shadows.ShadowAlertDialog
@@ -52,7 +55,8 @@ import java.util.Date
 @LooperMode(LooperMode.Mode.PAUSED)
 class DescriptionEditActivityUnitTest {
     private lateinit var context: Context
-    private lateinit var activity: Activity
+    private lateinit var controller: ActivityController<DescriptionEditActivity>
+    private lateinit var activity: DescriptionEditActivity
     private lateinit var uploadMediaDetails: ArrayList<UploadMediaDetail>
     private lateinit var binding: ActivityDescriptionEditBinding
 
@@ -90,13 +94,19 @@ class DescriptionEditActivityUnitTest {
         val bundle = Bundle()
         bundle.putParcelableArrayList(LIST_OF_DESCRIPTION_AND_CAPTION, uploadMediaDetails)
         bundle.putString(WIKITEXT, "desc")
+        bundle.putLong(BASE_REVISION, 42L)
         bundle.putString(Prefs.DESCRIPTION_LANGUAGE, "bn")
         bundle.putParcelable("media", media)
         intent.putExtras(bundle)
         mockkObject(CommonsApplication)
         every { CommonsApplication.instance }.returns(commonsApplication)
+        controller = Robolectric.buildActivity(DescriptionEditActivity::class.java, intent)
         activity =
-            Robolectric.buildActivity(DescriptionEditActivity::class.java, intent).create().get()
+            controller
+                .create()
+                .start()
+                .resume()
+                .get()
         binding = Whitebox.getInternalState(activity, "binding")
 
         Whitebox.setInternalState(activity, "wikiText", "Description=")
@@ -107,6 +117,11 @@ class DescriptionEditActivityUnitTest {
         Whitebox.setInternalState(activity, "media", media)
         Whitebox.setInternalState(activity, "descriptionAndCaptions", uploadMediaDetails)
         `when`(uploadMediaDetailAdapter.items).thenReturn(uploadMediaDetails)
+    }
+
+    @After
+    fun tearDown() {
+        controller.close()
     }
 
     @Test
@@ -126,30 +141,183 @@ class DescriptionEditActivityUnitTest {
 
     @Test
     @Throws(Exception::class)
-    fun testUpdateDescription() {
+    fun updateDescriptionWaitsForPendingEditsBeforeFinishing() {
         Shadows.shadowOf(Looper.getMainLooper()).idle()
-        val method: Method =
-            DescriptionEditActivity::class.java.getDeclaredMethod(
-                "updateDescription",
-                List::class.java,
-            )
-        method.isAccessible = true
-        method.invoke(activity, mutableListOf(UploadMediaDetail("en", "desc")))
-        assertEquals(activity.isFinishing, true)
+        val description = SingleSubject.create<Boolean>()
+        val helper = mockk<DescriptionEditHelper>()
+        every { helper.addDescription(any(), any(), any(), any()) } returns description
+        every { helper.addCaption(any(), any(), any(), any()) } returns Single.just(true)
+        Whitebox.setInternalState(activity, "descriptionEditHelper", helper)
+        val previousIoHandler = RxJavaPlugins.getIoSchedulerHandler()
+        RxJavaPlugins.setIoSchedulerHandler { Schedulers.trampoline() }
+        try {
+            val method: Method =
+                DescriptionEditActivity::class.java.getDeclaredMethod(
+                    "updateDescription",
+                    List::class.java,
+                )
+            method.isAccessible = true
+            method.invoke(activity, mutableListOf(UploadMediaDetail("en", "desc")))
+
+            Assert.assertTrue(description.hasObservers())
+            Assert.assertFalse(activity.isFinishing)
+
+            description.onSuccess(true)
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+            Assert.assertTrue(activity.isFinishing)
+        } finally {
+            RxJavaPlugins.setIoSchedulerHandler(previousIoHandler)
+        }
     }
 
     @Test
     @Throws(Exception::class)
-    fun testOnSubmitButtonClicked() {
+    fun submitKeepsProgressDialogOpenUntilAllEditsFinish() {
         Shadows.shadowOf(Looper.getMainLooper()).idle()
-        val method: Method =
-            DescriptionEditActivity::class.java.getDeclaredMethod(
-                "onSubmitButtonClicked",
-                View::class.java,
-            )
-        method.isAccessible = true
-        method.invoke(activity, null)
-        assertEquals(activity.isFinishing, true)
+        val description = SingleSubject.create<Boolean>()
+        val caption = SingleSubject.create<Boolean>()
+        val helper = mockk<DescriptionEditHelper>()
+        every { helper.addDescription(any(), any(), any(), any()) } returns description
+        every { helper.addCaption(any(), any(), any(), any()) } returns caption
+        Whitebox.setInternalState(activity, "descriptionEditHelper", helper)
+        val previousIoHandler = RxJavaPlugins.getIoSchedulerHandler()
+        RxJavaPlugins.setIoSchedulerHandler { Schedulers.trampoline() }
+        try {
+            val method: Method =
+                DescriptionEditActivity::class.java.getDeclaredMethod(
+                    "onSubmitButtonClicked",
+                    View::class.java,
+                )
+            method.isAccessible = true
+            method.invoke(activity, null)
+
+            val dialog = ShadowProgressDialog.getLatestDialog() as ProgressDialog
+            Assert.assertTrue(dialog.isShowing)
+            Assert.assertTrue(description.hasObservers())
+            Assert.assertFalse(activity.isFinishing)
+
+            description.onSuccess(true)
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+            Assert.assertTrue(caption.hasObservers())
+            Assert.assertTrue(dialog.isShowing)
+            Assert.assertFalse(activity.isFinishing)
+
+            caption.onSuccess(true)
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+            Assert.assertFalse(dialog.isShowing)
+            Assert.assertTrue(activity.isFinishing)
+        } finally {
+            RxJavaPlugins.setIoSchedulerHandler(previousIoHandler)
+        }
+    }
+
+    @Test
+    @Throws(Exception::class)
+    fun submitDismissesProgressAndFinishesAfterEditFailure() {
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        val description = SingleSubject.create<Boolean>()
+        val helper = mockk<DescriptionEditHelper>()
+        every { helper.addDescription(any(), any(), any(), any()) } returns description
+        every { helper.addCaption(any(), any(), any(), any()) } returns Single.just(true)
+        Whitebox.setInternalState(activity, "descriptionEditHelper", helper)
+        val previousIoHandler = RxJavaPlugins.getIoSchedulerHandler()
+        RxJavaPlugins.setIoSchedulerHandler { Schedulers.trampoline() }
+        try {
+            val method: Method =
+                DescriptionEditActivity::class.java.getDeclaredMethod(
+                    "onSubmitButtonClicked",
+                    View::class.java,
+                )
+            method.isAccessible = true
+            method.invoke(activity, null)
+
+            val dialog = ShadowProgressDialog.getLatestDialog() as ProgressDialog
+            Assert.assertTrue(dialog.isShowing)
+
+            description.onError(IOException("offline"))
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+            Assert.assertFalse(dialog.isShowing)
+            Assert.assertTrue(activity.isFinishing)
+        } finally {
+            RxJavaPlugins.setIoSchedulerHandler(previousIoHandler)
+        }
+    }
+
+    @Test
+    @Throws(Exception::class)
+    fun secondSubmitWhileSavingDoesNotSendDuplicateEdits() {
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        val description = SingleSubject.create<Boolean>()
+        val helper = mockk<DescriptionEditHelper>()
+        every { helper.addDescription(any(), any(), any(), any()) } returns description
+        every { helper.addCaption(any(), any(), any(), any()) } returns Single.just(true)
+        Whitebox.setInternalState(activity, "descriptionEditHelper", helper)
+        val previousIoHandler = RxJavaPlugins.getIoSchedulerHandler()
+        RxJavaPlugins.setIoSchedulerHandler { Schedulers.trampoline() }
+        try {
+            val method: Method =
+                DescriptionEditActivity::class.java.getDeclaredMethod(
+                    "onSubmitButtonClicked",
+                    View::class.java,
+                )
+            method.isAccessible = true
+            method.invoke(activity, null)
+            method.invoke(activity, null)
+
+            Assert.assertTrue(description.hasObservers())
+            verify(exactly = 1) { helper.addDescription(any(), any(), any(), 42L) }
+            verify(exactly = 1) { helper.addCaption(any(), any(), any(), any()) }
+        } finally {
+            RxJavaPlugins.setIoSchedulerHandler(previousIoHandler)
+        }
+    }
+
+    @Test
+    @Throws(Exception::class)
+    fun pendingEditsSurviveRecreationAndCloseTheRecreatedScreen() {
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        val description = SingleSubject.create<Boolean>()
+        val caption = SingleSubject.create<Boolean>()
+        val helper = mockk<DescriptionEditHelper>()
+        every { helper.addDescription(any(), any(), any(), any()) } returns description
+        every { helper.addCaption(any(), any(), any(), any()) } returns caption
+        Whitebox.setInternalState(activity, "descriptionEditHelper", helper)
+        val previousIoHandler = RxJavaPlugins.getIoSchedulerHandler()
+        RxJavaPlugins.setIoSchedulerHandler { Schedulers.trampoline() }
+        try {
+            val method: Method =
+                DescriptionEditActivity::class.java.getDeclaredMethod(
+                    "onSubmitButtonClicked",
+                    View::class.java,
+                )
+            method.isAccessible = true
+            method.invoke(activity, null)
+
+            Assert.assertTrue(description.hasObservers())
+
+            // Recreating the screen simulates rotating it or changing the theme while saving.
+            val recreated = controller.recreate().get()
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+            Assert.assertSame(activity.viewModel, recreated.viewModel)
+            val dialog = ShadowProgressDialog.getLatestDialog() as ProgressDialog
+            Assert.assertTrue(dialog.isShowing)
+            Assert.assertFalse(recreated.isFinishing)
+
+            description.onSuccess(true)
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+            Assert.assertTrue(caption.hasObservers())
+            Assert.assertTrue(dialog.isShowing)
+            Assert.assertFalse(recreated.isFinishing)
+
+            caption.onSuccess(true)
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+            Assert.assertFalse(dialog.isShowing)
+            Assert.assertTrue(recreated.isFinishing)
+        } finally {
+            RxJavaPlugins.setIoSchedulerHandler(previousIoHandler)
+        }
     }
 
     @Test
@@ -158,7 +326,7 @@ class DescriptionEditActivityUnitTest {
         val description = SingleSubject.create<Boolean>()
         val caption = SingleSubject.create<Boolean>()
         val helper = mockk<DescriptionEditHelper>()
-        every { helper.addDescription(any(), any(), any()) } returns description
+        every { helper.addDescription(any(), any(), any(), 42L) } returns description
         every { helper.addCaption(any(), any(), any(), any()) } returns caption
         Whitebox.setInternalState(activity, "descriptionEditHelper", helper)
         val previousIoHandler = RxJavaPlugins.getIoSchedulerHandler()
@@ -192,7 +360,7 @@ class DescriptionEditActivityUnitTest {
         val english = SingleSubject.create<Boolean>()
         val french = SingleSubject.create<Boolean>()
         val helper = mockk<DescriptionEditHelper>()
-        every { helper.addDescription(any(), any(), any()) } returns Single.just(true)
+        every { helper.addDescription(any(), any(), any(), 42L) } returns Single.just(true)
         every { helper.addCaption(any(), any(), "en", any()) } returns english
         every { helper.addCaption(any(), any(), "fr", any()) } returns french
         Whitebox.setInternalState(activity, "descriptionEditHelper", helper)
@@ -228,7 +396,7 @@ class DescriptionEditActivityUnitTest {
         val description = SingleSubject.create<Boolean>()
         val caption = SingleSubject.create<Boolean>()
         val helper = mockk<DescriptionEditHelper>()
-        every { helper.addDescription(any(), any(), any()) } returns description
+        every { helper.addDescription(any(), any(), any(), 42L) } returns description
         every { helper.addCaption(any(), any(), any(), any()) } returns caption
         Whitebox.setInternalState(activity, "descriptionEditHelper", helper)
         val previousIoHandler = RxJavaPlugins.getIoSchedulerHandler()

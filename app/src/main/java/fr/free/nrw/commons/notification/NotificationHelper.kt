@@ -29,6 +29,7 @@ class NotificationHelper
             const val NOTIFICATION_EDIT_COORDINATES = 3
             const val NOTIFICATION_EDIT_DESCRIPTION = 4
             const val NOTIFICATION_EDIT_DEPICTIONS = 5
+            const val NOTIFICATION_EDIT_CONFLICT = 6
         }
 
         private val notificationManager: NotificationManager =

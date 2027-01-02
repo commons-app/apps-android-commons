@@ -7,6 +7,7 @@ import android.view.View
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import fr.free.nrw.commons.CommonsApplication
@@ -15,6 +16,7 @@ import fr.free.nrw.commons.R
 import fr.free.nrw.commons.auth.SessionManager
 import fr.free.nrw.commons.auth.csrf.InvalidLoginTokenException
 import fr.free.nrw.commons.databinding.ActivityDescriptionEditBinding
+import fr.free.nrw.commons.description.EditDescriptionConstants.BASE_REVISION
 import fr.free.nrw.commons.description.EditDescriptionConstants.LIST_OF_DESCRIPTION_AND_CAPTION
 import fr.free.nrw.commons.description.EditDescriptionConstants.WIKITEXT
 import fr.free.nrw.commons.recentlanguages.RecentLanguagesDao
@@ -25,8 +27,6 @@ import fr.free.nrw.commons.upload.UploadMediaDetail
 import fr.free.nrw.commons.upload.UploadMediaDetailAdapter
 import fr.free.nrw.commons.utils.applyEdgeToEdgeTopPaddingInsets
 import io.reactivex.Single
-import io.reactivex.android.schedulers.AndroidSchedulers
-import io.reactivex.schedulers.Schedulers
 import timber.log.Timber
 import javax.inject.Inject
 
@@ -53,6 +53,11 @@ class DescriptionEditActivity :
     var wikiText: String? = null
 
     /**
+     * Revision that [wikiText] comes from
+     */
+    private var baseRevision = 0L
+
+    /**
      * Media object
      */
     var media: Media? = null
@@ -66,6 +71,9 @@ class DescriptionEditActivity :
      * For showing progress dialog
      */
     private val dialogs = DescriptionEditDialogs(this)
+
+    /** Keeps the running edits alive when the activity is recreated. */
+    internal lateinit var viewModel: DescriptionEditViewModel
 
     @Inject
     lateinit var recentLanguagesDao: RecentLanguagesDao
@@ -94,17 +102,33 @@ class DescriptionEditActivity :
         binding.toolbar.applyEdgeToEdgeTopPaddingInsets()
         setContentView(binding.root)
 
+        viewModel = ViewModelProvider(this)[DescriptionEditViewModel::class.java]
+        viewModel.state.observe(this) { state ->
+            when (state) {
+                DescriptionEditState.Saving -> dialogs.showLoggingProgressBar()
+                DescriptionEditState.Finished -> {
+                    dialogs.dismissLoggingProgressBar()
+                    if (!isFinishing && !isDestroyed) {
+                        finish()
+                    }
+                }
+                DescriptionEditState.Idle -> Unit
+            }
+        }
+
         val bundle = intent.extras
 
         if (savedInstanceState != null) {
             descriptionAndCaptions = savedInstanceState.getParcelableArrayList(LIST_OF_DESCRIPTION_AND_CAPTION)
             wikiText = savedInstanceState.getString(WIKITEXT)
+            baseRevision = savedInstanceState.getLong(BASE_REVISION)
             savedLanguageValue = savedInstanceState.getString(Prefs.DESCRIPTION_LANGUAGE)!!
             media = savedInstanceState.getParcelable("media")
         } else {
             descriptionAndCaptions =
                 bundle!!.getParcelableArrayList(LIST_OF_DESCRIPTION_AND_CAPTION)!!
             wikiText = bundle.getString(WIKITEXT)
+            baseRevision = bundle.getLong(BASE_REVISION)
             savedLanguageValue = bundle.getString(Prefs.DESCRIPTION_LANGUAGE)!!
             media = bundle.getParcelable("media")
         }
@@ -163,10 +187,9 @@ class DescriptionEditActivity :
     // View.OnClickListener method reference, see onCreate
     @Suppress("UnusedParameter")
     private fun onSubmitButtonClicked(view: View) {
-        dialogs.showLoggingProgressBar()
+        if (viewModel.isSaving) return
         val uploadMediaDetails = uploadMediaDetailAdapter.items
         updateDescription(uploadMediaDetails)
-        finish()
     }
 
     /**
@@ -177,7 +200,6 @@ class DescriptionEditActivity :
         val details = uploadMediaDetails.filterNotNull()
         val updatedWikiText = replaceDescriptionParameter(wikiText!!, details)
         editDescription(media!!, updatedWikiText, ArrayList(details))
-        finish()
     }
 
     /**
@@ -207,6 +229,7 @@ class DescriptionEditActivity :
                         applicationContext,
                         media,
                         updatedWikiText,
+                        baseRevision,
                     ).doOnSuccess { Timber.d("Descriptions are added.") }
                     .doOnError { error -> Timber.e(error, "Description edit failed") }
                     // A failed edit must not stop the captions after it
@@ -256,7 +279,7 @@ class DescriptionEditActivity :
                 }
             }
         }
-        sendOneAfterTheOther(edits)
+        viewModel.sendOneAfterTheOther(edits)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -267,21 +290,9 @@ class DescriptionEditActivity :
             uploadMediaDetailAdapter.items as ArrayList<out Parcelable?>,
         )
         outState.putString(WIKITEXT, wikiText)
+        outState.putLong(BASE_REVISION, baseRevision)
         outState.putString(Prefs.DESCRIPTION_LANGUAGE, savedLanguageValue)
         // save Media
         outState.putParcelable("media", media)
     }
-}
-
-private fun sendOneAfterTheOther(edits: List<Single<Boolean>>) {
-    // The screen closes immediately. Keeping this subscription on the activity
-    // disposable cancels the edits in onDestroy, before Commons has stored them.
-    Single
-        .concat(edits)
-        .subscribeOn(Schedulers.io())
-        .observeOn(AndroidSchedulers.mainThread())
-        .subscribe(
-            { },
-            { error -> Timber.e(error, "Description or caption edit failed") },
-        )
 }

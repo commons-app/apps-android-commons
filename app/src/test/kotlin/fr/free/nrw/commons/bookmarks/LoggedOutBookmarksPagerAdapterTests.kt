@@ -2,6 +2,7 @@ package fr.free.nrw.commons.bookmarks
 
 import android.content.Context
 import androidx.fragment.app.FragmentManager
+import com.nhaarman.mockitokotlin2.whenever
 import fr.free.nrw.commons.TestCommonsApplication
 import org.junit.Assert
 import org.junit.Before
@@ -35,6 +36,7 @@ class LoggedOutBookmarksPagerAdapterTests {
     @Before
     fun setUp() {
         MockitoAnnotations.openMocks(this)
+        whenever(fragmentManager.fragments).thenReturn(emptyList())
         bookmarksPagerAdapter = BookmarksPagerAdapter(fragmentManager, context, true)
     }
 

@@ -39,6 +39,9 @@ import timber.log.Timber
 import java.util.Locale
 import java.util.regex.Pattern
 
+private const val LANGUAGE_DIALOG_WIDTH_RATIO = 0.90
+private const val MAX_RECENT_LANGUAGES = 5
+
 class UploadMediaDetailAdapter : RecyclerView.Adapter<UploadMediaDetailAdapter.ViewHolder> {
     private var uploadMediaDetails: MutableList<UploadMediaDetail>
     private var selectedLanguages: MutableMap<Int, String>
@@ -363,11 +366,11 @@ class UploadMediaDetailAdapter : RecyclerView.Adapter<UploadMediaDetailAdapter.V
             dialog.window!!.setLayout(
                 (
                     view.context.resources.displayMetrics.widthPixels
-                        * 0.90
+                        * LANGUAGE_DIALOG_WIDTH_RATIO
                 ).toInt(),
                 (
                     view.context.resources.displayMetrics.heightPixels
-                        * 0.90
+                        * LANGUAGE_DIALOG_WIDTH_RATIO
                 ).toInt(),
             )
             dialog.show()
@@ -551,8 +554,8 @@ class UploadMediaDetailAdapter : RecyclerView.Adapter<UploadMediaDetailAdapter.V
                 recentLanguagesTextView!!.visibility = View.GONE
                 separator!!.visibility = View.GONE
             } else {
-                if (recentLanguages.size > 5) {
-                    for (i in recentLanguages.size - 1 downTo 5) {
+                if (recentLanguages.size > MAX_RECENT_LANGUAGES) {
+                    for (i in recentLanguages.size - 1 downTo MAX_RECENT_LANGUAGES) {
                         recentLanguagesDao.deleteRecentLanguage(
                             recentLanguages[i]
                                 .languageCode,

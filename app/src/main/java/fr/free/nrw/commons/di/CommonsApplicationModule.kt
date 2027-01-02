@@ -174,7 +174,7 @@ open class CommonsApplicationModule(
     @Provides
     @Singleton
     @Named("thumbnail-cache")
-    open fun provideLruCache(): LruCache<String, String> = LruCache(1024)
+    open fun provideLruCache(): LruCache<String, String> = LruCache(THUMBNAIL_CACHE_ENTRIES)
 
     @Provides
     @Singleton
@@ -215,6 +215,7 @@ open class CommonsApplicationModule(
             MIGRATION_26_27,
             MIGRATION_27_28,
             MIGRATION_28_29,
+            MIGRATION_29_30,
         ).fallbackToDestructiveMigration()
             .build()
 
@@ -252,6 +253,10 @@ open class CommonsApplicationModule(
     fun provideTimeProvider(): TimeProvider = TimeProvider(System::currentTimeMillis)
 
     companion object {
+        private const val THUMBNAIL_CACHE_ENTRIES = 1_024
+        private const val VERSION_BEFORE_LOCATION_BOOKMARKS = 19
+        private const val LOCATION_BOOKMARKS_VERSION = 20
+
         const val IO_THREAD: String = "io_thread"
         const val MAIN_THREAD: String = "main_thread"
 
@@ -268,7 +273,7 @@ open class CommonsApplicationModule(
             }
 
         private val MIGRATION_19_TO_20 =
-            object : Migration(19, 20) {
+            object : Migration(VERSION_BEFORE_LOCATION_BOOKMARKS, LOCATION_BOOKMARKS_VERSION) {
                 override fun migrate(db: SupportSQLiteDatabase) {
                     db.execSQL(
                         """
@@ -355,8 +360,11 @@ private val ROOM_TABLES_ADDED_IN_22 =
         """.trimIndent(),
     )
 
+private const val VERSION_BEFORE_LEGACY_IMPORT = 21
+private const val LEGACY_IMPORT_VERSION = 22
+
 val MIGRATION_21_22 =
-    object : Migration(21, 22) {
+    object : Migration(VERSION_BEFORE_LEGACY_IMPORT, LEGACY_IMPORT_VERSION) {
         override fun migrate(db: SupportSQLiteDatabase) {
             ROOM_TABLES_ADDED_IN_22.forEach { db.execSQL(it) }
             // copying data from old "commons.db"  to new "commons_room.db".
@@ -526,6 +534,25 @@ val MIGRATION_28_29 =
             if ("pendingWikidataItem" !in contributionColumns(db)) {
                 db.execSQL("ALTER TABLE contribution ADD COLUMN pendingWikidataItem TEXT")
             }
+        }
+    }
+
+/**
+ * Creates the `bookmarks_categories` table, which was added to [AppDatabase] without a migration,
+ * so that upgraded installs do not crash when bookmarking a category.
+ */
+@Suppress("MagicNumber") // Version numbers of the migration
+val MIGRATION_29_30 =
+    object : Migration(29, 30) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `bookmarks_categories` (
+                    `categoryName` TEXT NOT NULL,
+                    PRIMARY KEY(`categoryName`)
+                )
+                """.trimIndent(),
+            )
         }
     }
 

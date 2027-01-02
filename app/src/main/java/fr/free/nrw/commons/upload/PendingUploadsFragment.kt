@@ -88,7 +88,7 @@ class PendingUploadsFragment :
                     binding.nopendingTextView.visibility = View.GONE
                     binding.pendingUplaodsLl.visibility = View.VISIBLE
                     adapter.submitList(list)
-                    binding.progressTextView.setText("$contributionsSize uploads left")
+                    binding.progressTextView.text = uploadsLeftText(requireContext(), contributionsSize)
                 }
             }
         // Read from the database, because the list only holds the rows loaded so far, and

@@ -3,7 +3,6 @@ package fr.free.nrw.commons.ui
 import android.content.Context
 import android.content.res.TypedArray
 import android.os.Build
-import android.os.Build.VERSION
 import android.util.AttributeSet
 import com.google.android.material.textfield.TextInputEditText
 import fr.free.nrw.commons.R
@@ -29,7 +28,7 @@ class PasteSensitiveTextInputEditText @JvmOverloads constructor(
         }
 
         // if it's paste and formatting not allowed
-        val proceeded: Boolean = if (VERSION.SDK_INT >= 23) {
+        val proceeded: Boolean = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             super.onTextContextMenuItem(android.R.id.pasteAsPlainText)
         } else {
             val success = super.onTextContextMenuItem(id)
