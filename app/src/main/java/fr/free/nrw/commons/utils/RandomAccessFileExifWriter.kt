@@ -231,7 +231,7 @@ object RandomAccessFileExifWriter {
                 )
             }
         } catch (e: IOException) {
-            if (updates.containsKey(TAG_ID_GPS_IFD_POINTER)) throw e
+            if (null in updates.values) throw e
             Timber.e(e, "Failed to update EXIF tags via RandomAccessFile")
         }
     }
@@ -294,15 +294,12 @@ object RandomAccessFileExifWriter {
             raf.seek(afterEntry)
         }
 
-        // Removing the GPS pointer hides the entire directory, including unlisted GPS fields.
-        if (group == IfdGroup.GPS && updates.containsKey(TAG_ID_GPS_IFD_POINTER)) {
-            eraseGpsValue(raf, exif, valOrOff, cnt.toLong() * typeUnitSize(type))
-            raf.seek(afterEntry)
-        }
-        // Remove or overwrite matching tags.
-        if (!updates.containsKey(tagId)) return
+        // Removing the GPS pointer also hides unlisted fields in that directory.
+        val removingGps = group == IfdGroup.GPS && updates.containsKey(TAG_ID_GPS_IFD_POINTER)
+        if (!removingGps && !updates.containsKey(tagId)) return
 
         if (updates[tagId] == null) {
+            eraseExternalValue(raf, exif, valOrOff, cnt.toLong() * typeUnitSize(type))
             removeTag(raf, entryPos, afterEntry)
         } else {
             updateTag(
@@ -430,12 +427,12 @@ private fun redactPng(file: File, tags: Set<String>): Boolean {
 }
 
 
-/** GPS rationals live outside the directory entry. Never follow an offset into image data. */
-private fun eraseGpsValue(raf: RandomAccessFile, exif: ExifLocation, offset: Int, size: Long) {
+/** Values up to four bytes are erased with the entry. Larger values use a TIFF-relative offset. */
+private fun eraseExternalValue(raf: RandomAccessFile, exif: ExifLocation, offset: Int, size: Long) {
     if (size in 0..LONG_SIZE_BYTES.toLong()) return
     val start = exif.tiffBase + offset
     if (size < 0 || offset < 0 || start + size > minOf(exif.end, raf.length())) {
-        throw IOException("GPS value outside EXIF segment")
+        throw IOException("Value outside EXIF segment")
     }
     raf.seek(start)
     raf.write(ByteArray(size.toInt()))

@@ -15,15 +15,18 @@ import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.FragmentTransaction
 import androidx.test.core.app.ApplicationProvider
 import com.nhaarman.mockitokotlin2.any
+import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.times
 import com.nhaarman.mockitokotlin2.verify
 import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.OkHttpConnectionFactory
 import fr.free.nrw.commons.TestCommonsApplication
+import fr.free.nrw.commons.bookmarks.BookmarkListRootFragment
 import fr.free.nrw.commons.category.GridViewAdapter
 import fr.free.nrw.commons.createTestClient
 import fr.free.nrw.commons.databinding.FragmentBookmarksPicturesBinding
 import fr.free.nrw.commons.media.MediaClient
+import fr.free.nrw.commons.media.MediaDetailPagerFragment
 import fr.free.nrw.commons.profile.ProfileActivity
 import media
 import org.junit.Assert
@@ -176,5 +179,55 @@ class BookmarkPicturesFragmentUnitTests {
         verify(statusTextView, times(1)).setVisibility(GONE)
         verify(gridView, times(1)).setVisibility(VISIBLE)
         verify(gridView, times(1)).setAdapter(any())
+    }
+
+    @Test
+    fun testHandleSuccessFirstLoadNotifiesMediaDetailPager() {
+        shadowOf(getMainLooper()).idle()
+        val rootFragment = BookmarkListRootFragment()
+        val mediaDetails = mock<MediaDetailPagerFragment>()
+        Whitebox.setInternalState(rootFragment, "mediaDetails", mediaDetails)
+        Whitebox.setInternalState(fragment, "mParentFragment", rootFragment)
+        BookmarkPicturesFragment::class.java
+            .getDeclaredField("gridAdapter")
+            .apply { isAccessible = true }
+            .set(fragment, null)
+
+        val method: Method =
+            BookmarkPicturesFragment::class.java.getDeclaredMethod(
+                "handleSuccess",
+                List::class.java,
+            )
+        method.isAccessible = true
+        method.invoke(fragment, listOf(media()))
+
+        verify(mediaDetails, times(1)).notifyDataSetChanged()
+        verify(progressBar, times(1)).setVisibility(GONE)
+        verify(statusTextView, times(1)).setVisibility(GONE)
+        verify(gridView, times(1)).setVisibility(VISIBLE)
+    }
+
+    @Test
+    fun testHandleSuccessEmptyNotifiesMediaDetailPager() {
+        val rootFragment = BookmarkListRootFragment()
+        val mediaDetails = mock<MediaDetailPagerFragment>()
+        Whitebox.setInternalState(rootFragment, "mediaDetails", mediaDetails)
+        Whitebox.setInternalState(fragment, "mParentFragment", rootFragment)
+        BookmarkPicturesFragment::class.java
+            .getDeclaredField("gridAdapter")
+            .apply { isAccessible = true }
+            .set(fragment, null)
+
+        val method: Method =
+            BookmarkPicturesFragment::class.java.getDeclaredMethod(
+                "handleSuccess",
+                List::class.java,
+            )
+        method.isAccessible = true
+        method.invoke(fragment, emptyList<Media>())
+
+        verify(mediaDetails, times(1)).notifyDataSetChanged()
+        verify(progressBar, times(1)).setVisibility(GONE)
+        verify(statusTextView, times(1)).setVisibility(VISIBLE)
     }
 }

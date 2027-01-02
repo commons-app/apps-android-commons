@@ -14,6 +14,8 @@ import fr.free.nrw.commons.bookmarks.items.BookmarkItemsFragment
 import fr.free.nrw.commons.bookmarks.locations.BookmarkLocationsFragment
 import fr.free.nrw.commons.bookmarks.pictures.BookmarkPicturesFragment
 import fr.free.nrw.commons.category.CategoryImagesCallback
+import fr.free.nrw.commons.contributions.MainActivity
+import fr.free.nrw.commons.contributions.hideTabs
 import fr.free.nrw.commons.databinding.FragmentFeaturedRootBinding
 import fr.free.nrw.commons.di.CommonsDaggerSupportFragment
 import fr.free.nrw.commons.media.MediaDetailPagerFragment
@@ -88,6 +90,7 @@ class BookmarkListRootFragment :
                     .filterIsInstance<MediaDetailPagerFragment>()
                     .firstOrNull()
             listFragment = restoredListFragment()
+            restoreOpenMediaDetailsUi()
         } else {
             navigator.setFragment(listFragment!!, mediaDetails)
         }
@@ -183,5 +186,24 @@ private fun BookmarkListRootFragment.restoredListFragment(): Fragment? {
         order == CATEGORIES_PAGE_ORDER ->
             fragments.filterIsInstance<BookmarkCategoriesFragment>().firstOrNull()
         else -> null
+    }
+}
+
+private fun BookmarkListRootFragment.restoreOpenMediaDetailsUi() {
+    val restoredDetails = mediaDetails ?: return
+    if (restoredDetails.isHidden) return
+    (parentFragment as? BookmarkFragment)?.let { bookmarkFragment ->
+        bookmarkFragment.binding?.tabLayout?.visibility = View.GONE
+        bookmarkFragment.setScroll(false)
+    }
+    (activity as? MainActivity)?.hideTabs()
+    viewPagerNotifyDataSetChanged()
+}
+
+internal fun BookmarkListRootFragment.onPicturesLoadFinished() {
+    viewPagerNotifyDataSetChanged()
+    val pendingPage = mediaDetails?.pendingPageToRestore ?: return
+    if (pendingPage >= getTotalMediaCount()) {
+        navigator.closeMediaDetails()
     }
 }

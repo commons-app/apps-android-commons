@@ -6,10 +6,12 @@ import fr.free.nrw.commons.auth.login.LoginCallback
 import fr.free.nrw.commons.auth.login.LoginClient
 import fr.free.nrw.commons.auth.login.LoginFailedException
 import fr.free.nrw.commons.auth.login.LoginResult
+import fr.free.nrw.commons.upload.worker.isConnectionProblem
 import fr.free.nrw.commons.wikidata.mwapi.MwQueryResponse
 import retrofit2.Call
 import retrofit2.Response
 import timber.log.Timber
+import java.io.IOException
 import java.util.concurrent.Callable
 import java.util.concurrent.CancellationException
 import java.util.concurrent.Executors.newSingleThreadExecutor
@@ -60,10 +62,17 @@ class CsrfTokenClient(
             } catch (e: InterruptedException) {
                 Thread.currentThread().interrupt()
                 Timber.w(e)
+            } catch (e: InvalidLoginTokenException) {
+                // Commons answered, so this is a real login problem
+                Timber.w(e)
+                lastFailure = e
             } catch (e: Exception) {
                 // External login and token calls can fail in many ways, so transient failures are retried.
                 Timber.w(e)
-                lastFailure = e
+                // On the main thread the login retry always fails, which must not hide that there is no internet
+                if (lastFailure?.isConnectionProblem() != true) {
+                    lastFailure = e
+                }
             }
         }
 
@@ -85,6 +94,10 @@ class CsrfTokenClient(
         lastFailure: Throwable?,
     ): String {
         if (token.isEmpty() || token == ANON_TOKEN) {
+            // No internet says nothing about the login, so the user must stay logged in
+            if (lastFailure?.isConnectionProblem() == true) {
+                throw IOException(NO_CONNECTION_MESSAGE, lastFailure)
+            }
             throw InvalidLoginTokenException(ANONYMOUS_TOKEN_MESSAGE, lastFailure)
         }
         return token
@@ -229,6 +242,7 @@ class CsrfTokenClient(
         private const val MAX_RETRIES_OF_LOGIN_BLOCKING = 2
         const val INVALID_TOKEN_ERROR_MESSAGE = "Invalid token, or login failure."
         const val ANONYMOUS_TOKEN_MESSAGE = "App believes we're logged in, but got anonymous token."
+        private const val NO_CONNECTION_MESSAGE = "Could not reach the server to get a token."
     }
 }
 
