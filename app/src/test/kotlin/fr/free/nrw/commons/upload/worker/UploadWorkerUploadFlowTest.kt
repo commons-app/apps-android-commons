@@ -26,6 +26,7 @@ import com.nhaarman.mockitokotlin2.whenever
 import fr.free.nrw.commons.CommonsApplication
 import fr.free.nrw.commons.Media
 import fr.free.nrw.commons.R
+import fr.free.nrw.commons.auth.SessionManager
 import fr.free.nrw.commons.auth.csrf.CsrfTokenClient
 import fr.free.nrw.commons.category.CategoryRedirectResolver
 import fr.free.nrw.commons.contributions.ChunkInfo
@@ -37,6 +38,7 @@ import fr.free.nrw.commons.di.CommonsApplicationComponent
 import fr.free.nrw.commons.media.MediaClient
 import fr.free.nrw.commons.nearby.Place
 import fr.free.nrw.commons.nearby.PlacesRepository
+import fr.free.nrw.commons.upload.FileUtilsWrapper
 import fr.free.nrw.commons.upload.StashUploadResult
 import fr.free.nrw.commons.upload.StashUploadState
 import fr.free.nrw.commons.upload.UploadClient
@@ -48,6 +50,7 @@ import io.mockk.every
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import io.reactivex.Completable
+import io.reactivex.Maybe
 import io.reactivex.Observable
 import io.reactivex.Single
 import kotlinx.coroutines.Dispatchers
@@ -67,6 +70,7 @@ import org.powermock.reflect.Whitebox
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import java.util.Date
 
@@ -86,6 +90,8 @@ class UploadWorkerUploadFlowTest {
     private val notifications = mock<UploadNotificationHelper>()
     private val placesRepository = mock<PlacesRepository>()
     private val application = mock<CommonsApplication>()
+    private val fileUtils = mock<FileUtilsWrapper>()
+    private val sessionManager = mock<SessionManager>()
 
     @Before
     fun setUp() {
@@ -103,6 +109,9 @@ class UploadWorkerUploadFlowTest {
         val redirects = mock<CategoryRedirectResolver>()
         whenever(redirects.resolve(any())).thenAnswer { Single.just(it.getArgument<List<String>>(0)) }
         whenever(mediaClient.checkPageExistsUsingTitle(any())).thenReturn(Single.just(false))
+        whenever(mediaClient.findFileUploadedBy(any(), any())).thenReturn(Maybe.empty())
+        whenever(fileUtils.getSHA1(anyOrNull())).thenReturn(FILE_SHA1)
+        whenever(sessionManager.userName).thenReturn(USER_NAME)
         whenever(mediaClient.getMedia(any())).thenReturn(Single.just(Media(pageId = DONE_PAGE_ID, filename = FILENAME)))
         whenever(wikidataEditService.addDepictionsAndCaptions(any(), any(), anyOrNull())).thenReturn(
             Observable.just(true),
@@ -119,10 +128,10 @@ class UploadWorkerUploadFlowTest {
             worker.uploadClient = uploadClient
             worker.wikidataEditService = wikidataEditService
             worker.notificationHelper = notifications
-            worker.sessionManager = mock()
+            worker.sessionManager = sessionManager
             worker.uploadedStatusDao = mock()
             worker.mediaClient = mediaClient
-            worker.fileUtilsWrapper = mock()
+            worker.fileUtilsWrapper = fileUtils
             worker.placesRepository = placesRepository
             worker.categoryRedirectResolver = redirects
             null
@@ -215,6 +224,42 @@ class UploadWorkerUploadFlowTest {
         assertEquals(Contribution.STATE_METADATA_PENDING, saved.state)
         assertEquals(FILENAME, saved.uploadedFilename)
         assertEquals("no captions", saved.errorInfo)
+    }
+
+    @Test
+    fun publishWhoseAnswerIsLostButReachedCommonsSavesItsCaptionsAndDepicts() {
+        stashReturns(StashUploadResult(StashUploadState.SUCCESS, "key", null))
+        // Commons published the file, but the connection dropped before its answer came back
+        whenever(uploadClient.uploadFileFromStash(any(), any(), any())).thenReturn(
+            Observable.error(SocketTimeoutException("timeout")),
+        )
+        whenever(mediaClient.findFileUploadedBy(FILE_SHA1, USER_NAME)).thenReturn(Maybe.just(FILENAME))
+        dao.saveSynchronous(queued(chunkInfo = CHUNKS))
+
+        runWorker()
+
+        assertEquals(Contribution.STATE_COMPLETED, dao.getContribution(DONE_PAGE_ID).state)
+        assertNull(dao.getContribution(PAGE_ID))
+        verify(wikidataEditService).addDepictionsAndCaptions(eq(FILENAME), any(), eq(false))
+        verify(notifications, never()).showFailedNotification(any())
+        verify(notifications).showSuccessNotification(any())
+    }
+
+    @Test
+    fun publishWhoseAnswerIsLostAndDidNotReachCommonsIsMarkedFailed() {
+        stashReturns(StashUploadResult(StashUploadState.SUCCESS, "key", null))
+        whenever(uploadClient.uploadFileFromStash(any(), any(), any())).thenReturn(
+            Observable.error(SocketTimeoutException("timeout")),
+        )
+        dao.saveSynchronous(queued(chunkInfo = CHUNKS))
+
+        runWorker()
+
+        val saved = dao.getContribution(PAGE_ID)
+        assertEquals(Contribution.STATE_FAILED, saved.state)
+        assertNull(saved.uploadedFilename)
+        verify(wikidataEditService, never()).addDepictionsAndCaptions(any(), any(), anyOrNull())
+        verify(notifications).showFailedNotification(any())
     }
 
     @Test
@@ -514,6 +559,8 @@ class UploadWorkerUploadFlowTest {
         const val SENT = 24_000_000L
         const val DONE_PAGE_ID = "flow-test-done"
         const val FILENAME = "Flow test.jpg"
+        const val FILE_SHA1 = "0123456789abcdef0123456789abcdef01234567"
+        const val USER_NAME = "Flow tester"
         val CHUNKS = ChunkInfo(UploadResult("Continue", "key", 10, FILENAME), 2, 4)
     }
 }
