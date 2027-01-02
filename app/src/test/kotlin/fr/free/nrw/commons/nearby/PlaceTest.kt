@@ -58,4 +58,31 @@ class PlaceTest {
         assertEquals("", place.language)
         assertNull(UploadMediaDetail(place).languageCode)
     }
+
+    @Test
+    fun streetAddressIsParsedWhenPresent() {
+        val place =
+            placeFrom(
+                """
+                {"item": {"type": "uri", "value": "http://www.wikidata.org/entity/Q1"},
+                 "location": {"type": "literal", "value": "Point(13.40 52.52)"},
+                 "label": {"xml:lang": "en", "type": "literal", "value": "Example"},
+                 "streetAddress": {"xml:lang": "de", "type": "literal", "value": "Unter den Linden 1"}}
+                """,
+            )
+        assertEquals("Unter den Linden 1", place.streetAddress)
+    }
+
+    @Test
+    fun streetAddressIsNullWhenAbsent() {
+        val place =
+            placeFrom(
+                """
+                {"item": {"type": "uri", "value": "http://www.wikidata.org/entity/Q2"},
+                 "location": {"type": "literal", "value": "Point(13.40 52.52)"},
+                 "label": {"xml:lang": "en", "type": "literal", "value": "Example"}}
+                """,
+            )
+        assertNull(place.streetAddress)
+    }
 }

@@ -40,6 +40,8 @@ public class Place implements Parcelable {
     public Sitelinks siteLinks;
     private boolean isMonument;
     private String thumb;
+    @Nullable
+    private String streetAddress;
 
     // When this place was saved in the local cache, used to remove outdated details
     @ColumnInfo(defaultValue = "0")
@@ -123,6 +125,7 @@ public class Place implements Parcelable {
         String existString = in.readString();
         this.exists = Boolean.parseBoolean(existString);
         this.isMonument = in.readInt() == 1;
+        this.streetAddress = in.readString();
     }
 
     public static Place from(NearbyResultItem item) {
@@ -158,7 +161,7 @@ public class Place implements Parcelable {
             + ((description != null && !description.isEmpty())
             ? " (" + description + ")" : "")
             : description);
-        return new Place(
+        Place place = new Place(
             item.getLabel().getLanguage(),
             item.getLabel().getValue(),
             Label.fromText(classEntityId), // list
@@ -176,6 +179,11 @@ public class Place implements Parcelable {
                 && (item.getDateOfOfficialClosure().getValue() == "")
                 && (item.getPointInTime().getValue()==""),
             entityId);
+        String address = item.getAddress();
+        if (!StringUtils.isBlank(address)) {
+            place.setStreetAddress(address);
+        }
+        return place;
     }
 
     /**
@@ -374,6 +382,7 @@ public class Place implements Parcelable {
         dest.writeString(entityID);
         dest.writeString(exists.toString());
         dest.writeInt(isMonument ? 1 : 0);
+        dest.writeString(streetAddress);
     }
 
     public static final Creator<Place> CREATOR = new Creator<Place>() {
@@ -426,6 +435,21 @@ public class Place implements Parcelable {
      */
     public void setCategory(String category) {
         this.category = category;
+    }
+
+    /**
+     * Returns the Wikidata street address (P6375) of the place, if available.
+     */
+    @Nullable
+    public String getStreetAddress() {
+        return streetAddress;
+    }
+
+    /**
+     * Sets the Wikidata street address (P6375) of the place.
+     */
+    public void setStreetAddress(@Nullable String streetAddress) {
+        this.streetAddress = streetAddress;
     }
 
 }

@@ -18,6 +18,7 @@ import fr.free.nrw.commons.di.MIGRATION_26_27
 import fr.free.nrw.commons.di.MIGRATION_27_28
 import fr.free.nrw.commons.di.MIGRATION_28_29
 import fr.free.nrw.commons.di.MIGRATION_29_30
+import fr.free.nrw.commons.di.MIGRATION_30_31
 import fr.free.nrw.commons.di.copyLegacyBookmarkLocations
 import org.junit.Assert
 import org.junit.Rule
@@ -41,6 +42,7 @@ private val ALL_MIGRATIONS =
         MIGRATION_27_28,
         MIGRATION_28_29,
         MIGRATION_29_30,
+        MIGRATION_30_31,
     )
 
 /**
@@ -251,6 +253,7 @@ class MigrationTest {
                 MIGRATION_27_28,
                 MIGRATION_28_29,
                 MIGRATION_29_30,
+                MIGRATION_30_31,
             )
 
         try {
@@ -298,6 +301,7 @@ class MigrationTest {
                 MIGRATION_27_28,
                 MIGRATION_28_29,
                 MIGRATION_29_30,
+                MIGRATION_30_31,
             )
         migratedDb.use { db ->
             db.query("SELECT locationOfCreation, uploadedFilename FROM contribution WHERE pageId = '1'").use {
@@ -339,6 +343,7 @@ class MigrationTest {
                 MIGRATION_27_28,
                 MIGRATION_28_29,
                 MIGRATION_29_30,
+                MIGRATION_30_31,
             ).use { db ->
                 db
                     .query("SELECT locationOfCreation, uploadedFilename, retryNotBefore FROM contribution")
@@ -382,6 +387,7 @@ class MigrationTest {
                 MIGRATION_27_28,
                 MIGRATION_28_29,
                 MIGRATION_29_30,
+                MIGRATION_30_31,
             ).use { db ->
                 db
                     .query("SELECT pendingWikidataItem, uploadedFilename, retryNotBefore FROM contribution")
@@ -476,6 +482,27 @@ class MigrationTest {
                     Assert.assertEquals(1, it.count)
                     Assert.assertTrue(it.moveToFirst())
                     Assert.assertEquals("Nature", it.getString(0))
+                }
+            }
+        } finally {
+            context.deleteDatabase(ROOM_DB)
+        }
+    }
+
+    @Test
+    fun testMigration30To31AddsStreetAddressColumn() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        helper.createDatabase(ROOM_DB, 30).close()
+
+        try {
+            helper.runMigrationsAndValidate(ROOM_DB, 31, true, MIGRATION_30_31).use { db ->
+                db.execSQL(
+                    "INSERT INTO place (entityID, cachedAt, isMonument, streetAddress) " +
+                        "VALUES ('Q42', 0, 0, 'Baker Street 221B')",
+                )
+                db.query("SELECT streetAddress FROM place WHERE entityID = 'Q42'").use {
+                    Assert.assertTrue(it.moveToFirst())
+                    Assert.assertEquals("Baker Street 221B", it.getString(0))
                 }
             }
         } finally {
