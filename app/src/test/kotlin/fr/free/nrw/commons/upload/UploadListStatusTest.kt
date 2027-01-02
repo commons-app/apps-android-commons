@@ -26,13 +26,13 @@ class UploadListStatusTest {
     }
 
     @Test
-    fun oneUploadLeftSaysFileInTheSingular() {
-        assertEquals("1 file uploading", uploadsLeftText(context, 1))
+    fun oneUploadLeftIsInTheSingular() {
+        assertEquals("1 upload left", uploadsLeftText(context, 1))
     }
 
     @Test
-    fun severalUploadsLeftSayFilesInThePlural() {
-        assertEquals("3 files uploading", uploadsLeftText(context, 3))
+    fun severalUploadsLeftAreInThePlural() {
+        assertEquals("3 uploads left", uploadsLeftText(context, 3))
     }
 
     @Test

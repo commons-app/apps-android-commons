@@ -84,10 +84,10 @@ internal fun uploadedPercent(
 private const val PERCENT = 100L
 
 /**
- * How many uploads are left, above the Pending list, e.g. "1 file uploading" or
- * "3 files uploading", in the user's language.
+ * How many uploads are left, above the Pending list, e.g. "1 upload left" or "3 uploads left",
+ * in the user's language. It counts paused and queued uploads too, so it does not say "uploading".
  */
 internal fun uploadsLeftText(
     context: Context,
     count: Int,
-): String = context.resources.getQuantityString(R.plurals.uploads_pending_notification_indicator, count, count)
+): String = context.resources.getQuantityString(R.plurals.uploads_left, count, count)
