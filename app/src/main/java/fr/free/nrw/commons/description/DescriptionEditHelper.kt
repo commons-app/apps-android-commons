@@ -11,6 +11,7 @@ import fr.free.nrw.commons.actions.PageEditClient
 import fr.free.nrw.commons.actions.isEditConflict
 import fr.free.nrw.commons.media.PAGE_ID_PREFIX
 import fr.free.nrw.commons.notification.NotificationHelper
+import fr.free.nrw.commons.notification.NotificationHelper.Companion.NOTIFICATION_EDIT_CONFLICT
 import fr.free.nrw.commons.notification.NotificationHelper.Companion.NOTIFICATION_EDIT_DESCRIPTION
 import io.reactivex.Single
 import javax.inject.Inject
@@ -125,15 +126,19 @@ class DescriptionEditHelper @Inject constructor(
         return result == 1
     }
 
-    /** The editor closes even when the save fails, so a notification says that nothing was saved. */
+    /**
+     * The editor closes even when the save fails, so a notification says that the description was not
+     * saved. It has its own id, because the captions are sent next and their notification would
+     * replace this one.
+     */
     private fun showEditConflictNotification(context: Context, media: Media) {
         val browserIntent =
             Intent(Intent.ACTION_VIEW, Uri.parse("${BuildConfig.COMMONS_URL}/wiki/${media.filename}"))
         notificationHelper.showNotification(
             context,
-            context.getString(R.string.description_edit_helper_show_edit_title),
+            context.getString(R.string.description_edit_helper_edit_message_else),
             context.getString(R.string.edit_conflict_message),
-            NOTIFICATION_EDIT_DESCRIPTION,
+            NOTIFICATION_EDIT_CONFLICT,
             browserIntent
         )
     }
