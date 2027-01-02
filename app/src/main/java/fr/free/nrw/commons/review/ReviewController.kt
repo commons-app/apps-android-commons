@@ -33,7 +33,6 @@ class ReviewController
         context: Context,
     ) {
         companion object {
-            private const val NOTIFICATION_SEND_THANK = 0x102
             private const val NOTIFICATION_CHECK_CATEGORY = 0x101
             protected var categories: ArrayList<String> = ArrayList()
         }
@@ -135,7 +134,14 @@ class ReviewController
                                 context.getString(R.string.check_category_failure_message, media?.displayTitle)
                         }
                     showNotification(title, message)
-                }, Timber::e)
+                }, { throwable ->
+                    Timber.e(throwable)
+                    reviewCallback.onFailure()
+                    showNotification(
+                        context.getString(R.string.check_category_failure_title),
+                        context.getString(R.string.check_category_failure_message, media?.displayTitle),
+                    )
+                })
         }
 
         private fun publishProgress(
@@ -238,7 +244,7 @@ class ReviewController
                 .setOngoing(false)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
 
-            notificationManager.notify(NOTIFICATION_SEND_THANK, notificationBuilder.build())
+            notificationManager.notify(NOTIFICATION_CHECK_CATEGORY, notificationBuilder.build())
         }
 
         interface ReviewCallback {
